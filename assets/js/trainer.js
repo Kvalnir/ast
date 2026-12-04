@@ -1241,8 +1241,11 @@
        Erase and the pen pad stay: those are the transcription controls. The
        marking pad goes with the rest — there are no notes to mark yet. */
     ['bAutofill', 'bAutoclear', 'bHi', 'bOff', 'bErase', 'bMore', 'bCheckNotes', 'bNew',
-     'bRestart', 'bCatchUp', 'bCopyLink', 'bClearBase', 'bQuiz', 'bMake', 'bMakeLink', 'bTypeIn']
+     'bRestart', 'bCatchUp', 'bCopyLink', 'bClearBase', 'bQuiz', 'bMake', 'bMakeLink', 'bTypeIn', 'sTier']
       .forEach(id => { $(id).disabled = S.capture; });
+    /* The tool column swaps over for capture; Undo is the one both share. */
+    ['bErase', 'bHi', 'bOff', 'bAutofill', 'bAutoclear'].forEach(id => { $(id).hidden = S.capture; });
+    ['bCapDone', 'bCapClear', 'bCapCancel'].forEach(id => { $(id).hidden = !S.capture; });
     [...$('needs').querySelectorAll('.chip')].forEach(b => { b.disabled = S.capture; });
     /* A made puzzle lives nowhere but this board and the URL, so the link is
        offered beside the button that made it, for as long as it is up. */
@@ -1510,6 +1513,17 @@
     const el = $('iResult');
     el.innerHTML = msg || '';
     el.className = 'note' + (kind ? ' ' + kind : '');
+    capSay(msg, kind);
+  }
+
+  /* The same line above the board while typing, in place of the status line:
+     the panel it also goes to is out of sight from there. */
+  function capSay(msg, kind) {
+    const el = $('capMsg'), on = S.capture && !!msg;
+    el.innerHTML = on ? msg : '';
+    el.className = 'note capmsg' + (kind ? ' ' + kind : '');
+    el.hidden = !on;
+    $('tmeta').hidden = on;
   }
 
   /* Four states, one at a time: offering, transcribing, pasting, imported. */
@@ -1519,7 +1533,6 @@
        look like the board had broken. */
     if (state !== 'start') $('importer').open = true;
     $('iStart').hidden = state !== 'start';
-    $('iCapRow').hidden = state !== 'capture';
     $('iPasteBox').hidden = state !== 'paste';
     $('iAfter').hidden = state !== 'after';
     $('iCount').hidden = state !== 'capture';
@@ -1563,6 +1576,7 @@
     if (S.grid[i] === d) { S.grid[i] = 0; S.given[i] = false; }
     else { S.grid[i] = d; S.given[i] = true; }
     S.mark = [];
+    capSay('');
     captureRefresh();
   }
 
@@ -1570,6 +1584,7 @@
     S.capture = false;
     S.before = null;
     $('boardwrap').classList.remove('capturing');
+    capSay('');
   }
 
   function cancelCapture() {
@@ -1588,6 +1603,8 @@
     S.mark = res.cells || [];
     captureRefresh();
     iSay(res.message, 'warn');
+    /* Under the sticky bar or above the window: bring the reason into view. */
+    if ($('capMsg').getBoundingClientRect().top < 48) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function acceptImport(res) {
@@ -1804,9 +1821,8 @@
   $('sTier').addEventListener('change', e => { S.tier = e.target.value; newPuzzle(); });
 
   $('bCapture').addEventListener('click', () => { startCapture(null); iSay(''); });
-  /* The same capture, from where a stuck reader looks first. Import opens too,
-     because its panel holds the Check it / Cancel buttons capture needs. */
-  $('bTypeIn').addEventListener('click', () => { $('importer').open = true; $('bCapture').click(); });
+  /* The same capture, from where a stuck reader looks first. */
+  $('bTypeIn').addEventListener('click', () => $('bCapture').click());
   $('bPaste').addEventListener('click', () => {
     importPanel('paste');
     relayout(null);
@@ -1883,8 +1899,11 @@
       return;
     }
     /* e.code, not e.key: shift+5 arrives as '%'. Shift is the marking pad, so
-       the two hands on screen are the two hands on the keyboard. */
-    const dig = /^Digit([1-9])$/.exec(e.code || '');
+       the two hands on screen are the two hands on the keyboard. The numpad
+       counts only while it is typing digits: with NumLock off those same keys
+       are the arrows, which move the selection below. */
+    const dig = /^Digit([1-9])$/.exec(e.code || '') ||
+      (/^[1-9]$/.test(e.key) && /^Numpad([1-9])$/.exec(e.code || ''));
     if (dig) {
       if (e.shiftKey) mark(+dig[1]); else press(+dig[1]);
       e.preventDefault();

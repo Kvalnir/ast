@@ -309,6 +309,8 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid #1D2B33;color:var(-
 .thead{padding:22px 0 14px}
 .thead h1{font-size:clamp(26px,7vw,38px);margin-bottom:10px}
 .tmeta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:4px}
+.tmeta[hidden]{display:none}
+.capmsg{margin:0 0 4px;min-height:28px}
 /* The heading stays for screen readers and the outline; on screen the badge
    row is the whole header, because every line above the board is a line
    taken from it. */
@@ -628,6 +630,13 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid #1D2B33;color:var(-
 }
 
 .tools .tbtn{padding:8px 3px;text-align:center;font-size:11px;letter-spacing:0}
+/* Capture's own three, in the column while a puzzle is being typed in. Check it
+   is the way forward, so it is filled and takes a whole row. */
+.tools #bCapDone{
+  grid-column:1 / -1;flex-basis:100%;
+  background:var(--amber);color:#1A1205;border-color:var(--amber);font-weight:500;
+}
+.tools #bCapCancel{grid-column:1 / -1}
 /* The basis is set by the longest label at this size — "Autoclear" is 9 mono
    characters, and two of them plus the gap is what 150px buys. Every pixel here
    comes straight out of the keypad beside it, which on a 390px phone is the

@@ -273,7 +273,7 @@ build on it.
 
 | Key | Does |
 |-----|------|
-| <kbd>1</kbd>–<kbd>9</kbd> | Write the digit, or light it if no square is selected |
+| <kbd>1</kbd>–<kbd>9</kbd> | Write the digit, or light it if no square is selected (number row or numpad) |
 | <kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>9</kbd> | The left pad's job instead — mark, cross off or erase the note |
 | <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> | Move the selection (needs a square selected to start) |
 | <kbd>Esc</kbd> | Drop the selection; again to leave Read the board |
@@ -369,10 +369,12 @@ lost its real digit. This is the one error News+ cannot catch: Autocheck validat
 notes, so an elimination you made in error is invisible until the grid dies twenty moves later.
 
 **Importing the puzzle you are stuck on** is the point of the whole thing: the thirty-two in the
-bank and anything the maker deals are for practice, and the one beating you is on another screen. Press **Type in a puzzle** and the
-board becomes the entry surface — tap a square, tap the printed digit, one tap each. The same
-entry starts from **Type in the puzzle you are stuck on** in the Puzzle panel, which sits directly
-under the coach. There is a paste box for the desktop case, and an imported puzzle rides in the URL
+bank and anything the maker deals are for practice, and the one beating you is on another screen.
+Press **Type in a puzzle** and the board becomes the entry surface — tap a square, tap the printed
+digit, one tap each, or type it. **Check it**, **Clear grid** and **Cancel** take the tools' places
+beside the keypad while you do, and a refusal is explained above the board. The same entry starts
+from **Type in the puzzle you are stuck on** in the Puzzle panel, which sits directly under the
+coach. There is a paste box for the desktop case, and an imported puzzle rides in the URL
 (`trainer.html#p=…`), so a link moves it between the phone and the desk.
 
 You enter the givens and nothing else. The solution comes from the solver, the technique tags from
