@@ -18,10 +18,10 @@ are committed so the site has no build step.
 
 from PIL import Image, ImageDraw
 
-INK   = (15, 26, 32)      # icon ground -- --ink lifted slightly so it is not
+INK   = (15, 26, 32)      # icon ground -- the dark theme's --bg, lifted slightly so it is not
                           # invisible against a black home screen
 AMBER = (240, 180, 41)    # --amber
-PAPER = (233, 238, 232)   # --paper
+PAPER = (233, 238, 232)   # --paper in the dark theme (the icons are the dark tile in both)
 
 SS = 8                    # supersample factor
 HEAVY, THIN = 1.7, 1.0    # the two stroke weights, in glyph units
