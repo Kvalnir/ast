@@ -9,7 +9,7 @@
  * they clear storage. There is no build step to do this automatically —
  * changing it is part of editing the site.
  */
-const VERSION = 'v53';  // v53: short laptop windows keep the digit pad beside the tools
+const VERSION = 'v54';  // v54: chrome colours named by job; nothing looks different
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

@@ -1475,7 +1475,7 @@
                 f.elims.map(e => e.digit + ' from ' + C.cellName(e.cell)).join(', ') + '</b>.'),
       () => '<span class="step">Level 5 — why</span>' + f.why +
             (lessonHref(f.id) ? ' <a href="' + lessonHref(f.id) +
-             '" style="color:var(--amber)">Read the full technique &rarr;</a>' : '')
+             '" style="color:var(--accent-text)">Read the full technique &rarr;</a>' : '')
     ];
     /* What each rung already told you, one line each, so the answer to level 1
        is still on screen at level 4. The current rung keeps its full text below. */

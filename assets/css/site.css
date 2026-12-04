@@ -1,5 +1,4 @@
 :root{
-  --ink:#0A1014;
   --panel:#111B21;
   --panel2:#16232A;
   --paper:#E9EEE8;
@@ -38,6 +37,70 @@
   --red-ink:#B32E1B;
   --text:#DAE3E0;
   --mist:#8CA0A9;
+  /* ---- chrome, by job ----------------------------------------------------
+     Everything around the board takes its colour from here, named for what it
+     is doing rather than for the hue, so a theme is a set of values and not a
+     hunt through the file. --amber doubles as a fill and as text on a dark
+     ground; those are two jobs, because on a light ground only one of them
+     can still be amber. The board's own colours (paper, rules, tints, inks)
+     are above and in the board's rules: they sit on paper, not on the page. */
+  --bg:#0A1014;
+  --bg-glow:#17262E;
+  --head:#F4F8F5;
+  --line:#1D2B33;
+  --line-card:#22343C;
+  --line-ctl:#2A3D45;
+  --line-mark:#2E4048;
+  --rail:#22343C;
+  --bar-bg:rgba(10,16,20,.9);
+  --nav-bg:rgba(10,16,20,.86);
+  --tip-bg:#0C171D;
+  --code-bg:#16232A;
+  --shadow-tip:rgba(0,0,0,.55);
+  --shadow-float:rgba(0,0,0,.45);
+
+  --accent-text:var(--amber);
+  --accent-line:var(--amber);
+  --focus:var(--amber);
+  --check:var(--amber);
+  --progress:var(--amber);
+  --underline:rgba(240,180,41,.35);
+  --underline-faint:rgba(240,180,41,.3);
+  --wash:rgba(240,180,41,.10);
+  --sel-bg:var(--amber);
+  --sel-line:var(--amber);
+  --sel-ink:#1A1205;
+  --seg-on-bg:var(--amber);
+  --seg-on-ink:#1A1205;
+  --primary-bg:var(--amber);
+  --primary-ink:#1A1205;
+  --chip-adv-line:#4A3A12;
+
+  --good:#8FD48A;
+  --bad:var(--red);
+  --bad-soft:rgba(226,84,63,.5);
+  --warm-no:#E58C7A;
+  --cold:var(--pencil);
+
+  --key-bg:var(--panel2);
+  --key-sunk:var(--panel);
+  --key-ink:var(--text);
+  --key-line:#2A3D45;
+  --key-count:var(--mist);
+  --key-lit-bg:#2E5A32;
+  --key-lit-line:#8FD48A;
+  --key-lit-ink:#DFF3DC;
+  --rub-line:#5A3038;
+  --rub-ink:#E8B9AE;
+  --rub-count:#A2837C;
+
+  --master-text:#C6A9F0;
+  --master-fill:#C6A9F0;
+  --on-master:#241243;
+  --master-hover:#DCC8FA;
+  --master-line:#4A3A6B;
+  --master-chip-line:#3D2F5C;
+
   --sans:"Instrument Sans",system-ui,-apple-system,sans-serif;
   --disp:"Bricolage Grotesque","Helvetica Neue",system-ui,-apple-system,sans-serif;
   --mono:"DM Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
@@ -50,22 +113,22 @@
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{
-  margin:0;background:var(--ink);color:var(--text);font-family:var(--sans);
+  margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);
   font-size:16px;line-height:1.6;
-  background-image:radial-gradient(120% 60% at 50% -10%, #17262E 0%, var(--ink) 60%);
+  background-image:radial-gradient(120% 60% at 50% -10%, var(--bg-glow) 0%, var(--bg) 60%);
   background-attachment:fixed;
 }
 .wrap{max-width:720px;margin:0 auto;padding:0 18px 96px}
 
 /* ---------- hero ---------- */
 .hero{padding:56px 0 28px;position:relative}
-.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--amber);margin:0 0 18px;text-wrap:balance}
+.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent-text);margin:0 0 18px;text-wrap:balance}
 h1{
   font-family:var(--disp);font-weight:800;font-size:clamp(36px,10vw,60px);
-  line-height:.98;letter-spacing:-.02em;margin:0 0 18px;color:#F4F8F5;
+  line-height:.98;letter-spacing:-.02em;margin:0 0 18px;color:var(--head);
   font-variation-settings:"wdth" 88;
 }
-h1 em{font-style:normal;color:var(--amber)}
+h1 em{font-style:normal;color:var(--accent-text)}
 .lede{font-size:clamp(16px,4.3vw,19px);color:var(--mist);margin:0 0 26px;max-width:52ch}
 /* The four destinations, as a list rather than a paragraph with four links
    buried in it: a reader arriving here is choosing where to go, and a choice
@@ -73,10 +136,10 @@ h1 em{font-style:normal;color:var(--amber)}
    names alone. */
 .goto{list-style:none;margin:0 0 24px;padding:0;display:grid;gap:9px;max-width:52ch}
 .goto li{font-size:15.5px;line-height:1.5;color:var(--mist)}
-.goto a{color:var(--amber);text-decoration:none;font-weight:500;margin-right:6px;white-space:nowrap}
+.goto a{color:var(--accent-text);text-decoration:none;font-weight:500;margin-right:6px;white-space:nowrap}
 .goto a:hover,.goto a:focus-visible{text-decoration:underline}
 .legend{
-  border:1px solid #22343C;border-radius:2px;background:var(--panel);
+  border:1px solid var(--line-card);border-radius:2px;background:var(--panel);
   padding:14px 16px;display:grid;gap:10px;margin-bottom:8px
 }
 .legend p{margin:0;font-size:13.5px;color:var(--mist);display:flex;gap:10px;align-items:center}
@@ -102,15 +165,15 @@ h1 em{font-style:normal;color:var(--amber)}
    doubly unreachable, once off the right edge and once behind the wordmark. */
 nav{
   position:sticky;top:var(--bar);z-index:20;margin:0 -18px 8px;padding:10px 18px;
-  background:rgba(10,16,20,.86);backdrop-filter:blur(8px);
-  border-bottom:1px solid #1D2B33;
+  background:var(--nav-bg);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
   display:flex;flex-wrap:wrap;gap:5px;
 }
 nav a{
   flex:0 0 auto;
   font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;
   color:var(--mist);text-decoration:none;padding:5px 10px;white-space:nowrap;
-  border:1px solid #22343C;border-radius:2px;
+  border:1px solid var(--line-card);border-radius:2px;
 }
 /* On a phone the wrap costs 193px of sticky bar — half the viewport, and worse
    than the problem it fixes. So below 560px it goes back to one scrolling line,
@@ -122,7 +185,7 @@ nav a{
 @media (max-width:560px){
   :root{--nav:51px}   /* one row again, so the anchor offset shrinks with it */
   nav[aria-label="Techniques"]{
-    flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#2E4048 transparent;
+    flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line-mark) transparent;
     /* Overlay scrollbars reserve no width and only surface mid-gesture, so at
        rest there is still nothing saying the row continues. The right edge
        fades instead. At this width it always overflows — 789px of it at the
@@ -131,34 +194,34 @@ nav a{
     mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent);
   }
   nav[aria-label="Techniques"]::-webkit-scrollbar{height:4px}
-  nav[aria-label="Techniques"]::-webkit-scrollbar-thumb{background:#2E4048;border-radius:2px}
+  nav[aria-label="Techniques"]::-webkit-scrollbar-thumb{background:var(--line-mark);border-radius:2px}
 }
-nav a:hover,nav a:focus-visible{color:var(--amber);border-color:var(--amber-ink)}
-.hint{font-family:var(--mono);font-size:12px;color:var(--mist);border:1px dashed #2A3D45;padding:10px 12px;margin:0 0 16px;line-height:1.7}
+nav a:hover,nav a:focus-visible{color:var(--accent-text);border-color:var(--amber-ink)}
+.hint{font-family:var(--mono);font-size:12px;color:var(--mist);border:1px dashed var(--line-ctl);padding:10px 12px;margin:0 0 16px;line-height:1.7}
 
 /* ---------- prose blocks ---------- */
 /* An anchored section has to clear both sticky bars stacked, not just one. */
 .block{
   scroll-margin-top:calc(var(--bar) + var(--nav) + 8px);
-  padding:34px 0 8px;border-top:1px solid #1D2B33;margin-top:34px;
+  padding:34px 0 8px;border-top:1px solid var(--line);margin-top:34px;
 }
-h2{font-family:var(--disp);font-weight:700;font-size:clamp(24px,6.4vw,32px);line-height:1.06;letter-spacing:-.015em;margin:6px 0 10px;color:#F4F8F5}
-h3{font-family:var(--disp);font-weight:700;font-size:18px;margin:26px 0 6px;color:#F4F8F5}
+h2{font-family:var(--disp);font-weight:700;font-size:clamp(24px,6.4vw,32px);line-height:1.06;letter-spacing:-.015em;margin:6px 0 10px;color:var(--head)}
+h3{font-family:var(--disp);font-weight:700;font-size:18px;margin:26px 0 6px;color:var(--head)}
 p{margin:0 0 14px}
 .block ul,.block ol{margin:0 0 16px;padding-left:20px}
 .block li{margin-bottom:8px}
-b{color:#F4F8F5;font-weight:600}
-code{font-family:var(--mono);font-size:.88em;color:var(--amber);background:#16232A;padding:1px 5px;border-radius:2px}
+b{color:var(--head);font-weight:600}
+code{font-family:var(--mono);font-size:.88em;color:var(--accent-text);background:var(--code-bg);padding:1px 5px;border-radius:2px}
 
 /* ---------- case ---------- */
 /* Same offset as .block, and for the same reason — these are the sections the
    nav actually links to, so getting this wrong is the nav not working. */
 .case{
-  padding:38px 0 10px;border-top:1px solid #1D2B33;margin-top:30px;
+  padding:38px 0 10px;border-top:1px solid var(--line);margin-top:30px;
   scroll-margin-top:calc(var(--bar) + var(--nav) + 8px);
 }
 .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mist)}
-.eyebrow i{font-style:normal;color:var(--amber);margin-right:8px}
+.eyebrow i{font-style:normal;color:var(--accent-text);margin-right:8px}
 .casehead h2{margin:8px 0 8px}
 .look{color:var(--mist);margin:0 0 20px;font-size:15.5px}
 
@@ -214,28 +277,28 @@ code{font-family:var(--mono);font-size:.88em;color:var(--amber);background:#1623
 .fig[data-state="shown"] .sol{visibility:visible}
 
 h3.sub{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mist);font-weight:400;margin:26px 0 10px}
-.scan{background:var(--panel);border:1px solid #22343C;border-radius:2px;padding:14px 16px 6px;margin:0 0 14px}
-.scan > span,.auto > span{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin-bottom:6px}
+.scan{background:var(--panel);border:1px solid var(--line-card);border-radius:2px;padding:14px 16px 6px;margin:0 0 14px}
+.scan > span,.auto > span{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent-text);margin-bottom:6px}
 .scan ol{margin:0;padding-left:20px}
 .scan li{font-size:14.5px;color:var(--text);margin-bottom:9px;padding-left:2px}
-.scan li::marker{color:var(--amber);font-family:var(--mono);font-size:12px}
-.auto{border:1px dashed #2A3D45;border-radius:2px;padding:14px 16px;margin:0 0 14px}
+.scan li::marker{color:var(--accent-text);font-family:var(--mono);font-size:12px}
+.auto{border:1px dashed var(--line-ctl);border-radius:2px;padding:14px 16px;margin:0 0 14px}
 .auto > span{color:var(--mist)}
 .auto p{font-size:14.5px;color:var(--mist);margin:0}
-.watch{font-size:14.5px;color:var(--mist);margin:0 0 6px;padding-left:14px;border-left:2px solid rgba(226,84,63,.5)}
-.watch span{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--red);margin-bottom:5px}
+.watch{font-size:14.5px;color:var(--mist);margin:0 0 6px;padding-left:14px;border-left:2px solid var(--bad-soft)}
+.watch span{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--bad);margin-bottom:5px}
 .block ol.triage,.block ol.order{list-style:none;padding-left:0;margin:0 0 18px}
-.triage li{border-bottom:1px solid #1D2B33;padding:12px 0;display:grid;gap:5px}
-.triage .see{font-size:15px;color:#F4F8F5}
-.triage .try{font-family:var(--mono);font-size:12.5px;color:var(--amber);line-height:1.5}
+.triage li{border-bottom:1px solid var(--line);padding:12px 0;display:grid;gap:5px}
+.triage .see{font-size:15px;color:var(--head)}
+.triage .try{font-family:var(--mono);font-size:12.5px;color:var(--accent-text);line-height:1.5}
 .only{font-family:var(--mono);font-size:11.5px;color:var(--mist);margin:12px 0 12px;line-height:1.5}
 .reveal{
   font-family:var(--mono);font-size:12px;letter-spacing:.06em;
-  background:transparent;color:var(--amber);border:1px solid var(--amber-ink);
+  background:transparent;color:var(--accent-text);border:1px solid var(--amber-ink);
   padding:9px 14px;border-radius:2px;cursor:pointer;
 }
-.reveal:hover{background:rgba(240,180,41,.10)}
-.reveal:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.reveal:hover{background:var(--wash)}
+.reveal:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 
 .steps{counter-reset:s;list-style:none;padding:0;margin:0 0 18px}
 .steps li{
@@ -243,16 +306,16 @@ h3.sub{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transfor
 }
 .steps li::before{
   content:counter(s);position:absolute;left:0;top:1px;
-  font-family:var(--mono);font-size:11px;color:var(--amber);
-  border:1px solid #2A3D45;width:20px;height:20px;display:grid;place-items:center;border-radius:2px;
+  font-family:var(--mono);font-size:11px;color:var(--accent-text);
+  border:1px solid var(--line-ctl);width:20px;height:20px;display:grid;place-items:center;border-radius:2px;
 }
 .hunt{
-  background:var(--panel);border-left:2px solid var(--amber);padding:14px 16px;
+  background:var(--panel);border-left:2px solid var(--accent-line);padding:14px 16px;
   font-size:14.5px;color:var(--mist);margin:0
 }
 .hunt span{
   display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;
-  text-transform:uppercase;color:var(--amber);margin-bottom:6px
+  text-transform:uppercase;color:var(--accent-text);margin-bottom:6px
 }
 /* The number hangs in the padding rather than being a flex item beside the
    text. As a flex row, every <b> or <a> in an item became a flex item of its
@@ -260,17 +323,17 @@ h3.sub{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transfor
    with 14px gutters. */
 .order{list-style:none;padding:0;margin:0 0 18px;counter-reset:o}
 .order li{
-  counter-increment:o;position:relative;padding:11px 0 11px 40px;border-bottom:1px solid #1D2B33;font-size:15px
+  counter-increment:o;position:relative;padding:11px 0 11px 40px;border-bottom:1px solid var(--line);font-size:15px
 }
 .order li::before{
-  content:counter(o,decimal-leading-zero);font-family:var(--mono);font-size:12px;color:var(--amber);
+  content:counter(o,decimal-leading-zero);font-family:var(--mono);font-size:12px;color:var(--accent-text);
   position:absolute;left:0;top:14px
 }
-footer{margin-top:44px;padding-top:20px;border-top:1px solid #1D2B33;color:var(--mist);font-size:13px}
+footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:var(--mist);font-size:13px}
 /* Prose links on the two lesson pages, underlined like the hero's inline-amber
    ones. The master page's body and footer links had no rule at all and came
    out in the browser's own blue on a near-black page. */
-.wrap .block a,.wrap footer a{color:var(--amber)}
+.wrap .block a,.wrap footer a{color:var(--accent-text)}
 @media (prefers-reduced-motion:no-preference){
   .geo line{stroke-dasharray:12;stroke-dashoffset:12;animation:draw .7s ease forwards}
   .geo line.cross{animation:none;stroke-dashoffset:0}
@@ -282,10 +345,10 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid #1D2B33;color:var(-
    ============================================================ */
 .sitebar{
   position:sticky;top:0;z-index:30;display:flex;align-items:baseline;gap:16px;
-  padding:10px 18px;margin:0 -18px;background:rgba(10,16,20,.9);
-  backdrop-filter:blur(8px);border-bottom:1px solid #1D2B33;
+  padding:10px 18px;margin:0 -18px;background:var(--bar-bg);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
 }
-.sitebar .mark{font-family:var(--disp);font-weight:800;font-size:15px;color:#F4F8F5;letter-spacing:-.01em;white-space:nowrap}
+.sitebar .mark{font-family:var(--disp);font-weight:800;font-size:15px;color:var(--head);letter-spacing:-.01em;white-space:nowrap}
 /* The full name plus both nav links do not fit one line on a phone: at 390px
    it wrapped to two, and this bar is sticky, so it stole that height from the
    board on every screen of every puzzle. Below 480px the wordmark contracts to
@@ -295,10 +358,10 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid #1D2B33;color:var(-
   .sitebar .mark-long{display:none}
   .sitebar .mark-short{display:inline}
 }
-.sitebar .mark em{font-style:normal;color:var(--amber)}
+.sitebar .mark em{font-style:normal;color:var(--accent-text)}
 .sitebar nav{position:static;margin:0;padding:0;background:none;border:none;backdrop-filter:none;overflow:visible;display:flex;gap:4px;margin-left:auto}
 .sitebar nav a{border:none;padding:4px 8px;font-size:12px}
-.sitebar nav a[aria-current="page"]{color:var(--amber)}
+.sitebar nav a[aria-current="page"]{color:var(--accent-text)}
 /* How the bar copes with its destinations is a container question, not a
    viewport one — see the tier switch block below, which owns both steps. */
 
@@ -319,15 +382,15 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid #1D2B33;color:var(-
   clip:rect(0 0 0 0);white-space:nowrap;border:0;
 }
 .tprog{display:inline-flex;align-items:center;gap:8px;flex:1 1 120px;min-width:120px}
-.tprog-bar{flex:1 1 auto;height:4px;border-radius:2px;background:#22343C;overflow:hidden}
-.tprog-bar > span{display:block;height:100%;width:0;background:var(--amber);transition:width .2s ease}
+.tprog-bar{flex:1 1 auto;height:4px;border-radius:2px;background:var(--rail);overflow:hidden}
+.tprog-bar > span{display:block;height:100%;width:0;background:var(--progress);transition:width .2s ease}
 .tprog-n{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--mist);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.tprog-bar > span{transition:none}}
 .badge{
   font-family:var(--mono);font-size:11px;letter-spacing:.08em;padding:4px 9px;
-  border:1px solid #2A3D45;border-radius:2px;color:var(--mist);white-space:nowrap;
+  border:1px solid var(--line-ctl);border-radius:2px;color:var(--mist);white-space:nowrap;
 }
-.badge.lvl{color:var(--amber);border-color:var(--amber-ink)}
+.badge.lvl{color:var(--accent-text);border-color:var(--amber-ink)}
 
 /* board */
 /* container-type makes this the reference box for the cqw units below. The
@@ -609,16 +672,16 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid #1D2B33;color:var(-
    centred rather than nudged left by the space after its last letter. */
 .minitog{
   font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;
-  background:transparent;color:var(--mist);border:1px solid #2A3D45;
+  background:transparent;color:var(--mist);border:1px solid var(--line-ctl);
   border-radius:9px;cursor:pointer;line-height:1;
   display:inline-flex;align-items:center;justify-content:center;
   height:16px;padding:.22em 6px 0 7px;
 }
 .minitog:hover{border-color:var(--amber-ink);color:var(--text)}
 .minitog[aria-pressed="true"]{
-  background:var(--amber);border-color:var(--amber);color:#1A1205;font-weight:500;
+  background:var(--sel-bg);border-color:var(--sel-line);color:var(--sel-ink);font-weight:500;
 }
-.minitog:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.minitog:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 /* Two columns of three, against the pad's three rows of keys — the tools row
    and the key rows now line up exactly, where four tool rows against three key
    rows never did. Pairs by kind, which is the whole point of the arrangement:
@@ -634,7 +697,7 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid #1D2B33;color:var(-
    is the way forward, so it is filled and takes a whole row. */
 .tools #bCapDone{
   grid-column:1 / -1;flex-basis:100%;
-  background:var(--amber);color:#1A1205;border-color:var(--amber);font-weight:500;
+  background:var(--primary-bg);color:var(--primary-ink);border-color:var(--primary-bg);font-weight:500;
 }
 .tools #bCapCancel{grid-column:1 / -1}
 /* Ten mono characters in a 72px button: with the usual padding it breaks onto
@@ -646,15 +709,15 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid #1D2B33;color:var(-
    difference between a 62px key and a 67px one. */
 .tbtn{
   font-family:var(--mono);font-size:12px;letter-spacing:.04em;
-  background:var(--panel);color:var(--text);border:1px solid #2A3D45;
+  background:var(--panel);color:var(--text);border:1px solid var(--line-ctl);
   padding:9px 12px;border-radius:2px;cursor:pointer;
 }
 .tbtn:hover{border-color:var(--amber-ink)}
-.tbtn:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
-.tbtn[aria-pressed="true"]{background:var(--amber);color:#1A1205;border-color:var(--amber);font-weight:500}
+.tbtn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.tbtn[aria-pressed="true"]{background:var(--sel-bg);color:var(--sel-ink);border-color:var(--sel-line);font-weight:500}
 .tbtn:disabled{opacity:.35;cursor:default}
-.tbtn.cta{display:block;width:100%;margin-top:10px;padding:12px;border-style:dashed;border-color:var(--amber-ink);color:var(--amber)}
-.tbtn.cta:hover{border-color:var(--amber)}
+.tbtn.cta{display:block;width:100%;margin-top:10px;padding:12px;border-style:dashed;border-color:var(--amber-ink);color:var(--accent-text)}
+.tbtn.cta:hover{border-color:var(--accent-line)}
 
 /* Three by three, the shape News+ uses, and not an arbitrary one: the notes
    inside a square are laid out on the same 3x3 with the same digit order, so
@@ -677,21 +740,21 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid #1D2B33;color:var(-
    and aspect ratio. */
 .pad .key{
   font-family:var(--mono);font-size:clamp(18px,6vw,26px);
-  background:var(--panel2);color:var(--text);border:1px solid #2A3D45;
+  background:var(--key-bg);color:var(--key-ink);border:1px solid var(--key-line);
   aspect-ratio:1;border-radius:3px;cursor:pointer;display:grid;place-items:center;
   position:relative;padding:0;
 }
 /* Focus mode — nothing selected, so a tap lights a digit instead of entering
    it. Sunk a shade, which is as loud as this needs to be: the hint line under
    the pad says it in words and the lit key says which. */
-.pad.focusmode .key{background:var(--panel)}
+.pad.focusmode .key{background:var(--key-sunk)}
 .pad .key:hover{border-color:var(--amber-ink)}
-.pad .key:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.pad .key:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .pad .key .left{
-  position:absolute;bottom:2px;left:0;right:0;font-size:8px;color:var(--mist);
+  position:absolute;bottom:2px;left:0;right:0;font-size:8px;color:var(--key-count);
 }
 .pad .key.done{opacity:.3}
-.pad .key.focused{background:#2E5A32;border-color:#8FD48A;color:#DFF3DC}
+.pad .key.focused{background:var(--key-lit-bg);border-color:var(--key-lit-line);color:var(--key-lit-ink)}
 
 /* The marking pad reads back the selection: a key is lit when every selected
    square carrying that note already carries the mark, which is also exactly
@@ -726,9 +789,9 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid #1D2B33;color:var(-
 /* In Erase both pads take something away rather than putting it on, so both
    wear the same warning edge — the keys carry no state, because there is none
    to read back when the press removes rather than toggles. */
-.pad.rubmode .key{border-style:solid;border-color:#5A3038;color:#E8B9AE}
-.pad.rubmode .key:hover{border-color:var(--red)}
-.pad.rubmode .key .left{color:#A2837C}
+.pad.rubmode .key{border-style:solid;border-color:var(--rub-line);color:var(--rub-ink)}
+.pad.rubmode .key:hover{border-color:var(--bad)}
+.pad.rubmode .key .left{color:var(--rub-count)}
 .pad .key.noted::before{
   content:"";position:absolute;top:3px;right:3px;width:5px;height:5px;
   border-radius:50%;background:currentColor;opacity:.55;
@@ -743,7 +806,7 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid #1D2B33;color:var(-
 }
 
 /* coach */
-.coach{border:1px solid #22343C;border-radius:2px;background:var(--panel);padding:14px 16px;margin:16px 0 0}
+.coach{border:1px solid var(--line-card);border-radius:2px;background:var(--panel);padding:14px 16px;margin:16px 0 0}
 .coachhead{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
 /* The three panels below the coach are reference rather than play: you open
    Import when you have a puzzle to type in, Drill when you want a different
@@ -762,10 +825,10 @@ details.coach > summary.coachhead::after{
 }
 details.coach[open] > summary.coachhead{margin-bottom:10px}
 details.coach[open] > summary.coachhead::after{content:"\2212"}
-details.coach > summary.coachhead:hover::after{color:var(--amber)}
-details.coach > summary.coachhead:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+details.coach > summary.coachhead:hover::after{color:var(--accent-text)}
+details.coach > summary.coachhead:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 .coachhead h2{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;
-  color:var(--amber);margin:0;font-weight:400}
+  color:var(--accent-text);margin:0;font-weight:400}
 /* position:relative here, not on .chipwrap, is load-bearing: it makes .chips
    the containing block for every .tip, so a popup spans the row and is
    anchored to it. Anchoring to the chip instead would push the tooltip of a
@@ -774,42 +837,42 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--amber);o
 .chipwrap{display:inline-flex}
 .tip{
   position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:20;
-  background:#0C171D;border:1px solid var(--amber-ink);border-radius:3px;
+  background:var(--tip-bg);border:1px solid var(--amber-ink);border-radius:3px;
   padding:9px 11px;font-family:var(--sans);font-size:12.5px;line-height:1.5;
   color:var(--text);text-align:left;pointer-events:none;
   opacity:0;visibility:hidden;transition:opacity .12s ease;
-  box-shadow:0 10px 26px rgba(0,0,0,.55);
+  box-shadow:0 10px 26px var(--shadow-tip);
 }
-.tip b{color:var(--amber);font-weight:500}
+.tip b{color:var(--accent-text);font-weight:500}
 .chipwrap:hover .tip,
 .chipwrap:focus-within .tip{opacity:1;visibility:visible}
 @media (prefers-reduced-motion:reduce){.tip{transition:none}}
 .chip{
   font-family:var(--mono);font-size:11.5px;padding:5px 9px;border-radius:2px;cursor:pointer;
-  border:1px solid #2A3D45;background:transparent;color:var(--mist);
+  border:1px solid var(--line-ctl);background:transparent;color:var(--mist);
 }
-.chip:hover{border-color:var(--amber-ink);color:var(--amber)}
+.chip:hover{border-color:var(--amber-ink);color:var(--accent-text)}
 .chip .n{opacity:.65;margin-left:5px}
-.chip.adv{border-color:#4A3A12;color:var(--amber)}
+.chip.adv{border-color:var(--chip-adv-line);color:var(--accent-text)}
 .chip[aria-pressed="true"],
-.chip.adv[aria-pressed="true"]{background:var(--amber);color:#1A1205;border-color:var(--amber);font-weight:500}
+.chip.adv[aria-pressed="true"]{background:var(--sel-bg);color:var(--sel-ink);border-color:var(--sel-line);font-weight:500}
 .ladder{font-size:14.5px;color:var(--text);margin:0 0 10px;min-height:1.5em}
 .ladder .step{display:block;color:var(--mist);font-family:var(--mono);font-size:10.5px;
   letter-spacing:.14em;text-transform:uppercase;margin-bottom:5px}
-.ladder b{color:#F4F8F5}
-.ladder em{font-style:normal;color:var(--amber)}
+.ladder b{color:var(--head)}
+.ladder em{font-style:normal;color:var(--accent-text)}
 /* The technique definition, under the hint that names it. Set back from the
    instruction above it: this is reference, not the next thing to do. */
 .ladder .def{
   display:block;margin-top:7px;padding-left:9px;font-size:13px;
-  color:var(--mist);border-left:1px solid #2A3D45;
+  color:var(--mist);border-left:1px solid var(--line-ctl);
 }
 /* The rungs already climbed: set back, one line each, numbered as the ladder
    numbers them, so the current rung under them is still the thing to read. */
 .rungs{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:4px}
 .rungs li{display:flex;align-items:baseline;gap:8px;font-size:13px;line-height:1.4;color:var(--mist)}
 .rungs .rn{
-  flex:none;width:18px;height:18px;border-radius:50%;border:1px solid #2A3D45;
+  flex:none;width:18px;height:18px;border-radius:50%;border:1px solid var(--line-ctl);
   display:inline-grid;place-items:center;font-family:var(--mono);font-size:10px;color:var(--mist);
 }
 .coachrow{display:flex;gap:8px;flex-wrap:wrap}
@@ -829,20 +892,20 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--amber);o
    purpose so the column does not jump when a message arrives. */
 .coach .note:empty,.coach .chips:empty{margin:0}
 /* Panel prose links, which until the check page existed there were none of. */
-.coach .note a,.report a{color:var(--amber);text-decoration:none;border-bottom:1px solid rgba(240,180,41,.35)}
-.coach .note a:hover,.report a:hover{border-bottom-color:var(--amber)}
-.note.warn{color:var(--red)}
-.note.good{color:#8FD48A}
+.coach .note a,.report a{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(--underline)}
+.coach .note a:hover,.report a:hover{border-bottom-color:var(--accent-line)}
+.note.warn{color:var(--bad)}
+.note.good{color:var(--good)}
 
-.setrow{display:flex;flex-wrap:wrap;gap:14px;margin:14px 0 0;padding-top:12px;border-top:1px solid #1D2B33}
+.setrow{display:flex;flex-wrap:wrap;gap:14px;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
 /* Wraps so that a select wider than the panel drops under its label rather
    than out of the panel: "Challenging - one advanced pattern" ran past the
    padding on a 390px phone and gave a 320px one a horizontal scroll. */
 .setrow label{display:flex;flex-wrap:wrap;align-items:center;gap:6px 7px;font-size:13px;color:var(--mist);cursor:pointer;max-width:100%}
-.setrow input{accent-color:var(--amber);width:15px;height:15px}
+.setrow input{accent-color:var(--check);width:15px;height:15px}
 .setrow select{
   font-family:var(--mono);font-size:12px;background:var(--panel2);color:var(--text);
-  border:1px solid #2A3D45;border-radius:2px;padding:5px 7px;max-width:100%;
+  border:1px solid var(--line-ctl);border-radius:2px;padding:5px 7px;max-width:100%;
 }
 /* Panels that come and go — the import section swaps between three sets of
    controls. `hidden` needs the !important because .coachrow and .chips set
@@ -853,11 +916,11 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--amber);o
    nearly had, and why nothing fits — and they have to be tellable apart at a
    glance, because the difference between the first two is the whole point. */
 .report{margin:12px 0 0;display:grid;gap:9px}
-.report p{margin:0;font-size:13.5px;line-height:1.5;padding-left:11px;border-left:2px solid #2A3D45;color:var(--mist)}
-.report b{color:#F4F8F5;font-weight:500}
-.report .found{border-left-color:#8FD48A;color:var(--text)}
-.report .miss{border-left-color:var(--amber)}
-.report .none,.report .dim{border-left-color:#2A3D45}
+.report p{margin:0;font-size:13.5px;line-height:1.5;padding-left:11px;border-left:2px solid var(--line-ctl);color:var(--mist)}
+.report b{color:var(--head);font-weight:500}
+.report .found{border-left-color:var(--good);color:var(--text)}
+.report .miss{border-left-color:var(--accent-line)}
+.report .none,.report .dim{border-left-color:var(--line-ctl)}
 /* The reason, under the verdict that needed one. Same treatment as the
    ladder's .def: reference rather than the next thing to do. */
 .report .why{display:block;margin-top:5px;font-size:12.5px;color:var(--mist)}
@@ -886,19 +949,19 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--amber);o
   width:calc(11 * (1ch + var(--track)) + 30px);
   max-width:100%;box-sizing:border-box;resize:vertical;
   font-family:var(--mono);font-size:15px;line-height:1.5;letter-spacing:var(--track);
-  background:var(--panel2);color:var(--text);border:1px solid #2A3D45;border-radius:2px;
+  background:var(--panel2);color:var(--text);border:1px solid var(--line-ctl);border-radius:2px;
   padding:10px 12px;margin:0 0 8px;
   white-space:pre;overflow-x:hidden;
 }
 .pastebox textarea::placeholder{letter-spacing:.04em;font-size:12.5px;line-height:1.55}
-.pastebox textarea:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+.pastebox textarea:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 /* The saved list is chips, but each is a pair: the puzzle and its forget. They
    share a border so the pair reads as one object rather than two chips that
    happen to be adjacent. */
-.saved{display:inline-flex;border:1px solid #2A3D45;border-radius:2px;overflow:hidden}
+.saved{display:inline-flex;border:1px solid var(--line-ctl);border-radius:2px;overflow:hidden}
 .saved .chip{border:none;border-radius:0}
-.saved .chip.x{border-left:1px solid #2A3D45;padding:5px 8px;opacity:.6}
-.saved .chip.x:hover{opacity:1;color:var(--red)}
+.saved .chip.x{border-left:1px solid var(--line-ctl);padding:5px 8px;opacity:.6}
+.saved .chip.x:hover{opacity:1;color:var(--bad)}
 @media (max-width:400px){
   .trainer{padding:0 10px 70px}
   .pad{gap:3px}
@@ -995,13 +1058,13 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--amber);o
    below — this is the only place the two pages share a component. */
 .minicase{
   display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 18px;align-items:start;
-  background:var(--panel);border:1px solid #22343C;border-radius:2px;
+  background:var(--panel);border:1px solid var(--line-card);border-radius:2px;
   padding:16px;margin:8px 0 18px;
   scroll-margin-top:calc(var(--bar) + var(--nav) + 8px);
 }
 .mclabel{
   display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;
-  text-transform:uppercase;color:var(--amber);margin-bottom:7px;
+  text-transform:uppercase;color:var(--accent-text);margin-bottom:7px;
 }
 .minicase p{font-size:14.5px;color:var(--mist);margin:0 0 11px}
 /* A size up from the cheat sheet's cells. There the figure competes with a
@@ -1031,8 +1094,8 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--amber);o
 .cribhead .lede{margin-bottom:20px}
 /* The master crib's loop and diagnosis prose carry links the Advanced one does
    not, and with no rule here they came out in the browser's own blue. */
-.cribhead .lede a,.crib footer a,.cribblock p a,.cribblock li a{color:var(--amber);text-decoration:none;border-bottom:1px solid rgba(240,180,41,.35)}
-.cribhead .lede a:hover,.crib footer a:hover,.cribblock p a:hover,.cribblock li a:hover{border-bottom-color:var(--amber)}
+.cribhead .lede a,.crib footer a,.cribblock p a,.cribblock li a{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(--underline)}
+.cribhead .lede a:hover,.crib footer a:hover,.cribblock p a:hover,.cribblock li a:hover{border-bottom-color:var(--accent-line)}
 /* Four rows of legend in one column is a lot of vertical space on a wide
    screen, and this page is meant to be taken in at a glance. */
 @media (min-width:760px){.cribleg{grid-template-columns:1fr 1fr}}
@@ -1050,7 +1113,7 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--amber);o
    lighter block. A panel-coloured container shows it as more panel. */
 .cards{
   display:grid;grid-template-columns:repeat(auto-fill,minmax(384px,1fr));
-  gap:1px;background:var(--panel);border:1px solid #1D2B33;border-radius:2px;overflow:hidden;
+  gap:1px;background:var(--panel);border:1px solid var(--line);border-radius:2px;overflow:hidden;
 }
 /* Grid areas rather than a row of two columns, because the three parts have to
    re-order for one column: the figure keeps its own column here, spanning the
@@ -1058,7 +1121,7 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--amber);o
    The trigger list at the foot of the page links to these, and the site bar is
    sticky — without the offset a jump lands the card's eyebrow under the bar. */
 .card{
-  background:var(--panel);padding:16px;box-shadow:0 0 0 1px #1D2B33;
+  background:var(--panel);padding:16px;box-shadow:0 0 0 1px var(--line);
   display:grid;grid-template-columns:auto minmax(0,1fr);
   grid-template-areas:"fig head" "fig body";
   gap:0 14px;align-content:start;
@@ -1069,25 +1132,25 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--amber);o
 .cardbody{grid-area:body;min-width:0}
 .card .eyebrow{font-size:10px;letter-spacing:.16em}
 .card h2{font-family:var(--disp);font-weight:700;font-size:18px;line-height:1.15;margin:5px 0 7px}
-.card h2 a{color:#F4F8F5;text-decoration:none}
-.card h2 a:hover,.card h2 a:focus-visible{color:var(--amber)}
+.card h2 a{color:var(--head);text-decoration:none}
+.card h2 a:hover,.card h2 a:focus-visible{color:var(--accent-text)}
 .card .what{font-size:13px;color:var(--mist);margin:0 0 11px}
 .kv{margin:0;font-size:13px}
 .kv dt{
   font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;
-  color:var(--amber);margin-bottom:2px;
+  color:var(--accent-text);margin-bottom:2px;
 }
 .kv dd{margin:0 0 9px;color:var(--text)}
 .kv dd:last-of-type{margin-bottom:0}
 .guard{
-  margin:11px 0 0;padding-left:11px;border-left:2px solid rgba(226,84,63,.5);
+  margin:11px 0 0;padding-left:11px;border-left:2px solid var(--bad-soft);
   font-size:12.5px;color:var(--mist);
 }
 .guard span{
   display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;
-  text-transform:uppercase;color:var(--red);margin-bottom:4px;
+  text-transform:uppercase;color:var(--bad);margin-bottom:4px;
 }
-.guard b{color:#F4F8F5}
+.guard b{color:var(--head)}
 
 /* The miniature. Same anatomy as .grid on the lesson pages — paper ground,
    heavy block rules, pencil-coloured marks — at a size where the whole shape
@@ -1140,17 +1203,17 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--amber);o
 /* These sections use .block, which offsets anchors for the lesson's sticky
    technique nav. This page has no such nav — only the site bar. */
 .cribblock{scroll-margin-top:calc(var(--bar) + 8px)}
-.cribblock .triage .try a{color:inherit;text-decoration:none;border-bottom:1px solid rgba(240,180,41,.3)}
-.cribblock .triage .try a:hover{border-bottom-color:var(--amber)}
+.cribblock .triage .try a{color:inherit;text-decoration:none;border-bottom:1px solid var(--underline-faint)}
+.cribblock .triage .try a:hover{border-bottom-color:var(--accent-line)}
 .cribblock .hint{margin-top:16px}
 .gloss{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 30px;margin:0;font-size:13.5px}
 .gloss dt{
   font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
-  color:var(--amber);margin-bottom:3px;
+  color:var(--accent-text);margin-bottom:3px;
 }
 .gloss dd{margin:0;color:var(--mist);line-height:1.5}
-.gloss dd a{color:var(--amber);text-decoration:none;border-bottom:1px solid rgba(240,180,41,.35)}
-.gloss dd a:hover{border-bottom-color:var(--amber)}
+.gloss dd a{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(--underline)}
+.gloss dd a:hover{border-bottom-color:var(--accent-line)}
 @media (max-width:900px){.gloss{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:560px){
   .gloss{grid-template-columns:1fr}
@@ -1260,12 +1323,12 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--amber);o
   clip:rect(0 0 0 0);white-space:nowrap;border:0;
 }
 
-.report .verdict{font-size:15px;line-height:1.4;color:#F4F8F5;font-weight:500}
-.report .verdict.yes{border-left-color:#8FD48A}
-.report .verdict.no{border-left-color:var(--red)}
-.report .verdict.maybe{border-left-color:var(--amber)}
-.report .lands{border-left-color:#2A3D45;color:var(--text)}
-.report .rnote{border-left-color:#2A3D45;font-size:12.5px}
+.report .verdict{font-size:15px;line-height:1.4;color:var(--head);font-weight:500}
+.report .verdict.yes{border-left-color:var(--good)}
+.report .verdict.no{border-left-color:var(--bad)}
+.report .verdict.maybe{border-left-color:var(--accent-line)}
+.report .lands{border-left-color:var(--line-ctl);color:var(--text)}
+.report .rnote{border-left-color:var(--line-ctl);font-size:12.5px}
 
 /* One condition per line, and the glyph in its own column so a wrapped
    sentence does not run back under it. */
@@ -1277,15 +1340,15 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--amber);o
 .conds li > span:first-child,.condkey li > span:first-child{
   font-family:var(--mono);font-size:13px;line-height:1.35;text-align:center;
 }
-.conds li.ok > span:first-child,.condkey li.ok > span:first-child{color:#8FD48A}
+.conds li.ok > span:first-child,.condkey li.ok > span:first-child{color:var(--good)}
 .conds li.bad,.condkey li.bad{color:var(--text)}
-.conds li.bad > span:first-child,.condkey li.bad > span:first-child{color:var(--red)}
+.conds li.bad > span:first-child,.condkey li.bad > span:first-child{color:var(--bad)}
 /* The one that matters. An unchecked condition is not a warning about the tool,
    it is the next thing you have to do at the grid, so it reads at full
    strength rather than as a footnote. */
 .conds li.assume,.condkey li.assume{color:var(--text)}
 .conds li.assume > span:first-child,.condkey li.assume > span:first-child{
-  color:var(--amber);font-weight:500;
+  color:var(--accent-text);font-weight:500;
 }
 .condkey{margin-top:10px}
 .condkey li{font-size:12.5px}
@@ -1310,7 +1373,7 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--amber);o
    520px floor made a 520px card on a 390px screen, clipped by .cards. */
 body[data-tier="master"] .cards{grid-template-columns:repeat(auto-fill,minmax(min(520px,100%),1fr))}
 .mcard .figcap{font-family:var(--sans);font-size:11.5px;line-height:1.4;max-width:calc(9 * var(--gcell));text-align:left}
-.mcard .figcap b{color:#F4F8F5}
+.mcard .figcap b{color:var(--head)}
 .mcard .kv dd{margin-bottom:8px}
 .mwhat{font-size:17px;color:var(--text);margin:0 0 16px;max-width:60ch}
 .mrow{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:16px 26px;align-items:start}
@@ -1319,14 +1382,14 @@ body[data-tier="master"] .cards{grid-template-columns:repeat(auto-fill,minmax(mi
   max-width:calc(9 * var(--gcell));text-align:left;margin:8px 0 0;
   font-family:var(--sans);font-size:12px;line-height:1.45;color:var(--mist);
 }
-.mfig .figcap b{color:#F4F8F5;font-weight:500}
+.mfig .figcap b{color:var(--head);font-weight:500}
 .mbody{min-width:0}
 .mbody .kv{margin:14px 0 0}
 .mwhy{margin:0;font-size:15px;line-height:1.65;color:var(--text)}
 /* The argument as it runs on the position beside it — the same sentence the
    coach reads out at level 5, from the same detector. */
 .mcase{
-  margin:12px 0 0;padding-left:11px;border-left:2px solid #2E4048;
+  margin:12px 0 0;padding-left:11px;border-left:2px solid var(--line-mark);
   font-size:13px;line-height:1.55;color:var(--mist);
 }
 .mcase span{
@@ -1348,7 +1411,7 @@ body[data-tier="master"] .cards{grid-template-columns:repeat(auto-fill,minmax(mi
    Advanced site and nothing here applies. */
 .tierswitch{
   display:flex;align-items:center;gap:0;margin-left:auto;
-  border:1px solid #2A3D45;border-radius:999px;padding:2px;
+  border:1px solid var(--line-ctl);border-radius:999px;padding:2px;
 }
 .tierswitch button{
   font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
@@ -1356,12 +1419,12 @@ body[data-tier="master"] .cards{grid-template-columns:repeat(auto-fill,minmax(mi
   padding:4px 9px;cursor:pointer;line-height:1.2;white-space:nowrap;
 }
 .tierswitch button:hover{color:var(--text)}
-.tierswitch button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
-.tierswitch button[aria-pressed="true"]{background:var(--amber);color:#1A1205;font-weight:500}
+.tierswitch button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.tierswitch button[aria-pressed="true"]{background:var(--seg-on-bg);color:var(--seg-on-ink);font-weight:500}
 /* Master is not a harder-looking Advanced; it is a different promise, and the
    violet is the one ink on the site that is not already saying something about
    a pattern on a board. */
-.tierswitch button[data-tier="master"][aria-pressed="true"]{background:#C6A9F0;color:#241243}
+.tierswitch button[data-tier="master"][aria-pressed="true"]{background:var(--master-fill);color:var(--on-master)}
 /* Which form the switch takes is a question about the BAR, not the window: the
    lesson pages run in a 720px column and the crib in a 1240px one, so the same
    viewport has room for the pair on one and not on the other. A container
@@ -1416,19 +1479,19 @@ body[data-tier="master"] .cards{grid-template-columns:repeat(auto-fill,minmax(mi
 /* The site bar in Master, so you can tell at a glance which set of detectors
    is reading your board. One hairline, not a repaint: the board below it is
    the same board. */
-body[data-tier="master"] .sitebar{border-bottom-color:#4A3A6B}
-body[data-tier="master"] .sitebar .mark em{color:#C6A9F0}
+body[data-tier="master"] .sitebar{border-bottom-color:var(--master-line)}
+body[data-tier="master"] .sitebar .mark em{color:var(--master-text)}
 
 /* A master finding in the coach, and the drill chips for one. Same shape as
    .adv, other end of the spectrum. */
-.chip.mst{border-color:#3D2F5C;color:#C6A9F0}
-.chip.mst:hover{border-color:#C6A9F0;color:#DCC8FA}
-.chip.mst[aria-pressed="true"]{background:#C6A9F0;color:#241243;border-color:#C6A9F0;font-weight:500}
+.chip.mst{border-color:var(--master-chip-line);color:var(--master-text)}
+.chip.mst:hover{border-color:var(--master-fill);color:var(--master-hover)}
+.chip.mst[aria-pressed="true"]{background:var(--master-fill);color:var(--on-master);border-color:var(--master-fill);font-weight:500}
 
 /* Lesson | Cheat sheet — the two views of Learn. Links rather than buttons:
    each is a page, and with JS off each href is already right for its tier. */
 .viewswitch{
-  display:inline-flex;border:1px solid #2A3D45;border-radius:999px;padding:2px;margin:0 0 18px;
+  display:inline-flex;border:1px solid var(--line-ctl);border-radius:999px;padding:2px;margin:0 0 18px;
 }
 .viewswitch a{
   display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;
@@ -1436,9 +1499,9 @@ body[data-tier="master"] .sitebar .mark em{color:#C6A9F0}
   color:var(--mist);text-decoration:none;white-space:nowrap;
 }
 .viewswitch a:hover{color:var(--text)}
-.viewswitch a:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
-.viewswitch a[aria-current="page"]{background:var(--amber);color:#1A1205;font-weight:500}
-body[data-tier="master"] .viewswitch a[aria-current="page"]{background:#C6A9F0;color:#241243}
+.viewswitch a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.viewswitch a[aria-current="page"]{background:var(--seg-on-bg);color:var(--seg-on-ink);font-weight:500}
+body[data-tier="master"] .viewswitch a[aria-current="page"]{background:var(--master-fill);color:var(--on-master)}
 
 /* ============================================================
    Gallery (generated by tools/gallery.py)
@@ -1473,12 +1536,12 @@ body[data-tier="master"] .viewswitch a[aria-current="page"]{background:#C6A9F0;c
 .galsec{
   display:grid;grid-template-columns:minmax(240px,290px) max-content;
   gap:18px 30px;align-items:start;justify-content:center;
-  padding:26px 0 30px;border-top:1px solid #1D2B33;
+  padding:26px 0 30px;border-top:1px solid var(--line);
   scroll-margin-top:calc(var(--bar) + var(--nav) + 8px);
 }
 .galsec h2{font-family:var(--disp);font-weight:700;font-size:22px;line-height:1.1;margin:6px 0 8px}
-.galsec h2 a{color:#F4F8F5;text-decoration:none}
-.galsec h2 a:hover,.galsec h2 a:focus-visible{color:var(--amber)}
+.galsec h2 a{color:var(--head);text-decoration:none}
+.galsec h2 a:hover,.galsec h2 a:focus-visible{color:var(--accent-text)}
 .galsec .what{font-size:13.5px;color:var(--mist);margin:0 0 12px}
 .galsec .guard{margin-bottom:14px}
 .galall{margin-top:2px}
@@ -1496,8 +1559,8 @@ body[data-tier="master"] .viewswitch a[aria-current="page"]{background:#C6A9F0;c
   display:block;padding:0;border:1px solid transparent;border-radius:3px;
   background:none;cursor:pointer;line-height:0;
 }
-.spotbtn:hover{border-color:#2A3D45}
-.spotbtn:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.spotbtn:hover{border-color:var(--line-ctl)}
+.spotbtn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .gal .mini,.mfig .mini,.mcard .mini{grid-template-columns:repeat(9,var(--gcell));grid-template-rows:repeat(9,var(--gcell))}
 .gal .mini i,.mfig .mini i,.mcard .mini i{font-size:var(--gfont)}
 /* A placed digit, which is part of the position rather than part of the
@@ -1518,10 +1581,10 @@ body[data-tier="master"] .viewswitch a[aria-current="page"]{background:#C6A9F0;c
   font-family:var(--sans);font-size:12.5px;line-height:1.45;color:var(--mist);
 }
 .gal .figcap .cold{font-family:var(--mono);font-size:10.5px}
-.gal .figcap b{color:#F4F8F5}
-.figcap .warm.yes b{color:#8FD48A}
-.figcap .warm.no b{color:#E58C7A}
-.figcap .cold{color:var(--pencil)}
+.gal .figcap b{color:var(--head)}
+.figcap .warm.yes b{color:var(--good)}
+.figcap .warm.no b{color:var(--warm-no)}
+.figcap .cold{color:var(--cold)}
 
 /* Cold. Everything the answer would tell you, taken back out again. */
 .spot[data-state="hidden"] .warm{display:none}
@@ -1549,8 +1612,8 @@ body[data-tier="master"] .viewswitch a[aria-current="page"]{background:#C6A9F0;c
   .galnone{width:calc(27 * var(--gcell) + 50px);max-width:none}
   .galnone p{max-width:60ch}
 }
-.galnone a,.galhero .lede a,.gal footer a{color:var(--amber);text-decoration:none;border-bottom:1px solid rgba(240,180,41,.35)}
-.galnone a:hover,.galhero .lede a:hover,.gal footer a:hover{border-bottom-color:var(--amber)}
+.galnone a,.galhero .lede a,.gal footer a{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(--underline)}
+.galnone a:hover,.galhero .lede a:hover,.gal footer a:hover{border-bottom-color:var(--accent-line)}
 
 @media (max-width:1000px){
   .galsec{grid-template-columns:minmax(0,1fr)}
@@ -1603,8 +1666,8 @@ body[data-tier="master"] .viewswitch a[aria-current="page"]{background:#C6A9F0;c
   max-width:min(520px,calc(100% - 28px));
   padding:10px 10px 10px 14px;
   background:var(--panel2);color:var(--text);
-  border:1px solid #2A3D45;border-radius:3px;
-  box-shadow:0 10px 30px rgba(0,0,0,.45);
+  border:1px solid var(--line-ctl);border-radius:3px;
+  box-shadow:0 10px 30px var(--shadow-float);
   font-size:13px;line-height:1.4;
   animation:pwabar-in .18s ease-out;
 }
@@ -1615,7 +1678,7 @@ body[data-tier="master"] .viewswitch a[aria-current="page"]{background:#C6A9F0;c
   color:var(--mist);font-size:18px;line-height:1;padding:4px 6px;
 }
 .pwabar-x:hover{color:var(--text)}
-.pwabar-x:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.pwabar-x:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 @keyframes pwabar-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (max-width:700px){
   .pwabar{
