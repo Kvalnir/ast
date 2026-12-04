@@ -1471,7 +1471,26 @@
             (lessonHref(f.id) ? ' <a href="' + lessonHref(f.id) +
              '" style="color:var(--amber)">Read the full technique &rarr;</a>' : '')
     ];
-    lad.innerHTML = steps[Math.min(S.level, 5) - 1]();
+    /* What each rung already told you, one line each, so the answer to level 1
+       is still on screen at level 4. The current rung keeps its full text below. */
+    const shorts = [
+      () => NAMES[f.id] + (f.digits.length === 1 ? ' on ' + f.digits[0] : ''),
+      () => f.region,
+      () => f.cells.map(C.cellName).join(' · '),
+      () => f.placement
+        ? C.cellName(f.placement.cell) + ' is ' + f.placement.digit
+        : f.elims.map(e => e.digit + ' from ' + C.cellName(e.cell)).join(', ')
+    ];
+    const lv = Math.min(S.level, 5);
+    let climbed = '';
+    if (lv > 1) {
+      climbed = '<ol class="rungs">';
+      for (let k = 1; k < lv; k++) {
+        climbed += '<li><span class="rn">' + k + '</span><span>' + shorts[k - 1]() + '</span></li>';
+      }
+      climbed += '</ol>';
+    }
+    lad.innerHTML = climbed + steps[lv - 1]();
   }
 
 

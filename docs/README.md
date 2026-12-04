@@ -299,6 +299,8 @@ box, most of all — every key is that field's, so an 81-character string types 
 | 4 | The candidates it kills, struck in red |
 | 5 | Why it works, linked to the full write-up |
 
+The rungs already revealed stay listed above the current one, one line each.
+
 Set **Coach** to *Off* to hunt unaided, *Names only* to know a technique exists without knowing
 where, or *Names + counts* to see how many of each. Knowing an X-Wing is on the board turns an
 unbounded search into a bounded one, which is the whole problem; the counts tell you whether the

@@ -777,6 +777,14 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--amber);o
   display:block;margin-top:7px;padding-left:9px;font-size:13px;
   color:var(--mist);border-left:1px solid #2A3D45;
 }
+/* The rungs already climbed: set back, one line each, numbered as the ladder
+   numbers them, so the current rung under them is still the thing to read. */
+.rungs{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:4px}
+.rungs li{display:flex;align-items:baseline;gap:8px;font-size:13px;line-height:1.4;color:var(--mist)}
+.rungs .rn{
+  flex:none;width:18px;height:18px;border-radius:50%;border:1px solid #2A3D45;
+  display:inline-grid;place-items:center;font-family:var(--mono);font-size:10px;color:var(--mist);
+}
 .coachrow{display:flex;gap:8px;flex-wrap:wrap}
 /* The hint controls, which sit above the ladder rather than below it so that
    rewriting the paragraph cannot move them. See trainer.html. */
