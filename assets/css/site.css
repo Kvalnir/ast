@@ -1,6 +1,12 @@
+/* A light theme: off-white page, white surfaces, near-black for text and for
+   whatever is selected, and amber kept for what the board's amber already
+   means, the pattern. */
 :root{
-  --panel:#111B21;
-  --panel2:#16232A;
+  color-scheme:light;
+  /* Segmented-control tracks and anything else set one step into the page. */
+  --recess:#EFEDE7;
+  --panel:#FFFFFF;
+  --panel2:#FFFFFF;
   --paper:#E9EEE8;
   /* Darker than it looks like it needs to be, and the reason is device pixels.
      A 1px hairline only lands on a whole device pixel at 100% and 200% display
@@ -35,71 +41,70 @@
   --link-5:#4E6A1F;
   --red:#E2543F;
   --red-ink:#B32E1B;
-  --text:#DAE3E0;
-  --mist:#8CA0A9;
+  --text:#17191C;
+  --mist:#5B6068;
   /* ---- chrome, by job ----------------------------------------------------
      Everything around the board takes its colour from here, named for what it
      is doing rather than for the hue, so a theme is a set of values and not a
-     hunt through the file. --amber doubles as a fill and as text on a dark
-     ground; those are two jobs, because on a light ground only one of them
-     can still be amber. The board's own colours (paper, rules, tints, inks)
+     hunt through the file. --amber is a fill and a line; amber TEXT is
+     --accent-text, darker, because the bright hue cannot be read on white. The board's own colours (paper, rules, tints, inks)
      are above and in the board's rules: they sit on paper, not on the page. */
-  --bg:#0A1014;
-  --bg-glow:#17262E;
-  --head:#F4F8F5;
-  --line:#1D2B33;
-  --line-card:#22343C;
-  --line-ctl:#2A3D45;
-  --line-mark:#2E4048;
-  --rail:#22343C;
-  --bar-bg:rgba(10,16,20,.9);
-  --nav-bg:rgba(10,16,20,.86);
-  --tip-bg:#0C171D;
-  --code-bg:#16232A;
-  --shadow-tip:rgba(0,0,0,.55);
-  --shadow-float:rgba(0,0,0,.45);
+  --bg:#F6F5F1;
+  --bg-glow:#F6F5F1;
+  --head:#17191C;
+  --line:#E2E0DA;
+  --line-card:#E2E0DA;
+  --line-ctl:#D5D2CA;
+  --line-mark:#CFCDC6;
+  --rail:#E2E0DA;
+  --bar-bg:rgba(255,255,255,.92);
+  --nav-bg:rgba(246,245,241,.92);
+  --tip-bg:#FFFFFF;
+  --code-bg:#EFEDE7;
+  --shadow-tip:rgba(23,25,28,.18);
+  --shadow-float:rgba(23,25,28,.16);
 
-  --accent-text:var(--amber);
-  --accent-line:var(--amber);
-  --focus:var(--amber);
-  --check:var(--amber);
-  --progress:var(--amber);
-  --underline:rgba(240,180,41,.35);
-  --underline-faint:rgba(240,180,41,.3);
-  --wash:rgba(240,180,41,.10);
-  --sel-bg:var(--amber);
-  --sel-line:var(--amber);
-  --sel-ink:#1A1205;
-  --seg-on-bg:var(--amber);
-  --seg-on-ink:#1A1205;
-  --primary-bg:var(--amber);
-  --primary-ink:#1A1205;
-  --chip-adv-line:#4A3A12;
+  --accent-text:#855A00;
+  --accent-line:#B86A00;
+  --focus:#2346C8;
+  --check:#17191C;
+  --progress:#17191C;
+  --underline:rgba(133,90,0,.4);
+  --underline-faint:rgba(133,90,0,.3);
+  --wash:rgba(240,180,41,.18);
+  --sel-bg:#17191C;
+  --sel-line:#17191C;
+  --sel-ink:#FFFFFF;
+  --seg-on-bg:#FFFFFF;
+  --seg-on-ink:#17191C;
+  --primary-bg:#17191C;
+  --primary-ink:#FFFFFF;
+  --chip-adv-line:#E3C173;
 
-  --good:#8FD48A;
-  --bad:var(--red);
-  --bad-soft:rgba(226,84,63,.5);
-  --warm-no:#E58C7A;
-  --cold:var(--pencil);
+  --good:#1E6B2A;
+  --bad:#B42318;
+  --bad-soft:rgba(180,35,24,.45);
+  --warm-no:#B42318;
+  --cold:var(--mist);
 
-  --key-bg:var(--panel2);
-  --key-sunk:var(--panel);
-  --key-ink:var(--text);
-  --key-line:#2A3D45;
+  --key-bg:#FFFFFF;
+  --key-sunk:#FBFAF8;
+  --key-ink:#17191C;
+  --key-line:#D5D2CA;
   --key-count:var(--mist);
-  --key-lit-bg:#2E5A32;
-  --key-lit-line:#8FD48A;
-  --key-lit-ink:#DFF3DC;
-  --rub-line:#5A3038;
-  --rub-ink:#E8B9AE;
-  --rub-count:#A2837C;
+  --key-lit-bg:#8FD48A;
+  --key-lit-line:#2E7D32;
+  --key-lit-ink:#123D17;
+  --rub-line:#E0A89F;
+  --rub-ink:#9A2A1C;
+  --rub-count:#9A4A3E;
 
-  --master-text:#C6A9F0;
-  --master-fill:#C6A9F0;
-  --on-master:#241243;
-  --master-hover:#DCC8FA;
-  --master-line:#4A3A6B;
-  --master-chip-line:#3D2F5C;
+  --master-text:#5B2FB8;
+  --master-fill:#6435C9;
+  --on-master:#FFFFFF;
+  --master-hover:#3B1E7A;
+  --master-line:#C9B6EE;
+  --master-chip-line:#D5C6F2;
 
   --sans:"Instrument Sans",system-ui,-apple-system,sans-serif;
   --disp:"Bricolage Grotesque","Helvetica Neue",system-ui,-apple-system,sans-serif;
@@ -1688,3 +1693,53 @@ body[data-tier="master"] .viewswitch a[aria-current="page"]{background:var(--mas
   @keyframes pwabar-in-top{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 }
 @media (prefers-reduced-motion:reduce){.pwabar{animation:none}}
+
+/* ============================================================
+   Light theme: shape and role
+
+   The colours are the tokens at the top. These are the places where the theme
+   changes what a thing looks like, not only what colour it is. Nothing here
+   changes a height: the board constants were measured and still hold.
+   ============================================================ */
+
+/* The page you are on, as a filled pill rather than a coloured word. */
+.sitebar nav a{border-radius:8px}
+.sitebar nav a[aria-current="page"]{background:var(--sel-bg);color:var(--sel-ink)}
+.sitebar nav a[aria-current="page"]:hover{color:var(--sel-ink)}
+
+/* Segmented controls: a recessed track with the chosen side raised off it. */
+.tierswitch,.viewswitch{background:var(--recess);border-color:var(--recess)}
+.tierswitch button[aria-pressed="true"],.viewswitch a[aria-current="page"]{box-shadow:0 1px 2px rgba(23,25,28,.14)}
+
+/* Digits are the black keys, notes the white ones, so the two pads are told
+   apart by lightness before either is read. */
+.padpen{--key-bg:#17191C;--key-sunk:#2B2F35;--key-ink:#FFFFFF;--key-line:#17191C;--key-count:#C9CCD1}
+.padpen.rubmode{--key-bg:#FFF0EE;--key-sunk:#FFF0EE;--key-ink:#9A2A1C;--key-count:#9A4A3E}
+/* All nine placed. Set back by colour: faded black is still a dark key. */
+.pad.padpen .key.done:not(.focused){opacity:1;background:var(--recess);border-color:var(--recess);color:#8A9098}
+.pad.padpen .key.done:not(.focused) .left{color:#8A9098}
+
+/* One filled button per panel: the way forward. */
+.coachrow.lead #bMore{background:var(--primary-bg);border-color:var(--primary-bg);color:var(--primary-ink)}
+.tbtn.cta{background:#FBFAF8;border-color:#9EA3AA;color:var(--text)}
+.tbtn.cta:hover{border-color:var(--text)}
+.coachhead h2{color:var(--head)}
+.badge.lvl{background:var(--sel-bg);border-color:var(--sel-bg);color:var(--sel-ink)}
+.chip.adv:not([aria-pressed="true"]){background:#FFF8E6}
+
+/* Rounder, as the surfaces are now cards on a page. */
+.tbtn,.setrow select,.pastebox textarea{border-radius:8px}
+.pad .key{border-radius:10px}
+.badge,.chip{border-radius:99px}
+.saved{border-radius:99px}
+.coach,.legend,.scan,.minicase{border-radius:14px}
+.auto,.hint,.pwabar,.tip{border-radius:10px}
+
+/* Text that was set back by opacity. On white the same fade drops under 4.5:1. */
+.chip .n{opacity:.92}
+.mcase span{opacity:1}
+.tierflip span{opacity:1}
+.pad .key.focused .left{color:currentColor}
+nav[aria-label="Techniques"] a,.reveal{border-radius:8px}
+/* The idle notes pad: faded a third on white all but vanishes. */
+#padMark .key.done{opacity:.5}

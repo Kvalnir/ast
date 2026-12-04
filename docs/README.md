@@ -753,6 +753,15 @@ Still deliberately absent, on both tiers: almost locked sets, Sue de Coq, death 
 and finned chains, forcing chains and Nishio. They are past what any generator's hardest tier
 asks for, and each is rarer than the mistake you would make hunting it.
 
+## Colour
+
+The site is light: an off-white page, white surfaces, near-black for text and for whatever is
+selected. Everything around the board takes its colour from the tokens at the top of `site.css`,
+each named for the job it does. Amber is a fill and a line; amber *text* is the darker
+`--accent-text`, because the bright hue cannot be read on white. The board keeps its own paper,
+rules, tints and inks, which are chosen against each other and not against the page. The icons are
+still the dark tile.
+
 ## Words
 
 Three words, three jobs, and the site is consistent about them — worth keeping that way, because
