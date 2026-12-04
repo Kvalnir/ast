@@ -9,7 +9,7 @@
  * they clear storage. There is no build step to do this automatically —
  * changing it is part of editing the site.
  */
-const VERSION = 'v48';  // v48: four destinations in the site bar; Lesson | Cheat sheet switch under Learn
+const VERSION = 'v49';  // v49: the trainer's header is a status line with progress; the board takes the height
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

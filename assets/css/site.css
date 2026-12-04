@@ -309,6 +309,18 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid #1D2B33;color:var(-
 .thead{padding:22px 0 14px}
 .thead h1{font-size:clamp(26px,7vw,38px);margin-bottom:10px}
 .tmeta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:4px}
+/* The heading stays for screen readers and the outline; on screen the badge
+   row is the whole header, because every line above the board is a line
+   taken from it. */
+.sr-only{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0 0 0 0);white-space:nowrap;border:0;
+}
+.tprog{display:inline-flex;align-items:center;gap:8px;flex:1 1 120px;min-width:120px}
+.tprog-bar{flex:1 1 auto;height:4px;border-radius:2px;background:#22343C;overflow:hidden}
+.tprog-bar > span{display:block;height:100%;width:0;background:var(--amber);transition:width .2s ease}
+.tprog-n{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--mist);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.tprog-bar > span{transition:none}}
 .badge{
   font-family:var(--mono);font-size:11px;letter-spacing:.08em;padding:4px 9px;
   border:1px solid #2A3D45;border-radius:2px;color:var(--mist);white-space:nowrap;
@@ -899,16 +911,17 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--amber);o
      The 3x3 pad is width-capped instead, so its height is fixed no matter how
      big the board gets, and it belongs in the constant.
 
-     410px, and every part of it was measured in the browser rather than
-     reasoned about: 196px above the column (site bar, a one-line standfirst,
-     the meta row) plus about 195px below the board (the tools-and-pad row, the
-     one-line hint, and the margins), with 14px of air at the bottom to match
-     the sticky top. The pads take their width from the row and their height
-     from the keys' aspect ratio, so the block under the board grows a little
-     with the board — about 0.4px per pixel — which is why this is measured at
-     a 900px window rather than derived. It was 441 while the standfirst ran
-     to two lines and the hint to two; each line taken out of the header is a
-     line given to the board.
+     342px, and every part of it was measured in the browser rather than
+     reasoned about: 104px above the column (the site bar and the header, which
+     is the badge row alone — the heading is off screen and the standfirst is
+     gone) plus 224px below the board (the tools-and-pad row, the one-line hint,
+     and the margins), with 14px of air at the bottom to match the sticky top.
+     The pads take their width from the row and their height from the keys'
+     aspect ratio, so the block under the board grows a little with the board —
+     about 0.4px per pixel — which is why this is measured at a 900px window
+     rather than derived. It was 410 with a heading and a one-line standfirst
+     above the board, and 441 when the standfirst and the hint each ran to two
+     lines; each line taken out of the header is a line given to the board.
 
      Re-measure this if anything in the column changes height. The check is that
      .tplay's bottom lands on the viewport bottom: short by a lot and the board
@@ -917,14 +930,14 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--amber);o
      below, because its header and its controls are not the same height.
 
      620px is a comfort ceiling — past it the cells are just large, and the
-     coach column starts to look starved. It is reached at a 1061px-tall window.
+     coach column starts to look starved. It is reached at a window about 965px tall.
      min() with 100% keeps a very tall window from making the board wider than
      its column, and the 320px floor keeps a short one from shrinking it to
      nothing: past that point the page scrolls, which is better than an
      unreadable board. */
   .tplay{
     position:sticky;top:14px;
-    width:min(100%,620px,max(320px,calc(100vh - 410px)));
+    width:min(100%,620px,max(320px,calc(100vh - 342px)));
     margin-inline:auto;
   }
   /* Board digits size off the board itself (see .boardwrap container-type), so

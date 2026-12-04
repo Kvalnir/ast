@@ -47,8 +47,9 @@ in that column changes height — the standfirst, the hint line, the pads, the t
 the column's bottom should land just above the viewport bottom. Over, and `position:sticky`
 stops working; short, and the board is smaller than it could be.
 
-The entry text on the trainer and the check board is one sentence on purpose: every line of
-prose above the board is a line taken from the grid on every visit, on every phone.
+The trainer has no entry text, just the status line (badges and progress); the check board's
+entry text is one sentence on purpose. Every line of prose above the board is a line taken from
+the grid on every visit, on every phone.
 
 ## Verifying
 

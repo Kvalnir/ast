@@ -180,15 +180,16 @@ python3 -m http.server 8123
 
 ## The trainer
 
-**The board is on the first screen.** The standfirst on the trainer and the check board is one
-sentence, and the hint line under the pads is kept to one line down to the 320px board floor, so
-that on a phone the whole board and both pads fit above the fold and on a laptop the board is as
-large as the window allows. The explanation of *why* the controls are the way they are lives
-here and in the tooltips, not above the board — every line of prose up there is a line taken
-from the grid on every visit. The board's size on a wide screen is a measured constant in
-`site.css` (`.tplay`, and `.check .tplay` for the check page, whose header and controls are not
-the same height); re-measure it if anything in the column changes height, and the comment there
-says how.
+**The board is on the first screen.** The trainer has no entry text, only a status line (level,
+givens, what it needs, squares filled); the check board keeps its one sentence. The hint line
+under the pads is kept to one line down to the 320px board floor, so that on a phone the whole
+board and both pads fit above the fold and on a laptop the board is as large as the window
+allows. The explanation of *why* the controls are the way they are lives here and in the
+tooltips, not above the board — every line of prose up there is a line taken from the grid on
+every visit. The board's size on a wide screen is a measured constant in `site.css` (`.tplay`,
+currently `100vh - 342px`, and `.check .tplay` for the check page, whose header and controls are
+not the same height); re-measure it if anything in the column changes height, and the comment
+there says how.
 
 **It keeps the News+ reflexes that matter.** Autofill, per-square Autocheck, notes in fixed 3×3
 slots, and — importantly — notes cleared on entry *before* the entry is judged. Enter a wrong digit

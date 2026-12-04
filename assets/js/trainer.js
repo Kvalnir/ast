@@ -1262,6 +1262,9 @@
         ? 'needs ' + hard.map(x => NAMES[x] || x).join(' + ')
         : 'subsets only';
     }
+    const filled = S.grid.filter(v => v).length;
+    $('mProg').textContent = filled + ' / 81';
+    $('mProgBar').style.width = (filled / 81 * 100).toFixed(1) + '%';
     $('boardwrap').classList.toggle('inspecting', S.inspect);
     renderCoach();
     renderInspector();
