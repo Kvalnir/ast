@@ -189,7 +189,8 @@ tooltips, not above the board — every line of prose up there is a line taken f
 every visit. The board's size on a wide screen is a measured constant in `site.css` (`.tplay`,
 currently `100vh - 342px`, and `.check .tplay` for the check page, whose header and controls are
 not the same height); re-measure it if anything in the column changes height, and the comment
-there says how.
+there says how. Under a window about 790px tall the trainer's column holds at 450px, so the two
+pads and the tools stay in one row, and only the board shrinks, against a second constant.
 
 **It keeps the News+ reflexes that matter.** Autofill, per-square Autocheck, notes in fixed 3×3
 slots, and — importantly — notes cleared on entry *before* the entry is judged. Enter a wrong digit

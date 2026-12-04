@@ -637,6 +637,9 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid #1D2B33;color:var(-
   background:var(--amber);color:#1A1205;border-color:var(--amber);font-weight:500;
 }
 .tools #bCapCancel{grid-column:1 / -1}
+/* Ten mono characters in a 72px button: with the usual padding it breaks onto
+   two lines and makes all three rows, and so the column, taller. */
+.tools #bCapClear{padding-inline:0;white-space:nowrap}
 /* The basis is set by the longest label at this size — "Autoclear" is 9 mono
    characters, and two of them plus the gap is what 150px buys. Every pixel here
    comes straight out of the keypad beside it, which on a 390px phone is the
@@ -969,9 +972,18 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--amber);o
      unreadable board. */
   .tplay{
     position:sticky;top:14px;
-    width:min(100%,620px,max(320px,calc(100vh - 342px)));
+    width:min(100%,620px,max(450px,calc(100vh - 342px)));
     margin-inline:auto;
   }
+  /* On a short window the column and the board part company. The row under the
+     board needs 450px to stay one row (two pads at their 140px basis, the 150px
+     tools and two 10px gaps); narrower, and the digit pad wrapped to a second
+     row below the fold. So the column stops at 450 and only the board goes on
+     shrinking, against its own constant: 104px above, 183px below a 450px
+     column, 14px of air. It takes over under a 792px window, where the two
+     rules meet, and stops at the 320px floor. The check page's row is only one
+     pad and the tools, which never wraps, so it is left alone. */
+  .trainer:not(.check) .boardwrap{max-width:max(320px,calc(100vh - 301px));margin-inline:auto}
   /* Board digits size off the board itself (see .boardwrap container-type), so
      the column can be any width without the numbers drifting. */
 }
