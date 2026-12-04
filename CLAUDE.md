@@ -1,7 +1,7 @@
 # Working on this repo
 
-Static site, no build step, served from `main` at kvalnir.github.io/ast/. The README is the
-long version; these are the rules that bite if you skip them.
+Static site, no build step, served from `main` at kvalnir.github.io/ast/. The README
+(`docs/README.md`) is the long version; these are the rules that bite if you skip them.
 
 ## Before you push
 

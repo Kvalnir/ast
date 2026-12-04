@@ -80,7 +80,7 @@ git init
 git add index.html trainer.html cheatsheet.html gallery.html check.html \
         manifest.webmanifest sw.js assets tools \
         .githooks \
-        .gitignore .nojekyll README.md
+        .gitignore .nojekyll docs
 git commit -m "Sudoku pattern trainer"
 git branch -M main
 git remote add origin git@github.com:<you>/<repo>.git
