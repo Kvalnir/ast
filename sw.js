@@ -9,7 +9,7 @@
  * they clear storage. There is no build step to do this automatically —
  * changing it is part of editing the site.
  */
-const VERSION = 'v50';  // v50: the coach ladder keeps the rungs already climbed on screen
+const VERSION = 'v51';  // v51: type-in button up front; note keys draw each digit in its slot
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

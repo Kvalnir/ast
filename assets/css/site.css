@@ -641,6 +641,8 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid #1D2B33;color:var(-
 .tbtn:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .tbtn[aria-pressed="true"]{background:var(--amber);color:#1A1205;border-color:var(--amber);font-weight:500}
 .tbtn:disabled{opacity:.35;cursor:default}
+.tbtn.cta{display:block;width:100%;margin-top:10px;padding:12px;border-style:dashed;border-color:var(--amber-ink);color:var(--amber)}
+.tbtn.cta:hover{border-color:var(--amber)}
 
 /* Three by three, the shape News+ uses, and not an arbitrary one: the notes
    inside a square are laid out on the same 3x3 with the same digit order, so
@@ -686,6 +688,19 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid #1D2B33;color:var(-
    colours for one fact read as two facts. The dot carries the state without
    relying on hue. */
 .padmark .key{border-style:dashed}
+/* The digit sits where that note sits in a square: the pad and the square
+   share one 3x3, and now the key shows it rather than the README saying it.
+   By id, not .padmark: the check page's pad wears that class too and writes
+   its digits bare, so these rules would shove every one into a corner. The id
+   also outranks the wide-screen .pad .key font size. */
+#padMark .key{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font-size:13px;padding:4px}
+#padMark .key .slot{grid-column:var(--c);grid-row:var(--r);line-height:1}
+#padMark .key.noted .slot{text-decoration:line-through}
+#padMark.himode .key.noted .slot{text-decoration:none}
+/* The corner dot would sit on top of the 3's slot. The filled key already
+   carries the state, and its fill differs from the bare key in lightness,
+   not only in hue. */
+#padMark .key.noted::before{display:none}
 /* Each state wears what it wears on the board, or the pad is telling you a
    different story from the square. Crossed off is the pencil grey and the
    strike; highlighted is the violet. */

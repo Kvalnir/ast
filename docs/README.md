@@ -200,7 +200,8 @@ restores both. Practising on a board with different reflexes would be practising
 thing you are working around rather than a thing worth copying: it makes every press a question you
 answer twice. So there are two pads, one job each — **notes on the left, digits on the right** — and
 the tools between them. Both are 3×3 because the notes inside a square are laid out on the same 3×3
-in the same order, which makes "the 7 is bottom-left" one fact rather than two.
+in the same order, which makes "the 7 is bottom-left" one fact rather than two. The notes pad
+draws each digit in its own slot of the key, where that note sits inside a square.
 
 With nothing selected, the right pad lights that digit across the board instead. That is the one
 place the old rule survives, and it is what the focus square on a note means everywhere else.
@@ -369,9 +370,10 @@ notes, so an elimination you made in error is invisible until the grid dies twen
 
 **Importing the puzzle you are stuck on** is the point of the whole thing: the thirty-two in the
 bank and anything the maker deals are for practice, and the one beating you is on another screen. Press **Type in a puzzle** and the
-board becomes the entry surface — tap a square, tap the printed digit, one tap each. There is a
-paste box for the desktop case, and an imported puzzle rides in the URL (`trainer.html#p=…`), so
-a link moves it between the phone and the desk.
+board becomes the entry surface — tap a square, tap the printed digit, one tap each. The same
+entry starts from **Type in the puzzle you are stuck on** in the Puzzle panel, which sits directly
+under the coach. There is a paste box for the desktop case, and an imported puzzle rides in the URL
+(`trainer.html#p=…`), so a link moves it between the phone and the desk.
 
 You enter the givens and nothing else. The solution comes from the solver, the technique tags from
 the coach's own detectors, and the level from those — an imported puzzle is a bank entry like any

@@ -182,7 +182,10 @@
 
     const mk = document.createElement('button');
     mk.className = 'key'; mk.type = 'button';
-    mk.textContent = d;
+    mk.innerHTML = '<span class="slot">' + d + '</span>';
+    mk.style.setProperty('--c', (d - 1) % 3 + 1);
+    mk.style.setProperty('--r', Math.floor((d - 1) / 3) + 1);
+    mk.setAttribute('aria-label', 'Note ' + d);
     mk.addEventListener('click', () => mark(d));
     padMark.appendChild(mk);
   }
@@ -1238,7 +1241,7 @@
        Erase and the pen pad stay: those are the transcription controls. The
        marking pad goes with the rest — there are no notes to mark yet. */
     ['bAutofill', 'bAutoclear', 'bHi', 'bOff', 'bErase', 'bMore', 'bCheckNotes', 'bNew',
-     'bRestart', 'bCatchUp', 'bCopyLink', 'bClearBase', 'bQuiz', 'bMake', 'bMakeLink']
+     'bRestart', 'bCatchUp', 'bCopyLink', 'bClearBase', 'bQuiz', 'bMake', 'bMakeLink', 'bTypeIn']
       .forEach(id => { $(id).disabled = S.capture; });
     [...$('needs').querySelectorAll('.chip')].forEach(b => { b.disabled = S.capture; });
     /* A made puzzle lives nowhere but this board and the URL, so the link is
@@ -1801,6 +1804,9 @@
   $('sTier').addEventListener('change', e => { S.tier = e.target.value; newPuzzle(); });
 
   $('bCapture').addEventListener('click', () => { startCapture(null); iSay(''); });
+  /* The same capture, from where a stuck reader looks first. Import opens too,
+     because its panel holds the Check it / Cancel buttons capture needs. */
+  $('bTypeIn').addEventListener('click', () => { $('importer').open = true; $('bCapture').click(); });
   $('bPaste').addEventListener('click', () => {
     importPanel('paste');
     relayout(null);

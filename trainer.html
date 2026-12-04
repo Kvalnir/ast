@@ -148,6 +148,32 @@
     </div>
   </section>
 
+  <section class="coach">
+    <div class="coachhead"><h2>Puzzle</h2></div>
+    <div class="coachrow">
+      <button class="tbtn" id="bNew">New puzzle</button>
+      <button class="tbtn" id="bRestart">Restart this one</button>
+      <button class="tbtn" id="bCheckNotes" title="The one thing News+ cannot check">Check my notes</button>
+      <button class="tbtn" id="bClearBase" title="Play out every single, pointing pair, claiming and subset, and stop at the first advanced pattern">Clear the basics</button>
+    </div>
+    <button class="tbtn cta" id="bTypeIn" type="button" title="Opens Import and turns the board into the entry surface">Type in the puzzle you are stuck on</button>
+    <!-- Named for what the puzzle asks of you rather than for how it feels:
+         Easy needs nothing but singles, Normal adds pointing pairs and subsets,
+         and the two hard tiers are split by how many advanced patterns you have
+         to find. Changing it deals a new puzzle, which is what a difficulty
+         selector is for — the button above deals another at the same setting. -->
+    <div class="setrow">
+      <label>Difficulty
+        <select id="sTier">
+          <option value="easy">Easy &mdash; singles only</option>
+          <option value="normal">Normal &mdash; pointing and pairs</option>
+          <option value="challenging" selected>Challenging &mdash; one advanced pattern</option>
+          <option value="extra">Extra &mdash; two or more</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
   <!-- Read the board. The coach hands its answer down a ladder, one rung per
        press; this asks the opposite way round — you point at the squares and it
        says what they are. It is the anti-thesis of a trainer, which is why it
@@ -236,31 +262,6 @@
     </div>
     <p class="note" id="kResult" role="status" aria-live="polite"></p>
   </details>
-
-  <section class="coach">
-    <div class="coachhead"><h2>Puzzle</h2></div>
-    <div class="coachrow">
-      <button class="tbtn" id="bNew">New puzzle</button>
-      <button class="tbtn" id="bRestart">Restart this one</button>
-      <button class="tbtn" id="bCheckNotes" title="The one thing News+ cannot check">Check my notes</button>
-      <button class="tbtn" id="bClearBase" title="Play out every single, pointing pair, claiming and subset, and stop at the first advanced pattern">Clear the basics</button>
-    </div>
-    <!-- Named for what the puzzle asks of you rather than for how it feels:
-         Easy needs nothing but singles, Normal adds pointing pairs and subsets,
-         and the two hard tiers are split by how many advanced patterns you have
-         to find. Changing it deals a new puzzle, which is what a difficulty
-         selector is for — the button above deals another at the same setting. -->
-    <div class="setrow">
-      <label>Difficulty
-        <select id="sTier">
-          <option value="easy">Easy &mdash; singles only</option>
-          <option value="normal">Normal &mdash; pointing and pairs</option>
-          <option value="challenging" selected>Challenging &mdash; one advanced pattern</option>
-          <option value="extra">Extra &mdash; two or more</option>
-        </select>
-      </label>
-    </div>
-  </section>
 
   </div><!-- /.tside -->
   </div><!-- /.tgrid -->
