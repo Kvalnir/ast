@@ -180,7 +180,7 @@ GLOSSARY = [
     ("Locked candidates", "The umbrella term for pointing pairs and claiming."),
     ("Base / crossing line", "In fish, the lines you count spots in, and the lines you delete from."),
     ("Hinge", "In an XY-Wing, the middle cell that sees both wings."),
-    ("Deadly pattern", "Four cells at the corners of a rectangle spanning two boxes, all holding the same two candidates. A puzzle with one solution cannot contain one &mdash; <a href=\"index.html#uniqueness\">the note at the foot of Patterns</a> says why that is a footnote here and not a tenth card."),
+    ("Deadly pattern", "Four cells at the corners of a rectangle spanning two boxes, all holding the same two candidates. A puzzle with one solution cannot contain one &mdash; <a href=\"index.html#uniqueness\">the note at the foot of the lesson</a> says why that is a footnote here and not a tenth card."),
 ]
 
 
@@ -246,18 +246,21 @@ HTML = f'''<!DOCTYPE html>
   <div class="sitebar">
     <span class="mark"><span class="mark-long">Advanced Sudoku <em>Techniques</em></span><span class="mark-short">AST</span></span>
     <nav>
-      <a data-page="patterns" href="index.html">Patterns</a>
-      <a data-page="trainer" href="trainer.html">Trainer</a>
-      <a data-page="cheatsheet" aria-current="page" href="cheatsheet.html">Cheat sheet</a>
-      <a data-page="gallery" href="gallery.html">Gallery</a>
+      <a data-page="trainer" href="trainer.html">Train</a>
+      <a data-page="patterns" aria-current="page" href="index.html">Learn</a>
+      <a data-page="gallery" href="gallery.html">Practise</a>
       <a data-page="check" href="check.html">Check</a>
     </nav>
   </div>
 
   <header class="cribhead">
+  <div class="viewswitch" role="group" aria-label="Learn: the lesson or the cheat sheet">
+    <a data-page="patterns" href="index.html">Lesson</a>
+    <a data-page="cheatsheet" href="cheatsheet.html" aria-current="page">Cheat sheet</a>
+  </div>
     <p class="kicker">Advanced Sudoku Techniques · crib notes</p>
     <h1>Nine patterns, <em>one page</em>.</h1>
-    <p class="lede">Every technique reduced to the trigger that fires it and the deletion it earns. <a href="index.html">Patterns</a> is the explainer — this is the thing you keep open while you play. Each name links back to its full write-up.</p>
+    <p class="lede">Every technique reduced to the trigger that fires it and the deletion it earns. <a href="index.html">The lesson</a> is the explainer — this is the thing you keep open while you play. Each name links back to its full write-up.</p>
     <div class="legend cribleg">
       <p><span class="swatch b"></span> Amber cells are the pattern doing the work</p>
       <p><span class="swatch l"></span> Lines connect the pattern: one colour per pair, and a dashed line takes the colours of both pairs it joins</p>
@@ -292,7 +295,7 @@ HTML = f'''<!DOCTYPE html>
   </section>
 
   <footer>
-    <p>The positions in these figures are the same ones <a href="index.html">Patterns</a> works through in full, and every elimination shown is checked against the puzzle's solution. Square references use <code>r5c3</code> for row 5, column 3. To practise the patterns on a live board, open the <a href="trainer.html">trainer</a>.</p>
+    <p>The positions in these figures are the same ones <a href="index.html">the lesson</a> works through in full, and every elimination shown is checked against the puzzle's solution. Square references use <code>r5c3</code> for row 5, column 3. To practise the patterns on a live board, open the <a href="trainer.html">trainer</a>.</p>
   </footer>
 
 </div>

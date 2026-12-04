@@ -405,10 +405,11 @@ position is what the link should open on. Restart still exists for getting back 
 
 ## The cheat sheet
 
-**It is a peer of the other two, not a subsection.** It has its own link in the site bar because it
-is a thing you keep open beside the puzzle, the way the trainer is — the lesson is what you read
-once, this is what you glance at. Patterns links to it from the hero and from the triage table, and
-every card title links back to its own write-up.
+**It is a page of its own, not a section of the lesson.** It is the thing you keep open beside the
+puzzle: the lesson is what you read once, this is what you glance at. In the site bar it lives under
+**Learn**, one press from the lesson by the **Lesson | Cheat sheet** switch at the top of both. The
+lesson links to it from the hero and from the triage table, and every card title links back to its
+own write-up.
 
 **The figures are the same positions the lesson works through**, drawn small: same paper ground,
 same amber pattern cells, same struck-red eliminations, same connecting lines from the same
@@ -420,7 +421,7 @@ would quietly break the promise made at the top of this file — so the eliminat
 six moves, the trigger table read feature-first rather than name-first, and a glossary. There is no
 JavaScript on the page at all.
 
-**Uniqueness is a footnote, not a card** — see the note at the foot of Patterns, linked from the
+**Uniqueness is a footnote, not a card** — see the note at the foot of the lesson, linked from the
 glossary. The reasoning is in *Notes on scope* below.
 
 ## The gallery
@@ -499,7 +500,9 @@ it is the only place that knows `patterns` means `index.html` down here and `mas
 Nav links carry `data-page`; the body carries `data-page` and, on a page that exists in one tier
 only, `data-tier`. Visiting such a page directly sets the switch rather than arguing with it. The
 tier lives in `localStorage`, not the URL: it is a setting about you, and a link someone sends you
-should open at the tier you read in.
+should open at the tier you read in. The bar's links are grouped by `NAV_GROUP` in `tier.js` (the
+cheat sheet lights **Learn**), and the `.viewswitch` links at the top of the lesson and cheat sheet
+are retargeted per tier exactly as the nav's are.
 
 **What the trainer does with it.** `recompute()` appends master findings to the Advanced ones and
 re-sorts by rank, so a naked single still comes before a chain and the coach's ladder, chips and
@@ -752,5 +755,8 @@ pages in a row.
   *Nine patterns, the pattern doing the work, pattern cells.* The default; when in doubt, use it.
 - **Technique** — the named method you apply, as a method: the drills, the coach ladder, the
   detectors in `techniques.js`.
+- **Area names in the site bar** — *Train, Learn, Practise, Check* — name what you have come to do.
+  The pages keep their nouns in prose: the trainer, the lesson or reference, the cheat sheet, the
+  gallery, the pattern check. Neither replaces the other.
 - **Shape** is not used as a synonym for either. It was — in the hero, the figure captions and the
   cheat sheet's title — and the pages ended up disagreeing about what to call the same thing.

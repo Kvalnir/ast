@@ -30,6 +30,9 @@
     trainer: { advanced: 'trainer.html', master: 'trainer.html' },
     check: { advanced: 'check.html', master: 'check.html' }
   };
+  /* The bar has four destinations and the site has five page kinds: the cheat
+     sheet lives under Learn, beside the lesson, and lights Learn's link. */
+  const NAV_GROUP = { cheatsheet: 'patterns' };
 
   function stored() {
     try {
@@ -52,11 +55,14 @@
 
   function paint() {
     body.setAttribute('data-tier', tier);
-    document.querySelectorAll('nav a[data-page]').forEach(a => {
+    document.querySelectorAll('nav a[data-page], .viewswitch a[data-page]').forEach(a => {
       const p = PAGES[a.getAttribute('data-page')];
       if (!p) return;
       a.setAttribute('href', p[tier]);
-      if (a.getAttribute('data-page') === here) a.setAttribute('aria-current', 'page');
+      /* In the switch the current link is the page itself; in the bar it is
+         the group the page belongs to. */
+      const target = a.closest('.viewswitch') ? here : (NAV_GROUP[here] || here);
+      if (a.getAttribute('data-page') === target) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     });
     document.querySelectorAll('.tierswitch button[data-tier]').forEach(b => {
@@ -108,7 +114,7 @@
       b.addEventListener('click', () => go(t));
       wrap.appendChild(b);
     });
-    /* A phone cannot hold a wordmark, five destinations and a two-word
+    /* A phone cannot hold a wordmark, four destinations and a two-word
        segmented control on one line, and this bar is sticky, so a second line
        is charged to every screen of every puzzle. Below 560px the pair is
        replaced by one button that names the tier you are in and switches when

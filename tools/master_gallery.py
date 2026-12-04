@@ -135,10 +135,9 @@ PAGE = '''<!DOCTYPE html>
   <div class="sitebar">
     <span class="mark"><span class="mark-long">Advanced Sudoku <em>Techniques</em></span><span class="mark-short">AST</span></span>
     <nav>
-      <a data-page="patterns" href="master.html">Patterns</a>
-      <a data-page="trainer" href="trainer.html">Trainer</a>
-      <a data-page="cheatsheet" href="master-cheatsheet.html">Cheat sheet</a>
-      <a data-page="gallery" aria-current="page" href="master-gallery.html">Gallery</a>
+      <a data-page="trainer" href="trainer.html">Train</a>
+      <a data-page="patterns" href="master.html">Learn</a>
+      <a data-page="gallery" aria-current="page" href="master-gallery.html">Practise</a>
       <a data-page="check" href="check.html">Check</a>
     </nav>
   </div>
