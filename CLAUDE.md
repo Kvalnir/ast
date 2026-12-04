@@ -41,7 +41,8 @@ only at the end, so a killed run leaves `bank.json` intact.
   one theme. Amber text is `--accent-text`, never `--amber`. The board's tints are `--paper`,
   `--rule*` and `--b-*`. A rule about how the light theme *looks* is prefixed
   `:where(html:not([data-theme="dark"]))`. `assets/js/theme.js` picks the theme and repeats the bar
-  colour for `theme-color`; each page head loads it before the stylesheet.
+  colour for `theme-color` and the iOS status-bar style; each page head loads it before the
+  stylesheet, after both metas.
 - **Icon geometry**: `tools/icons.py` and `assets/icons/icon.svg`.
 - **Prose for the master tier**: `tools/master_data.py`, shared by three pages.
 
@@ -52,6 +53,12 @@ viewport height with a constant that was measured in a browser at a 900px window
 in that column changes height — the standfirst, the hint line, the pads, the tools — re-measure:
 the column's bottom should land just above the viewport bottom. Over, and `position:sticky`
 stops working; short, and the board is smaller than it could be.
+
+The column sticks at `var(--bar) + 14px`, under the sticky site bar, and on desktop `.tside`
+carries 32px of the page's foot so the grid ends close enough to the page bottom for the board
+to stay stuck to the end. Change the bar's height, the page's bottom padding or the 14px, and
+check the board's top after scrolling to the end of the page (it should be 62px at a 900px
+window).
 
 The trainer has no entry text, just the status line (badges and progress); the check board's
 entry text is one sentence on purpose. Every line of prose above the board is a line taken from

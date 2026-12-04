@@ -762,7 +762,10 @@ asks for, and each is rarer than the mistake you would make hunting it.
 
 There are two themes and a button in the site bar choosing **System**, **Light** or **Dark**;
 System follows the device, live. `theme.js` runs in the head, ahead of the stylesheet, and writes
-`data-theme` on `<html>`; the choice is kept in `localStorage` as `ast:theme`. With JS off the site
+`data-theme` on `<html>`; the choice is kept in `localStorage` as `ast:theme`. It also sets the
+browser's `theme-color` and, for an installed iPhone app, `apple-mobile-web-app-status-bar-style`
+(`black` for dark, `default` for light), which is why the script sits after both metas in every
+head. With JS off the site
 is light.
 
 Light is an off-white page, white surfaces and a white board, near-black for text and for whatever
