@@ -287,7 +287,7 @@ build on it.
 
 <kbd>Shift</kbd> is read off `event.code` rather than `event.key`, because shift+5 arrives as `%`.
 
-These belong to the board, and only to the board: while the caret is in a text field — the paste
+These belong to the board, and only to the board: while the caret is in a text field — the digit
 box, most of all — every key is that field's, so an 81-character string types in whole.
 
 **The coach is a ladder, not an answer.** Findings escalate only as far as you ask:
@@ -371,12 +371,13 @@ notes, so an elimination you made in error is invisible until the grid dies twen
 
 **Importing the puzzle you are stuck on** is the point of the whole thing: the thirty-two in the
 bank and anything the maker deals are for practice, and the one beating you is on another screen.
-Press **Type in a puzzle** and the board becomes the entry surface — tap a square, tap the printed
-digit, one tap each, or type it. **Check it**, **Clear grid** and **Cancel** take the tools' places
-beside the keypad while you do, and a refusal is explained above the board. The same entry starts
-from **Type in the puzzle you are stuck on** in the Puzzle panel, which sits directly under the
-coach. There is a paste box for the desktop case, and an imported puzzle rides in the URL
-(`trainer.html#p=…`), so a link moves it between the phone and the desk.
+Press **Type in the puzzle you are stuck on** in the Puzzle panel, which sits directly under the
+coach, and type or paste the grid as one run, 0 for each blank: the box lays it out nine to a line,
+counts to 81, and <kbd>Enter</kbd> loads it. The other way in is **Tap them on the board**, where
+the board becomes the entry surface — tap a square, tap the printed digit; **Check it**, **Clear
+grid** and **Cancel** take the tools' places beside the keypad while you do. A grid that is not a
+real puzzle lands on the board either way, with the reason above it. An imported puzzle rides in the
+URL (`trainer.html#p=…`), so a link moves it between the phone and the desk.
 
 You enter the givens and nothing else. The solution comes from the solver, the technique tags from
 the coach's own detectors, and the level from those — an imported puzzle is a bank entry like any

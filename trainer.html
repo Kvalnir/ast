@@ -165,7 +165,22 @@
       <button class="tbtn" id="bCheckNotes" title="The one thing News+ cannot check">Check my notes</button>
       <button class="tbtn" id="bClearBase" title="Play out every single, pointing pair, claiming and subset, and stop at the first advanced pattern">Clear the basics</button>
     </div>
-    <button class="tbtn cta" id="bTypeIn" type="button" title="Turns the board into the entry surface">Type in the puzzle you are stuck on</button>
+    <button class="tbtn cta" id="bTypeIn" type="button">Type in the puzzle you are stuck on</button>
+    <!-- The quick way in: the printed grid as one run of characters. The box
+         lays them out nine to a line as they arrive. Tapping them onto the
+         board is the other way, offered from inside. -->
+    <div class="pastebox" id="iPasteBox" hidden>
+      <p class="note" id="iHelp">Type or paste the grid row by row, <b>0</b> for each blank. <b>Enter</b> loads it.</p>
+      <textarea id="iText" rows="11" spellcheck="false" aria-labelledby="iHelp"
+        autocapitalize="off" autocorrect="off" autocomplete="off" inputmode="numeric"
+        placeholder="123 456 789&#10;and so on,&#10;nine rows.&#10;&#10;0 or . for&#10;a blank."></textarea>
+      <p class="note" id="iPasteMsg" role="status"></p>
+      <div class="coachrow">
+        <button class="tbtn" id="bPasteLoad">Load it</button>
+        <button class="tbtn" id="bPasteCancel">Cancel</button>
+        <button class="tbtn" id="bOnBoard">Tap on the board instead</button>
+      </div>
+    </div>
     <!-- Named for what the puzzle asks of you rather than for how it feels:
          Easy needs nothing but singles, Normal adds pointing pairs and subsets,
          and the two hard tiers are split by how many advanced patterns you have
@@ -213,18 +228,8 @@
     <p class="note" id="iNote">Stuck on a puzzle somewhere else? Type in the digits it prints and the coach reads that one. You enter only the givens; it works out the rest.</p>
 
     <div class="coachrow" id="iStart">
-      <button class="tbtn" id="bCapture">Type in a puzzle</button>
-      <button class="tbtn" id="bPaste" title="81 characters, 0 or . for a blank — the box lays them out as a grid">Paste it instead</button>
-    </div>
-
-    <div class="pastebox" id="iPasteBox" hidden>
-      <textarea id="iText" rows="11" spellcheck="false"
-        autocapitalize="off" autocorrect="off" autocomplete="off" inputmode="numeric"
-        placeholder="123 456 789&#10;and so on,&#10;nine rows.&#10;&#10;0 or . for&#10;a blank."></textarea>
-      <div class="coachrow">
-        <button class="tbtn" id="bPasteLoad">Load it</button>
-        <button class="tbtn" id="bPasteCancel">Cancel</button>
-      </div>
+      <button class="tbtn" id="bPaste" title="81 characters, 0 or . for a blank">Type the digits</button>
+      <button class="tbtn" id="bCapture">Tap them on the board</button>
     </div>
 
     <div class="coachrow" id="iAfter" hidden>

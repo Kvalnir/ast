@@ -1514,6 +1514,14 @@
     el.innerHTML = msg || '';
     el.className = 'note' + (kind ? ' ' + kind : '');
     capSay(msg, kind);
+    /* And beside the digit box while that is what is open, for the same reason. */
+    if (!$('iPasteBox').hidden && msg) pasteSay(msg, kind);
+  }
+
+  function pasteSay(msg, kind) {
+    const el = $('iPasteMsg');
+    el.innerHTML = msg;
+    el.className = 'note' + (kind ? ' ' + kind : '');
   }
 
   /* The same line above the board while typing, in place of the status line:
@@ -1531,9 +1539,10 @@
     /* Anything past 'start' means the panel is being used, so it opens itself —
        a collapsed panel silently swallowing the board into capture mode would
        look like the board had broken. */
-    if (state !== 'start') $('importer').open = true;
+    if (state !== 'start' && state !== 'paste') $('importer').open = true;
     $('iStart').hidden = state !== 'start';
     $('iPasteBox').hidden = state !== 'paste';
+    $('bTypeIn').hidden = state === 'paste';
     $('iAfter').hidden = state !== 'after';
     $('iCount').hidden = state !== 'capture';
     $('iNote').hidden = state !== 'start';
@@ -1618,6 +1627,7 @@
     importPanel('after');
     renderSaved();
     iSay(res.message, res.walk.filled === 81 ? 'good' : '');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     flash('Your puzzle is on the board — play it as you would any other. If you are already ' +
           'well into it, press Catch me up to skip the moves you have made.');
   }
@@ -1672,10 +1682,20 @@
     }
     const text = I.gridify(chars.join(''));
     held = chars.length;
+    pasteSay(held + ' of 81');
     if (text === raw) return;
     el.value = text;
     const pos = I.gridCaret(n, text.length);
     try { el.setSelectionRange(pos, pos); } catch (err) { /* not focused */ }
+  }
+
+  /* The digit box lives in the Puzzle panel, under the coach: that is where
+     someone stuck is looking. */
+  function openPaste() {
+    importPanel('paste');
+    relayout(null);
+    $('iText').focus({ preventScroll: true });
+    $('iPasteBox').scrollIntoView({ block: 'nearest' });
   }
 
   function loadPasted() {
@@ -1821,14 +1841,14 @@
   $('sTier').addEventListener('change', e => { S.tier = e.target.value; newPuzzle(); });
 
   $('bCapture').addEventListener('click', () => { startCapture(null); iSay(''); });
-  /* The same capture, from where a stuck reader looks first. */
-  $('bTypeIn').addEventListener('click', () => $('bCapture').click());
-  $('bPaste').addEventListener('click', () => {
-    importPanel('paste');
-    relayout(null);
-    $('iText').focus();
-  });
+  $('bTypeIn').addEventListener('click', openPaste);
+  $('bPaste').addEventListener('click', openPaste);
+  $('bOnBoard').addEventListener('click', () => $('bCapture').click());
   $('iText').addEventListener('input', relayout);
+  $('iText').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); loadPasted(); }
+    else if (e.key === 'Escape') $('bPasteCancel').click();
+  });
   $('bPasteLoad').addEventListener('click', loadPasted);
   $('bPasteCancel').addEventListener('click', () => {
     importPanel(S.puzzle && S.puzzle.imported ? 'after' : 'start');

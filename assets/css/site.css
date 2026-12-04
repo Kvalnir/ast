@@ -940,6 +940,7 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--focus);o
    writes to it, and confusing the two costs you a puzzle. */
 .boardwrap.inspecting .board{border-color:#1D5B8C;box-shadow:0 0 0 3px rgba(29,91,140,.18)}
 .pastebox{margin:10px 0 0}
+.pastebox .note{margin:0 0 8px}
 /* Sized to what it holds rather than to the panel: a row of the grid is eleven
    characters, and a grid floating in a full-width box stops looking like a
    grid. The width is computed from that rather than set with `cols`, because
