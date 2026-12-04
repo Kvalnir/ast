@@ -123,6 +123,7 @@ assets/js/trainer.js    board UI, News+ behaviours, hint ladder, the two pads
 assets/js/check.js      the scratch board: marks in, conditions out
 assets/js/master.js     the master tier's nine detectors, plus its audits
 assets/js/tier.js       the Advanced/Master switch, and which page is which
+assets/js/theme.js      System, Light or Dark, set before the first paint
 assets/js/pwa.js        service worker registration, update and install prompts
 assets/icons/*.png      app icons (generated — see tools/icons.py)
 assets/icons/icon.svg   the same mark as vector, for the tab favicon (hand-written)
@@ -756,12 +757,23 @@ asks for, and each is rarer than the mistake you would make hunting it.
 
 ## Colour
 
-The site is light: an off-white page, white surfaces, near-black for text and for whatever is
-selected. Everything around the board takes its colour from the tokens at the top of `site.css`,
-each named for the job it does. Amber is a fill and a line; amber *text* is the darker
-`--accent-text`, because the bright hue cannot be read on white. The board keeps its own paper,
-rules, tints and inks, which are chosen against each other and not against the page. The icons are
-still the dark tile.
+There are two themes and a button in the site bar choosing **System**, **Light** or **Dark**;
+System follows the device, live. `theme.js` runs in the head, ahead of the stylesheet, and writes
+`data-theme` on `<html>`; the choice is kept in `localStorage` as `ast:theme`. With JS off the site
+is light.
+
+Light is an off-white page, white surfaces and a white board, near-black for text and for whatever
+is selected, with amber kept for what it means on the board: the pattern. Amber *text* is the darker
+`--accent-text`, because the bright hue cannot be read on white. Dark is the site as it was first
+drawn, including its pale board: amber for what is selected, and a board tinted the same way it
+always was.
+
+Every colour that differs is a token set twice in `site.css`. The board's tints (`--b-*`) are each a
+light wash of one hue, chosen against each other rather than against the page. The icons are the
+dark tile in both.
+
+On a phone the theme button takes the place of the **AST** initials, which were not a link; the bar
+has no room for both and four destinations.
 
 ## Words
 

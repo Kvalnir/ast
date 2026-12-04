@@ -9,7 +9,7 @@
  * they clear storage. There is no build step to do this automatically —
  * changing it is part of editing the site.
  */
-const VERSION = 'v56';  // v56: the digit box opens from the Puzzle panel; Enter loads it
+const VERSION = 'v57';  // v57: white board paper; System, Light and Dark
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between
@@ -36,6 +36,7 @@ const PRECACHE = [
   './master-gallery.html',
   './manifest.webmanifest',
   './assets/css/site.css',
+  './assets/js/theme.js',
   './assets/js/core.js',
   './assets/js/techniques.js',
   './assets/js/master.js',

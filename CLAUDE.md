@@ -36,9 +36,12 @@ only at the end, so a killed run leaves `bank.json` intact.
 - **Difficulty tiers**: `tier_of()` in `tools/bank.py` and `tierOf()` in `assets/js/import.js`
   are the same rule twice. Change both. (The trainer and the maker's worker both read the JS one.)
 - **Connector colours**: `lines()` in `tools/mini.py` and `lineColours()` in `assets/js/core.js`.
-- **Chrome colours**: the tokens in `:root` of `assets/css/site.css`, named for the job. Amber text
-  is `--accent-text`, never `--amber`. The board's colours are its own and are not tokens. The page
-  colour is repeated in `theme-color` (eight page heads) and `manifest.webmanifest`.
+- **Colours**: tokens in `assets/css/site.css`, set twice — `:root` is light, and
+  `:root[data-theme="dark"]` is dark. A new colour goes in both; a literal in a rule shows in only
+  one theme. Amber text is `--accent-text`, never `--amber`. The board's tints are `--paper`,
+  `--rule*` and `--b-*`. A rule about how the light theme *looks* is prefixed
+  `:where(html:not([data-theme="dark"]))`. `assets/js/theme.js` picks the theme and repeats the bar
+  colour for `theme-color`; each page head loads it before the stylesheet.
 - **Icon geometry**: `tools/icons.py` and `assets/icons/icon.svg`.
 - **Prose for the master tier**: `tools/master_data.py`, shared by three pages.
 

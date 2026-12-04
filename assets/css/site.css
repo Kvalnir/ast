@@ -7,7 +7,7 @@
   --recess:#EFEDE7;
   --panel:#FFFFFF;
   --panel2:#FFFFFF;
-  --paper:#E9EEE8;
+  --paper:#FFFFFF;
   /* Darker than it looks like it needs to be, and the reason is device pixels.
      A 1px hairline only lands on a whole device pixel at 100% and 200% display
      scaling. At 125% or 150% — Windows scaling, or browser zoom — it splits
@@ -20,12 +20,12 @@
      the old solid one did. The trainer's board no longer needs it, because the
      lines there are drawn rather than laid out and never split at all; see
      .grid2. */
-  --rule:#8FA199;
-  --rule-strong:#2E4048;
-  --pencil:#61808C;
-  --given:#0F1A1E;
+  --rule:#C6C9CF;
+  --rule-strong:#25282D;
+  --pencil:#5E6672;
+  --given:#17191C;
   --amber:#F0B429;
-  --amber-ink:#8E6100;
+  --amber-ink:#7A5200;
   /* The connector inks. A figure's solid lines are its pairs, one ink each in
      drawing order, and a dashed crossing line is drawn half in the ink of each
      pair it joins — see mini.py and core.js, which share the rule. Six is
@@ -40,7 +40,7 @@
   --link-4:#A02B7A;
   --link-5:#4E6A1F;
   --red:#E2543F;
-  --red-ink:#B32E1B;
+  --red-ink:#A8200F;
   --text:#17191C;
   --mist:#5B6068;
   /* ---- chrome, by job ----------------------------------------------------
@@ -114,7 +114,121 @@
      to sit below the top so it clears both. */
   --bar:48px;   /* .sitebar */
   --nav:87px;   /* the technique nav, wrapped to two rows */
+  /* ---- the board's tints: white paper, so each is a light wash of one hue ---- */
+  --b-given:#F1F0EC;
+  --b-given-wash:#E6E5DF;
+  --b-unit-wash:rgba(23,25,28,.06);
+  --b-tint:rgba(23,25,28,.08);
+  --b-peer:#EDF1F7;
+  --b-given-peer:#E0E4EB;
+  --b-unit:#DAE7FA;
+  --b-given-unit:#CBDCF4;
+  --b-hit:#D9F2CF;
+  --b-pat:#FBE3A6;
+  --b-swatch-pat:#FBE3A6;
+  --b-xtint:rgba(180,35,24,.12);
+  --b-tgt:rgba(180,35,24,.14);
+  --b-tgt-patd:#F4D2CC;
+  --b-sel:#2346C8;
+  --b-sel-glow:rgba(35,70,200,.16);
+  --b-sel-last:#C5EBB8;
+  --b-sel-last-given:#B6E0A7;
+  --b-capture-glow:rgba(240,180,41,.22);
+  --b-noted:#CBD0D8;
+  --b-noted-ink:#17191C;
 }
+/* Dark: the site as it was first drawn, pale board and all. theme.js sets the
+   attribute, whether the reader chose dark or their system did. Everything that
+   differs between the themes is a token here; the few rules that are about the
+   light theme's shapes rather than its colours are scoped at the foot. */
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --panel:#111B21;
+  --panel2:#16232A;
+  --text:#DAE3E0;
+  --mist:#8CA0A9;
+  --bg:#0A1014;
+  --bg-glow:#17262E;
+  --head:#F4F8F5;
+  --line:#1D2B33;
+  --line-card:#22343C;
+  --line-ctl:#2A3D45;
+  --line-mark:#2E4048;
+  --rail:#22343C;
+  --bar-bg:rgba(10,16,20,.9);
+  --nav-bg:rgba(10,16,20,.86);
+  --tip-bg:#0C171D;
+  --code-bg:#16232A;
+  --shadow-tip:rgba(0,0,0,.55);
+  --shadow-float:rgba(0,0,0,.45);
+  --accent-text:var(--amber);
+  --accent-line:var(--amber);
+  --focus:var(--amber);
+  --check:var(--amber);
+  --progress:var(--amber);
+  --underline:rgba(240,180,41,.35);
+  --underline-faint:rgba(240,180,41,.3);
+  --wash:rgba(240,180,41,.10);
+  --sel-bg:var(--amber);
+  --sel-line:var(--amber);
+  --sel-ink:#1A1205;
+  --seg-on-bg:var(--amber);
+  --seg-on-ink:#1A1205;
+  --primary-bg:var(--amber);
+  --primary-ink:#1A1205;
+  --chip-adv-line:#4A3A12;
+  --good:#8FD48A;
+  --bad:var(--red);
+  --bad-soft:rgba(226,84,63,.5);
+  --warm-no:#E58C7A;
+  --cold:var(--pencil);
+  --key-bg:var(--panel2);
+  --key-sunk:var(--panel);
+  --key-ink:var(--text);
+  --key-line:#2A3D45;
+  --key-lit-bg:#2E5A32;
+  --key-lit-line:#8FD48A;
+  --key-lit-ink:#DFF3DC;
+  --rub-line:#5A3038;
+  --rub-ink:#E8B9AE;
+  --rub-count:#A2837C;
+  --master-text:#C6A9F0;
+  --master-fill:#C6A9F0;
+  --on-master:#241243;
+  --master-hover:#DCC8FA;
+  --master-line:#4A3A6B;
+  --master-chip-line:#3D2F5C;
+  --paper:#E9EEE8;
+  --rule:#8FA199;
+  --rule-strong:#2E4048;
+  --pencil:#61808C;
+  --given:#0F1A1E;
+  --amber-ink:#8E6100;
+  --red-ink:#B32E1B;
+  --recess:transparent;
+  --b-given:#DFE6DE;
+  --b-given-wash:#D8E0D8;
+  --b-unit-wash:rgba(46,64,72,.09);
+  --b-tint:rgba(46,64,72,.15);
+  --b-peer:#DDE4DD;
+  --b-given-peer:#D3DCD3;
+  --b-unit:#C7D7E6;
+  --b-given-unit:#BFD1DE;
+  --b-hit:#CFEAC2;
+  --b-pat:#F5DFA4;
+  --b-swatch-pat:#F3DFA8;
+  --b-xtint:rgba(226,84,63,.20);
+  --b-tgt:rgba(226,84,63,.22);
+  --b-tgt-patd:#E7CCC3;
+  --b-sel:#1D5B8C;
+  --b-sel-glow:rgba(29,91,140,.18);
+  --b-sel-last:#BFE3B4;
+  --b-sel-last-given:#B6DBAB;
+  --b-capture-glow:rgba(240,180,41,.12);
+  --b-noted:#9AACA3;
+  --b-noted-ink:#1A2A24;
+}
+
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{
@@ -149,7 +263,7 @@ h1 em{font-style:normal;color:var(--accent-text)}
 }
 .legend p{margin:0;font-size:13.5px;color:var(--mist);display:flex;gap:10px;align-items:center}
 .swatch{width:26px;height:20px;flex:0 0 26px;border:1px solid var(--rule);background:var(--paper);position:relative;border-radius:1px}
-.swatch.b{background:#F3DFA8}
+.swatch.b{background:var(--b-swatch-pat)}
 .swatch.k::after{content:"7";position:absolute;inset:0;display:grid;place-items:center;font-family:var(--mono);font-size:11px;color:var(--red-ink);text-decoration:line-through}
 .swatch.l::after{content:"";position:absolute;left:3px;right:3px;top:50%;height:2px;background:linear-gradient(90deg,var(--link-0) 50%,var(--link-1) 50%);border-radius:2px}
 
@@ -245,9 +359,9 @@ code{font-family:var(--mono);font-size:.88em;color:var(--accent-text);background
 .cell:nth-child(n+73){border-bottom:none}
 .cell.bl{border-left:2px solid var(--rule-strong)}
 .cell.bt{border-top:2px solid var(--rule-strong)}
-.cell.unitline,.cell.unitbox{background:rgba(46,64,72,.09)}
-.cell.given{background:#DFE6DE}
-.cell.given.unitline,.cell.given.unitbox{background:#D8E0D8}
+.cell.unitline,.cell.unitbox{background:var(--b-unit-wash)}
+.cell.given{background:var(--b-given)}
+.cell.given.unitline,.cell.given.unitbox{background:var(--b-given-wash)}
 .dig{font-family:var(--mono);font-weight:500;font-size:clamp(13px,4.4vw,24px);color:var(--given)}
 .marks{
   display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
@@ -259,8 +373,8 @@ code{font-family:var(--mono);font-size:.88em;color:var(--accent-text);background
 .grid.solo .marks{grid-template-columns:1fr;grid-template-rows:1fr;font-size:clamp(10px,3vw,17px)}
 .grid.solo .m:not(.on){display:none}
 .grid.solo .m.key{font-weight:500}
-.cell.base{background:#F5DFA4}
-.cell.base.given{background:#F5DFA4}
+.cell.base{background:var(--b-pat)}
+.cell.base.given{background:var(--b-pat)}
 .cell.pivot{box-shadow:inset 0 0 0 2px var(--amber-ink)}
 
 /* geometry overlay */
@@ -276,7 +390,7 @@ code{font-family:var(--mono);font-size:.88em;color:var(--accent-text);background
 .geo line.c5,.geo2 line.c5,.geo3 line.c5{stroke:var(--link-5)}
 
 /* reveal state */
-.fig[data-state="shown"] .cell.target{background:rgba(226,84,63,.20)}
+.fig[data-state="shown"] .cell.target{background:var(--b-xtint)}
 .fig[data-state="shown"] .m.kill{color:var(--red-ink);text-decoration:line-through;opacity:1;font-weight:500}
 .sol{font-family:var(--mono);font-size:clamp(13px,4.4vw,24px);color:var(--amber-ink);visibility:hidden}
 .fig[data-state="shown"] .sol{visibility:visible}
@@ -440,10 +554,10 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:v
   display:grid;place-items:center;position:relative;min-width:0;min-height:0;cursor:pointer;
   background:var(--paper);transition:background .12s ease;
 }
-.sq.given{background:#DFE6DE}
-.sq.peer{background:#DDE4DD}
-.sq.given.peer{background:#D3DCD3}
-.sq.hit{background:#CFEAC2}
+.sq.given{background:var(--b-given)}
+.sq.peer{background:var(--b-peer)}
+.sq.given.peer{background:var(--b-given-peer)}
+.sq.hit{background:var(--b-hit)}
 /* Level 2's tint — "look at this row" — and the one colour on the board a
    person has to FIND rather than merely read. It used to be a grey at .10 over
    a paper that is itself a grey-green, which composites to within a couple of
@@ -452,12 +566,12 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:v
    the only cool hue on a board whose other three states are green (selected),
    amber (the pattern) and red (what dies), so it cannot be mistaken for any of
    them, and it stays out of the amber the later levels paint on top of it. */
-.sq.unit{background:#C7D7E6}
-.sq.given.unit{background:#BFD1DE}
-.sq.pat{background:#F5DFA4}
-.sq.pat.given{background:#F5DFA4}
+.sq.unit{background:var(--b-unit)}
+.sq.given.unit{background:var(--b-given-unit)}
+.sq.pat{background:var(--b-pat)}
+.sq.pat.given{background:var(--b-pat)}
 .sq.pivot{box-shadow:inset 0 0 0 2px var(--amber-ink)}
-.sq.tgt{background:rgba(226,84,63,.22)}
+.sq.tgt{background:var(--b-tgt)}
 .sq:focus-visible{outline:2px solid var(--amber);outline-offset:-2px;z-index:2}
 /* Selection, which is now a set rather than a caret. A ring rather than a
    fill, because the fills are all spoken for — blue unit, amber pattern, red
@@ -467,9 +581,9 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:v
 
    .last keeps the old green square for exactly one of them: the pen writes
    into a single square, so the one it would write into has to be obvious. */
-.sq.sel{box-shadow:inset 0 0 0 3px #1D5B8C;z-index:1}
-.sq.sel.last{background:#BFE3B4}
-.sq.sel.last.given{background:#B6DBAB}
+.sq.sel{box-shadow:inset 0 0 0 3px var(--b-sel);z-index:1}
+.sq.sel.last{background:var(--b-sel-last)}
+.sq.sel.last.given{background:var(--b-sel-last-given)}
 
 /* The digit and the notes share one grid cell. Without this they are two grid
    items, so .sq lays them out as two rows — the digit centred in the taller
@@ -487,7 +601,7 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:v
    where they are not, so the vw line stays as the fallback. */
 .val{font-family:var(--mono);font-weight:500;font-size:clamp(15px,5.2vw,28px);color:var(--given);position:relative}
 .val{font-size:clamp(15px,5.4cqw,28px)}
-.sq.user .val{color:#1D5B8C}
+.sq.user .val{color:var(--b-sel)}
 .sq.bad .val{color:var(--red-ink)}
 .sq.bad .val::after{
   content:"";position:absolute;left:-14%;right:-14%;top:50%;height:2px;
@@ -589,12 +703,12 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:v
    cuts the line — overriding it here would trade the most visible chip on the
    board for amber text on an amber tile, which is the very thing this is
    trying to fix. */
-.sq.pat .nt.patd:not(.lit){background:#F5DFA4;border-radius:2px;padding:0 2px;margin:-1px -1px}
+.sq.pat .nt.patd:not(.lit){background:var(--b-pat);border-radius:2px;padding:0 2px;margin:-1px -1px}
 /* .sq.tgt beats .sq.pat on the square itself, so it has to beat it here too. A
    hidden pair is both at once — its eliminations are inside its own cells —
    and #E7CCC3 is what that red wash composites to over the paper. */
 .sq.tgt .nt.patd:not(.lit),.sq.tgt .nt.dead{
-  background:#E7CCC3;border-radius:2px;padding:0 2px;margin:-1px -1px;
+  background:var(--b-tgt-patd);border-radius:2px;padding:0 2px;margin:-1px -1px;
 }
 .board.solo .nt.on:not(.solo){opacity:.13}
 /* Seeking one digit. .board.solo above is the coach's version and works on
@@ -785,7 +899,7 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:v
    different story from the square. Crossed off is the pencil grey and the
    strike; highlighted is the violet. */
 .padmark .key.noted{
-  background:#9AACA3;border-color:#9AACA3;color:#1A2A24;
+  background:var(--b-noted);border-color:var(--b-noted);color:var(--b-noted-ink);
   border-style:solid;font-weight:500;text-decoration:line-through;
 }
 .padmark.himode .key.noted{
@@ -934,11 +1048,11 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--focus);o
 /* Capture mode borrows the whole board as a typing surface, and the only thing
    saying so is the board itself: amber rule, and the coach panel above it
    replaced by the instructions. Cheap, and it cannot be missed. */
-.boardwrap.capturing .board{border-color:var(--amber-ink);box-shadow:0 0 0 3px rgba(240,180,41,.12)}
+.boardwrap.capturing .board{border-color:var(--amber-ink);box-shadow:0 0 0 3px var(--b-capture-glow)}
 /* Inspect mode says so the same way capture does, in the one place you are
    certainly looking. Blue, not amber: this mode reads the board and that one
    writes to it, and confusing the two costs you a puzzle. */
-.boardwrap.inspecting .board{border-color:#1D5B8C;box-shadow:0 0 0 3px rgba(29,91,140,.18)}
+.boardwrap.inspecting .board{border-color:var(--b-sel);box-shadow:0 0 0 3px var(--b-sel-glow)}
 .pastebox{margin:10px 0 0}
 .pastebox .note{margin:0 0 8px}
 /* Sized to what it holds rather than to the panel: a row of the grid is eleven
@@ -1185,11 +1299,11 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--focus);o
 .mini i.bt{border-top:2px solid var(--rule-strong)}
 /* Heavier than the lesson's .cell.unitline tint (.09): that one runs across a
    700px grid where a whisper is plenty, and this one has 16px to say it in. */
-.mini i.tint{background:rgba(46,64,72,.15)}
+.mini i.tint{background:var(--b-tint)}
 .mini i.d{opacity:.75}
-.mini i.b{background:#F5DFA4;color:var(--amber-ink);font-weight:500}
+.mini i.b{background:var(--b-pat);color:var(--amber-ink);font-weight:500}
 .mini i.r{box-shadow:inset 0 0 0 2px var(--amber-ink);color:var(--amber-ink);font-weight:500}
-.mini i.x{background:rgba(226,84,63,.20);color:var(--red-ink);text-decoration:line-through;font-weight:500}
+.mini i.x{background:var(--b-xtint);color:var(--red-ink);text-decoration:line-through;font-weight:500}
 /* One struck digit inside a cell that survives — the hidden pair, where the
    deletion lands in a pattern cell rather than beside it. */
 .mini s{color:var(--red-ink)}
@@ -1571,7 +1685,7 @@ body[data-tier="master"] .viewswitch a[aria-current="page"]{background:var(--mas
 .gal .mini i,.mfig .mini i,.mcard .mini i{font-size:var(--gfont)}
 /* A placed digit, which is part of the position rather than part of the
    answer — so it keeps its ink in both states. */
-.mini i.p{background:#DFE6DE;color:var(--given);font-weight:600}
+.mini i.p{background:var(--b-given);color:var(--given);font-weight:600}
 /* An elimination inside a cell that survives: the cell keeps its other marks
    and only the dying ones are struck, which is what a subset actually does to
    its unit. .x, the cheat sheet's whole-cell strike, is still right for the
@@ -1696,37 +1810,40 @@ body[data-tier="master"] .viewswitch a[aria-current="page"]{background:var(--mas
 @media (prefers-reduced-motion:reduce){.pwabar{animation:none}}
 
 /* ============================================================
-   Light theme: shape and role
+   Shape and role
 
-   The colours are the tokens at the top. These are the places where the theme
-   changes what a thing looks like, not only what colour it is. Nothing here
-   changes a height: the board constants were measured and still hold.
+   Rounding applies to both themes. Rules prefixed LIGHT change what a thing
+   looks like in the light theme only; the :where() costs no specificity, so
+   every state rule that beat them before still does. Nothing here changes a
+   height: the board constants were measured and still hold.
    ============================================================ */
 
 /* The page you are on, as a filled pill rather than a coloured word. */
 .sitebar nav a{border-radius:8px}
-.sitebar nav a[aria-current="page"]{background:var(--sel-bg);color:var(--sel-ink)}
-.sitebar nav a[aria-current="page"]:hover{color:var(--sel-ink)}
+:where(html:not([data-theme="dark"])) .sitebar nav a[aria-current="page"]{background:var(--sel-bg);color:var(--sel-ink)}
+:where(html:not([data-theme="dark"])) .sitebar nav a[aria-current="page"]:hover{color:var(--sel-ink)}
 
 /* Segmented controls: a recessed track with the chosen side raised off it. */
-.tierswitch,.viewswitch{background:var(--recess);border-color:var(--recess)}
-.tierswitch button[aria-pressed="true"],.viewswitch a[aria-current="page"]{box-shadow:0 1px 2px rgba(23,25,28,.14)}
+:where(html:not([data-theme="dark"])) .tierswitch,
+:where(html:not([data-theme="dark"])) .viewswitch{background:var(--recess);border-color:var(--recess)}
+:where(html:not([data-theme="dark"])) .tierswitch button[aria-pressed="true"],
+:where(html:not([data-theme="dark"])) .viewswitch a[aria-current="page"]{box-shadow:0 1px 2px rgba(23,25,28,.14)}
 
 /* Digits are the black keys, notes the white ones, so the two pads are told
    apart by lightness before either is read. */
-.padpen{--key-bg:#17191C;--key-sunk:#2B2F35;--key-ink:#FFFFFF;--key-line:#17191C;--key-count:#C9CCD1}
-.padpen.rubmode{--key-bg:#FFF0EE;--key-sunk:#FFF0EE;--key-ink:#9A2A1C;--key-count:#9A4A3E}
+:where(html:not([data-theme="dark"])) .padpen{--key-bg:#17191C;--key-sunk:#2B2F35;--key-ink:#FFFFFF;--key-line:#17191C;--key-count:#C9CCD1}
+:where(html:not([data-theme="dark"])) .padpen.rubmode{--key-bg:#FFF0EE;--key-sunk:#FFF0EE;--key-ink:#9A2A1C;--key-count:#9A4A3E}
 /* All nine placed. Set back by colour: faded black is still a dark key. */
-.pad.padpen .key.done:not(.focused){opacity:1;background:var(--recess);border-color:var(--recess);color:#8A9098}
-.pad.padpen .key.done:not(.focused) .left{color:#8A9098}
+:where(html:not([data-theme="dark"])) .pad.padpen .key.done:not(.focused){opacity:1;background:var(--recess);border-color:var(--recess);color:#8A9098}
+:where(html:not([data-theme="dark"])) .pad.padpen .key.done:not(.focused) .left{color:#8A9098}
 
 /* One filled button per panel: the way forward. */
-.coachrow.lead #bMore{background:var(--primary-bg);border-color:var(--primary-bg);color:var(--primary-ink)}
-.tbtn.cta{background:#FBFAF8;border-color:#9EA3AA;color:var(--text)}
-.tbtn.cta:hover{border-color:var(--text)}
-.coachhead h2{color:var(--head)}
-.badge.lvl{background:var(--sel-bg);border-color:var(--sel-bg);color:var(--sel-ink)}
-.chip.adv:not([aria-pressed="true"]){background:#FFF8E6}
+:where(html:not([data-theme="dark"])) .coachrow.lead #bMore{background:var(--primary-bg);border-color:var(--primary-bg);color:var(--primary-ink)}
+:where(html:not([data-theme="dark"])) .tbtn.cta{background:#FBFAF8;border-color:#9EA3AA;color:var(--text)}
+:where(html:not([data-theme="dark"])) .tbtn.cta:hover{border-color:var(--text)}
+:where(html:not([data-theme="dark"])) .coachhead h2{color:var(--head)}
+:where(html:not([data-theme="dark"])) .badge.lvl{background:var(--sel-bg);border-color:var(--sel-bg);color:var(--sel-ink)}
+:where(html:not([data-theme="dark"])) .chip.adv:not([aria-pressed="true"]){background:#FFF8E6}
 
 /* Rounder, as the surfaces are now cards on a page. */
 .tbtn,.setrow select,.pastebox textarea{border-radius:8px}
@@ -1737,10 +1854,23 @@ body[data-tier="master"] .viewswitch a[aria-current="page"]{background:var(--mas
 .auto,.hint,.pwabar,.tip{border-radius:10px}
 
 /* Text that was set back by opacity. On white the same fade drops under 4.5:1. */
-.chip .n{opacity:.92}
-.mcase span{opacity:1}
-.tierflip span{opacity:1}
-.pad .key.focused .left{color:currentColor}
+:where(html:not([data-theme="dark"])) .chip .n{opacity:.92}
+:where(html:not([data-theme="dark"])) .mcase span{opacity:1}
+:where(html:not([data-theme="dark"])) .tierflip span{opacity:1}
+:where(html:not([data-theme="dark"])) .pad .key.focused .left{color:currentColor}
 nav[aria-label="Techniques"] a,.reveal{border-radius:8px}
 /* The idle notes pad: faded a third on white all but vanishes. */
-#padMark .key.done{opacity:.5}
+:where(html:not([data-theme="dark"])) #padMark .key.done{opacity:.5}
+
+/* ---------------- the theme button ----------------
+   An icon with a native select laid over it, built by theme.js. */
+.themepick{position:relative;flex:none;align-self:center;display:inline-grid;place-items:center;width:28px;height:22px;margin-block:-2px;border-radius:8px;color:var(--mist)}
+.themepick:hover{color:var(--text)}
+.themepick:focus-within{outline:2px solid var(--focus);outline-offset:1px}
+.themepick svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.themepick select{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer;font-size:16px}
+/* A phone has no room for both. The initials are not a link; this is a control. */
+@media (max-width:559px){
+  .sitebar .mark{display:none}
+  .sitebar{box-sizing:border-box;min-height:var(--bar)}
+}

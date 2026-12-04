@@ -868,10 +868,11 @@ PAGE = '''<!DOCTYPE html>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AST">
+<script src="assets/js/theme.js"></script>
 <link rel="stylesheet" href="assets/css/site.css">
 <noscript><style>.spot .warm{display:block}.spot .cold{display:none}.spotbtn{cursor:default}
-.spot .mini i.b{background:#F5DFA4;color:var(--amber-ink)}
-.spot .mini i.x{background:rgba(226,84,63,.20);color:var(--red-ink);text-decoration:line-through}
+.spot .mini i.b{background:var(--b-pat);color:var(--amber-ink)}
+.spot .mini i.x{background:var(--b-xtint);color:var(--red-ink);text-decoration:line-through}
 .spot .geo3{display:block}</style></noscript>
 </head>
 <body data-page="gallery" data-tier="advanced">
