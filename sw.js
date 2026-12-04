@@ -9,7 +9,7 @@
  * they clear storage. There is no build step to do this automatically —
  * changing it is part of editing the site.
  */
-const VERSION = 'v58';  // v58: a survivor's struck mark takes the light theme's red wash, as the struck cell does
+const VERSION = 'v59';  // v59: board sticks under the site bar; one-line status on phones; iOS status bar follows the theme
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

@@ -182,7 +182,8 @@ python3 -m http.server 8123
 ## The trainer
 
 **The board is on the first screen.** The trainer has no entry text, only a status line (level,
-givens, what it needs, squares filled); the check board keeps its one sentence. The hint line
+givens, what it needs, squares filled; on a phone the count without the bar, so the line stays one
+line); the check board keeps its one sentence. The hint line
 under the pads is kept to one line down to the 320px board floor, so that on a phone the whole
 board and both pads fit above the fold and on a laptop the board is as large as the window
 allows. The explanation of *why* the controls are the way they are lives here and in the
@@ -191,7 +192,9 @@ every visit. The board's size on a wide screen is a measured constant in `site.c
 currently `100vh - 342px`, and `.check .tplay` for the check page, whose header and controls are
 not the same height); re-measure it if anything in the column changes height, and the comment
 there says how. Under a window about 790px tall the trainer's column holds at 450px, so the two
-pads and the tools stay in one row, and only the board shrinks, against a second constant.
+pads and the tools stay in one row, and only the board shrinks, against a second constant. The
+board column sticks 14px under the site bar, not under the window's edge, and the grid keeps 32px
+of the page's foot inside it so the board can stay stuck to the last screen of scrolling.
 
 **It keeps the News+ reflexes that matter.** Autofill, per-square Autocheck, notes in fixed 3×3
 slots, and — importantly — notes cleared on entry *before* the entry is judged. Enter a wrong digit

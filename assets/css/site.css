@@ -491,7 +491,7 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:v
 .thead{padding:22px 0 14px}
 .thead h1{font-size:clamp(26px,7vw,38px);margin-bottom:10px}
 .tmeta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:4px}
-.tmeta[hidden]{display:none}
+.tmeta[hidden],.tprog[hidden]{display:none}
 .capmsg{margin:0 0 4px;min-height:28px}
 /* The heading stays for screen readers and the outline; on screen the badge
    row is the whole header, because every line above the board is a line
@@ -505,6 +505,17 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:v
 .tprog-bar > span{display:block;height:100%;width:0;background:var(--progress);transition:width .2s ease}
 .tprog-n{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--mist);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.tprog-bar > span{transition:none}}
+/* A phone has no room for the bar beside three badges: at 120px it wrapped to
+   a row of its own, a line taken from the board on every visit. The count
+   says the same thing in 56px, so the bar goes and the count ends the row. */
+@media (max-width:559px){
+  .tprog{flex:0 0 auto;min-width:0;margin-left:auto}
+  .tprog-bar{display:none}
+  /* Three badges and the count came to 382px in a 370px row at 390. Tighter
+     by 18px they fit; a long "needs" badge still wraps, as it always did. */
+  .tmeta{gap:6px}
+  .tmeta .badge{padding-inline:7px;letter-spacing:.05em}
+}
 .badge{
   font-family:var(--mono);font-size:11px;letter-spacing:.08em;padding:4px 9px;
   border:1px solid var(--line-ctl);border-radius:2px;color:var(--mist);white-space:nowrap;
@@ -1104,7 +1115,12 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--focus);o
    makes sticky work at all: an element taller than the viewport has nothing
    left to stick with. */
 @media (min-width:1040px){
-  .trainer{max-width:1280px}
+  /* 32px of the page's foot moves inside the grid, under the coach column. A
+     sticky board cannot leave its container, and with the grid ending 80px
+     above the page's bottom the board was pushed back under the site bar on
+     the last screen of scrolling; it needs the grid to end within 56px. */
+  .trainer{max-width:1280px;padding-bottom:48px}
+  .tside{padding-bottom:32px}
   .thead{padding:14px 0 10px}
   .tgrid{
     display:grid;
@@ -1133,7 +1149,8 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--focus);o
      reasoned about: 104px above the column (the site bar and the header, which
      is the badge row alone — the heading is off screen and the standfirst is
      gone) plus 224px below the board (the tools-and-pad row, the one-line hint,
-     and the margins), with 14px of air at the bottom to match the sticky top.
+     and the margins), with 14px of air at the bottom, the same air the
+     column keeps under the site bar once it sticks.
      The pads take their width from the row and their height from the keys'
      aspect ratio, so the block under the board grows a little with the board —
      about 0.4px per pixel — which is why this is measured at a 900px window
@@ -1153,8 +1170,13 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--focus);o
      its column, and the 320px floor keeps a short one from shrinking it to
      nothing: past that point the page scrolls, which is better than an
      unreadable board. */
+  /* Sticks under the site bar, not under the window's top edge: the bar is
+     sticky too and sits above, so at top:14px the board's first row slid 34px
+     under it as soon as the coach column scrolled. A fitted column is
+     100vh - 118px tall (104 above it, 14 of air), so stuck here its bottom is
+     at 100vh - 56px and the pads stay on screen at any height. */
   .tplay{
-    position:sticky;top:14px;
+    position:sticky;top:calc(var(--bar) + 14px);
     width:min(100%,620px,max(450px,calc(100vh - 342px)));
     margin-inline:auto;
   }
@@ -1864,7 +1886,9 @@ nav[aria-label="Techniques"] a,.reveal{border-radius:8px}
 
 /* ---------------- the theme button ----------------
    An icon with a native select laid over it, built by theme.js. */
-.themepick{position:relative;flex:none;align-self:center;display:inline-grid;place-items:center;width:28px;height:22px;margin-block:-2px;border-radius:8px;color:var(--mist)}
+/* 32px square to the finger, but the negative margin leaves it 18px tall to
+   the bar's line box, as the 22px button was, so the bar keeps its height. */
+.themepick{position:relative;flex:none;align-self:center;display:inline-grid;place-items:center;width:32px;height:32px;margin-block:-7px;border-radius:8px;color:var(--mist)}
 .themepick:hover{color:var(--text)}
 .themepick:focus-within{outline:2px solid var(--focus);outline-offset:1px}
 .themepick svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}

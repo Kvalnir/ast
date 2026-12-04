@@ -1246,6 +1246,8 @@
     /* The tool column swaps over for capture; Undo is the one both share. */
     ['bErase', 'bHi', 'bOff', 'bAutofill', 'bAutoclear'].forEach(id => { $(id).hidden = S.capture; });
     ['bCapDone', 'bCapClear', 'bCapCancel'].forEach(id => { $(id).hidden = !S.capture; });
+    /* While typing, the "entered" badge already counts the squares filled. */
+    $('mProg').parentElement.hidden = S.capture;
     [...$('needs').querySelectorAll('.chip')].forEach(b => { b.disabled = S.capture; });
     /* A made puzzle lives nowhere but this board and the URL, so the link is
        offered beside the button that made it, for as long as it is up. */
