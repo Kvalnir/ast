@@ -606,7 +606,7 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:v
    1 is a vertical stroke the line erases outright. No fill behind it — a digit
    is heavy enough to read as drawn over the line, and a fill would have to
    match a square whose colour changes with the hint level. */
-.sq > .val{z-index:4}
+.sq > .val{z-index:5}
 
 /* Second declaration wins where container queries are supported and is ignored
    where they are not, so the vw line stays as the fallback. */
@@ -704,7 +704,7 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:v
    the three marks the coach is actually pointing at are raised — raise every
    note and the line is nibbled by three dozen pale digits it has nothing to
    say about. */
-.nt.lit,.nt.patd,.nt.dead,.nt.hi,.nt.xoff{z-index:4}
+.nt.lit,.nt.patd,.nt.dead,.nt.hi,.nt.xoff{z-index:5}
 /* Raised is not enough on its own: without a fill the line shows through the
    counter of a 6 or an 8 and the digit still reads as struck. The chip is the
    colour of the square it sits on, exactly — a hole punched in the line rather
@@ -1186,8 +1186,8 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--focus);o
      row below the fold. So the column stops at 450 and only the board goes on
      shrinking, against its own constant: 104px above, 183px below a 450px
      column, 14px of air. It takes over under a 792px window, where the two
-     rules meet, and stops at the 320px floor. The check page's row is only one
-     pad and the tools, which never wraps, so it is left alone. */
+     rules meet, and stops at the 320px floor. The check page does the same with
+     its own constant, below. */
   .trainer:not(.check) .boardwrap{max-width:max(320px,calc(100vh - 301px));margin-inline:auto}
   /* Board digits size off the board itself (see .boardwrap container-type), so
      the column can be any width without the numbers drifting. */
@@ -1416,48 +1416,28 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--focus);o
    lower than the trainer's for the same reason, so that a 1080px window still
    holds the whole column. */
 @media (min-width:1040px){
-  .check .tplay{width:min(100%,590px,max(320px,calc(100vh - 440px)))}
+  .check .tplay{width:min(100%,590px,max(450px,calc(100vh - 440px)))}
+  /* And its own share of the trainer's short-window rule, for the same row of
+     two pads and the tools: 221px above the board, 200px below it in a 450px
+     column, 14px of air. */
+  .check .boardwrap{max-width:max(320px,calc(100vh - 435px));margin-inline:auto}
 }
 /* These two say what the next press will act on, and they are long enough to
    run off a phone if they insist on one line. */
 .check .tmeta .badge{white-space:normal}
-/* Three rows, against the pad's three rows of keys — the same alignment the
-   trainer's tools make, and the reason the fifth button spans. Two rows of two
-   stretched to the pad's height instead, which made every button here half as
-   tall again as the same button on the trainer. Wider than the trainer's 150px
-   because the labels are longer: "Clear squares" is 13 mono characters where
-   "Autoclear" is 9, and at 190px it wrapped onto a second line. */
-.check .padrow .tools{grid-template-rows:repeat(3,1fr);flex:0 0 210px}
+/* Five tools in the trainer's 150px, on the same three rows as the keys either
+   side, so the fifth spans. The labels are kept inside that column: past nine
+   mono characters one wraps, and makes the whole row taller. */
 .check .tools .wide{grid-column:1 / -1}
-/* The pad takes the width a trainer pad takes — (row − tools − gaps) / 2 — and
-   not the width this row happens to have left over. With one pad instead of
-   two, "whatever is left" was the whole row: 135px keys, three of them across
-   420px, under a board whose own cells are 68px. Written as the trainer's
-   share rather than a number so the keys here are the size of the keys there
-   at every width, which is the point. */
-.check .padrow .padside{flex:0 1 calc((100% - 170px) / 2)}
-/* Below the width where the tools drop underneath (the 560px block above),
-   there is no tools column left to take a share from, so the two rules above
-   both stop making sense. This block has to sit HERE rather than up there:
-   it is the same specificity, and source order is what decides. */
 @media (max-width:560px){
-  /* One 330px stack — the pad, then the tools as a bar under it, both the same
-     width so the control block has one pair of edges rather than two. 330 is
-     as wide as three keys want to be; past that they are merely large.
-
-     The five buttons keep one width: no grow, so the last two centre under the
+  /* The five buttons keep one width: no grow, so the last two centre under the
      first three rather than stretching to half the bar each. That is the rule
      the block above states for the trainer's six, which never have to show it
      because six divides by three. */
-  .check .padrow .padside,
-  .check .padrow .tools{flex:1 1 100%;max-width:330px}
   .check .tools .tbtn{flex-grow:0}
   .check .tools .wide{flex-basis:calc((100% - 12px) / 3)}
 }
 .check .flash{min-height:1.2em;text-align:center;font-size:12.5px}
-/* The pad is the only writing surface, so it takes the middle rather than
-   sitting off to one side of a pen pad that does not exist here. */
-.check .checkpad{justify-content:center}
 .check .chips{margin-bottom:12px}
 
 .sr{

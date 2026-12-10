@@ -558,9 +558,15 @@
      A typed square that CONTRADICTS an assumption is a third case: if you have
      written a third 6 into row 2, the assumption is not unchecked, it is
      false, and the answer is no. So the more of the position you copy in, the
-     more of the work this can do — which is the right incentive. */
+     more of the work this can do — which is the right incentive.
 
-  function audit(notes, id, sel) {
+     `grid` is the digits written on that board, 0 for none, and it may be left
+     out. A digit settles more than its own square: no square that sees a 6 can
+     take one, so a blank square seeing it is not a claim left to check. The
+     board takes a digit's marks off every square seeing it and refuses new
+     ones, so no mark here ever argues with a digit. */
+
+  function audit(notes, id, sel, grid) {
     const marked = [];
     for (let i = 0; i < 81; i++) if (notes[i] && notes[i].size) marked.push(i);
     const src = (sel && sel.length ? sel.slice() : marked.slice());
@@ -601,7 +607,7 @@
       region.forEach(i => {
         if (skip.indexOf(i) >= 0) return;
         if (notes[i] && notes[i].size) { if (notes[i].has(d)) R.kills.push({ cell: i, digit: d }); }
-        else R.zone.push(i);
+        else if (open(i, d)) R.zone.push(i);
       });
     }
     const shared = cs => UNITS.filter(u => cs.every(i => u.includes(i)));
@@ -620,7 +626,12 @@
       xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]);
     const WORD = { 2: 'Two', 3: 'Three', 4: 'Four', 6: 'Six' };
     const an = n => (/^[AEIOUX]/.test(n) ? 'an ' : 'a ');
-    const blanks = (u, skip) => u.filter(i => skip.indexOf(i) < 0 && !(notes[i] && notes[i].size));
+    /* Squares of `u` that could still turn out to hold one of `ds`, because
+       nothing on the board says otherwise: no marks, no digit, and no peer
+       already holding it. */
+    const open = (i, d) => !grid || (!grid[i] && C.seenAt(grid, i, d) < 0);
+    const blanks = (u, skip, ds) => u.filter(i => skip.indexOf(i) < 0 &&
+      !(notes[i] && notes[i].size) && [].concat(ds).some(d => open(i, d)));
 
     if (!cells.length) { bad('Nothing to read — write some pencil marks in first.'); return done(); }
     if (R.unmarked.length) {
@@ -696,12 +707,12 @@
         ' different pairs still fit what you have typed. Write in the rest of ' + unitName(su[0]) +
         ' and only one survives; ' + pick.pair.join('/') + ' is the one read below.');
       su.forEach(u => {
-        const unknown = blanks(u, cells);
+        const unknown = blanks(u, cells, pick.pair);
         if (unknown.length) assume(pick.pair.join(' and ') + ' must have nowhere else to go in ' +
           unitName(u) + '. ' + unknown.length + ' ' + plural(unknown.length, 'square', 'squares') +
           ' there ' + plural(unknown.length, 'is', 'are') + ' still blank here, and that count is ' +
           'the whole move.');
-        else ok(pick.pair.join(' and ') + ' have nowhere else in ' + unitName(u) + ' — you typed it all in.');
+        else ok(pick.pair.join(' and ') + ' have nowhere else in ' + unitName(u) + ' — what you typed settles it.');
         R.units.push(u);
       });
       cells.forEach(i => notes[i].forEach(d => {
@@ -743,11 +754,11 @@
       if (clash.length) { bad('You have typed a ' + d + ' at ' + listc(clash) + ', inside ' +
         homeName + ' and outside the pattern — so its ' + d + 's are not confined to ' +
         (id === 'pointing' ? unitName(line) : 'box ' + (bs[0] + 1)) + '.'); return done(); }
-      const unknown = blanks(home, cells);
+      const unknown = blanks(home, cells, d);
       if (unknown.length) assume('No other square in ' + homeName + ' can take the ' + d + '. ' +
         unknown.length + ' of them ' + plural(unknown.length, 'is', 'are') + ' blank here, so that ' +
         'count is yours to make — and it is the entire move.');
-      else ok('Nothing else in ' + homeName + ' can take the ' + d + ' — you typed it all in.');
+      else ok('Nothing else in ' + homeName + ' can take the ' + d + ' — what you typed settles it.');
       R.units = [home];
       R.lines = [[cells[0], cells[cells.length - 1], 'lead']];
       land(out.filter(i => (id === 'pointing' ? bx.indexOf(i) < 0 : line.indexOf(i) < 0)), d, cells);
@@ -801,11 +812,11 @@
       const cross = useRows ? cls.map(c => COLS[c]) : rs.map(r => ROWS[r]);
       R.units = base;
       base.forEach(u => {
-        const unknown = blanks(u, cells);
+        const unknown = blanks(u, cells, d);
         if (unknown.length) assume(unitName(u) + ' must hold no other ' + d + '. ' + unknown.length +
           ' of its squares ' + plural(unknown.length, 'is', 'are') + ' blank here — count them on ' +
           'the real grid before you delete anything.');
-        else ok(unitName(u) + ' holds no other ' + d + ' — you typed it all in.');
+        else ok(unitName(u) + ' holds no other ' + d + ' — what you typed settles it.');
       });
       base.concat(cross).forEach((u, n) => {
         const g = cells.filter(i => u.indexOf(i) >= 0).sort((a, b) => a - b);
@@ -874,13 +885,13 @@
       R.units = found.keys.map(k => found.lines[k]);
       R.units.forEach(u => {
         const clash = witness(u, d, cells);
-        const unknown = blanks(u, cells);
+        const unknown = blanks(u, cells, d);
         if (clash.length) bad('You have typed a third ' + d + ' at ' + listc(clash) + ' in ' +
           unitName(u) + ', so that line is not a strong link and the chain does not hold.');
         else if (unknown.length) assume(unitName(u) + ' must have exactly two ' + d + 's — these ' +
           'two. ' + unknown.length + ' of its squares ' + plural(unknown.length, 'is', 'are') +
           ' blank here.');
-        else ok(unitName(u) + ' has exactly two ' + d + 's — you typed it all in.');
+        else ok(unitName(u) + ' has exactly two ' + d + 's — what you typed settles it.');
       });
       if (R.conditions.some(c => c.state === 'bad')) return done();
       R.lines = [[found.floor[0], found.roof[0], 'lead'], [found.floor[1], found.roof[1], 'lead'],

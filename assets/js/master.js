@@ -682,7 +682,7 @@
      the unique rectangle can be settled outright, and everything else comes
      back with its links listed as counts you still owe. */
 
-  function audit(notes, id, sel) {
+  function audit(notes, id, sel, grid) {
     const marked = [];
     for (let i = 0; i < 81; i++) if (notes[i] && notes[i].size) marked.push(i);
     const src = (sel && sel.length ? sel.slice() : marked.slice());
@@ -713,7 +713,7 @@
       region.forEach(i => {
         if (skip.indexOf(i) >= 0) return;
         if (notes[i] && notes[i].size) { if (notes[i].has(d)) R.kills.push({ cell: i, digit: d }); }
-        else R.zone.push(i);
+        else if (open(i, d)) R.zone.push(i);
       });
     }
     const seesBoth = (a, b, d, skip) => {
@@ -731,7 +731,9 @@
       return out;
     };
     const witness = (u, d, skip) => u.filter(i => skip.indexOf(i) < 0 && notes[i] && notes[i].has(d));
-    const blanks = (u, skip) => u.filter(i => skip.indexOf(i) < 0 && !(notes[i] && notes[i].size));
+    const open = (i, d) => !grid || (!grid[i] && C.seenAt(grid, i, d) < 0);
+    const blanks = (u, skip, d) => u.filter(i => skip.indexOf(i) < 0 &&
+      !(notes[i] && notes[i].size) && open(i, d));
     const plural = (n, one, many) => (n === 1 ? one : many);
     /* Every chain on this tier leans on strong links, and a fragment cannot
        prove one. This is the sentence that says so, once, in the same shape
@@ -740,11 +742,11 @@
       const clash = witness(u, d, skip);
       if (clash.length) return bad('You have typed another ' + d + ' at ' + list(clash) + ' in ' +
         unitName(u) + ', so that is not a strong link — the chain needs exactly two ' + d + 's there.');
-      const unknown = blanks(u, skip);
+      const unknown = blanks(u, skip, d);
       if (unknown.length) return assume(unitName(u) + ' must hold exactly two ' + d + 's — the two in ' +
         'the chain. ' + unknown.length + ' of its squares ' + plural(unknown.length, 'is', 'are') +
         ' blank here.');
-      return ok(unitName(u) + ' holds exactly two ' + d + 's — you typed it all in.');
+      return ok(unitName(u) + ' holds exactly two ' + d + 's — what you typed settles it.');
     }
 
     if (!cells.length) { bad('Nothing to read — write some pencil marks in first.'); return done(); }
@@ -863,10 +865,10 @@
         if (clash.length) bad('You have typed another ' + d + ' at ' + list(clash) + ' in ' +
           unitName(u) + ', outside both the pattern and the fins, so there is no fish underneath.');
         else {
-          const unknown = blanks(u, cells);
+          const unknown = blanks(u, cells, d);
           if (unknown.length) assume(unitName(u) + ' must hold no ' + d + ' outside these squares. ' +
             unknown.length + ' of its squares ' + plural(unknown.length, 'is', 'are') + ' blank here.');
-          else ok(unitName(u) + ' holds no other ' + d + ' — you typed it all in.');
+          else ok(unitName(u) + ' holds no other ' + d + ' — what you typed settles it.');
         }
       });
       if (R.conditions.some(c => c.state === 'bad')) return done();
@@ -967,10 +969,10 @@
       if (clash.length) bad('You have typed a ' + d + ' at ' + list(clash) + ' in box ' +
         (found.bi + 1) + ', off both lines, so the box is not confined at all.');
       else {
-        const unknown = blanks(box, cells);
+        const unknown = blanks(box, cells, d);
         if (unknown.length) assume('Box ' + (found.bi + 1) + ' must hold no other ' + d + '. ' +
           unknown.length + ' of its squares ' + plural(unknown.length, 'is', 'are') + ' blank here.');
-        else ok('Box ' + (found.bi + 1) + ' holds no other ' + d + ' — you typed it all in.');
+        else ok('Box ' + (found.bi + 1) + ' holds no other ' + d + ' — what you typed settles it.');
       }
       linkCondition(found.unit, d, cells);
       if (R.conditions.some(c => c.state === 'bad')) return done();

@@ -1,10 +1,10 @@
-/* check.js — the scratch board. Mark a handful of squares, name the technique
-   you think you are looking at, and be told whether it holds.
+/* check.js — the scratch board. Copy in a handful of squares, name the
+   technique you think you are looking at, and be told whether it holds.
 
    Deliberately NOT a puzzle. There are no givens, no solution, no coach and no
-   solver here: the board is a piece of paper for copying four or five squares
-   onto, and every answer comes from SudokuTech.audit(), which reasons about
-   nothing but the marks you have typed. See the long note above audit() in
+   solver here: the board is a piece of paper for copying part of a grid onto,
+   and every answer comes from SudokuTech.audit(), which reasons about nothing
+   but the marks and digits you have typed. See the long note above audit() in
    techniques.js for why that is a different question from the trainer's, and
    why the honest answer to it is sometimes "the shape is right, and here is
    the count you still owe". */
@@ -17,25 +17,26 @@
   const boardEl = $('board'), geoEl = $('geo');
 
   const S = {
-    notes: [], sel: [], multi: false, erase: false,
+    notes: [], grid: new Array(81).fill(0), sel: [], at: null, multi: false, erase: false,
     id: null, report: null, focus: null, history: []
   };
   const blank = () => { const a = []; for (let i = 0; i < 81; i++) a.push(new Set()); return a; };
   S.notes = blank();
 
   /* ---------------- history ---------------- */
-  /* Marks only, because marks are all there is here — no grid, no givens, no
+  /* Marks and digits, because that is all there is here — no givens, no
      solution. Two hundred steps, as the trainer keeps, and for a sharper
-     reason: Clear board is one press away from the pad, and nothing else on
+     reason: Clear all is one press away from the pads, and nothing else on
      this page could put those squares back. */
   function snapshot() {
-    S.history.push(S.notes.map(n => [...n]));
+    S.history.push({ notes: S.notes.map(n => [...n]), grid: S.grid.slice() });
     if (S.history.length > 200) S.history.shift();
   }
   function undo() {
     const h = S.history.pop(); if (!h) return;
-    S.notes = h.map(a => new Set(a));
-    /* The report described the marks that have just gone. Same rule as
+    S.notes = h.notes.map(a => new Set(a));
+    S.grid = h.grid;
+    /* The report described the board that has just gone. Same rule as
        stale(): a verdict about a board that no longer exists is the one thing
        this page cannot leave on the screen. */
     S.report = null; S.id = null;
@@ -107,6 +108,9 @@
     d.tabIndex = -1;
     d.setAttribute('role', 'gridcell');
     d.dataset.i = i;
+    const val = document.createElement('div');
+    val.className = 'val';
+    d.appendChild(val);
     const nts = document.createElement('div');
     nts.className = 'notes';
     for (let n = 1; n <= 9; n++) {
@@ -117,7 +121,7 @@
     }
     d.appendChild(nts);
     boardEl.appendChild(d);
-    cells.push({ el: d, notes: [...nts.children] });
+    cells.push({ el: d, val, notes: [...nts.children] });
   }
 
   let dragging = false, dragged = false;
@@ -157,31 +161,101 @@
     render();
   }
 
-  /* ---------------- marks ---------------- */
-  const pad = $('pad');
+  /* ---------------- writing ---------------- */
+  const pad = $('pad'), padPen = $('padPen');
   for (let d = 1; d <= 9; d++) {
-    const b = document.createElement('button');
-    b.className = 'key'; b.type = 'button'; b.textContent = d;
-    b.addEventListener('click', () => mark(d));
-    pad.appendChild(b);
+    const key = (into, label, press) => {
+      const b = document.createElement('button');
+      b.className = 'key'; b.type = 'button'; b.textContent = d;
+      b.setAttribute('aria-label', label + ' ' + d);
+      b.addEventListener('click', () => press(d));
+      into.appendChild(b);
+    };
+    key(pad, 'Mark', mark);
+    key(padPen, 'Digit', pen);
   }
 
+  const seenAt = (i, d) => C.seenAt(S.grid, i, d);
+  const openSel = () => S.sel.filter(i => !S.grid[i]);
+
+  /* Nothing selected, so either pad lights the digit rather than writing it —
+     the trainer's focus mode, on a board where it answers a slightly
+     different question: not "where can a 6 go" but "did I type the 6s I
+     meant to". Pressing it again puts it out. */
+  function light(d) { S.focus = S.focus === d ? null : d; render(); }
+
+  /* The left pad. Squares with a digit in them are passed over, and so is any
+     square that sees the digit already placed: the two together, with pen()
+     below, keep a mark on this board from ever arguing with a digit, which is
+     what lets the audit trust both. */
   function mark(d) {
-    /* Nothing selected, so the press lights the digit rather than writing it —
-       the trainer's focus mode, on a board where it answers a slightly
-       different question: not "where can a 6 go" but "did I type the 6s I
-       meant to". Pressing it again puts it out. */
-    if (!S.sel.length) { S.focus = S.focus === d ? null : d; render(); return; }
+    if (!S.sel.length) { light(d); return; }
+    const open = openSel();
+    if (!open.length) {
+      say('There is a digit there already — take it out to mark the square.', 'warn');
+      return;
+    }
+    const free = open.filter(i => seenAt(i, d) < 0);
+    if (!S.erase && !free.length) {
+      say(cannot(open[0], d), 'warn');
+      return;
+    }
     snapshot();
-    if (S.erase) { S.sel.forEach(i => S.notes[i].delete(d)); }
+    if (S.erase) { open.forEach(i => S.notes[i].delete(d)); }
     else {
       /* One rule for a multi-square press: if every selected square already
          has the digit, the press takes it away; otherwise it puts it in
          everywhere. Toggling each square independently makes a drag across
          four squares produce four different answers. */
-      const all = S.sel.every(i => S.notes[i].has(d));
-      S.sel.forEach(i => (all ? S.notes[i].delete(d) : S.notes[i].add(d)));
+      const all = free.every(i => S.notes[i].has(d));
+      free.forEach(i => (all ? S.notes[i].delete(d) : S.notes[i].add(d)));
     }
+    stale();
+    const out = open.find(i => seenAt(i, d) >= 0);
+    if (!S.erase && out !== undefined) say(cannot(out, d), 'warn');
+    render();
+  }
+
+  const cannot = (i, d) => C.cellName(i) + ' sees the ' + d + ' at ' + C.cellName(seenAt(i, d)) +
+    ', so it cannot take one.';
+
+  /* The right pad, and the trainer's pen: one square at a time, the same digit
+     again takes it back out, and the marks it rules out go with it. A digit
+     that repeats one already in its row, column or box is refused rather than
+     drawn, because an audit of an impossible grid answers nothing. */
+  function pen(d) {
+    if (!S.sel.length) { light(d); return; }
+    if (S.erase) { takeBack(); return; }
+    if (S.sel.length !== 1) {
+      say('The pen writes one square at a time — ' + S.sel.length + ' are selected. The left pad ' +
+        'takes several.', 'warn');
+      return;
+    }
+    const i = S.sel[0];
+    if (S.grid[i] !== d && seenAt(i, d) >= 0) { say(cannot(i, d), 'warn'); return; }
+    snapshot();
+    const off = [];
+    if (S.grid[i] === d) S.grid[i] = 0;
+    else {
+      S.grid[i] = d;
+      S.notes[i].clear();
+      C.PEERS[i].forEach(p => { if (S.notes[p].delete(d)) off.push(p); });
+      /* The square is done, so the selection lets go of it. Arrows carry on
+         from here. */
+      S.sel = [];
+      S.at = i;
+    }
+    stale();
+    if (off.length) say('The ' + d + ' came off ' + (off.length === 1 ? C.cellName(off[0]) :
+      off.length + ' squares') + ' that can no longer take it.', '');
+    render();
+  }
+
+  function takeBack() {
+    const full = S.sel.filter(i => S.grid[i]);
+    if (!full.length) { say('No selected square has a digit to take back.', 'warn'); return; }
+    snapshot();
+    full.forEach(i => { S.grid[i] = 0; });
     stale();
     render();
   }
@@ -189,23 +263,25 @@
   function clearCells() {
     if (!S.sel.length) { say('Nothing selected.', 'warn'); return; }
     snapshot();
-    S.sel.forEach(i => S.notes[i].clear());
+    S.sel.forEach(i => { S.notes[i].clear(); S.grid[i] = 0; });
     stale();
     render();
   }
 
   function clearBoard() {
     snapshot();
-    S.notes = blank(); S.sel = []; S.report = null; S.id = null;
+    S.notes = blank(); S.grid = new Array(81).fill(0); S.sel = []; S.report = null; S.id = null;
     say('');
     render();
   }
 
-  /* A report describes a set of marks. Change the marks and it is describing a
-     board that no longer exists, so it goes — rather than sitting there being
-     quietly wrong, which is the one thing this page cannot afford. */
+  /* A report describes a board. Change the board and it is describing one that
+     no longer exists, so it goes — rather than sitting there being quietly
+     wrong, which is the one thing this page cannot afford. Anything else on
+     the flash line was about an earlier press, and goes too. */
   function stale() {
-    if (S.report) { S.report = null; say('Marks changed — ask again.', ''); }
+    say(S.report ? 'Board changed — ask again.' : '');
+    S.report = null;
   }
 
   /* ---------------- asking ---------------- */
@@ -236,7 +312,10 @@
 
   function ask(id) {
     S.id = id;
-    S.report = isMasterId(id) ? M.audit(S.notes, id, S.sel) : T.audit(S.notes, id, S.sel);
+    /* A digit is never part of a pattern, so a square holding one drops out of
+       what you pointed at rather than failing the whole reading. */
+    const of = isMasterId(id) ? M : T;
+    S.report = of.audit(S.notes, id, openSel(), S.grid);
     say('');
     render();
   }
@@ -272,7 +351,14 @@
       return;
     }
     if (e.altKey) return;
-    if (e.key >= '1' && e.key <= '9') { mark(+e.key); e.preventDefault(); return; }
+    /* The trainer's keys: a digit is the pen, shift is the marking pad. e.code,
+       because shift+5 arrives as '%', and the numpad only while it types. */
+    const dig = /^Digit([1-9])$/.exec(e.code || '') || /^([1-9])$/.exec(e.key);
+    if (dig) {
+      if (e.shiftKey) mark(+dig[1]); else pen(+dig[1]);
+      e.preventDefault();
+      return;
+    }
     if (e.key === 'Backspace' || e.key === 'Delete') { clearCells(); e.preventDefault(); return; }
     /* One layer per press, the trainer's rule: the squares you picked first,
        then the lit digit, then the mode. Dropping all three at once throws
@@ -286,12 +372,13 @@
     const move = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 }[e.key];
     if (move === undefined) return;
     e.preventDefault();
-    const at = S.sel.length ? S.sel[S.sel.length - 1] : (move > 0 ? -move : 81 + move);
+    const at = S.sel.length ? S.sel[S.sel.length - 1]
+      : S.at !== null ? S.at : (move > 0 ? -move : 81 + move);
     let next = at + move;
     if (move === -1 && C.colOf(at) === 0) next = at;
     if (move === 1 && C.colOf(at) === 8) next = at;
     if (next < 0 || next > 80) next = at;
-    S.sel = [next];
+    S.sel = [next]; S.at = null;
     render();
   });
 
@@ -314,15 +401,19 @@
     boardEl.classList.toggle('seek', !!S.focus);
 
     for (let i = 0; i < 81; i++) {
-      const c = cells[i];
+      const c = cells[i], v = S.grid[i];
       c.el.className = 'sq' +
-        (S.focus && !S.notes[i].has(S.focus) ? ' cold' : '') +
+        (v ? ' user' : '') +
+        (S.focus && v === S.focus ? ' hit' : '') +
+        (S.focus && v !== S.focus && !S.notes[i].has(S.focus) ? ' cold' : '') +
         (pat.has(i) ? ' pat' : '') +
         (killMap.has(i) ? ' tgt' : '') +
         (zone.has(i) ? ' unit' : '') +
         (rings.has(i) || (r && r.pivot === i) ? ' pivot' : '') +
         (sel.has(i) ? ' sel' : '') +
         (S.sel.length && S.sel[S.sel.length - 1] === i ? ' last' : '');
+      c.val.textContent = v || '';
+      c.val.style.display = v ? '' : 'none';
       c.notes.forEach((sp, k) => {
         const d = k + 1;
         const on = S.notes[i].has(d);
@@ -336,40 +427,47 @@
     /* geometry overlay — drawn by core.js, which the trainer shares */
     C.drawGeo(geoEl, r && r.verdict !== 'no' ? r.lines : null);
 
-    /* pad: a digit key reports whether the selection already carries it — and
-       with nothing selected the pad sinks a shade, because a press then lights
-       a digit rather than writing one. Both readbacks are the trainer's, and
-       the sunk pad is only honest now that the press does something. */
+    /* pads: a marking key reports whether the selection already carries it —
+       and with nothing selected both pads sink a shade, because a press then
+       lights a digit rather than writing one. In Erase the pen pad dims when
+       there is no digit for it to take back. All three are the trainer's. */
     const one = S.sel.length === 1 ? S.sel[0] : null;
     const focusing = !S.sel.length;
+    const open = openSel();
+    const noDigit = S.erase && !focusing && open.length === S.sel.length;
     [...pad.children].forEach((b, k) => {
-      const d = k + 1;
-      const has = S.sel.length && S.sel.every(i => S.notes[i].has(d));
-      b.classList.toggle('noted', !!has);
-      b.classList.toggle('focused', focusing && S.focus === d);
+      b.classList.toggle('noted', open.length > 0 && open.every(i => S.notes[i].has(k + 1)));
     });
-    pad.classList.toggle('focusmode', focusing);
-    pad.classList.toggle('rubmode', S.erase);
-    /* The caption says what the pad is doing, not what it usually does. */
-    $('capMark').textContent = S.erase ? 'Erase' : 'Pencil marks';
+    [...padPen.children].forEach(b => b.classList.toggle('done', noDigit));
+    [pad, padPen].forEach(p => {
+      p.classList.toggle('focusmode', focusing);
+      p.classList.toggle('rubmode', S.erase);
+      [...p.children].forEach((b, k) => b.classList.toggle('focused', focusing && S.focus === k + 1));
+    });
+    /* The captions say what each pad is doing, not what it usually does. */
+    $('capMark').textContent = S.erase ? 'Erase' : 'Marks';
+    $('capPen').textContent = S.erase ? 'Erase' : 'Pen';
     $('bErase').setAttribute('aria-pressed', String(S.erase));
     $('bMulti').setAttribute('aria-pressed', String(S.multi));
     $('bClear').disabled = !S.sel.length;
     $('bUndo').disabled = !S.history.length;
 
-    const n = countMarked();
-    $('mCount').textContent = n ? n + ' square' + (n === 1 ? '' : 's') + ' marked' : 'empty board';
-    $('mSel').textContent = S.sel.length
-      ? 'auditing the ' + S.sel.length + ' selected'
+    const n = countMarked(), g = S.grid.filter(v => v).length;
+    $('mCount').textContent = [
+      n ? n + ' square' + (n === 1 ? '' : 's') + ' marked' : '',
+      g ? g + ' digit' + (g === 1 ? '' : 's') : ''
+    ].filter(Boolean).join(' · ') || 'empty board';
+    $('mSel').textContent = open.length
+      ? 'auditing the ' + open.length + ' selected'
       : 'auditing every marked square';
     $('padHint').textContent = focusing
       ? (S.multi ? 'Select multiple is on — tap squares to add them'
                  : 'Nothing selected — tap a square, or a number to light it')
       : S.erase
-        ? 'The pad removes marks — press Erase again to go back to writing'
+        ? 'Left pad removes a mark, right pad takes back a digit'
         : one !== null
-          ? 'Writing marks into ' + C.cellName(one)
-          : S.sel.length + ' squares — the pad works on all of them at once';
+          ? 'Left pad marks, right pad writes the digit'
+          : S.sel.length + ' squares — the left pad marks all of them at once';
 
     [...chips.children].forEach(b => {
       b.setAttribute('aria-pressed', String(S.id === b.dataset.id));
@@ -389,7 +487,7 @@
     const out = $('report'), r = S.report;
     if (!r) {
       out.innerHTML = '<p class="none">Nothing named yet. Press a technique above, or ' +
-        '<b>Show me one</b> under the pad for a worked example.</p>';
+        '<b>Show me one</b> under the board for a worked example.</p>';
       return;
     }
     const p = [];

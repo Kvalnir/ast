@@ -35,7 +35,7 @@
 
   <header class="thead">
     <h1>Pattern check</h1>
-    <p class="look">Copy in the marks you are staring at, name the technique you think they make, and every condition is checked against those marks &mdash; or <b>named as yours to settle</b>, never guessed.</p>
+    <p class="look">Copy in the marks and digits you are staring at, name the technique you think they make, and every condition is checked against them &mdash; or <b>named as yours to settle</b>, never guessed.</p>
     <div class="tmeta">
       <span class="badge" id="mCount">empty board</span>
       <span class="badge" id="mSel">auditing every marked square</span>
@@ -52,13 +52,11 @@
     <svg class="geo2" id="geo" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"></svg>
   </div>
 
-  <!-- One pad, because there is only one thing to write here. No pen: a digit
-       placed in a square is a fact about the puzzle, and this board is about
-       candidates only — the pattern lives in the marks. -->
-  <div class="padrow checkpad">
+  <!-- The trainer's row: marks on the left, digits on the right, tools between. -->
+  <div class="padrow">
     <div class="padside">
       <p class="padcap">
-        <span id="capMark">Pencil marks</span>
+        <span id="capMark">Marks</span>
         <button class="minitog" id="bMulti" aria-pressed="false" title="On: each tap adds a square to the selection. Off: a tap moves it. A mouse can always drag instead.">multi</button>
       </p>
       <div class="pad padmark" id="pad"></div>
@@ -69,11 +67,15 @@
          example across the bottom — that one builds a position rather than
          editing the one you have, which is why it is not in either pair. -->
     <div class="tools">
-      <button class="tbtn" id="bUndo" disabled title="Undo — puts back the marks the last press changed">Undo</button>
-      <button class="tbtn" id="bErase" aria-pressed="false" title="Erase — the pad removes marks instead of adding them. Press again to go back to writing.">Erase</button>
-      <button class="tbtn" id="bClear" disabled title="Empty the selected squares">Clear squares</button>
-      <button class="tbtn" id="bWipe" title="Empty the whole board">Clear board</button>
+      <button class="tbtn" id="bUndo" disabled title="Undo — puts the board back as it was before the last press">Undo</button>
+      <button class="tbtn" id="bErase" aria-pressed="false" title="Erase — the left pad removes a mark, the right pad takes back a digit. Press again to go back to writing.">Erase</button>
+      <button class="tbtn" id="bClear" disabled title="Empty the selected squares">Clear</button>
+      <button class="tbtn" id="bWipe" title="Empty the whole board">Clear all</button>
       <button class="tbtn wide" id="bDemo" title="Type in a worked XY-Wing from the cheat sheet">Show me one</button>
+    </div>
+    <div class="padside">
+      <p class="padcap"><span id="capPen">Pen</span></p>
+      <div class="pad padpen" id="padPen"></div>
     </div>
   </div>
   <p class="padlabel" id="padHint">Nothing selected &mdash; tap a square, or a number to light it</p>
@@ -86,7 +88,7 @@
     <div class="coachhead">
       <h2>Name the technique</h2>
     </div>
-    <p class="note">Mark the pattern's squares, then press its name. To have a <i>count</i> checked too &mdash; that a line really has only two spots &mdash; mark the rest of that line as well, and select just the pattern squares before you press.</p>
+    <p class="note">Mark the pattern's squares, then press its name. To have a <i>count</i> checked too &mdash; that a line really has only two spots &mdash; fill in the rest of that line as well, marks or digits, and select just the pattern squares before you press.</p>
     <div class="chips" id="chips"></div>
     <div class="report" id="report"></div>
   </section>
@@ -99,8 +101,8 @@
     <div class="coachhead"><h2>What this can and cannot know</h2></div>
     <p class="note">Every technique splits into conditions about <b>the squares in front of you</b> and conditions about <b>the squares you have not written down</b>.</p>
     <ul class="condkey">
-      <li class="ok"><span aria-hidden="true">✓</span><span>Settled by your marks. A naked pair and an XY-Wing are nothing but conditions of this kind, so a <i>yes</i> on those is a real yes.</span></li>
-      <li class="assume"><span aria-hidden="true">?</span><span>A claim about squares you have not typed &mdash; &ldquo;row 2 holds no other 6&rdquo;. This cannot see them, so it names the scan instead of assuming it. Type more of that line in and it resolves, one way or the other.</span></li>
+      <li class="ok"><span aria-hidden="true">✓</span><span>Settled by what you typed. A naked pair and an XY-Wing are nothing but conditions of this kind, so a <i>yes</i> on those is a real yes.</span></li>
+      <li class="assume"><span aria-hidden="true">?</span><span>A claim about squares you have not typed &mdash; &ldquo;row 2 holds no other 6&rdquo;. This cannot see them, so it names the scan instead of assuming it. Type more of that line in and it resolves, one way or the other; a 6 you write in also rules out every blank square that sees it.</span></li>
       <li class="bad"><span aria-hidden="true">✗</span><span>Contradicted, either by where the squares sit or by a mark you typed. This is the answer you came for.</span></li>
     </ul>
     <p class="note">Working a whole puzzle? The <a href="trainer.html">trainer</a> does the same with the position filled in: switch on <b>Read the board</b> and tap squares. This page is for when the board is on paper or another screen.</p>

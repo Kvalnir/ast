@@ -33,8 +33,8 @@ in the other tier where there is one, and re-reads the board where there is not.
   each technique is true*, because a chain you cannot reconstruct at the board is a chain you will
   not act on.
 - **`check.html`** — a blank board for the four or five squares you are actually looking at. Copy in
-  their pencil marks, name the technique you think it is, and it reads that pattern's conditions
-  back one at a time — ticked where your marks settle them, and named as **yours to check** where
+  their pencil marks and digits, name the technique you think it is, and it reads that pattern's
+  conditions back one at a time — ticked where what you typed settles them, and named as **yours to check** where
   they cannot be settled from a partial board.
 
 Every position shown, and every elimination claimed, is verified against the puzzle's unique
@@ -191,8 +191,8 @@ tooltips, not above the board — every line of prose up there is a line taken f
 every visit. The board's size on a wide screen is a measured constant in `site.css` (`.tplay`,
 currently `100vh - 342px`, and `.check .tplay` for the check page, whose header and controls are
 not the same height); re-measure it if anything in the column changes height, and the comment
-there says how. Under a window about 790px tall the trainer's column holds at 450px, so the two
-pads and the tools stay in one row, and only the board shrinks, against a second constant. The
+there says how. Under a window about 790px tall (890px on the check page) the column holds at 450px, so
+the two pads and the tools stay in one row, and only the board shrinks, against a second constant. The
 board column sticks 14px under the site bar, not under the window's edge, and the grid keeps 32px
 of the page's foot inside it so the board can stay stuck to the last screen of scrolling.
 
@@ -474,15 +474,21 @@ about squares you did not type. So the panel reports three states rather than tw
 contradicted, and *named as yours to check* — and never turns the third into the first. See *Three
 questions* below for what that costs and buys.
 
-**It gets better as you type.** Mark the rest of a line and its assumption resolves into a tick or a
-refusal. Mark everything and the answer becomes as definite as the trainer's.
+**It gets better as you type.** Fill in the rest of a line, marks or digits, and its assumption
+resolves into a tick or a refusal. Fill in everything and the answer becomes as definite as the
+trainer's.
 
-**No pen, no solver, no hints.** A digit placed in a square is a fact about the puzzle, and this
-board is about candidates only: the pattern lives in the marks.
+**A digit settles more than its own square.** The two pads are the trainer's, marks on the left and
+digits on the right, and so are the keys: <kbd>1</kbd>–<kbd>9</kbd> writes the digit,
+<kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>9</kbd> the mark. No square that sees a 6 can take one, so
+a blank square seeing it is not counted as yours to check. Writing a digit takes its marks off every
+square that sees it, and a mark or a digit that an earlier digit rules out is refused with the
+reason. So nothing on this board ever contradicts a digit, and `audit` can trust both. There is
+still no solver here and there are no hints.
 
 **Selecting works as it does on the trainer**, and so does letting go: tap the one selected square
 again, press <kbd>Esc</kbd>, switch **multi** off, or press anywhere off the two columns. A press
-inside the board, the pad and tools, or the panels down the right keeps the selection, because
+inside the board, the pads and tools, or the panels down the right keeps the selection, because
 everything there acts on it.
 
 ## The master tier
@@ -710,7 +716,7 @@ Nineteen thousand of those thirty-four thousand shapes are invisible to the coac
 feature, not a rounding error.
 
 The third question is `audit`, which is what **`check.html`** runs: *would this be one?* — asked of
-a blank board carrying nothing but the handful of marks you have typed. It cannot share the other
+a blank board carrying nothing but the handful of marks and digits you have typed. It cannot share the other
 two paths because it cannot share their idea of an empty square. On the trainer's board an unmarked
 square has the candidates its peers leave it; on the scratch board it has none, because you have
 not said anything about it, and the code must not invent something.

@@ -50,6 +50,13 @@
     return cand;
   }
 
+  /* Which square stops `i` being a `d`: the peer already holding it, or -1 if
+     nothing on the board does. */
+  function seenAt(grid, i, d) {
+    for (const p of PEERS[i]) if (grid[p] === d) return p;
+    return -1;
+  }
+
   /* Backtracking solver. limit=2 lets us test uniqueness.
 
      Always the first empty square with the fewest digits that fit, tried in
@@ -195,7 +202,7 @@
   root.SudokuCore = {
     ROWS, COLS, BOXES, UNITS, PEERS,
     rowOf, colOf, boxOf, cellName, unitName,
-    parse, baseCandidates, solve,
+    parse, baseCandidates, seenAt, solve,
     lineColours, drawGeo
   };
 })(typeof window !== 'undefined' ? window : globalThis);
