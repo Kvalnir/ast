@@ -135,9 +135,9 @@ TECH = [
     dict(
         id="xy-wing", n="10", family="Chain", title="XY-Wing",
         what="Three two-candidate cells forming a hinge: XY sees XZ and YZ.",
-        find="A bi-value hinge seeing two bi-value cells, each sharing one of its digits plus a common third.",
+        find="Two bi-value cells that see each other and share one digit. They name the third: 1/5 and 1/9 want a <b>5/9</b> that sees just one of them, and the one it sees is the hinge.",
         kill="That third digit, from any cell seeing both wings.",
-        guard="The hinge must see both wings. The wings do <b>not</b> need to see each other — demanding a neat triangle is how people miss the common case.",
+        guard="The hinge must see both wings. The wings never see each other — that would be a naked triple — so a neat triangle of neighbours is the wrong thing to look for.",
         cap="hinge 1/5 &rarr; wings 1/9 and 5/9, so r7c8 loses its 9",
         tint=None,
         geo=[seg("5-7", "7-7"), seg("5-7", "6-8")],

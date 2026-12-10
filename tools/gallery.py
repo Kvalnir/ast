@@ -36,12 +36,16 @@
 #   d   another spot for the digit, another cell's marks, or `·` for a cell
 #       with too many marks to print
 #
+# The XY-Wing has a second section, of twelve full boards with one to find on
+# each. Those come from wing-examples.json, harvested once by harvest_wings.py;
+# see wing_section below.
+#
 # Run:  python3 gallery.py
 
-import random, itertools, html, re
+import random, itertools, html, json, re
 import engine
 from engine import ROWS, COLS, BOXES, UNITS, PEERS, row, col, box, name, State
-from mini import seg, mini
+from mini import seg, mini, lines, trim
 
 # How many labelled characters fit a gallery cell. Four is the wide breakpoint
 # (24px cells); anything longer prints as a dot, which is also the honest read
@@ -214,6 +218,11 @@ def usable(kind, mv, s):
                 if len(s.c[x] | s.c[y]) == 2: return False
         return True
     if kind == "xy_wing":
+        # Wings that see each other put all three squares in one unit, and that
+        # is a naked triple. The detector is right that the elimination holds,
+        # but a figure of one teaches the eye the wrong thing to hunt for.
+        a, b = mv["wings"]
+        if b in PEERS[a]: return False
         bi = [i for i in range(81) if not s.g[i] and len(s.c[i]) == 2]
         return 5 <= len(bi) <= 20
     fp = footprint(s, mv["digit"])
@@ -643,7 +652,9 @@ def unit_cells(inst, ok):
             rest = sorted(s.c[i] - dead)
             warm = "".join(str(x) for x in keep) + "".join("<s>%d</s>" % x for x in rest)
             cold = marks(s.c[i]) or "·"
-            cells[key(i)] = ("b", warm if ok else cold)
+            # The pair comes first once it is out. Cold, the marks run in order
+            # like everyone else's: a 4827 among them names its own pair.
+            cells[key(i)] = ("b", dual(cold, warm) if ok and rest else cold)
     else:
         for i in mv["base"]:
             cells[key(i)] = ("b", marks(s.c[i]) or "·")
@@ -670,8 +681,11 @@ def wing_cells(inst, ok):
         cells[key(i)] = ("r", marks(s.c[i]) or "·")
     if ok:
         for i in mv["elim"]:
-            lab = marks(s.c[i], {mv["digit"]})
-            cells[key(i)] = ("xk", lab if lab else dual("·", "<s>%d</s>" % mv["digit"]))
+            lab = marks(s.c[i], {mv["digit"]}) or "<s>%d</s>" % mv["digit"]
+            # The cold figure is every two-mark square and nothing else. A
+            # struck square with more marks than that has to stay blank until
+            # the answer is out, or it IS the answer: no near miss has one.
+            cells[key(i)] = ("xk", lab if len(s.c[i]) == 2 else dual("", lab))
     else:
         cls, lab = cells.get(key(inst["bad"]), ("f", marks(s.c[inst["bad"]]) or "·"))
         cells[key(inst["bad"])] = ("f", lab)
@@ -685,7 +699,8 @@ def geometry(inst):
         b = sorted(mv["base"])
         return [seg(k(b[0]), k(b[-1]))]
     if kind == "xy_wing":
-        return [seg(k(mv["pivot"]), k(mv["wings"][0])), seg(k(mv["pivot"]), k(mv["wings"][1]))]
+        # Three squares, two marks each, and the marks are the whole argument.
+        return [trim(seg(k(mv["pivot"]), k(w))) for w in mv["wings"]]
     if kind == "skyscraper":
         f, r = mv["floor"], mv["roof"]
         return [seg(k(f[0]), k(r[0])), seg(k(f[1]), k(r[1])), seg(k(f[0]), k(f[1]), "cross")]
@@ -780,7 +795,7 @@ def warm_cap(inst, ok):
     return ("<b>Yes.</b> Hinge %s (%s) sees %s (%s) and %s (%s), so one wing is the %d "
             "and %s %s it." %
             (name(mv["pivot"]), digits_word(lab["pivot"]), name(mv["wings"][0]),
-             digits_word(lab["a"]), name(mv["wings"][1]), digits_word(lab["b"]),
+             digits_word(sorted(lab["a"])), name(mv["wings"][1]), digits_word(sorted(lab["b"])),
              mv["digit"], cells_word(sorted(mv["elim"])), verb(mv["elim"], "loses", "lose")))
 
 
@@ -816,7 +831,8 @@ TECH = [
          guard="Test the loose ends. Sharing the second crossing too is an X-Wing; sharing a box is a pointing pair."),
     dict(id="xy-wing", kind="xy_wing", n="10", family="Chain", title="XY-Wing",
          what="Three two-candidate cells forming a hinge: XY sees XZ and YZ.",
-         guard="The hinge must see both wings, all three cells must have exactly two marks, and the wings must share a digit the hinge does <b>not</b> hold."),
+         guard="The hinge must see both wings, all three cells must have exactly two marks, and the wings must share a digit the hinge does <b>not</b> hold.",
+         more='<a class="reveal galmore" href="#xy-wing-boards">Find one on a full board</a>'),
 ]
 
 
@@ -843,10 +859,86 @@ def section_html(t, figs):
       <h2><a href="index.html#%s">%s</a></h2>
       <p class="what">%s</p>
       <p class="guard"><span>Where it goes wrong</span>%s</p>
-      <button class="reveal galall" type="button">Show all nine</button>
+      <button class="reveal galall" type="button">Show all nine</button>%s
     </div>
     <div class="spots">%s</div>
-  </section>''' % (t["id"], t["n"], t["family"], t["id"], t["title"], t["what"], t["guard"], spots)
+  </section>''' % (t["id"], t["n"], t["family"], t["id"], t["title"], t["what"], t["guard"], t.get("more", ""), spots)
+
+
+# ---------------------------------------------------------------- the boards
+# Twelve full positions with one XY-Wing each, for the half of the job the nine
+# figures skip. Those ask whether these three squares are one; at the puzzle
+# nobody hands you the three squares. The whole answer is in the page, as
+# classes on the cells, and site.css shows it a step at a time off data-step.
+NUMBER = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+          "eleven", "twelve"]
+
+
+def strip_word(b):
+    """Which strip of three boxes a strip wing lies in, or None for a corner."""
+    p, (x, y) = b["pivot"], b["wings"]
+    if b["layout"] != "strip": return None
+    far = y if box(x) == box(p) else x
+    across = row(far) == row(p)
+    n = (row(p) if across else col(p)) // 3 * 3
+    return "%s %d to %d" % ("rows" if across else "columns", n + 1, n + 3)
+
+
+def board_html(n, b):
+    p, wings, z = b["pivot"], b["wings"], b["digit"]
+    out = []
+    for i in range(81):
+        cls = ["cell"]
+        if col(i) in (3, 6): cls.append("bl")
+        if row(i) in (3, 6): cls.append("bt")
+        if b["g"][i] != "0":
+            out.append('<div class="%s given"><span class="dig">%s</span></div>' % (" ".join(cls), b["g"][i]))
+            continue
+        if len(b["c"][i]) == 2: cls.append("two")
+        if i == p: cls.append("hinge")
+        if i in wings: cls.append("wingtip")
+        if i in b["elim"]: cls.append("tgt")
+        ms = "".join('<span class="n%s%s">%s</span>'
+                     % (d, " kill" if i in b["elim"] and int(d) == z else "", d) for d in b["c"][i])
+        out.append('<div class="%s"><div class="marks">%s</div></div>' % (" ".join(cls), ms))
+    geo = lines([trim(seg(key(p), key(w)), .38) for w in wings])
+    two = lambda i: "%s/%s" % tuple(b["c"][i])
+    x, y = b["c"][p]
+    where = strip_word(b)
+    last = ("All three are in %s, which is one strip of three boxes." % where if where else
+            "It turns a corner, and %s is the fourth." % name(b["elim"][0]))
+    said = [
+        "Find it before you press.",
+        "The %d squares with two marks. The hinge and both wings are three of these." % b["two"],
+        "The hinge is <b>%s</b>, %s. It sees one wing with a %s and one with a %s, and their other digit is the same."
+        % (name(p), two(p), x, y),
+        "<b>%s</b> (%s) sees <b>%s</b> (%s) and <b>%s</b> (%s), so one wing is the %d and %s %s it. %s"
+        % (name(p), two(p), name(wings[0]), two(wings[0]), name(wings[1]), two(wings[1]), z,
+           cells_word(b["elim"]), verb(b["elim"], "loses", "lose"), last)]
+    return ('''
+      <figure class="wing" data-step="0">
+        <div class="gridwrap" role="img" aria-label="Board %d, every pencil mark in"><div class="grid">%s</div>''' % (n, "".join(out))
+            + '<svg class="geo" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true">%s</svg></div>' % geo
+            + '<figcaption class="wingcap" aria-live="polite"><span class="wingno">Board %d</span>%s</figcaption>'
+            % (n, "".join('<span data-s="%d">%s</span>' % (k, t) for k, t in enumerate(said)))
+            + '<button class="reveal" type="button">Show the two-mark squares</button></figure>')
+
+
+def wing_section():
+    boards = json.load(open("./wing-examples.json"))
+    strips = sum(1 for b in boards if b["layout"] == "strip")
+    return '''
+  <section class="wingsec" id="xy-wing-boards">
+    <div class="wingintro">
+      <span class="eyebrow"><i>10</i> Chain</span>
+      <h2>Find the XY-Wing</h2>
+      <p>%s boards with every pencil mark in, each stopped where the simpler techniques run out and an XY-Wing is the next move. There is exactly one on each. Look first; the button under a board gives it up in three steps: the two-mark squares, the hinge, then all of it. The early boards have the fewest two-mark squares to look through.</p>
+      <p>On %s of them everything happens in one strip of three boxes. On the other %s it turns a corner. That is about how often you will meet each, and <a href="index.html#xy-wing">the lesson</a> has a way of searching that uses it.</p>
+    </div>
+    <div class="wings">%s
+    </div>
+  </section>''' % (NUMBER[len(boards)].capitalize(), NUMBER[strips], NUMBER[len(boards) - strips],
+                   "".join(board_html(n + 1, b) for n, b in enumerate(boards)))
 
 
 PAGE = '''<!DOCTYPE html>
@@ -873,7 +965,8 @@ PAGE = '''<!DOCTYPE html>
 <noscript><style>.spot .warm{display:block}.spot .cold{display:none}.spotbtn{cursor:default}
 .spot .mini i.b{background:var(--b-pat);color:var(--amber-ink)}
 .spot .mini i.x{background:var(--b-xtint);color:var(--red-ink);text-decoration:line-through}
-.spot .geo3{display:block}</style></noscript>
+.spot .geo3{display:block}
+.wing .reveal,.wing .wingcap [data-s]{display:none}.wing .wingcap [data-s="3"]{display:block}</style></noscript>
 </head>
 <body data-page="gallery" data-tier="advanced">
 <div class="gal">
@@ -893,6 +986,7 @@ PAGE = '''<!DOCTYPE html>
     <h1>Nine of each. <em>Three are lying.</em></h1>
     <p class="lede">One clean example per technique is not enough to train an eye. Here is each of the nine on nine boards: <b>six are the real thing and three are not</b>, shuffled, answer hidden. Read the figure, decide, then tap it.</p>
     <p class="lede">The near misses are the point. None is manufactured: each is a real position holding what gets mistaken for the technique — a box with one stray spot, three cells pooling to four digits, two lines that meet twice — and each is checked to contain no instance of the technique it is filed under, so a <b>no</b> is a no about the whole picture. Tell those three from the six and you can trust yourself at the puzzle.</p>
+    <p class="lede">The XY-Wing is the hardest of the nine to spot, so it gets <a href="#xy-wing-boards">twelve full boards</a> as well, with one hidden on each.</p>
     <div class="legend cribleg">
       <p><span class="swatch b"></span> Amber cells are the pattern you were asked about</p>
       <p><span class="swatch l"></span> Lines connect the pattern: one colour per pair, and a dashed line takes the colours of both pairs it joins</p>
@@ -932,6 +1026,15 @@ document.querySelectorAll(".galall").forEach(function (btn) {
     btn.textContent = show ? "Hide the answers" : "Show all nine";
   });
 });
+document.querySelectorAll(".wing").forEach(function (fig) {
+  var btn = fig.querySelector(".reveal"), step = 0;
+  var next = ["Show the two-mark squares", "Show the hinge", "Show the XY-Wing", "Hide it again"];
+  btn.addEventListener("click", function () {
+    step = (step + 1) %% next.length;
+    fig.setAttribute("data-step", step);
+    btn.textContent = next[step];
+  });
+});
 </script>
 <script src="assets/js/tier.js"></script>
 <script src="assets/js/pwa.js" defer></script>
@@ -958,7 +1061,9 @@ def main(seed=20250908, per_tech=18, per_near=12, positives=6, misses=3):
         sections.append(section_html(t, figs))
         report.append("  %-11s %d real of %d harvested, %d near of %d"
                       % (t["kind"], len(picks), len(got), len(near), len(wrong)))
+    sections.append(wing_section())
     nav = "".join('<a href="#%s">%s</a>' % (t["id"], t["title"]) for t in TECH)
+    nav += '<a href="#xy-wing-boards">XY-Wing boards</a>'
     out = PAGE % (nav, "".join(sections))
     open("../gallery.html", "w").write(out)
     print("gallery.html", len(out), "bytes, from", puzzles, "puzzles")

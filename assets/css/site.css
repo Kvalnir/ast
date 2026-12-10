@@ -377,7 +377,10 @@ code{font-family:var(--mono);font-size:.88em;color:var(--accent-text);background
 .cell.base.given{background:var(--b-pat)}
 .cell.pivot{box-shadow:inset 0 0 0 2px var(--amber-ink)}
 
-/* geometry overlay */
+/* geometry overlay. The marks are lifted over it, as they are on the trainer:
+   a connector ends in the middle of a square, which is where the 5 is. */
+.gridwrap{isolation:isolate}
+.gridwrap .marks,.gridwrap .dig{position:relative;z-index:1}
 .geo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .geo line{stroke:var(--amber-ink);stroke-width:.055;stroke-linecap:round;opacity:.85}
 .geo line.cross{stroke-dasharray:.16 .16;opacity:.6}
@@ -405,6 +408,7 @@ h3.sub{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transfor
 .auto > span{color:var(--mist)}
 .auto p{font-size:14.5px;color:var(--mist);margin:0}
 .watch{font-size:14.5px;color:var(--mist);margin:0 0 6px;padding-left:14px;border-left:2px solid var(--bad-soft)}
+.case .more{font-size:15px;margin:18px 0 0}
 .watch span{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--bad);margin-bottom:5px}
 .block ol.triage,.block ol.order{list-style:none;padding-left:0;margin:0 0 18px}
 .triage li{border-bottom:1px solid var(--line);padding:12px 0;display:grid;gap:5px}
@@ -452,7 +456,7 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:v
 /* Prose links on the two lesson pages, underlined like the hero's inline-amber
    ones. The master page's body and footer links had no rule at all and came
    out in the browser's own blue on a near-black page. */
-.wrap .block a,.wrap footer a{color:var(--accent-text)}
+.wrap .block a,.wrap .case a,.wrap footer a{color:var(--accent-text)}
 @media (prefers-reduced-motion:no-preference){
   .geo line{stroke-dasharray:12;stroke-dashoffset:12;animation:draw .7s ease forwards}
   .geo line.cross{animation:none;stroke-dashoffset:0}
@@ -1308,10 +1312,12 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--focus);o
 }
 /* grid-auto-flow:column matters for the one cell that mixes plain text with a
    struck digit: `35<s>7</s>` is two grid items, and in the default row flow
-   they stack and the label spills out of its square. */
+   they stack and the label spills out of its square. justify-content packs
+   the two together: left to stretch they drift apart, and a `4 9` among the
+   `49`s says which square is about to be struck. */
 .mini i{
   border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);
-  display:grid;grid-auto-flow:column;place-items:center;white-space:nowrap;
+  display:grid;grid-auto-flow:column;place-items:center;justify-content:center;white-space:nowrap;
   font-style:normal;
   font-family:var(--mono);font-size:8px;letter-spacing:-.05em;color:var(--pencil);
 }
@@ -1718,6 +1724,9 @@ body[data-tier="master"] .viewswitch a[aria-current="page"]{background:var(--mas
 .spot[data-state="hidden"] .mini i.f{
   background:none;color:var(--pencil);font-weight:400;box-shadow:none;text-decoration:none;
 }
+/* Including its weight. Every other square is drawn back to .75, so without
+   this the pattern was the part of the figure printed darker. */
+.spot[data-state="hidden"] .mini i.d{opacity:1}
 .spot[data-state="hidden"] .mini i.tint{background:none}
 .spot[data-state="hidden"] .mini s{text-decoration:none;color:var(--pencil)}
 .spot[data-state="hidden"] .geo3{display:none}
@@ -1736,6 +1745,47 @@ body[data-tier="master"] .viewswitch a[aria-current="page"]{background:var(--mas
 }
 .galnone a,.galhero .lede a,.gal footer a{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(--underline)}
 .galnone a:hover,.galhero .lede a:hover,.gal footer a:hover{border-bottom-color:var(--accent-line)}
+
+/* ---- the XY-Wing boards ----
+   Twelve full positions, every mark in, with one XY-Wing each. The figure is
+   the lesson's .grid with its marks placed by digit rather than by nine spans
+   a square, and the answer comes out a step at a time: data-step 1 sets back
+   everything but the two-mark squares, 2 lights the hinge, 3 is all of it. */
+.galmore{display:inline-block;margin-top:10px;text-decoration:none;line-height:normal}
+.wingsec{padding:30px 0;border-top:1px solid var(--line);scroll-margin-top:calc(var(--bar) + var(--nav) + 8px)}
+.wingintro{max-width:72ch;margin:0 auto 26px}
+.wingintro h2{font-size:26px;margin:6px 0 10px}
+.wingintro p{font-size:15px;color:var(--mist)}
+.wingintro a{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(--underline)}
+.wingintro a:hover{border-bottom-color:var(--accent-line)}
+.wings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 26px}
+.wing{margin:0;min-width:0}
+.wing .gridwrap{container-type:inline-size}
+/* The vw lines are for a browser without container units. */
+.wing .marks{font-size:clamp(7px,1.9vw,10px);font-size:clamp(7px,2.7cqw,14px)}
+.wing .dig{font-size:clamp(13px,4.4vw,20px);font-size:5.6cqw}
+.wing .n1{grid-area:1/1}.wing .n2{grid-area:1/2}.wing .n3{grid-area:1/3}
+.wing .n4{grid-area:2/1}.wing .n5{grid-area:2/2}.wing .n6{grid-area:2/3}
+.wing .n7{grid-area:3/1}.wing .n8{grid-area:3/2}.wing .n9{grid-area:3/3}
+.wing .geo{display:none}
+.wingcap{font-size:13.5px;line-height:1.5;color:var(--mist);margin:10px 0 12px;min-height:4.6em}
+.wingcap b{color:var(--head)}
+.wingno{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent-text);margin-right:8px}
+.wingcap [data-s]{display:none}
+.wing[data-step="0"] [data-s="0"],.wing[data-step="1"] [data-s="1"],
+.wing[data-step="2"] [data-s="2"],.wing[data-step="3"] [data-s="3"]{display:inline}
+.wing:not([data-step="0"]) .cell:not(.two) > *{opacity:.2}
+.wing:not([data-step="0"]) .cell.two .marks{color:var(--given);font-weight:500}
+.wing[data-step="2"] .cell.hinge,.wing[data-step="3"] .cell.hinge{background:var(--b-pat)}
+.wing[data-step="3"] .cell.wingtip{box-shadow:inset 0 0 0 2px var(--amber-ink)}
+.wing[data-step="3"] .cell.tgt{background:var(--b-xtint)}
+.wing[data-step="3"] .cell.tgt > *{opacity:1}
+.wing[data-step="3"] .kill{color:var(--red-ink);text-decoration:line-through;font-weight:500}
+.wing[data-step="3"] .geo{display:block}
+@media (max-width:1000px){.wings{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){
+  .wings{grid-template-columns:minmax(0,1fr);gap:26px}
+}
 
 @media (max-width:1000px){
   .galsec{grid-template-columns:minmax(0,1fr)}

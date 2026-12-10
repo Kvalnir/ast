@@ -1,5 +1,5 @@
 import json, engine
-from mini import seg as mseg, mini as minifig, lines as geolines   # build.py has its own seg(); these draw the small figure
+from mini import seg as mseg, trim, mini as minifig, lines as geolines   # build.py has its own seg(); these draw the small figure
 
 ex = json.load(open("./examples.json"))
 def rc(i): return (i//9, i%9)
@@ -202,25 +202,68 @@ CASES.append(dict(
 # ---------------- 10 XY-Wing ----------------
 m = ex["xy_wing"]["move"]; st = ex["xy_wing"]["state"]
 p, (w1, w2) = m["pivot"], m["wings"]
+def wingline(a, b):
+    g = seg(a, b)
+    g["x1"], g["y1"], g["x2"], g["y2"], _ = trim((g["x1"], g["y1"], g["x2"], g["y2"], "lead"))
+    return g
+
+# The two layouts, which are the only two: a wing either shares the hinge's box
+# or it does not, and if neither does there is one along each of its lines.
+# Schematic, in X, Y and Z, with every square that could lose the Z struck. The
+# proportions come from harvest_wings.py, which counts them.
+STRIP_FIG = minifig(dict(
+    cap="five squares that could lose the Z",
+    tint=None,
+    cells={"2-2": ("b", "XY"), "3-1": ("r", "XZ"), "2-8": ("r", "YZ"),
+           "2-1": ("x", "Z"), "2-3": ("x", "Z"), "3-7": ("x", "Z"), "3-8": ("x", "Z"), "3-9": ("x", "Z")},
+    geo=[trim(mseg("2-2", "3-1")), trim(mseg("2-2", "2-8"))],
+))
+CORNER_FIG = minifig(dict(
+    cap="one square that could lose the Z",
+    tint=None,
+    cells={"2-2": ("b", "XY"), "8-2": ("r", "XZ"), "2-8": ("r", "YZ"), "8-8": ("x", "Z")},
+    geo=[trim(mseg("2-2", "8-2")), trim(mseg("2-2", "2-8"))],
+))
+LAYOUTS = """
+  <h3 class="sub">Where it sits</h3>
+  <p>The two wings never see each other. If they did, all three squares would share a row, column or box, and you would be looking at a naked triple. So hunt an XY-Wing as <b>a naked triple with one square moved out of line</b>: three two-mark squares, three digits, each digit written twice. There are only two ways to lay that out.</p>
+  <div class="minicase">
+    <div class="mcfig">%s<p class="figcap">five squares that could lose the Z</p></div>
+    <div>
+      <span class="mclabel">In a strip &middot; about four in five</span>
+      <p>One wing is in the hinge's own box. The other is further along the hinge's row or column, in another box. All three squares, and everything they strike, are inside <b>one strip of three boxes</b>.</p>
+      <p>Two places can lose the digit: the far wing's box, along the near wing's line, and the hinge's box, along the hinge's line.</p>
+    </div>
+  </div>
+  <div class="minicase">
+    <div class="mcfig">%s<p class="figcap">one square that could lose the Z</p></div>
+    <div>
+      <span class="mclabel">Round a corner &middot; about one in five</span>
+      <p>One wing is along the hinge's row and the other is down its column, in three different boxes. They make three corners of a rectangle, and the <b>fourth corner</b> is the only square that can lose the digit. If it does not hold that digit, there is nothing to win.</p>
+    </div>
+  </div>""" % (STRIP_FIG, CORNER_FIG)
+
 CASES.append(dict(
     id="xy-wing", family="Chain", n="10",
     title="XY-Wing",
     look="Three two-candidate cells forming a hinge: XY sees XZ and YZ.",
     mode="full", key=[m["digit"]], state=st, base=[p, w1, w2], elim=m["elim"],
     elimdigits=[m["digit"]], pivot=p, tint=[],
-    geo=[seg(p, w1), seg(p, w2)],
+    geo=[wingline(p, w1), wingline(p, w2)],
     steps=[
         "The hinge is <b>r5c7</b> = 1/5. It sees <b>r7c7</b> = 1/9 down the column, and <b>r6c8</b> = 5/9 inside its box.",
         "If the hinge is 1, then r7c7 must be 9. If the hinge is 5, then r6c8 must be 9. The hinge is one or the other, so one of the wings is a 9 no matter what.",
         "Any cell seeing <i>both</i> wings therefore cannot be 9. <b>r7c8</b> shares row 7 with one wing and column 8 with the other: its 9 is gone."],
+    extra=LAYOUTS,
     scan=[
-        "Work from your list of two-candidate cells. Pick one as the hinge and call its digits X and Y.",
-        "Collect the two-candidate cells the hinge can see — its row, column and box. In a hard grid that is usually two to five cells.",
-        "Look for one containing X plus a third digit Z, and another containing Y plus that same Z.",
-        "You now know one wing must be Z. Find the cells that see both wings and remove Z from them.",
-        "If a hinge yields nothing, move to the next two-candidate cell. A stuck grid rarely offers more than a dozen hinges to try."],
-    auto="Three digits and one highlight, so the hinge has to be found by density among the sparse squares Autofill left behind. The highlight comes in at the end: light Z and check whether any lit square actually sees both wings before you spend taps on it. Two cautions specific to News — your eliminations exist only as notes you erased by hand, so a later Autofill undoes the entire deduction; and if a chain leads somewhere impossible, work out first whether the fault is a placed digit or a note. With Autocheck flagging squares, your digits are sound, which means the culprit is an elimination you made by hand — and the only fix is to rebuild the notes.",
-    watch="The hinge must see both wings, but the wings need not see each other. People often demand a neat triangle and miss the common case where the wings sit far apart, connected only through the hinge."))
+        "Read only the two-mark squares. A grid stuck on an XY-Wing usually has fifteen to twenty-five of them, and nothing else can be part of it. On the <a href=\"trainer.html\">trainer</a>, <b>Two-mark</b> sets the rest back for you.",
+        "Take one strip of three boxes at a time: three strips across, then three down. Find two two-mark squares in it that see each other and share <b>one</b> digit. Say 1/5 and 1/9.",
+        "Those two name the third. Drop the digit they share and keep what is left: 1/5 and 1/9 want a <b>5/9</b>. You are now looking for one particular square.",
+        "Look for it along the strip first. If your two squares are in different boxes, look out of the strip as well, down the column each one sits in (or along its row, if the strip runs down).",
+        "Whichever square sees the other two is the hinge. Strike the digit it does <i>not</i> hold from every square that sees both wings. No third square, or nothing to strike? Next pair."],
+    auto="The highlight can find the wings, if you start from the digit that dies. Light one digit and pass over every lit square with three notes or more: the four or five left are every possible wing for that digit. Take two that cannot see each other, read the other note in each, and look for a square that holds exactly those two notes and sees them both. That square is the hinge. Two cautions specific to News — your eliminations exist only as notes you erased by hand, so a later Autofill undoes the entire deduction; and if a chain leads somewhere impossible, work out first whether the fault is a placed digit or a note. With Autocheck flagging squares, your digits are sound, which means the culprit is an elimination you made by hand — and the only fix is to rebuild the notes.",
+    watch="The hinge must see both wings, and the wings must <i>not</i> see each other. People look for three neighbours in a neat triangle and walk past the usual case, where one wing is at the far end of the row with nothing near it. And check which digit you are striking: it is the one the hinge does not hold, never one of the hinge's own two.",
+    more="<a href=\"gallery.html#xy-wing-boards\">Twelve full boards to find one on &rarr;</a> in the gallery. When those run out, <b>Drill one technique</b> on the <a href=\"trainer.html\">trainer</a> deals more."))
 
 # ---------------- rendering ----------------
 def render_grid(case):
@@ -266,6 +309,7 @@ def render_grid(case):
 def render_case(case):
     steps = "".join("<li>%s</li>" % s for s in case["steps"])
     scan = "".join("<li>%s</li>" % s for s in case["scan"])
+    more = '\n  <p class="more">%s</p>' % case["more"] if case.get("more") else ""
     if case["mode"] == "single":
         only = 'Showing only the %d candidates. Every other pencil mark is hidden so the pattern can surface.' % case["key"][0]
     elif len(case["key"]) == 1:
@@ -285,10 +329,10 @@ def render_case(case):
     <button class="reveal" type="button">Show the eliminations</button>
   </figure>
   <h3 class="sub">Why it works</h3>
-  <ol class="steps">{steps}</ol>
+  <ol class="steps">{steps}</ol>{case.get('extra', '')}
   <div class="scan"><span>How to find it</span><ol>{scan}</ol></div>
   <div class="auto"><span>In Apple News+</span><p>{case['auto']}</p></div>
-  <p class="watch"><span>Where it goes wrong</span>{case['watch']}</p>
+  <p class="watch"><span>Where it goes wrong</span>{case['watch']}</p>{more}
 </section>'''
 
 # ---------------- uniqueness footnote ----------------

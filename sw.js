@@ -9,7 +9,7 @@
  * they clear storage. There is no build step to do this automatically —
  * changing it is part of editing the site.
  */
-const VERSION = 'v60';  // v60: the check board takes digits as well as marks; connector lines pass behind digits again
+const VERSION = 'v61';  // v61: the XY-Wing lesson says where to look, the gallery has twelve boards to find one on, and its cold figures no longer show the answer
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

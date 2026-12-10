@@ -28,6 +28,7 @@ in the other tier where there is one, and re-reads the board where there is not.
 - **`gallery.html`** — recognition practice. Nine figures per technique, **six real and three near
   misses**, shuffled, with the answer hidden until you tap. Generated: real positions, real
   detectors, and every near miss checked to contain no instance of the technique it is filed under.
+  The XY-Wing, the hardest to spot, has twelve full boards besides. This is the **Practise** tab.
 - **`master.html`**, **`master-cheatsheet.html`**, **`master-gallery.html`** — the same three pages
   for the tier above. The lesson page is shorter than `index.html` and spends its length on *why
   each technique is true*, because a chain you cannot reconstruct at the board is a chain you will
@@ -461,6 +462,19 @@ XY-Wing figures show every two-mark square on the board. A cell with more marks 
 a dot — which is also the honest read, since a cell with five marks is one you have already ruled
 out of a subset.
 
+**A cold figure has to look cold.** Every difference between the squares of the pattern and the
+rest has to come off until the answer is asked for, and the ways it can leak are quiet ones: the
+grey squares used to be drawn at three quarters and the pattern was not, so the pattern was the
+part printed darker; the square an XY-Wing strikes was shown with three marks on a figure of
+two-mark squares; and a hidden pair's marks were printed pair first, out of order. Check a new
+figure by looking at it before tapping it.
+
+**The XY-Wing boards** are the second half of that section, because *is this one?* is not the
+question that beats people. *Where is it?* is. Twelve full positions with every mark in, each with
+exactly one XY-Wing and nothing simpler left, given up in three steps: the two-mark squares, the
+hinge, then all of it. Nine lie in a strip of three boxes and three turn a corner, which is the
+proportion they turn up in. The lesson teaches the search that uses that.
+
 ## The pattern check
 
 **The trainer answers questions about a position. This answers questions about a fragment.** You
@@ -540,6 +554,8 @@ python3 bank.py        # regenerate the puzzle bank (slow — it verifies unique
 python3 build.py       # regenerate ../index.html from template.html
 python3 cheatsheet.py  # regenerate ../cheatsheet.html
 python3 gallery.py     # regenerate ../gallery.html (slow — it generates its own puzzles)
+python3 harvest_wings.py  # only to change the twelve XY-Wing boards: several minutes, seeded,
+                       # writes wing-examples.json for gallery.py to draw
 
 # master tier — figures come from the JS detectors, so this one needs a JS runtime
 node ../tools/harvest-master.js > master-examples.json   # from the repo root: node tools/...
@@ -589,6 +605,9 @@ are the page's whole claim to be worth reading:
   of the configuration rather than the move, and must find **nothing** on the digit or in the unit
   the figure shows. A barren pattern that eliminates nothing is still a pattern, and a figure
   captioned *no* that contains one would be a lie.
+
+One thing the detector allows and the page does not: an XY-Wing whose wings see each other. All
+three squares are then in one unit, which is a naked triple, and the gallery turns those down.
 
 The near misses are harvested, not manufactured: a box with one stray spot, three cells pooling to
 four digits, two strong lines that meet twice. They are positions, not edits to positions.

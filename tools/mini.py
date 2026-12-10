@@ -19,6 +19,16 @@ def seg(a, b, cls="lead"):
     return (c1 - 0.5, r1 - 0.5, c2 - 0.5, r2 - 0.5, cls)
 
 
+def trim(sg, by=.36):
+    """A connector pulled back from both its ends, so it runs up to a square's
+       marks instead of through them. For the XY-Wing, which is three squares
+       and six marks, every one of them part of the argument."""
+    x1, y1, x2, y2, cls = sg
+    n = ((x2 - x1) ** 2 + (y2 - y1) ** 2) ** .5
+    dx, dy = (x2 - x1) / n * by, (y2 - y1) / n * by
+    return (x1 + dx, y1 + dy, x2 - dx, y2 - dy, cls)
+
+
 def boxof(r, c):
     return (r - 1) // 3 * 3 + (c - 1) // 3
 
