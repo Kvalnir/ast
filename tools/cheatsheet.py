@@ -299,7 +299,7 @@ HTML = f'''<!DOCTYPE html>
 
   <section class="block cribblock" id="loop">
     <span class="eyebrow"><i>A</i> The loop</span>
-    <h2>The stall loop, in six moves</h2>
+    <h2>The stall loop, in seven moves</h2>
     <p>Restart at the top after any successful elimination — one placement usually re-opens the cheap techniques.</p>
     <ol class="order">{LOOPLIS}</ol>
   </section>

@@ -15,6 +15,10 @@ in the other tier where there is one, and re-reads the board where there is not.
 
 - **`index.html`** — the pattern reference. Nine patterns, each on a real position with real
   pencil marks, each with a scan routine, News+-specific guidance, and the common false positives.
+  The hidden pair, the hidden triple and the XY-Wing also say *where it sits*: what the unit or the
+  board looks like where one is the move, with the census behind it. The hidden triple is not one
+  of the nine; its write-up closes the hidden pair's section, and the bar of section buttons at the
+  top has a **Hidden triple** button of its own.
 - **`trainer.html`** — a live board that keeps the News+ reflexes and names the patterns available
   in your position, one hint level at a time. Thirty-two verified puzzles across four difficulties
   are built in, it can **make a fresh one to order** — press the patterns it must need, on either
@@ -27,7 +31,8 @@ in the other tier where there is one, and re-reads the board where there is not.
   miniatures of the same positions.
 - **`gallery.html`** — recognition practice. Nine figures per technique, **six real and three near
   misses**, shuffled, with the answer hidden until you tap. Generated: real positions, real
-  detectors, and every near miss checked to contain no instance of the technique it is filed under.
+  detectors, every near miss checked to contain no instance of the technique it is filed under,
+  and every real one checked to be a move you would need: nothing cheaper strikes the same marks.
   The XY-Wing, the hardest to spot, has twelve full boards besides, and so does the hidden triple, which
   is not one of the nine and is the easiest pattern on a board to walk past. This is the **Practise** tab.
 - **`master.html`**, **`master-cheatsheet.html`**, **`master-gallery.html`** — the same three pages
@@ -54,7 +59,8 @@ Both tiers are finished and in service — nothing here is a sketch or a stub.
 - **Every figure on every page is generated from a verified position**, and every elimination shown
   was checked against that puzzle's own solution before the figure was drawn. The two pages that
   quiz you check something further: a figure captioned *no* is checked to contain no genuine
-  instance of the technique it is filed under.
+  instance of the technique it is filed under, and on the gallery a figure captioned *yes* is
+  checked to be one you would need, with no cheaper technique on the board striking the same marks.
 - **Offline:** 26 files precached, both tiers, no lazy loading.
 
 What is deliberately absent is a short list, and it is in *Notes on scope*: sets (almost locked
@@ -133,7 +139,7 @@ tools/                  Python generators (only needed to rebuild content)
 CLAUDE.md               the rules that bite if skipped, for an assistant working in the repo
 ```
 
-Two things here have two sources of truth, and both are worth knowing about:
+Three things here have two sources of truth, and all three are worth knowing about:
 
 - `icon.svg` carries the same 24-unit geometry as `tools/icons.py`, because a nine-cell grid does
   not survive a 16px downsample and browsers that support SVG favicons should get the vector.
@@ -143,6 +149,9 @@ Two things here have two sources of truth, and both are worth knowing about:
   the entry, so an import is tiered like a bank puzzle. The JS rule has a fifth answer, *master*,
   for a made puzzle that needs the tier above; the Python engine has no master detectors, so its
   copy of the branch never fires, and is there so the rule reads the same in both places.
+- The **technique order**: `rank` in `assets/js/techniques.js`, which the coach and every JS walk
+  follow, and `BASIC` and `ADVANCED` in `tools/engine.py`, which tag the bank. They disagreed on
+  the swordfish and the XY-Wing until this was written down; see *Rebuilding the content*.
 
 Edit each pair together or they drift.
 
@@ -150,6 +159,15 @@ Technique *names* are deliberately not on that list: `SudokuTech.NAME` and `Sudo
 are the only places a technique is spelled out, and the trainer, the check board and their chips
 all read from them. The Python side has its own titles in `build.py`, `cheatsheet.py` and
 `master_data.py`, which is the one remaining place a rename has to be made twice.
+
+**The lesson's bar of section buttons** is built by `NAV` in `build.py`: one per write-up, plus
+the hidden triple's, which is part of the hidden pair's section rather than a section of its own.
+It is sticky, and sized for two rows: `--nav` in `site.css` is 87px, and every section's anchor
+offset is computed from it. DM Mono is monospaced, so whether the buttons fit is arithmetic — at
+desktop widths each row has 684px, and the second row is 678px. Adding the hidden triple's button
+needed two short labels to keep it there: **Claiming** for "Claiming (line to box)", as on the
+gallery, and **Diagnosis**, the triage section's eyebrow, for "What to try". Lengthen a label on
+the second row and the bar wraps to three, and every heading you jump to lands under it.
 
 ## Installing it as an app
 
@@ -432,10 +450,13 @@ own write-up.
 same amber pattern cells, same struck-red eliminations, same connecting lines from the same
 coordinates. A card that showed a different position, or an elimination the lesson does not claim,
 would quietly break the promise made at the top of this file — so the eliminations are taken from
-`examples.json` and labelled with the digits each cell actually loses.
+`examples.json` and labelled with the digits each cell actually loses. The swordfish card is read
+straight off `examples.json` by `_swordfish()`, cells, lines and caption, because its position is
+chosen by `census.py` and may be chosen again; the other cards are copied from their positions by
+hand.
 
 **Below the cards** sit the three things worth having on the same screen as them: the stall loop in
-six moves, the trigger table read feature-first rather than name-first, and a glossary. There is no
+seven moves, the trigger table read feature-first rather than name-first, and a glossary. There is no
 JavaScript on the page at all.
 
 **Uniqueness is a footnote, not a card** — see the note at the foot of the lesson, linked from the
