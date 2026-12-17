@@ -75,12 +75,12 @@
     pointing: 'Every remaining copy of a digit inside one box sits on a single line. That line has to supply the box, so the digit leaves the rest of the line outside it.',
     claiming: 'Every remaining copy of a digit on one line sits inside a single box. The box has to supply the line, so the digit leaves the rest of the box.',
     naked_pair: 'Two squares in a unit holding the same two candidates. Between them they use both digits up, so those digits leave every other square in the unit.',
-    naked_triple: 'Three squares in a unit sharing the same three candidates between them. Those digits are spoken for, so they leave the rest of the unit.',
+    naked_triple: 'Three squares in a unit holding only three candidates between them, though no square needs all three. Those digits are spoken for, so they leave the rest of the unit.',
     hidden_pair: 'Two digits in a unit that can only go in the same two squares. Those squares belong to the pair, so every other candidate inside them dies.',
     hidden_triple: 'Three digits confined to the same three squares in a unit, though no square needs all three. Those squares are theirs, so their other candidates die; if the unit has six open squares, the other three are a naked triple striking the same marks.',
-    xwing: 'One digit forming a rectangle: two rows where it fits in only the same two columns. It must take a diagonal pair of corners, so it leaves those columns everywhere else.',
-    skyscraper: 'Two lines where a digit has just two spots and which share one end column. The two far ends cover each other, so any square seeing both loses the digit.',
-    swordfish: 'The X-Wing idea stretched to three rows and three columns instead of two.',
+    xwing: 'One digit forming a rectangle: two rows where it fits in only the same two columns (or two columns, in the same two rows). It must take a diagonal pair of corners, so it leaves the rest of those crossing lines.',
+    skyscraper: 'Two rows (or two columns) where a digit has just two spots, lined up at one end and not the other. Both lined-up spots cannot be it, so one of the far ends is, and any square seeing both far ends loses the digit.',
+    swordfish: 'The X-Wing with three lines: three rows where a digit fits only in the same three columns, two or three spots each (or the same with rows and columns swapped). The rows take all three, so the digit leaves the rest of those columns.',
     xy_wing: 'A hinge square of X/Y seeing one wing of X/Z and another of Y/Z. Whichever way the hinge falls, Z lands in a wing, so any square seeing both wings loses Z.'
   };
   const LESSON = {

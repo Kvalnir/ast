@@ -23,7 +23,34 @@
 #
 # Run:  python3 cheatsheet.py
 
+import json
 from mini import seg, mini
+
+
+
+# The swordfish card is the lesson's position, read off examples.json rather
+# than copied by hand, because census.py chooses it and may choose again. Every
+# spot of the digit is drawn: pattern, kills, and the ones that survive.
+def _swordfish():
+    ex = json.load(open("./examples.json"))["swordfish"]
+    m, g, c = ex["move"], ex["state"]["g"], ex["state"]["c"]
+    d, row = m["digit"], m["orient"] == "row"
+    at = lambda li, x: li * 9 + x if row else x * 9 + li
+    rc = lambda i: "%d-%d" % (i // 9 + 1, i % 9 + 1)
+    spots = [[x for x in range(9) if at(li, x) in m["base"]] for li in m["lines"]]
+    geo = [seg(rc(at(li, sp[0])), rc(at(li, sp[-1]))) for li, sp in zip(m["lines"], spots)]
+    for x in m["cross"]:
+        on = [li for li, sp in zip(m["lines"], spots) if x in sp]
+        if len(on) > 1: geo.append(seg(rc(at(on[0], x)), rc(at(on[-1], x)), "cross"))
+    cells = {}
+    for i in range(81):
+        if g[i] or d not in c[i]: continue
+        cells[rc(i)] = ("b" if i in m["base"] else "x" if i in m["elim"] else "d", str(d))
+    lw, cw = ("rows", "cols") if row else ("cols", "rows")
+    return dict(cap="%s %s &rarr; %s %s" % (lw, ", ".join(str(x + 1) for x in m["lines"]),
+                                             cw, ", ".join(str(x + 1) for x in m["cross"])),
+                tint=None, geo=geo, cells=cells)
+SWORDFISH = _swordfish()
 
 
 TECH = [
@@ -107,17 +134,11 @@ TECH = [
     dict(
         id="swordfish", n="08", family="Single digit", title="Swordfish",
         what="The X-Wing grown by one: three lines, two or three spots each, confined to three crossing lines.",
-        find="Three lines for one digit pooling to exactly three crossings.",
+        find="Three lines for one digit pooling to exactly three crossings. Skip a digit with four or more placed.",
         kill="The digit, from those three crossing lines, outside the three base lines.",
         guard="Rarely the real answer at this tier. Re-run the cheap scans first — most apparent swordfish are a <b>pointing pair you walked past</b>.",
-        cap="cols 1, 2, 6 &rarr; rows 3, 5, 7",
-        tint=None,
-        geo=[seg("5-1", "7-1"), seg("3-2", "5-2"), seg("3-6", "7-6"),
-             seg("3-2", "3-6", "cross"), seg("5-1", "5-2", "cross"),
-             seg("7-1", "7-6", "cross")],
-        cells={"5-1": ("b", "9"), "7-1": ("b", "9"), "3-2": ("b", "9"), "5-2": ("b", "9"),
-               "3-6": ("b", "9"), "7-6": ("b", "9"), "5-3": ("x", "9"), "7-3": ("x", "9"),
-               "1-8": ("d", "9"), "9-5": ("d", "9")},
+        # Read off examples.json, which census.py chose: see _swordfish() above.
+        **SWORDFISH,
     ),
     dict(
         id="skyscraper", n="09", family="Single digit", title="Skyscraper",
@@ -151,21 +172,21 @@ TRIGGERS = [
     ("One digit's spots in a line sit in one box", "claiming", "Claiming &mdash; clear it from the box, off the line"),
     ("Two cells in a unit show the same two marks", "naked-pair", "Naked pair &mdash; clear both digits from the rest of the unit"),
     ("Three sparse cells pooling to three digits", "naked-triple", "Naked triple &mdash; clear all three from the rest of the unit"),
-    ("Two digits with the same two homes in a unit", "hidden-pair", "Hidden pair &mdash; clear everything else from those two cells"),
+    ("Two digits with the same two homes, in a unit of six open squares or more", "hidden-pair", "Hidden pair &mdash; clear everything else from those two cells"),
     ("Three digits with three homes between them, in a unit of seven open squares or more", "index.html#hidden-triple", "Hidden triple &mdash; clear everything else from those three cells"),
     ("Two lines, two spots each, same crossing pair", "x-wing", "X-Wing &mdash; clear the digit from the rest of both crossings"),
     ("Two lines, two spots each, sharing one crossing only", "skyscraper", "Skyscraper &mdash; clear it from cells seeing both loose ends"),
     ("Three lines, two or three spots, three crossings", "swordfish", "Swordfish &mdash; clear it from those three crossing lines"),
-    ("A bi-value hinge with two bi-value neighbours", "xy-wing", "XY-Wing &mdash; clear the shared third digit from cells seeing both wings"),
+    ("Two bi-value cells that see each other and share one digit", "xy-wing", "XY-Wing &mdash; find the third they name; clear the wings&rsquo; shared digit from cells seeing both"),
 ]
 
 LOOP = [
     "Solve every single you can see. Then Autofill Notes, <b>once</b>.",
     "Light each digit in turn: boxes first, for a digit trapped in a line, then lines, for a digit trapped in a box.",
     "Highlight off. Read by density &mdash; sparse squares, two marks then three &mdash; for pairs and triples.",
-    "In the emptiest units, seven open squares or more, light each digit and count its squares there. Three digits sharing three squares is a hidden triple.",
+    "In units of six open squares or more, light each digit and count its squares there. Two sharing two squares is a hidden pair; with seven or more, three sharing three is a hidden triple.",
     "Light each digit again, counting spots per row and column. Lines scoring exactly two feed X-Wings and skyscrapers.",
-    "Use each two-mark square in turn as an XY-Wing hinge.",
+    "A strip of three boxes at a time: two two-mark squares that see each other and share a digit name an XY-Wing&rsquo;s third square.",
     "Apply what you find by hand in Notes mode, and never Autofill again.",
 ]
 

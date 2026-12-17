@@ -571,6 +571,8 @@ python3 harvest_wings.py  # only to change the twelve XY-Wing boards: several mi
                        # writes wing-examples.json for gallery.py to draw
 python3 harvest_triples.py  # the same for the twelve hidden-triple boards: triple-examples.json,
                        # which gallery.py draws and build.py takes the lesson's figure from
+python3 census.py      # writes nothing: prints where each pattern sits when it is the move,
+                       # walked in the trainer's order. build.py's MOVES quotes it. Ten minutes
 
 # master tier — figures come from the JS detectors, so this one needs a JS runtime
 node ../tools/harvest-master.js > master-examples.json   # from the repo root: node tools/...
@@ -619,7 +621,13 @@ are the page's whole claim to be worth reading:
 - every near miss is checked to be one — the technique is run over the position again, at the level
   of the configuration rather than the move, and must find **nothing** on the digit or in the unit
   the figure shows. A barren pattern that eliminates nothing is still a pattern, and a figure
-  captioned *no* that contains one would be a lie.
+  captioned *no* that contains one would be a lie;
+- every figure captioned *yes* is a move you would need: no cheaper technique on the same board,
+  ranked as the trainer ranks them, strikes every mark it strikes (`twin()`). Harvested anywhere
+  on the solve path, an X-Wing can sit beside a claiming that does its whole job, and the figure
+  then teaches the expensive way to a cheap answer. Before the check, eleven of the 54 were like
+  that: four of the six X-Wings, three skyscrapers, two swordfish, a hidden pair that was a naked
+  pair, and an XY-Wing. The harvest now reads 36 puzzles to fill the page instead of 20.
 
 One thing the detector allows and the page does not: an XY-Wing whose wings see each other. All
 three squares are then in one unit, which is a naked triple, and the gallery turns those down.
@@ -638,6 +646,30 @@ bank (`solved 32/32 assertions 2047 fails 0` still, and `cheapest` matches the h
 all 1,913 steps), because no bank puzzle reaches a hidden triple as the cheapest move. On 456 made
 puzzles the coach found 48,699 of them and every one of their 129,825 eliminations held against
 the solution; Read the board names all 3,636 handed back to it from the bank, sterile or not.
+
+The two engines also disagreed past the subsets: `engine.py` tried the XY-Wing before the
+swordfish, where `techniques.js` ranks the swordfish 9 and the XY-Wing 10. The bank's "needs" tags
+come from the Python walk and the coach walks the JS one, so one bank puzzle in 32 (the 30th, an
+*extra*) is tagged skyscraper + XY-Wing and coached through a swordfish as well. `engine.py` now
+has the trainer's order. That changes no page: all six regenerate byte for byte. It will change the bank's tags the next time the bank
+is regenerated, which is the point; the bank itself was left alone.
+
+**Where each pattern sits** is `tools/census.py`: 9,600 generated puzzles walked the coach's way,
+counting each move past the singles and what the board looked like. The lesson quotes it through
+`MOVES` in `build.py`. Two of its figures follow from the complement rule the hidden triple uses.
+A hidden pair in a unit of n open squares leaves a naked subset of n − 2 on the others, so with
+five open squares it is also a naked triple, and only from six does it have to be read by digit.
+A swordfish on a digit with four copies placed leaves the other two open lines holding an X-Wing
+the other way round, striking the same marks, so the X-Wing ranks ahead of it; the census finds
+no swordfish there, and the lesson says to skip those digits. It also caught the stall loop
+sending hidden pairs to units of seven, where fewer than a quarter of them are.
+
+That rule also caught the lesson's own swordfish. The position `examples.json` had carried since
+the first commit had four 9s placed, and rows 2 and 9 held an X-Wing striking the same two marks.
+`python3 census.py swordfish` replaces that one entry with a swordfish that was the cheapest move
+left on its board (the 5s in rows 4, 5 and 8, one line with three spots), and `build.py` and
+the cheat sheet's card now read its steps, tint and lines off the move instead of carrying them by
+hand. No script writes the rest of `examples.json`; it is an input, like `bank.json`.
 
 The near misses are harvested, not manufactured: a box with one stray spot, three cells pooling to
 four digits, two strong lines that meet twice. They are positions, not edits to positions.

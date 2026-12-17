@@ -171,7 +171,7 @@ def harvest(seed, wanted, per_tech, per_near):
                 if len(yes[k]) < per_tech and mine[k][0] < PER_PUZZLE:
                     for mv in itertools.islice(ALL[k](s), PER_STATE):
                         key = sig(k, mv)
-                        if key in seen[k] or not usable(k, mv, s): continue
+                        if key in seen[k] or not usable(k, mv, s) or twin(k, mv, s): continue
                         verify_move(k, mv, s, sol)
                         seen[k].add(key)
                         yes[k].append({"kind": k, "mv": mv, "s": s.clone(), "sol": sol,
@@ -195,6 +195,37 @@ def harvest(seed, wanted, per_tech, per_near):
 
 def footprint(s, d):
     return [i for i in range(81) if not s.g[i] and d in s.c[i]]
+
+
+# A figure captioned *yes* must be a move you would need. Found anywhere on the
+# solve path, an X-Wing can strike nothing a claiming beside it does not strike
+# too, and a reader who finds the claiming first has done the right thing; the
+# figure would be teaching the expensive way to a cheap answer. So a positive is
+# turned down when a cheaper technique on the same board strikes every mark it
+# strikes, ranked as the trainer ranks them (techniques.js). Before this, eleven
+# of the 54 were: four of the six X-Wings, three skyscrapers, two swordfish, a
+# hidden pair that was a naked pair and an XY-Wing.
+RANK = {"pointing": 3, "claiming": 3, "naked_2": 4, "hidden_2": 5, "naked_3": 6, "hidden_3": 6,
+        "xwing": 7, "skyscraper": 8, "swordfish": 9, "xy_wing": 10}
+CHEAPER = [engine.all_locked_candidates,
+           lambda s: engine.all_naked_subset(s, 2), lambda s: engine.all_hidden_subset(s, 2),
+           lambda s: engine.all_naked_subset(s, 3), lambda s: engine.all_hidden_subset(s, 3),
+           lambda s: engine.all_fish(s, 2), engine.all_skyscraper, lambda s: engine.all_fish(s, 3)]
+
+
+def struck(s, mv):
+    t = mv["type"]
+    if t in ("naked_2", "naked_3"):
+        return {(i, x) for i in mv["elim"] for x in s.c[i] & set(mv["digits"])}
+    if t in ("hidden_2", "hidden_3"):
+        return {(i, x) for i in mv["elim"] for x in s.c[i] - set(mv["digits"])}
+    return {(i, mv["digit"]) for i in mv["elim"]}
+
+
+def twin(kind, mv, s):
+    """A cheaper move on the board that strikes everything this one does."""
+    mine, rank = struck(s, mv), RANK[kind]
+    return any(RANK[o["type"]] < rank and mine <= struck(s, o) for gen in CHEAPER for o in gen(s))
 
 
 def usable(kind, mv, s):

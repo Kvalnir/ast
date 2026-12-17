@@ -271,11 +271,15 @@ BASIC = [
     ("naked_3", lambda s: naked_subset(s,3)),
     ("hidden_3", lambda s: hidden_subset(s,3)),
 ]
+# The order is the trainer's: rank in assets/js/techniques.js runs X-Wing 7,
+# skyscraper 8, swordfish 9, XY-Wing 10. The swordfish and the XY-Wing were the
+# other way round here, so a puzzle could be tagged as needing one and coached
+# through the other; change one list and change the other.
 ADVANCED = [
     ("xwing", lambda s: fish(s,2)),
     ("skyscraper", skyscraper),
-    ("xy_wing", xy_wing),
     ("swordfish", lambda s: fish(s,3)),
+    ("xy_wing", xy_wing),
 ]
 
 def apply(s, mv):

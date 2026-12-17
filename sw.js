@@ -9,7 +9,7 @@
  * they clear storage. There is no build step to do this automatically —
  * changing it is part of editing the site.
  */
-const VERSION = 'v62';  // v62: the hidden triple gets a write-up, a search and twelve full boards in the gallery; the trainer's coach links to it
+const VERSION = 'v63';  // v63: the hidden pair says where to look, the XY-Wing's strip search reaches the practice page and cheat sheet, and the coach's definitions are tighter
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

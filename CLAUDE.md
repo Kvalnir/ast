@@ -33,6 +33,10 @@ only at the end, so a killed run leaves `bank.json` intact.
 
 - **Technique names**: `SudokuTech.NAME` and `SudokuMaster.NAME` in the JS; `build.py`,
   `cheatsheet.py`, `master_data.py` on the Python side. A rename is one edit per side.
+- **Technique order**: `rank` in `assets/js/techniques.js` and `BASIC`/`ADVANCED` in `tools/engine.py`.
+  The bank's "needs" tags come from the Python walk and the coach walks the JS one; a detector
+  written on one side and never called on the other is how the coach went four months without
+  seeing a hidden triple.
 - **Difficulty tiers**: `tier_of()` in `tools/bank.py` and `tierOf()` in `assets/js/import.js`
   are the same rule twice. Change both. (The trainer and the maker's worker both read the JS one.)
 - **Connector colours**: `lines()` in `tools/mini.py` and `lineColours()` in `assets/js/core.js`.

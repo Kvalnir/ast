@@ -10,6 +10,19 @@ def seg(a, b, cls="lead"):
 
 CASES = []
 
+# Where the patterns sit when they are the move, as tools/census.py prints it:
+# 9,600 generated puzzles walked in the trainer's order. Said in words below.
+MOVES = dict(puzzles="9,600", claim="one claiming in seven", xw_col="two X-Wings in five",
+             sf=64, sf_twos=31, hp="1,715", hp_six="1,053", hp_five=662, hp_lines="Nine in ten")
+
+# The hidden pair's other side. With n open squares in the unit, a hidden pair
+# leaves a naked subset of n - 2 on the rest, striking the same marks; the
+# hidden triple's "Where it sits" says the same one square on.
+PAIR_WHERE = f"""
+  <h3 class="sub">Where it sits</h3>
+  <p>Count the open squares in the unit. A hidden pair leaves the others holding only the digits it does not use, as many digits as squares: with four open squares that is a <a href="#naked-pair">naked pair</a> on the other two, and with five a <a href="#naked-triple">naked triple</a> on the other three, striking the same marks as the pair. The density scan finds those. With six or more, the other side is four squares deep, and the pair has to be read by digit.</p>
+  <p>Of the {MOVES["hp"]} hidden pairs that were the cheapest move left in {MOVES["puzzles"]} generated puzzles, {MOVES["hp_six"]} were in units with six open squares or more and the other {MOVES["hp_five"]} in units with five. {MOVES["hp_lines"]} were in a row or column rather than a box, so read the lines first.</p>"""
+
 # ---------------- 02 pointing ----------------
 m = ex["pointing"]["move"]; st = ex["pointing"]["state"]
 CASES.append(dict(
@@ -52,7 +65,7 @@ CASES.append(dict(
         "List the digits that line still needs.",
         "For each, find its candidate cells along the line. If they all fall in the same block of three columns (or three rows), the line is claiming that box.",
         "Eliminate the digit from the other six cells of the box.",
-        "Immediately re-check that box for a hidden single — claiming very often exposes one."],
+        f"Then look back over the box for a single. About {MOVES['claim']} leaves one there; most leave none, so do not stop to stare."],
     auto="Same lit digit, opposite sweep: run along the rows and columns looking for one whose lit squares all fall inside a single block. Do both sweeps while the digit is still highlighted — you are already looking at the right map, and pointing asks <i>where in the box</i> while claiming asks <i>where in the line</i>. Afterwards, watch for squares that drop to a single note and touch and hold that number on the keypad to commit it.",
     watch="It is easy to mix this up with pointing and apply the elimination in the wrong direction. Say the conclusion out loud before erasing anything: <i>the box's 1 must be in row 8</i> means the rest of row 8 is safe and the rest of the box is not."))
 
@@ -111,13 +124,14 @@ CASES.append(dict(
     mode="full", key=m["digits"], state=st, base=m["base"], elim=m["elim"],
     elimdigits=[], keep=m["digits"],
     tint=[("unitline", engine.ROWS[1])],
+    extra=PAIR_WHERE,
     geo=[seg(m["base"][0], m["base"][1])],
     steps=[
         "Scan row 2 digit by digit. The 3 can only go in <b>r2c1</b> or <b>r2c4</b>. The 5 can only go in <b>r2c1</b> or <b>r2c4</b>.",
         "Two digits, two cells. Those cells are reserved for 3 and 5 — they can hold nothing else.",
         "<b>r2c4</b> is currently 3/5/7. The 7 gets deleted, and row 2's 7 must now live elsewhere."],
     scan=[
-        "Pick a stuck unit and switch modes: stop reading cells, start reading digits.",
+        "Pick a unit with six open squares or more, rows and columns before boxes, and switch modes: stop reading cells, start reading digits.",
         "For each digit the unit still needs, write down where it could go — a footprint like <code>3: c1 c4</code>.",
         "Ignore digits with three or more possible cells. You want the ones with exactly two.",
         "Compare those short footprints. Two digits occupying the <i>same</i> two cells is a hidden pair.",
@@ -145,31 +159,54 @@ CASES.append(dict(
         "Go down the nine rows and count how many cells could still hold that digit. Skip any row that already contains it as a solved value.",
         "Keep only rows scoring exactly 2, and note which columns those cells are in — <code>r6: c2 c7</code>.",
         "Compare the short lists. Two rows with the identical column pair is an X-Wing.",
-        "Eliminate the digit from the rest of both columns. Then run the whole scan again by column, comparing row pairs — the two directions are separate hunts.",
+        f"Eliminate the digit from the rest of both columns. Then run the whole scan again by column, comparing row pairs. The two directions are separate hunts, and the second finds {MOVES['xw_col']}.",
         "Move to the next digit. Nine digits, two directions, and every X-Wing on the board has been checked."],
     auto="The lit digit is precisely the single-digit map this figure uses, so the technique becomes a reading exercise rather than a search. Light the digit, count lit squares per row, keep the rows scoring exactly two, then repeat by column. The catch is memory, not vision: News has no colouring, so the pattern exists only in your head while you switch to Notes mode and start erasing. Write the two rows and two columns down first — four characters on paper — then tap.",
     watch="Both lines must have <i>exactly</i> two spots. A row with three that happen to include your two columns proves nothing, and it is the most common false positive there is. If one line has three, keep the note — you may have a swordfish or a skyscraper instead."))
 
 # ---------------- 08 Swordfish ----------------
+# The position is chosen by census.py (`python3 census.py swordfish`): the
+# cheapest move left on its board, so no X-Wing or anything cheaper strikes what
+# it strikes. The one it replaced was also an X-Wing. Tint, lines and steps are
+# read off the move, so a different position needs no new prose.
 m = ex["swordfish"]["move"]; st = ex["swordfish"]["state"]
+SF_D, SF_LINES, SF_CROSS = m["digit"], m["lines"], m["cross"]
+SF_ROW = m["orient"] == "row"
+SF_LW, SF_CW = ("row", "column") if SF_ROW else ("column", "row")
+def sf_at(li, x): return li * 9 + x if SF_ROW else x * 9 + li
+SF_SPOTS = [[x for x in range(9) if sf_at(li, x) in m["base"]] for li in SF_LINES]
+def sf_and(xs):
+    xs = [str(x + 1) for x in xs]
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+def sf_name(i): return "<b>r%dc%d</b>" % (i // 9 + 1, i % 9 + 1)
+SF_GEO = [seg(sf_at(li, sp[0]), sf_at(li, sp[-1])) for li, sp in zip(SF_LINES, SF_SPOTS)]
+for x in SF_CROSS:
+    on = [li for li, sp in zip(SF_LINES, SF_SPOTS) if x in sp]
+    if len(on) > 1: SF_GEO.append(seg(sf_at(on[0], x), sf_at(on[-1], x), "cross"))
+SF_KILLS = sorted(m["elim"])
 CASES.append(dict(
     id="swordfish", family="Single digit", n="08",
     title="Swordfish",
     look="The X-Wing grown by one: three lines, each with two or three spots, all confined to the same three crossing lines.",
-    mode="single", key=[m["digit"]], state=st, base=m["base"], elim=m["elim"],
-    elimdigits=[m["digit"]],
-    tint=[("unitline", engine.COLS[0]+engine.COLS[1]+engine.COLS[5])],
-    geo=[seg(cell(4,0), cell(6,0)), seg(cell(2,1), cell(4,1)), seg(cell(2,5), cell(6,5)),
-         seg(cell(2,1), cell(2,5), "cross"), seg(cell(4,0), cell(4,1), "cross"),
-         seg(cell(6,0), cell(6,5), "cross")],
+    mode="single", key=[SF_D], state=st, base=m["base"], elim=m["elim"],
+    elimdigits=[SF_D],
+    tint=[("unitline", sum(((engine.ROWS if SF_ROW else engine.COLS)[li] for li in SF_LINES), []))],
+    geo=SF_GEO,
     steps=[
-        "Only the 9s are shown. Column 1 has 9s in rows 5 and 7. Column 2 in rows 3 and 5. Column 6 in rows 3 and 7.",
-        "Three columns, and every one of their 9s falls in just three rows: 3, 5 and 7. Those columns need three 9s, and those rows can supply exactly three.",
-        "So rows 3, 5 and 7 are fully committed. Any 9 on those rows outside columns 1, 2 and 6 is dead: <b>r5c3</b> and <b>r7c3</b>."],
+        "Only the %ds are shown. " % SF_D + " ".join(
+            ("%s %d has %ds in %ss %s." % (SF_LW.capitalize(), li + 1, SF_D, SF_CW, sf_and(sp)) if k == 0 else
+             "%s %d in %ss %s." % (SF_LW.capitalize(), li + 1, SF_CW, sf_and(sp)))
+            for k, (li, sp) in enumerate(zip(SF_LINES, SF_SPOTS))),
+        "Three %ss, and every one of their %ds falls in just three %ss: %s. Those %ss need three %ds, and those %ss can supply exactly three."
+        % (SF_LW, SF_D, SF_CW, sf_and(SF_CROSS), SF_LW, SF_D, SF_CW),
+        "So %ss %s are fully committed. Any %d in those %ss outside %ss %s is dead: %s."
+        % (SF_CW, sf_and(SF_CROSS), SF_D, SF_CW, SF_LW, sf_and(SF_LINES),
+           ", ".join(map(sf_name, SF_KILLS[:-1])) + " and " + sf_name(SF_KILLS[-1]))],
     scan=[
+        "Count the digit's placed copies first, and skip it at four or more. Only five rows and five columns are open then, and a swordfish on three of the rows leaves the other two columns with their spots in the other two rows: an X-Wing read down the columns, striking the same marks. Your X-Wing scan, or a single, gets there first.",
         "Run the same per-digit count as the X-Wing scan, but this time keep the lines scoring 2 <i>or</i> 3.",
         "If fewer than three lines qualify, there is no swordfish for that digit. Move on immediately — this rejection is most of the speed.",
-        "Otherwise take the qualifying lines three at a time and pool their crossing positions.",
+        f"Otherwise take the qualifying lines three at a time and pool their crossing positions. Start with the lines on your X-Wing list: of the {MOVES['sf']} swordfish that were the move in {MOVES['puzzles']} generated puzzles, {MOVES['sf_twos']} had exactly two spots in every line.",
         "Exactly three distinct crossing lines in the pool is a swordfish. Four or more and it fails.",
         "Eliminate the digit from those three crossing lines everywhere outside the three base lines."],
     auto="Cheap to attempt once the digit is lit, since it reuses the line counts from your X-Wing pass; still rarely the answer. Apple's challenging puzzles tend to break open on locked candidates or a subset, so if a swordfish is the only thing you can see, re-run the cheaper scans before committing — a pointing pair you walked past is far likelier than a genuine three-line fish. If you do commit, write the three base lines down first, because the elimination is a long run of manual note tapping and a mistake mid-way is hard to unpick.",
@@ -399,7 +436,7 @@ def triple_html():
     </figure>
     <ol class="steps">{steps}</ol>
     <h3 class="sub">Where it sits</h3>
-    <p>Count the open squares in the unit. A hidden triple on three of them leaves the rest holding only the digits it does not use: as many digits as squares, which is a naked subset. The two strike exactly the same marks.</p>
+    <p>Count the open squares in the unit, as for the pair. A hidden triple on three of them leaves the rest holding only the digits it does not use: as many digits as squares, which is a naked subset. The two strike exactly the same marks.</p>
     <div class="minicase">
       <div class="mcfig">{TURN_FIG}<p class="figcap">1/2/5 hidden, 3/4/6 naked, and the same two marks go</p></div>
       <div>
