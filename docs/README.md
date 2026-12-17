@@ -28,7 +28,8 @@ in the other tier where there is one, and re-reads the board where there is not.
 - **`gallery.html`** — recognition practice. Nine figures per technique, **six real and three near
   misses**, shuffled, with the answer hidden until you tap. Generated: real positions, real
   detectors, and every near miss checked to contain no instance of the technique it is filed under.
-  The XY-Wing, the hardest to spot, has twelve full boards besides. This is the **Practise** tab.
+  The XY-Wing, the hardest to spot, has twelve full boards besides, and so does the hidden triple, which
+  is not one of the nine and is the easiest pattern on a board to walk past. This is the **Practise** tab.
 - **`master.html`**, **`master-cheatsheet.html`**, **`master-gallery.html`** — the same three pages
   for the tier above. The lesson page is shorter than `index.html` and spends its length on *why
   each technique is true*, because a chain you cannot reconstruct at the board is a chain you will
@@ -339,7 +340,7 @@ solves with the nine, so a unique rectangle never turns up as the cheapest move,
 search only runs when nothing else fires at all.
 
 **Make a puzzle** is the bank made infinite. Press the patterns the next puzzle must need — the
-four advanced ones, and on the Master tier its nine as well — and a worker deals random minimal
+four advanced ones and the hidden triple, and on the Master tier its nine as well — and a worker deals random minimal
 puzzles until one comes up whose walk to the answer used every pattern you pressed, then puts it
 on the board. Press none and it deals one at the selected difficulty instead. "Needs" means what it
 means in the bank: the technique turned up in the walk, cheapest move first, with the same
@@ -349,7 +350,9 @@ on the way, and a master pattern is only ever consulted where the nine have noth
 asked to need a kite is one the nine alone cannot finish. Every made puzzle is unique by
 construction and solved by the detectors before it is dealt — that is the acceptance test — so the
 coach cannot run out of moves on one. The common patterns take a fraction of a second; a swordfish
-takes a few seconds and a few hundred tries, and the status line counts. The search is capped at
+takes a few seconds and a few hundred tries, and so does a hidden triple, which no bank puzzle
+needs and so has no drill: the maker is where the gallery's twelve boards send you when they run
+out. The status line counts. The search is capped at
 four thousand and says so when a combination did not turn up. A made puzzle lives only on the
 board and in the link (`#p=…`, like an import), and comes back with the saved position. The making
 is `assets/js/gen.js`, run as a Web Worker so the board stays live; where a worker cannot be made
@@ -475,6 +478,16 @@ exactly one XY-Wing and nothing simpler left, given up in three steps: the two-m
 hinge, then all of it. Nine lie in a strip of three boxes and three turn a corner, which is the
 proportion they turn up in. The lesson teaches the search that uses that.
 
+**The hidden triple boards** come after them, twelve more, for the one pattern a density scan walks
+past: its squares are the crowded ones. It is not one of the nine — the lesson covers it at the end
+of the hidden pair's section, which is where `index.html#hidden-triple` lands — but the coach names
+it, and a reader who reads by density never sees it. Each board has exactly one, nothing else to
+play, and gives it up as the unit, the three digits, then all of it. What makes the search
+teachable is a fact rather than a habit: with *n* open squares in a unit, a hidden triple leaves a
+naked subset of *n* − 3 on the other squares, and the two strike the same marks. So with six or
+fewer it is also a naked pair or triple, and the hidden triple you have to read by digit lives in a
+unit with seven or more — the emptiest units, which a density scan gives up on.
+
 ## The pattern check
 
 **The trainer answers questions about a position. This answers questions about a fragment.** You
@@ -556,6 +569,8 @@ python3 cheatsheet.py  # regenerate ../cheatsheet.html
 python3 gallery.py     # regenerate ../gallery.html (slow — it generates its own puzzles)
 python3 harvest_wings.py  # only to change the twelve XY-Wing boards: several minutes, seeded,
                        # writes wing-examples.json for gallery.py to draw
+python3 harvest_triples.py  # the same for the twelve hidden-triple boards: triple-examples.json,
+                       # which gallery.py draws and build.py takes the lesson's figure from
 
 # master tier — figures come from the JS detectors, so this one needs a JS runtime
 node ../tools/harvest-master.js > master-examples.json   # from the repo root: node tools/...
@@ -608,6 +623,21 @@ are the page's whole claim to be worth reading:
 
 One thing the detector allows and the page does not: an XY-Wing whose wings see each other. All
 three squares are then in one unit, which is a naked triple, and the gallery turns those down.
+
+Both engines put the hidden triple after the naked triple, and the hidden-triple prose depends on
+it. `engine.py` tries `naked_3` first, so a hidden triple it plays always sits in a unit of seven
+open squares or more — with six, the other three squares are a naked triple striking the same
+marks, and that was found first. `techniques.js` ranks the two together at 6, and the stable sort
+lists the naked one first, so in a unit of six the coach names both, naked side first. The lesson
+says so.
+
+Until the hidden triple got its lesson, `techniques.js` had the detector and never called it:
+`hiddenSubset` was written for size 3 as well, `NAME`, `EXPLAIN` and `verify()` all knew the
+triple, and `findAll` and `cheapest` asked only for pairs. Wiring it in changed nothing on the
+bank (`solved 32/32 assertions 2047 fails 0` still, and `cheapest` matches the head of `findAll` at
+all 1,913 steps), because no bank puzzle reaches a hidden triple as the cheapest move. On 456 made
+puzzles the coach found 48,699 of them and every one of their 129,825 eliminations held against
+the solution; Read the board names all 3,636 handed back to it from the bank, sterile or not.
 
 The near misses are harvested, not manufactured: a box with one stray spot, three cells pooling to
 four digits, two strong lines that meet twice. They are positions, not edits to positions.
@@ -693,6 +723,12 @@ symmetries — transposed and relabelled, which is where a row/column bug hides.
 ```
 puzzles 96   states 5739   assertions 231571   solved 96/96   FAILS 0
 ```
+
+That run predates the hidden triple joining the Advanced detectors, and every finding listed is
+asserted, so a rerun now counts more. The script was not kept. A reproduction made for that change
+(the bank, its transposes and a relabelling, both tiers) walks 5,740 states and makes 241,630
+assertions with hidden triples and 213,675 without — the same walk, solved 96/96, no failures
+either way.
 
 Two real bugs turned up that way and are worth recording, because both were the same kind of
 mistake — a rule that looked right and was one condition short:

@@ -77,7 +77,7 @@
     naked_pair: 'Two squares in a unit holding the same two candidates. Between them they use both digits up, so those digits leave every other square in the unit.',
     naked_triple: 'Three squares in a unit sharing the same three candidates between them. Those digits are spoken for, so they leave the rest of the unit.',
     hidden_pair: 'Two digits in a unit that can only go in the same two squares. Those squares belong to the pair, so every other candidate inside them dies.',
-    hidden_triple: 'Three digits confined to the same three squares in a unit. Those squares are theirs, so their other candidates die.',
+    hidden_triple: 'Three digits confined to the same three squares in a unit, though no square needs all three. Those squares are theirs, so their other candidates die; if the unit has six open squares, the other three are a naked triple striking the same marks.',
     xwing: 'One digit forming a rectangle: two rows where it fits in only the same two columns. It must take a diagonal pair of corners, so it leaves those columns everywhere else.',
     skyscraper: 'Two lines where a digit has just two spots and which share one end column. The two far ends cover each other, so any square seeing both loses the digit.',
     swordfish: 'The X-Wing idea stretched to three rows and three columns instead of two.',
@@ -85,7 +85,7 @@
   };
   const LESSON = {
     pointing: 'pointing', claiming: 'claiming', naked_pair: 'naked-pair',
-    naked_triple: 'naked-triple', hidden_pair: 'hidden-pair', xwing: 'x-wing',
+    naked_triple: 'naked-triple', hidden_pair: 'hidden-pair', hidden_triple: 'hidden-triple', xwing: 'x-wing',
     swordfish: 'swordfish', skyscraper: 'skyscraper', xy_wing: 'xy-wing'
   };
   /* The master tier brings its own names, one-line definitions and lesson
@@ -989,7 +989,10 @@
      or a browser without them) the same search runs on the page in slices,
      which is slower to the eye but ends at the same puzzle. */
   const MAKE = { want: new Set(), worker: null, timer: null, tries: 0 };
-  const makeIds = () => ADVANCED.concat(onMaster() ? MASTER : []);
+  /* The hidden triple is the one pattern below the four that the maker will
+     make to order. The bank never needs one, so it has no drill; this is where
+     the gallery's twelve boards send you when they run out. */
+  const makeIds = () => ['hidden_triple'].concat(ADVANCED, onMaster() ? MASTER : []);
   const makeSay = (msg, kind) => {
     const el = $('kResult');
     el.innerHTML = msg;
@@ -1008,7 +1011,9 @@
     $('bMake').setAttribute('aria-pressed', !!(MAKE.worker || MAKE.timer));
   }
   function makeSpec() {
-    return { want: makeIds().filter(id => MAKE.want.has(id)), tier: S.tier, cap: 4000, every: 25 };
+    /* The walk tags in the bank's vocabulary, where a hidden triple is hidden_3. */
+    return { want: makeIds().filter(id => MAKE.want.has(id)).map(id => BANK_TAG[id] || id),
+             tier: S.tier, cap: 4000, every: 25 };
   }
   function makeProgress(n) {
     MAKE.tries = n;
@@ -1027,7 +1032,7 @@
     importPanel('start');
     load(puzzle);
     I.setHash(puzzle.p);
-    const hard = puzzle.adv.concat(puzzle.mst || []);
+    const hard = (puzzle.t.includes('hidden_3') ? ['hidden_triple'] : []).concat(puzzle.adv, puzzle.mst || []);
     makeSay('Made in ' + tries.toLocaleString() + (tries === 1 ? ' try' : ' tries') +
       (ms ? ' and ' + (ms < 1000 ? ms + ' ms' : (ms / 1000).toFixed(1) + ' s') : '') + ': ' +
       puzzle.givens + ' givens, ' +

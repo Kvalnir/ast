@@ -154,7 +154,11 @@
         out.push({
           id: size === 2 ? 'hidden_pair' : 'hidden_triple',
           name: size === 2 ? 'Hidden pair' : 'Hidden triple',
-          family: 'Subset', rank: 5,
+          /* The triple ranks with the naked triple, as engine.py orders them.
+             In a unit of six open squares each is the other read from the far
+             side, striking the same marks, and the naked side is the one a
+             density scan finds; the stable sort lists it first. */
+          family: 'Subset', rank: size === 2 ? 5 : 6,
           digits: combo, cells, elims, units: [u],
           lines: [[cells[0], cells[cells.length - 1], 'lead']],
           region: unitName(u),
@@ -970,6 +974,7 @@
     let all = [].concat(
       nakedSingles(grid, cand), hiddenSingles(grid, cand), locked(grid, cand),
       nakedSubset(grid, cand, 2), hiddenSubset(grid, cand, 2), nakedSubset(grid, cand, 3),
+      hiddenSubset(grid, cand, 3),
       fish(grid, cand, 2), skyscraper(grid, cand), fish(grid, cand, 3), xyWing(grid, cand)
     );
     // de-duplicate identical findings (same id, same cells, same elims)
@@ -995,7 +1000,9 @@
     const cand = effective(grid, notes);
     const ranks = [
       () => nakedSingles(grid, cand), () => hiddenSingles(grid, cand), () => locked(grid, cand),
-      () => nakedSubset(grid, cand, 2), () => hiddenSubset(grid, cand, 2), () => nakedSubset(grid, cand, 3),
+      () => nakedSubset(grid, cand, 2), () => hiddenSubset(grid, cand, 2),
+      /* one rank, so one step: the best of the two by eliminations, as findAll sorts them */
+      () => nakedSubset(grid, cand, 3).concat(hiddenSubset(grid, cand, 3)),
       () => fish(grid, cand, 2), () => skyscraper(grid, cand), () => fish(grid, cand, 3), () => xyWing(grid, cand)
     ];
     for (const at of ranks) {

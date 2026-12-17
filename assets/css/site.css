@@ -409,6 +409,10 @@ h3.sub{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transfor
 .auto p{font-size:14.5px;color:var(--mist);margin:0}
 .watch{font-size:14.5px;color:var(--mist);margin:0 0 6px;padding-left:14px;border-left:2px solid var(--bad-soft)}
 .case .more{font-size:15px;margin:18px 0 0}
+/* The hidden triple, a part of the hidden pair's section rather than a section
+   of its own: set off by a rule, and an anchor the nav's offset applies to. */
+.case .triple{margin-top:30px;border-top:1px solid var(--line);scroll-margin-top:calc(var(--bar) + var(--nav) + 8px)}
+.case .triple > h3:first-child{margin-top:24px}
 .watch span{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--bad);margin-bottom:5px}
 .block ol.triage,.block ol.order{list-style:none;padding-left:0;margin:0 0 18px}
 .triage li{border-bottom:1px solid var(--line);padding:12px 0;display:grid;gap:5px}
@@ -1746,34 +1750,37 @@ body[data-tier="master"] .viewswitch a[aria-current="page"]{background:var(--mas
 .galnone a,.galhero .lede a,.gal footer a{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(--underline)}
 .galnone a:hover,.galhero .lede a:hover,.gal footer a:hover{border-bottom-color:var(--accent-line)}
 
-/* ---- the XY-Wing boards ----
-   Twelve full positions, every mark in, with one XY-Wing each. The figure is
-   the lesson's .grid with its marks placed by digit rather than by nine spans
-   a square, and the answer comes out a step at a time: data-step 1 sets back
-   everything but the two-mark squares, 2 lights the hinge, 3 is all of it. */
+/* ---- the full boards ----
+   Twelve full positions per pattern, every mark in, with one to find on each:
+   the XY-Wing's, then the hidden triple's. The figure is the lesson's .grid
+   with its marks placed by digit rather than by nine spans a square, and the
+   answer comes out a step at a time off data-step, 0 being none of it. */
 .galmore{display:inline-block;margin-top:10px;text-decoration:none;line-height:normal}
-.wingsec{padding:30px 0;border-top:1px solid var(--line);scroll-margin-top:calc(var(--bar) + var(--nav) + 8px)}
-.wingintro{max-width:72ch;margin:0 auto 26px}
-.wingintro h2{font-size:26px;margin:6px 0 10px}
-.wingintro p{font-size:15px;color:var(--mist)}
-.wingintro a{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(--underline)}
-.wingintro a:hover{border-bottom-color:var(--accent-line)}
-.wings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 26px}
-.wing{margin:0;min-width:0}
-.wing .gridwrap{container-type:inline-size}
+.boardsec{padding:30px 0;border-top:1px solid var(--line);scroll-margin-top:calc(var(--bar) + var(--nav) + 8px)}
+.boardintro{max-width:72ch;margin:0 auto 26px}
+.boardintro h2{font-size:26px;margin:6px 0 10px}
+.boardintro p{font-size:15px;color:var(--mist)}
+.boardintro a{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(--underline)}
+.boardintro a:hover{border-bottom-color:var(--accent-line)}
+.boards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 26px}
+.fullboard{margin:0;min-width:0}
+.fullboard .gridwrap{container-type:inline-size}
 /* The vw lines are for a browser without container units. */
-.wing .marks{font-size:clamp(7px,1.9vw,10px);font-size:clamp(7px,2.7cqw,14px)}
-.wing .dig{font-size:clamp(13px,4.4vw,20px);font-size:5.6cqw}
-.wing .n1{grid-area:1/1}.wing .n2{grid-area:1/2}.wing .n3{grid-area:1/3}
-.wing .n4{grid-area:2/1}.wing .n5{grid-area:2/2}.wing .n6{grid-area:2/3}
-.wing .n7{grid-area:3/1}.wing .n8{grid-area:3/2}.wing .n9{grid-area:3/3}
-.wing .geo{display:none}
-.wingcap{font-size:13.5px;line-height:1.5;color:var(--mist);margin:10px 0 12px;min-height:4.6em}
-.wingcap b{color:var(--head)}
-.wingno{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent-text);margin-right:8px}
-.wingcap [data-s]{display:none}
-.wing[data-step="0"] [data-s="0"],.wing[data-step="1"] [data-s="1"],
-.wing[data-step="2"] [data-s="2"],.wing[data-step="3"] [data-s="3"]{display:inline}
+.fullboard .marks{font-size:clamp(7px,1.9vw,10px);font-size:clamp(7px,2.7cqw,14px)}
+.fullboard .dig{font-size:clamp(13px,4.4vw,20px);font-size:5.6cqw}
+.fullboard .n1{grid-area:1/1}.fullboard .n2{grid-area:1/2}.fullboard .n3{grid-area:1/3}
+.fullboard .n4{grid-area:2/1}.fullboard .n5{grid-area:2/2}.fullboard .n6{grid-area:2/3}
+.fullboard .n7{grid-area:3/1}.fullboard .n8{grid-area:3/2}.fullboard .n9{grid-area:3/3}
+.fullboard .geo{display:none}
+.fullboard[data-step="3"] .geo{display:block}
+.boardcap{font-size:13.5px;line-height:1.5;color:var(--mist);margin:10px 0 12px;min-height:4.6em}
+.boardcap b{color:var(--head)}
+.boardno{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent-text);margin-right:8px}
+.boardcap [data-s]{display:none}
+.fullboard[data-step="0"] [data-s="0"],.fullboard[data-step="1"] [data-s="1"],
+.fullboard[data-step="2"] [data-s="2"],.fullboard[data-step="3"] [data-s="3"]{display:inline}
+/* The XY-Wing: 1 sets back everything but the two-mark squares, 2 lights the
+   hinge, 3 is all of it. */
 .wing:not([data-step="0"]) .cell:not(.two) > *{opacity:.2}
 .wing:not([data-step="0"]) .cell.two .marks{color:var(--given);font-weight:500}
 .wing[data-step="2"] .cell.hinge,.wing[data-step="3"] .cell.hinge{background:var(--b-pat)}
@@ -1781,10 +1788,21 @@ body[data-tier="master"] .viewswitch a[aria-current="page"]{background:var(--mas
 .wing[data-step="3"] .cell.tgt{background:var(--b-xtint)}
 .wing[data-step="3"] .cell.tgt > *{opacity:1}
 .wing[data-step="3"] .kill{color:var(--red-ink);text-decoration:line-through;font-weight:500}
-.wing[data-step="3"] .geo{display:block}
-@media (max-width:1000px){.wings{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* The hidden triple: 1 sets back everything but the unit, 2 sets back every
+   mark in it but the three digits', 3 is all of it. Its last caption names
+   what each square loses, so it is given a line more. */
+.trip .boardcap{min-height:6.1em}
+.trip:not([data-step="0"]) .cell:not(.unit) > *{opacity:.2}
+.trip:not([data-step="0"]) .cell.unit{background:var(--b-unit-wash)}
+.trip:not([data-step="0"]) .cell.given.unit{background:var(--b-given-wash)}
+.trip[data-step="2"] .cell.unit .marks > :not(.key),
+.trip[data-step="3"] .cell.unit .marks > :not(.key){opacity:.3}
+.trip[data-step="2"] .key,.trip[data-step="3"] .key{color:var(--amber-ink);font-weight:500}
+.trip[data-step="3"] .cell.trio{background:var(--b-pat)}
+.trip[data-step="3"] .cell.unit .marks > .kill{color:var(--red-ink);text-decoration:line-through;font-weight:500;opacity:1}
+@media (max-width:1000px){.boards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:620px){
-  .wings{grid-template-columns:minmax(0,1fr);gap:26px}
+  .boards{grid-template-columns:minmax(0,1fr);gap:26px}
 }
 
 @media (max-width:1000px){

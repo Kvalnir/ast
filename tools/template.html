@@ -117,7 +117,7 @@
   <p>News does give you a digit highlight, but only for a single digit — there is no way to light two at once and no cell colouring to hold a second thought. That split runs through everything below, and it is the most useful thing to know about scanning in this app:</p>
   <ul>
     <li><b>Single-digit techniques are fully supported.</b> Locked candidates, X-Wing, swordfish and skyscraper all want exactly one digit's map, which is what the highlight hands you. These scans are no harder in News than anywhere else — light the digit, read the pattern, move on.</li>
-    <li><b>Multi-digit techniques get no help at all.</b> Naked pairs and triples, hidden pairs and XY-Wings are about two or three digits interacting, and the app can only show one. For these, read by <i>density</i> instead: sweep for squares carrying two marks, then three, ignoring what the digits actually are until you have found the candidates. The highlight then works as a verifier rather than a finder.</li>
+    <li><b>Multi-digit techniques get no help at all.</b> Naked pairs and triples and XY-Wings are about two or three digits interacting, and the app can only show one. For these, read by <i>density</i> instead: sweep for squares carrying two marks, then three, ignoring what the digits actually are until you have found the candidates. The highlight then works as a verifier rather than a finder. Hidden pairs and triples are the exception: they are a count of where each digit can go, and that is one digit at a time.</li>
     <li><b>Switch digits deliberately.</b> Each change of highlight costs a tap and, more expensively, a re-orientation of your eye. Finish every question you have about a digit — boxes, then lines, then two-spot counts — before moving to the next one, rather than flipping back and forth.</li>
   </ul>
   <p><b>The highlight covers notes, not just answers.</b> Select a digit and every square already holding it fills green, while every note of that digit picks up a small green chip. That means the lit board is a true candidate map — the same view the X-Wing, swordfish and skyscraper figures below are drawn in — and not merely a map of where the digit has been placed. It is the single most powerful thing in the app for this tier of puzzle.</p>
@@ -129,6 +129,7 @@
     <li>Solve every single you can see. Then Autofill Notes, once.</li>
     <li>Light each digit in turn. For each one, check the boxes for a digit trapped in a line, then the lines for a digit trapped in a box. This breaks most challenging grids on its own.</li>
     <li>Turn the highlight off and read by density: the sparse squares, two marks then three. Check them for pairs and triples inside their units.</li>
+    <li>In the emptiest units, seven open squares or more, light each digit and count its squares there. Two digits sharing two squares is a hidden pair; three sharing three, a hidden triple.</li>
     <li>Light each digit again, this time counting lit squares per row and column. Lines with exactly two feed X-Wings and skyscrapers.</li>
     <li>Use each two-mark square in turn as an XY-Wing hinge.</li>
     <li>Apply what you find in Notes mode by hand, and never Autofill again.</li>
@@ -154,6 +155,7 @@
     <li><span class="see">Two cells in a unit show the same two marks</span><span class="try">&rarr; Naked pair. Clear both digits from the rest of the unit.</span></li>
     <li><span class="see">A unit has three or four cells carrying only two or three marks</span><span class="try">&rarr; Test for a naked triple by pooling their digits.</span></li>
     <li><span class="see">A unit looks crowded and nothing else works</span><span class="try">&rarr; Digit-by-digit footprint. Hunt a hidden pair.</span></li>
+    <li><span class="see">A unit has seven or more open squares</span><span class="try">&rarr; Count each digit&rsquo;s homes in it. Three digits sharing three squares is a <a href="#hidden-triple" style="color:var(--accent-text)">hidden triple</a>.</span></li>
     <li><span class="see">Two rows each have exactly two spots for a digit, in the same two columns</span><span class="try">&rarr; X-Wing. Clear the digit from the rest of those columns.</span></li>
     <li><span class="see">Two rows each have exactly two spots, sharing one column but not the other</span><span class="try">&rarr; Skyscraper. Clear the digit from cells seeing both loose ends.</span></li>
     <li><span class="see">Three lines have two or three spots each, landing in the same three crossing lines</span><span class="try">&rarr; Swordfish. Clear the digit from those crossing lines.</span></li>
@@ -176,7 +178,7 @@
     <li>Naked singles, then hidden singles, in every row, column and box.</li>
     <li>Locked candidates, both directions: box&nbsp;&rarr;&nbsp;line, then line&nbsp;&rarr;&nbsp;box.</li>
     <li>Naked pairs and triples. Scan your circled bi-value cells first.</li>
-    <li>Hidden pairs and triples. Sweep stuck units digit by digit rather than cell by cell.</li>
+    <li>Hidden pairs and triples. Sweep the emptiest units digit by digit rather than cell by cell.</li>
     <li>X-Wing. One digit at a time, counting how many spots each line still has.</li>
     <li>Skyscraper, then swordfish — still one digit at a time, same scan.</li>
     <li>XY-Wing, starting from each bi-value cell in turn.</li>

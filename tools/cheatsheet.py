@@ -152,6 +152,7 @@ TRIGGERS = [
     ("Two cells in a unit show the same two marks", "naked-pair", "Naked pair &mdash; clear both digits from the rest of the unit"),
     ("Three sparse cells pooling to three digits", "naked-triple", "Naked triple &mdash; clear all three from the rest of the unit"),
     ("Two digits with the same two homes in a unit", "hidden-pair", "Hidden pair &mdash; clear everything else from those two cells"),
+    ("Three digits with three homes between them, in a unit of seven open squares or more", "index.html#hidden-triple", "Hidden triple &mdash; clear everything else from those three cells"),
     ("Two lines, two spots each, same crossing pair", "x-wing", "X-Wing &mdash; clear the digit from the rest of both crossings"),
     ("Two lines, two spots each, sharing one crossing only", "skyscraper", "Skyscraper &mdash; clear it from cells seeing both loose ends"),
     ("Three lines, two or three spots, three crossings", "swordfish", "Swordfish &mdash; clear it from those three crossing lines"),
@@ -162,6 +163,7 @@ LOOP = [
     "Solve every single you can see. Then Autofill Notes, <b>once</b>.",
     "Light each digit in turn: boxes first, for a digit trapped in a line, then lines, for a digit trapped in a box.",
     "Highlight off. Read by density &mdash; sparse squares, two marks then three &mdash; for pairs and triples.",
+    "In the emptiest units, seven open squares or more, light each digit and count its squares there. Three digits sharing three squares is a hidden triple.",
     "Light each digit again, counting spots per row and column. Lines scoring exactly two feed X-Wings and skyscrapers.",
     "Use each two-mark square in turn as an XY-Wing hinge.",
     "Apply what you find by hand in Notes mode, and never Autofill again.",
@@ -214,7 +216,7 @@ def card(t):
 
 CARDS = "".join(card(t) for t in TECH)
 TRIG = "".join(
-    '<li><span class="see">%s</span><span class="try">&rarr; <a href="#%s">%s</a></span></li>' % (see, aid, then)
+    '<li><span class="see">%s</span><span class="try">&rarr; <a href="%s">%s</a></span></li>' % (see, aid if "#" in aid else "#" + aid, then)
     for see, aid, then in TRIGGERS)
 LOOPLIS = "".join("<li>%s</li>" % s for s in LOOP)
 GLOSS = "".join("<div><dt>%s</dt><dd>%s</dd></div>" % (t, d) for t, d in GLOSSARY)

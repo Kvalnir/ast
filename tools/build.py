@@ -100,7 +100,7 @@ CASES.append(dict(
         "If the union reaches four digits, abandon that combination and back up. If it stops at three digits across three cells, you have it.",
         "Erase all three digits from every other cell in the unit — including the crowded cells you set aside in step one."],
     auto="Three digits, one highlight — the app cannot show you this pattern, so density reading is the whole method. Find the units holding three or four sparse squares and read only those; anything carrying four notes is out. Applying it is the slow part: three digits struck from as many as six squares, each tapped individually in Notes mode, with Undo walking back one action at a time. Confirm the triple twice before you start tapping.",
-    watch="Hidden triples exist too and are far harder to see; skip them. Almost every triple that matters in a hard puzzle is a naked one, and the hidden ones usually turn up more easily wearing another name."))
+    watch="Every triple has two sides. In a unit with six open squares, three squares holding three digits leave the other three holding the rest, and that is a hidden triple; the reverse is true too, so when one side is buried in marks, read the other. With seven open squares or more there is no naked side small enough to see, and the triple has to be found by digit, as a <a href=\"#hidden-triple\">hidden triple</a>."))
 
 # ---------------- 06 hidden pair ----------------
 m = ex["hidden_2"]["move"]; st = ex["hidden_2"]["state"]
@@ -332,8 +332,94 @@ def render_case(case):
   <ol class="steps">{steps}</ol>{case.get('extra', '')}
   <div class="scan"><span>How to find it</span><ol>{scan}</ol></div>
   <div class="auto"><span>In Apple News+</span><p>{case['auto']}</p></div>
-  <p class="watch"><span>Where it goes wrong</span>{case['watch']}</p>{more}
+  <p class="watch"><span>Where it goes wrong</span>{case['watch']}</p>{more}{case.get('after', '')}
 </section>'''
+
+# ---------------- the hidden triple ----------------
+# Not one of the nine: a part of the hidden pair's section, after the pair's
+# own write-up. It gets a figure, a search and a link to twelve boards because
+# it is the one pattern a density scan walks past, its squares being the
+# crowded ones. The figure is board 1 of the gallery's twelve, from
+# triple-examples.json. The census in the prose (CENSUS) comes from
+# harvest_triples.py, which prints it.
+trips = json.load(open("./triple-examples.json"))
+tb = trips[0]
+TU = engine.UNITS[tb["unit"]]
+TUNIT = ("row %d", "column %d", "box %d")[tb["unit"] // 9] % (tb["unit"] % 9 + 1)
+TSTRUCK = {int(k): [int(d) for d in v] for k, v in tb["struck"].items()}
+WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
+def andl(xs):
+    xs = [str(x) for x in xs]
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+def cname(i): return "r%dc%d" % (i // 9 + 1, i % 9 + 1)
+def homes_of(d): return [i for i in TU if not int(tb["g"][i]) and str(d) in tb["c"][i]]
+
+TRIPLE_CASE = dict(
+    mode="full", key=tb["digits"], keep=tb["digits"], elimdigits=[],
+    state={"g": [int(x) for x in tb["g"]], "c": [[int(d) for d in x] for x in tb["c"]]},
+    base=tb["cells"], elim=sorted(TSTRUCK),
+    tint=[("unitline" if tb["unit"] < 18 else "unitbox", TU)],
+    # No line. Along a row it runs through the middle of every square's marks
+    # and reads as the 4, 5 and 6 struck out, on a figure whose answer is
+    # struck marks; in a box it only cuts a corner. The amber is enough.
+    geo=[])
+TRIPLE_STEPS = [
+    "%s has %s open squares. Ask where each digit it still needs can go, and three of them come to only three squares between them: %s." %
+    (TUNIT[0].upper() + TUNIT[1:], WORDS[tb["open"]],
+     "; ".join("the %d fits <b>%s</b>" % (d, andl(cname(i) for i in homes_of(d))) for d in tb["digits"])),
+    "Three digits with three squares between them. Each needs a square of its own, so those squares are the %s, in some order, and there is no room in them for anything else." % andl(tb["digits"]),
+    "So every other mark in them goes: %s." %
+    "; ".join(("<b>%s</b> loses its %s" if k == 0 else "<b>%s</b> its %s") % (cname(i), andl(TSTRUCK[i]))
+              for k, i in enumerate(i for i in tb["cells"] if i in TSTRUCK))]
+
+# The census, as harvest_triples.py printed it. Six numbers, said in words below.
+CENSUS = dict(puzzles="9,600", found=107, seven=83, eight=23, nine="one", top=51, rings="about one in four")
+
+# A row with six open squares, read both ways round. Amber is the hidden
+# triple, 1/2/5 in three squares; ringed is the naked triple 3/4/6 the other
+# three are left holding. Each strikes the 3 and the 4, and nothing else.
+TURN_FIG = minifig(dict(
+    cap="1, 2 and 5 hidden in three squares, 3, 4 and 6 naked in the other three",
+    tint=("row", 2),
+    cells={"2-1": ("b", "12<s>3</s>"), "2-2": ("r", "36"), "2-4": ("b", "25<s>4</s>"),
+           "2-6": ("r", "46"), "2-7": ("b", "125"), "2-9": ("r", "34")},
+))
+
+def triple_html():
+    steps = "".join("<li>%s</li>" % t for t in TRIPLE_STEPS)
+    return f'''
+  <div class="triple" id="hidden-triple">
+    <h3>The hidden triple</h3>
+    <p>Three digits with only three squares between them in a unit. Those squares are theirs, and every other mark in them goes. It is the pair with one more digit, and it hides the same way, in the crowded squares four and five marks deep that a density scan skips.</p>
+    <p>It hides better, because no square has to hold all three digits. Half the time one digit has three homes and the other two have two; in {CENSUS["rings"]} each has two, and they go round in a ring, so no square holds more than two of them.</p>
+    <figure class="fig" data-state="hidden">
+      {render_grid(TRIPLE_CASE)}
+      <p class="only">Full pencil marks, from the first of the gallery&rsquo;s boards. The {andl(str(d) + "s" for d in tb["digits"])} are picked out in amber.</p>
+      <button class="reveal" type="button">Show the eliminations</button>
+    </figure>
+    <ol class="steps">{steps}</ol>
+    <h3 class="sub">Where it sits</h3>
+    <p>Count the open squares in the unit. A hidden triple on three of them leaves the rest holding only the digits it does not use: as many digits as squares, which is a naked subset. The two strike exactly the same marks.</p>
+    <div class="minicase">
+      <div class="mcfig">{TURN_FIG}<p class="figcap">1/2/5 hidden, 3/4/6 naked, and the same two marks go</p></div>
+      <div>
+        <span class="mclabel">Six open squares or fewer &middot; turn it round</span>
+        <p>With six, the other three squares hold three digits between them: a <a href="#naked-triple">naked triple</a>. With five, the other two are a <a href="#naked-pair">naked pair</a>. Read the sparse side. It is the same move, and the density scan finds it.</p>
+        <p>On the <a href="trainer.html">trainer</a>, a unit of six holding one gets both names from the coach, the naked triple first. They are one move, read from two sides.</p>
+      </div>
+    </div>
+    <p><b>Seven or more is where it lives.</b> Only there is nothing simpler on the other side, which would be a naked four or five. Of the {CENSUS["found"]} hidden triples that were the cheapest move left in {CENSUS["puzzles"]} generated puzzles, {CENSUS["seven"]} were in a unit with seven open squares, {CENSUS["eight"]} with eight and {CENSUS["nine"]} with nine. In {CENSUS["top"]} of them no unit on the board had more, and in all but three no more than two units did. So start with the emptiest units: the ones a density scan gives up on.</p>
+    <div class="scan"><span>How to find the triple</span><ol>
+      <li>Find the units with seven or more open squares, and start with the emptiest. A stuck board has a handful.</li>
+      <li>In one of them, ask each missing digit where it can go. In News+, light the digit and count the lit squares in that unit. Write down any with three homes or fewer: <code>2: c1 c4 c7</code>.</li>
+      <li>A digit with four homes or more cannot be part of a triple. Of what is left, find three whose homes, put together, come to three squares. Start from a digit with two: the other two must fit inside its squares and one more.</li>
+      <li>Strike every other mark from those three squares. As with the pair, it is the triple&rsquo;s own squares that are cleaned out, not the rest of the unit.</li>
+    </ol></div>
+    <p class="more"><a href="gallery.html#hidden-triple-boards">Twelve full boards to find one on &rarr;</a> in the gallery.</p>
+  </div>'''
+
+next(c for c in CASES if c["id"] == "hidden-pair")["after"] = triple_html()
+
 
 # ---------------- uniqueness footnote ----------------
 # Not one of the nine, and deliberately drawn at cheat-sheet size rather than

@@ -38,7 +38,9 @@
 #
 # The XY-Wing has a second section, of twelve full boards with one to find on
 # each. Those come from wing-examples.json, harvested once by harvest_wings.py;
-# see wing_section below.
+# see wing_section below. The hidden triple, which is not one of the nine, has
+# twelve boards of its own after them, from triple-examples.json and
+# harvest_triples.py; see triple_section.
 #
 # Run:  python3 gallery.py
 
@@ -136,7 +138,7 @@ def verify_move(kind, mv, s, sol):
         dead = set(mv["digits"])
         for i in mv["elim"]:
             assert sol[i] not in dead, "%s would lose its own answer" % name(i)
-    elif kind == "hidden_2":
+    elif kind in ("hidden_2", "hidden_3"):
         keep = set(mv["digits"])
         for i in mv["elim"]:
             assert sol[i] in keep, "%s would lose its own answer" % name(i)
@@ -819,7 +821,8 @@ TECH = [
          guard="A cell with four or more marks can never join a triple, and three cells pooling to <b>four</b> digits is the commonest false positive here."),
     dict(id="hidden-pair", kind="hidden_2", n="06", family="Subset", title="Hidden pair",
          what="Two digits in a unit with only two possible cells between them, buried under other marks.",
-         guard="Read the whole unit, not the two cells. A third home anywhere for either digit and the pair is not hidden — it is not there."),
+         guard="Read the whole unit, not the two cells. A third home anywhere for either digit and the pair is not hidden — it is not there.",
+         more='<a class="reveal galmore" href="#hidden-triple-boards">Find a hidden triple on a full board</a>'),
     dict(id="x-wing", kind="xwing", n="07", family="Single digit", title="X-Wing",
          what="One digit, two lines with exactly two spots each, landing in the same two crossing lines.",
          guard="<b>Exactly</b> two spots per line. A line with three that happen to include your columns proves nothing."),
@@ -870,8 +873,30 @@ def section_html(t, figs):
 # figures skip. Those ask whether these three squares are one; at the puzzle
 # nobody hands you the three squares. The whole answer is in the page, as
 # classes on the cells, and site.css shows it a step at a time off data-step.
+# The hidden triple's twelve below work the same way, and the two share
+# full_board() for the figure around the grid.
 NUMBER = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
-          "eleven", "twelve"]
+          "eleven", "twelve", "thirteen", "fourteen", "fifteen"]
+
+
+def full_board(n, kind, cells, geo, said, steps):
+    """The figure around a full board: the grid, its overlay, a caption per
+       step and the button that walks them. `steps` labels the button at each
+       step, and the page's script reads them off data-next."""
+    return ('''
+      <figure class="fullboard %s" data-step="0" data-next="%s">
+        <div class="gridwrap" role="img" aria-label="Board %d, every pencil mark in"><div class="grid">%s</div>''' % (kind, "|".join(steps), n, "".join(cells))
+            + '<svg class="geo" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true">%s</svg></div>' % geo
+            + '<figcaption class="boardcap" aria-live="polite"><span class="boardno">Board %d</span>%s</figcaption>'
+            % (n, "".join('<span data-s="%d">%s</span>' % (k, t) for k, t in enumerate(said)))
+            + '<button class="reveal" type="button">%s</button></figure>' % steps[0])
+
+
+def border(i):
+    cls = ["cell"]
+    if col(i) in (3, 6): cls.append("bl")
+    if row(i) in (3, 6): cls.append("bt")
+    return cls
 
 
 def strip_word(b):
@@ -888,9 +913,7 @@ def board_html(n, b):
     p, wings, z = b["pivot"], b["wings"], b["digit"]
     out = []
     for i in range(81):
-        cls = ["cell"]
-        if col(i) in (3, 6): cls.append("bl")
-        if row(i) in (3, 6): cls.append("bt")
+        cls = border(i)
         if b["g"][i] != "0":
             out.append('<div class="%s given"><span class="dig">%s</span></div>' % (" ".join(cls), b["g"][i]))
             continue
@@ -915,30 +938,107 @@ def board_html(n, b):
         "<b>%s</b> (%s) sees <b>%s</b> (%s) and <b>%s</b> (%s), so one wing is the %d and %s %s it. %s"
         % (name(p), two(p), name(wings[0]), two(wings[0]), name(wings[1]), two(wings[1]), z,
            cells_word(b["elim"]), verb(b["elim"], "loses", "lose"), last)]
-    return ('''
-      <figure class="wing" data-step="0">
-        <div class="gridwrap" role="img" aria-label="Board %d, every pencil mark in"><div class="grid">%s</div>''' % (n, "".join(out))
-            + '<svg class="geo" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true">%s</svg></div>' % geo
-            + '<figcaption class="wingcap" aria-live="polite"><span class="wingno">Board %d</span>%s</figcaption>'
-            % (n, "".join('<span data-s="%d">%s</span>' % (k, t) for k, t in enumerate(said)))
-            + '<button class="reveal" type="button">Show the two-mark squares</button></figure>')
+    return full_board(n, "wing", out, geo, said,
+                      ["Show the two-mark squares", "Show the hinge", "Show the XY-Wing", "Hide it again"])
 
 
 def wing_section():
     boards = json.load(open("./wing-examples.json"))
     strips = sum(1 for b in boards if b["layout"] == "strip")
     return '''
-  <section class="wingsec" id="xy-wing-boards">
-    <div class="wingintro">
+  <section class="boardsec" id="xy-wing-boards">
+    <div class="boardintro">
       <span class="eyebrow"><i>10</i> Chain</span>
       <h2>Find the XY-Wing</h2>
       <p>%s boards with every pencil mark in, each stopped where the simpler techniques run out and an XY-Wing is the next move. There is exactly one on each. Look first; the button under a board gives it up in three steps: the two-mark squares, the hinge, then all of it. The early boards have the fewest two-mark squares to look through.</p>
       <p>On %s of them everything happens in one strip of three boxes. On the other %s it turns a corner. That is about how often you will meet each, and <a href="index.html#xy-wing">the lesson</a> has a way of searching that uses it.</p>
     </div>
-    <div class="wings">%s
+    <div class="boards">%s
     </div>
   </section>''' % (NUMBER[len(boards)].capitalize(), NUMBER[strips], NUMBER[len(boards) - strips],
                    "".join(board_html(n + 1, b) for n, b in enumerate(boards)))
+
+
+# The hidden triple's boards. Not one of the nine, and the one a density scan
+# walks past: its squares are the crowded ones. Step 1 is the unit, step 2 the
+# three digits lit inside it, step 3 all of it.
+def and_list(xs):
+    xs = [str(x) for x in xs]
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+
+
+def homes_word(digits, homes):
+    """How many homes each digit has, as a sentence: the 2 in three squares,
+       the 5 and the 8 in two. A ring, two each, says so."""
+    if set(homes) == {2}:
+        return "two each, and no square holds all three"
+    by = {}
+    for d, h in zip(digits, homes): by.setdefault(h, []).append(d)
+    parts = []
+    for h in sorted(by, reverse=True):
+        ds = by[h]
+        parts.append("the %s in %s" % (" and the ".join(map(str, ds)), NUMBER[h]))
+    return ", ".join(parts)
+
+
+def triple_board_html(n, b):
+    u, trio, digs = b["unit"], b["cells"], b["digits"]
+    unit = set(engine.UNITS[u])
+    struck = {int(k): v for k, v in b["struck"].items()}
+    out = []
+    for i in range(81):
+        cls = border(i)
+        if i in unit: cls.append("unit")
+        if b["g"][i] != "0":
+            out.append('<div class="%s given"><span class="dig">%s</span></div>' % (" ".join(cls), b["g"][i]))
+            continue
+        if i in trio: cls.append("trio")
+        ms = "".join('<span class="n%s%s">%s</span>'
+                     % (d, " key" if i in unit and int(d) in digs else
+                        " kill" if d in struck.get(i, "") else "", d) for d in b["c"][i])
+        out.append('<div class="%s"><div class="marks">%s</div></div>' % (" ".join(cls), ms))
+    # No line, as on the lesson's figure: along a row it strikes through the
+    # middle of every square's marks, and struck marks are the answer here.
+    geo = ""
+    where = unit_word(engine.UNITS[u])
+    if b["crowded"] == 1:
+        rest = ": the only unit on the board with seven or more."
+    elif b["more"] == 0:
+        rest = (". %s units on the board have seven or more, and none has more than this one."
+                % NUMBER[b["crowded"]].capitalize())
+    else:
+        rest = (". %s units on the board have seven or more, and %s of them %s more than this one."
+                % (NUMBER[b["crowded"]].capitalize(), NUMBER[b["more"]], verb(range(b["more"]), "has", "have")))
+    lost = [(i, struck[i]) for i in trio if i in struck]
+    loses = "; ".join(("<b>%s</b> loses its %s" if k == 0 else "<b>%s</b> its %s") % (name(i), and_list(ds))
+                      for k, (i, ds) in enumerate(lost))
+    said = [
+        "Find it before you press.",
+        "<b>%s%s</b>, with %s open squares%s" % (where[0].upper(), where[1:], NUMBER[b["open"]], rest),
+        "Between them, the <b>%s</b> fit only three of its squares: %s."
+        % ("</b>, <b>".join(map(str, digs[:-1])) + "</b> and <b>" + str(digs[-1]), homes_word(digs, b["homes"])),
+        "So %s are the %s, whichever way round, and everything else in them goes: %s."
+        % (cells_word(trio), and_list(digs), loses)]
+    return full_board(n, "trip", out, geo, said,
+                      ["Show the unit", "Show the three digits", "Show the hidden triple", "Hide it again"])
+
+
+def triple_section():
+    boards = json.load(open("./triple-examples.json"))
+    top = sum(1 for b in boards if b["more"] == 0)
+    rings = sum(1 for b in boards if set(b["homes"]) == {2})
+    return '''
+  <section class="boardsec" id="hidden-triple-boards">
+    <div class="boardintro">
+      <span class="eyebrow"><i>06</i> Subset</span>
+      <h2>Find the hidden triple</h2>
+      <p>Not one of the nine, and the one a density scan walks past, because its squares are the crowded ones. %s boards with every pencil mark in, each stopped where nothing simpler is left and a hidden triple is the next move. There is exactly one on each. Look first; the button under a board gives it up in three steps: the unit, the three digits, then all of it. On the early boards the unit is the emptiest on the board, which is where the search starts; the later ones make you look further.</p>
+      <p>Every one is in a unit with seven or more open squares, and on %s of them no unit on the board has more. That is not luck: with six or fewer, the same move is a naked pair or triple on the other squares, and you would have found it that way. On %s, no square holds all three digits. <a href="index.html#hidden-triple">The lesson</a> has the search.</p>
+    </div>
+    <div class="boards">%s
+    </div>
+  </section>''' % (NUMBER[len(boards)].capitalize(), NUMBER[top], NUMBER[rings],
+                   "".join(triple_board_html(n + 1, b) for n, b in enumerate(boards)))
 
 
 PAGE = '''<!DOCTYPE html>
@@ -966,7 +1066,7 @@ PAGE = '''<!DOCTYPE html>
 .spot .mini i.b{background:var(--b-pat);color:var(--amber-ink)}
 .spot .mini i.x{background:var(--b-xtint);color:var(--red-ink);text-decoration:line-through}
 .spot .geo3{display:block}
-.wing .reveal,.wing .wingcap [data-s]{display:none}.wing .wingcap [data-s="3"]{display:block}</style></noscript>
+.fullboard .reveal,.fullboard .boardcap [data-s]{display:none}.fullboard .boardcap [data-s="3"]{display:block}</style></noscript>
 </head>
 <body data-page="gallery" data-tier="advanced">
 <div class="gal">
@@ -986,7 +1086,7 @@ PAGE = '''<!DOCTYPE html>
     <h1>Nine of each. <em>Three are lying.</em></h1>
     <p class="lede">One clean example per technique is not enough to train an eye. Here is each of the nine on nine boards: <b>six are the real thing and three are not</b>, shuffled, answer hidden. Read the figure, decide, then tap it.</p>
     <p class="lede">The near misses are the point. None is manufactured: each is a real position holding what gets mistaken for the technique — a box with one stray spot, three cells pooling to four digits, two lines that meet twice — and each is checked to contain no instance of the technique it is filed under, so a <b>no</b> is a no about the whole picture. Tell those three from the six and you can trust yourself at the puzzle.</p>
-    <p class="lede">The XY-Wing is the hardest of the nine to spot, so it gets <a href="#xy-wing-boards">twelve full boards</a> as well, with one hidden on each.</p>
+    <p class="lede">The XY-Wing is the hardest of the nine to spot, so it gets <a href="#xy-wing-boards">twelve full boards</a> as well, with one hidden on each. So does the <a href="#hidden-triple-boards">hidden triple</a>, which is not one of the nine and is the easiest pattern on the board to walk past.</p>
     <div class="legend cribleg">
       <p><span class="swatch b"></span> Amber cells are the pattern you were asked about</p>
       <p><span class="swatch l"></span> Lines connect the pattern: one colour per pair, and a dashed line takes the colours of both pairs it joins</p>
@@ -1026,9 +1126,9 @@ document.querySelectorAll(".galall").forEach(function (btn) {
     btn.textContent = show ? "Hide the answers" : "Show all nine";
   });
 });
-document.querySelectorAll(".wing").forEach(function (fig) {
+document.querySelectorAll(".fullboard").forEach(function (fig) {
   var btn = fig.querySelector(".reveal"), step = 0;
-  var next = ["Show the two-mark squares", "Show the hinge", "Show the XY-Wing", "Hide it again"];
+  var next = fig.getAttribute("data-next").split("|");
   btn.addEventListener("click", function () {
     step = (step + 1) %% next.length;
     fig.setAttribute("data-step", step);
@@ -1062,8 +1162,9 @@ def main(seed=20250908, per_tech=18, per_near=12, positives=6, misses=3):
         report.append("  %-11s %d real of %d harvested, %d near of %d"
                       % (t["kind"], len(picks), len(got), len(near), len(wrong)))
     sections.append(wing_section())
+    sections.append(triple_section())
     nav = "".join('<a href="#%s">%s</a>' % (t["id"], t["title"]) for t in TECH)
-    nav += '<a href="#xy-wing-boards">XY-Wing boards</a>'
+    nav += '<a href="#xy-wing-boards">XY-Wing boards</a><a href="#hidden-triple-boards">Hidden triple boards</a>'
     out = PAGE % (nav, "".join(sections))
     open("../gallery.html", "w").write(out)
     print("gallery.html", len(out), "bytes, from", puzzles, "puzzles")
