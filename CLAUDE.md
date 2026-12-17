@@ -64,6 +64,11 @@ to stay stuck to the end. Change the bar's height, the page's bottom padding or 
 check the board's top after scrolling to the end of the page (it should be 62px at a 900px
 window).
 
+`--nav` (87px) is the lesson's technique bar at two rows, and every section's anchor offset uses
+it. Its second row is 678px of the 684px it has, so a chip added or lengthened there wraps the bar
+to three rows and each heading lands under it. The arithmetic is in the comment on `NAV` in
+`build.py`; count the rows in a browser after touching it.
+
 The trainer has no entry text, just the status line (badges and progress); the check board's
 entry text is one sentence on purpose. Every line of prose above the board is a line taken from
 the grid on every visit, on every phone.

@@ -50,7 +50,7 @@ CASES.append(dict(
 m = ex["claiming"]["move"]; st = ex["claiming"]["state"]
 CASES.append(dict(
     id="claiming", family="Interaction", n="03",
-    title="Claiming (line to box)",
+    title="Claiming (line to box)", chip="Claiming",
     look="Along one row or column, a digit's only homes sit inside a single box.",
     mode="full", key=[m["digit"]], state=st, base=m["base"], elim=m["elim"],
     elimdigits=[m["digit"]],
@@ -512,7 +512,16 @@ PRACTICE = """
 </section>""" % "".join(pcells)
 
 CASE_HTML = "\n".join(render_case(c) for c in CASES)
-NAV = ('<a href="#autonotes">Apple setup</a>' + "".join('<a href="#%s">%s</a>' % (c["id"], c["title"]) for c in CASES) + '<a href="#triage">What to try</a><a href="#practice">Practice grid</a>')
+# One chip per write-up, and the hidden triple's too, which is not a case of its
+# own but the end of the hidden pair's. The bar is sized for two rows (--nav in
+# site.css), 684px of chips each at desktop widths, and DM Mono is monospaced,
+# so that is arithmetic: the triple's chip fits because Claiming goes by its
+# short name, as on the gallery, and the triage section by its eyebrow. The
+# second row is 678px; a longer label there and the bar wraps to three.
+NAV = ('<a href="#autonotes">Apple setup</a>'
+       + "".join('<a href="#%s">%s</a>' % (c["id"], c.get("chip", c["title"])) for c in CASES)
+       + '<a href="#triage">Diagnosis</a><a href="#practice">Practice grid</a>')
+NAV = NAV.replace('<a href="#x-wing">', '<a href="#hidden-triple">Hidden triple</a><a href="#x-wing">', 1)
 
 HTML = open("./template.html").read()
 HTML = (HTML.replace("<!--CASES-->", CASE_HTML)
