@@ -869,7 +869,7 @@ TECH = [
          what="Two rows where a digit has two spots each, lined up in one column but not the other. One of the two loose ends must be the digit.",
          guard="Check the loose ends. If they line up as well, it&rsquo;s an X-Wing; if they share a box, it&rsquo;s a pointing pair."),
     dict(id="xy-wing", kind="xy_wing", n="10", family="Chain", title="XY-Wing",
-         what="Three cells with two candidates each: a hinge, XY, that sees two wings, XZ and YZ.",
+         what="Three squares with two candidates each. One of them, the <i>hinge</i>, holds X and Y and sees the other two, the <i>wings</i>: one wing holds X and Z, the other Y and Z.",
          guard="The hinge must see both wings, all three cells must have exactly two marks, and the wings must share a digit the hinge does <b>not</b> hold.",
          more='<a class="reveal galmore" href="#xy-wing-boards">Find one on a full board</a>'),
 ]

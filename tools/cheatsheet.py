@@ -155,7 +155,7 @@ TECH = [
     ),
     dict(
         id="xy-wing", n="10", family="Chain", title="XY-Wing",
-        what="Three cells with two candidates each: a hinge, XY, that sees two wings, XZ and YZ.",
+        what="Three cells with two candidates each. The <i>hinge</i>, XY, sees the other two, the <i>wings</i>: one XZ and one YZ.",
         find="Two bi-value cells that see each other and share one digit. They tell you the third: 1/5 and 1/9 need a <b>5/9</b> that sees just one of them, and the one it sees is the hinge.",
         kill="The digit the hinge doesn&rsquo;t hold, from any cell that sees both wings.",
         guard="The hinge must see both wings. The wings never see each other (that would be a naked triple), so don&rsquo;t look for three cells huddled together.",
@@ -202,6 +202,7 @@ GLOSSARY = [
     ("Locked candidates", "The general name for pointing pairs and claiming."),
     ("Base / crossing line", "In an X-Wing or swordfish, the lines you count spots in, and the lines you delete from."),
     ("Hinge", "In an XY-Wing, the middle cell that sees both wings."),
+    ("Wing", "In an XY-Wing, each of the two cells the hinge sees. Each shares one digit with the hinge, and the two wings share the digit that gets removed."),
     ("Deadly pattern", "Four cells at the corners of a rectangle in two boxes, all holding the same two candidates. A puzzle with one solution can&rsquo;t contain one. <a href=\"index.html#uniqueness\">The note at the end of the lesson</a> explains why it&rsquo;s a footnote here rather than a tenth card."),
 ]
 

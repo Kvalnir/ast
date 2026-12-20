@@ -9,7 +9,7 @@
  * they clear storage. There is no build step to do this automatically —
  * changing it is part of editing the site.
  */
-const VERSION = 'v67';  // v67: the lesson says News+ flags a wrong digit the moment it is entered
+const VERSION = 'v68';  // v68: the lesson says what its words mean, and the XY-Wing what a hinge and a wing are
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

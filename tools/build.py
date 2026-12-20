@@ -283,12 +283,12 @@ LAYOUTS = """
 CASES.append(dict(
     id="xy-wing", family="Chain", n="10",
     title="XY-Wing",
-    look="Three cells with two candidates each: a hinge, XY, that sees two wings, XZ and YZ.",
+    look="Three squares with two candidates each. One of them, the <i>hinge</i>, holds X and Y and sees the other two, the <i>wings</i>: one wing holds X and Z, the other Y and Z.",
     mode="full", key=[m["digit"]], state=st, base=[p, w1, w2], elim=m["elim"],
     elimdigits=[m["digit"]], pivot=p, tint=[],
     geo=[wingline(p, w1), wingline(p, w2)],
     steps=[
-        "The hinge is <b>r5c7</b>, holding 1/5. It sees <b>r7c7</b> (1/9) down its column and <b>r6c8</b> (5/9) in its box.",
+        "The hinge is <b>r5c7</b>, holding 1/5. It sees <b>r7c7</b> (1/9) down its column and <b>r6c8</b> (5/9) in its box. Those two are the wings: each shares one digit with the hinge, and both have a 9.",
         "If the hinge is 1, then r7c7 must be 9. If the hinge is 5, then r6c8 must be 9. The hinge has to be one or the other, so one of the wings is a 9 either way.",
         "So any cell that sees <i>both</i> wings can&rsquo;t be 9. <b>r7c8</b> shares row 7 with one wing and column 8 with the other, so it loses its 9."],
     extra=LAYOUTS,
