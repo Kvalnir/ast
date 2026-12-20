@@ -35,10 +35,10 @@
 
   <header class="thead">
     <h1>Pattern check</h1>
-    <p class="look">Copy in the marks and digits you are staring at, name the technique you think they make, and every condition is checked against them &mdash; or <b>named as yours to settle</b>, never guessed.</p>
+    <p class="look">Copy in the marks and digits you&rsquo;re looking at, pick the technique you think they make, and each condition is checked against them &mdash; or <b>flagged for you to check</b>, never guessed.</p>
     <div class="tmeta">
       <span class="badge" id="mCount">empty board</span>
-      <span class="badge" id="mSel">auditing every marked square</span>
+      <span class="badge" id="mSel">checking every marked square</span>
     </div>
   </header>
 
@@ -71,7 +71,7 @@
       <button class="tbtn" id="bErase" aria-pressed="false" title="Erase — the left pad removes a mark, the right pad takes back a digit. Press again to go back to writing.">Erase</button>
       <button class="tbtn" id="bClear" disabled title="Empty the selected squares">Clear</button>
       <button class="tbtn" id="bWipe" title="Empty the whole board">Clear all</button>
-      <button class="tbtn wide" id="bDemo" title="Type in a worked XY-Wing from the cheat sheet">Show me one</button>
+      <button class="tbtn wide" id="bDemo" title="Fill in a worked XY-Wing from the cheat sheet">Show me one</button>
     </div>
     <div class="padside">
       <p class="padcap"><span id="capPen">Pen</span></p>
@@ -88,7 +88,7 @@
     <div class="coachhead">
       <h2>Name the technique</h2>
     </div>
-    <p class="note">Mark the pattern's squares, then press its name. To have a <i>count</i> checked too &mdash; that a line really has only two spots &mdash; fill in the rest of that line as well, marks or digits, and select just the pattern squares before you press.</p>
+    <p class="note">Mark the pattern&rsquo;s squares, then press its name. To have a <i>count</i> checked as well (that a line really has only two spots, say), fill in the rest of that line too, marks or digits, and select just the pattern squares before you press.</p>
     <div class="chips" id="chips"></div>
     <div class="report" id="report"></div>
   </section>
@@ -98,14 +98,14 @@
        two panels and ends well above the pads either way, so collapsing this
        one would buy nothing and cost the page its balance. -->
   <section class="coach">
-    <div class="coachhead"><h2>What this can and cannot know</h2></div>
-    <p class="note">Every technique splits into conditions about <b>the squares in front of you</b> and conditions about <b>the squares you have not written down</b>.</p>
+    <div class="coachhead"><h2>What this can and can&rsquo;t tell you</h2></div>
+    <p class="note">Every technique depends on conditions about <b>the squares in front of you</b> and conditions about <b>the squares you haven&rsquo;t written down</b>.</p>
     <ul class="condkey">
-      <li class="ok"><span aria-hidden="true">✓</span><span>Settled by what you typed. A naked pair and an XY-Wing are nothing but conditions of this kind, so a <i>yes</i> on those is a real yes.</span></li>
-      <li class="assume"><span aria-hidden="true">?</span><span>A claim about squares you have not typed &mdash; &ldquo;row 2 holds no other 6&rdquo;. This cannot see them, so it names the scan instead of assuming it. Type more of that line in and it resolves, one way or the other; a 6 you write in also rules out every blank square that sees it.</span></li>
-      <li class="bad"><span aria-hidden="true">✗</span><span>Contradicted, either by where the squares sit or by a mark you typed. This is the answer you came for.</span></li>
+      <li class="ok"><span aria-hidden="true">✓</span><span>Settled by what you typed. A naked pair and an XY-Wing only have conditions of this kind, so a <i>yes</i> on those is a real yes.</span></li>
+      <li class="assume"><span aria-hidden="true">?</span><span>A claim about squares you haven&rsquo;t typed, like &ldquo;row 2 has no other 6&rdquo;. The page can&rsquo;t see them, so it tells you what to check instead of assuming. Type more of that line in and it gets settled one way or the other; a 6 you write in also rules out every blank square that sees it.</span></li>
+      <li class="bad"><span aria-hidden="true">✗</span><span>Contradicted, either by where the squares are or by a mark you typed. That&rsquo;s usually the answer you came for.</span></li>
     </ul>
-    <p class="note">Working a whole puzzle? The <a href="trainer.html">trainer</a> does the same with the position filled in: switch on <b>Read the board</b> and tap squares. This page is for when the board is on paper or another screen.</p>
+    <p class="note">Working on a whole puzzle? The <a href="trainer.html">trainer</a> does the same thing with the position already filled in: turn on <b>Read the board</b> and tap squares. This page is for when the puzzle is on paper or another screen.</p>
   </section>
 
   </div><!-- /.tside -->

@@ -79,8 +79,8 @@
   const DEMO = {
     id: 'xy_wing',
     marks: { 42: [1, 5], 60: [1, 9], 52: [5, 9] },
-    say: 'An XY-Wing from the cheat sheet, typed in for you. Press the other names to see what a ' +
-         'refusal looks like.'
+    say: 'An XY-Wing from the cheat sheet, filled in for you. Press the other names to see what a ' +
+         '“no” looks like.'
   };
   /* The master demo is a four-link XY-chain, which is the one technique up
      there a fragment can settle outright — so the first thing the panel says
@@ -88,8 +88,8 @@
   const DEMO_MASTER = {
     id: 'xy_chain',
     marks: { 0: [1, 2], 4: [2, 3], 40: [3, 4], 44: [4, 1] },
-    say: 'A four-link XY-chain. Press the other names to watch it refuse, and note how much of ' +
-         'this tier comes back as a count only your own grid can settle.'
+    say: 'A four-link XY-chain. Press the other names to see them say no, and notice how much at ' +
+         'this level comes back as a count only your own grid can settle.'
   };
 
   /* ---------------- board ---------------- */
@@ -192,7 +192,7 @@
     if (!S.sel.length) { light(d); return; }
     const open = openSel();
     if (!open.length) {
-      say('There is a digit there already — take it out to mark the square.', 'warn');
+      say('There’s already a digit there. Take it out to mark the square.', 'warn');
       return;
     }
     const free = open.filter(i => seenAt(i, d) < 0);
@@ -217,7 +217,7 @@
   }
 
   const cannot = (i, d) => C.cellName(i) + ' sees the ' + d + ' at ' + C.cellName(seenAt(i, d)) +
-    ', so it cannot take one.';
+    ', so it can’t be ' + (String(d) === '8' ? 'an ' : 'a ') + d + '.';
 
   /* The right pad, and the trainer's pen: one square at a time, the same digit
      again takes it back out, and the marks it rules out go with it. A digit
@@ -227,8 +227,8 @@
     if (!S.sel.length) { light(d); return; }
     if (S.erase) { takeBack(); return; }
     if (S.sel.length !== 1) {
-      say('The pen writes one square at a time — ' + S.sel.length + ' are selected. The left pad ' +
-        'takes several.', 'warn');
+      say('The pen writes in one square at a time, and ' + S.sel.length + ' are selected. Use the ' +
+        'left pad to mark several at once.', 'warn');
       return;
     }
     const i = S.sel[0];
@@ -305,7 +305,7 @@
     S.report = null; S.id = null;
     fillChips();
     say(onMaster()
-      ? 'Master tier. The same board, audited against uniqueness, fins, colouring, wings and chains.'
+      ? 'Master tier. The same board, checked for uniqueness, fins, colouring, wings and chains.'
       : 'Advanced tier. Back to the nine.', '');
     render();
   });
@@ -458,8 +458,8 @@
       g ? g + ' digit' + (g === 1 ? '' : 's') : ''
     ].filter(Boolean).join(' · ') || 'empty board';
     $('mSel').textContent = open.length
-      ? 'auditing the ' + open.length + ' selected'
-      : 'auditing every marked square';
+      ? 'checking the ' + open.length + ' selected'
+      : 'checking every marked square';
     $('padHint').textContent = focusing
       ? (S.multi ? 'Select multiple is on — tap squares to add them'
                  : 'Nothing selected — tap a square, or a number to light it')
@@ -491,14 +491,16 @@
       return;
     }
     const p = [];
-    const article = /^[AEIOUX]/.test(r.name) ? 'an ' : 'a ';
-    /* Mid-sentence, so the name loses its capital — except the two that are
-       spelled with one wherever they appear. */
-    const name = /^X/.test(r.name) ? r.name : r.name.charAt(0).toLowerCase() + r.name.slice(1);
+    /* Mid-sentence, so the name loses its capital, unless it is spelled with
+       one wherever it appears (X-Wing, BUG+1, W-Wing, AIC, 2-string kite). The
+       article goes by sound: an X-Wing, an AIC, but a unique rectangle, a
+       W-Wing; and claiming and colouring take none. */
+    const name = /^[A-Z0-9][^a-z]/.test(r.name) ? r.name : r.name.charAt(0).toLowerCase() + r.name.slice(1);
+    const article = /^(claiming|simple colouring)$/.test(name) ? '' : /^[aeiox]/i.test(name) ? 'an ' : 'a ';
     let head;
-    if (r.verdict === 'yes') head = 'Yes — that is ' + article + name + '.';
-    else if (r.verdict === 'no') head = 'No — that is not ' + article + name + '.';
-    else head = 'Everything your marks can settle checks out. What is left is a count only your grid can make.';
+    if (r.verdict === 'yes') head = 'Yes, that’s ' + article + name + '.';
+    else if (r.verdict === 'no') head = 'No, that’s not ' + article + name + '.';
+    else head = 'Everything your marks can show checks out. What’s left is a count only your own grid can settle.';
     p.push('<p class="verdict ' + r.verdict + '">' + head + '</p>');
 
     /* Two children exactly, glyph then sentence: the list is a two-column grid,
@@ -511,14 +513,14 @@
     if (r.verdict !== 'no') {
       const bits = [];
       if (r.zoneText) bits.push(r.zoneText);
-      if (r.kills.length) bits.push('Of the squares you have marked, <b>' +
-        r.kills.map(k => k.digit + ' dies in ' + C.cellName(k.cell)).join(', ') + '</b>.');
+      if (r.kills.length) bits.push('Of the squares you’ve marked, <b>' +
+        r.kills.map(k => k.digit + ' goes from ' + C.cellName(k.cell)).join(', ') + '</b>.');
       if (r.zone.length) bits.push((r.kills.length ? 'The other <b>' : 'All <b>') + r.zone.length +
-        ' square' + (r.zone.length === 1 ? '' : 's') + '</b> in that ground ' +
-        (r.zone.length === 1 ? 'is' : 'are') + ' blank here — lit on the board, and what to go and ' +
-        'look at on the real grid.');
-      else if (!r.kills.length) bits.push('Nothing you have marked loses anything. That does not ' +
-        'make the reading wrong — it makes it worthless in this position, which is a thing worth ' +
+        ' square' + (r.zone.length === 1 ? '' : 's') + '</b> in that area ' +
+        (r.zone.length === 1 ? 'is' : 'are') + ' blank here. ' + (r.zone.length === 1 ? 'It’s' : 'They’re') +
+        ' lit on the board: check ' + (r.zone.length === 1 ? 'it' : 'them') + ' on the real grid.');
+      else if (!r.kills.length) bits.push('Nothing you’ve marked loses anything. That doesn’t ' +
+        'make the pattern wrong, but it means it’s no use in this position, which is worth ' +
         'knowing before you spend another minute on it.');
       p.push('<p class="lands">' + bits.join(' ') + '</p>');
     }

@@ -66,6 +66,10 @@
 
   /* ---------------- shared ---------------- */
   const list = cells => cells.map(cellName).join(', ');
+  /* The same, read aloud: "r1c1, r2c2 and r3c3". For captions, where a bare
+     comma list reads as one item too many. */
+  const andList = cells => cells.length < 2 ? list(cells)
+    : list(cells.slice(0, -1)) + ' and ' + cellName(cells[cells.length - 1]);
   const sees = (a, b) => PEERS[a].has(b);
 
   function spotsIn(g, cand, unit, d) {
@@ -127,9 +131,9 @@
             units: [], lines: [seg(cells[0], cells[1]), seg(cells[2], cells[3]),
                                seg(cells[0], cells[2]), seg(cells[1], cells[3])],
             region: 'rows ' + (r1 + 1) + ' and ' + (r2 + 1) + ', columns ' + (c1 + 1) + ' and ' + (c2 + 1),
-            why: list(bare) + ' are all ' + A + '/' + B + ' on a rectangle in two boxes. If ' +
+            why: andList(bare) + ' are all ' + A + '/' + B + ' on a rectangle in two boxes. If ' +
                  cellName(t) + ' were ' + A + ' or ' + B + ' as well, the four could swap and the ' +
-                 'puzzle would have two answers — so it is one of its other candidates.'
+                 'puzzle would have two solutions, so it must be one of its other candidates.'
           });
         }
 
@@ -152,9 +156,9 @@
               units: [], lines: [seg(cells[0], cells[1]), seg(cells[2], cells[3]),
                                  seg(cells[0], cells[2]), seg(cells[1], cells[3])],
               region: 'rows ' + (r1 + 1) + ' and ' + (r2 + 1) + ', columns ' + (c1 + 1) + ' and ' + (c2 + 1),
-              why: 'All four corners hold ' + A + '/' + B + ', and ' + list(rest) + ' each carry an ' +
+              why: 'All four corners hold ' + A + '/' + B + ', and ' + andList(rest) + ' each have an ' +
                    'extra ' + e1 + '. One of those two has to be the ' + e1 + ', or the rectangle ' +
-                   'swaps and the puzzle has two answers — so anything seeing both loses it.'
+                   'could swap and the puzzle would have two solutions. So any square that sees both loses it.'
             });
           }
         }
@@ -202,9 +206,9 @@
         id: 'bug', name: NAME.bug, family: 'Uniqueness', rank: RANK.bug,
         digits: [d], cells: [tri], elims: [], placement: { cell: tri, digit: d },
         units: [], lines: [], region: cellName(tri),
-        why: 'Every unsolved square holds two candidates except ' + cellName(tri) + ', which holds ' +
-             'three. Take the ' + d + ' out of it and every digit left would have exactly two homes ' +
-             'in every unit \u2014 a grid whose answers come in pairs, and this puzzle has one. So ' +
+        why: 'Every unsolved square has two candidates except ' + cellName(tri) + ', which has ' +
+             'three. If you took the ' + d + ' out of it, every digit would have exactly two places ' +
+             'in every unit, and a grid like that can\u2019t have just one solution. So ' +
              cellName(tri) + ' is the ' + d + '.'
       }];
     }
@@ -261,9 +265,9 @@
               region: kind + 's ' + (i + 1) + ' and ' + (j + 1),
               why: 'The ' + d + 's in ' + kind + 's ' + (i + 1) + ' and ' + (j + 1) + ' would be an ' +
                    'X-Wing on ' + (kind === 'row' ? 'columns ' : 'rows ') +
-                   covers.map(x => x + 1).join(' and ') + ' but for ' + list(fins) + '. Those sit in ' +
-                   'box ' + (finBox + 1) + ', so either the X-Wing holds or the ' + d + ' is on a fin ' +
-                   '\u2014 and anything in that box and those ' +
+                   covers.map(x => x + 1).join(' and ') + ' if it weren\u2019t for ' + andList(fins) + ', in ' +
+                   'box ' + (finBox + 1) + '. So either the X-Wing is real or the ' + d + ' is on a fin, ' +
+                   'and any square in that box and those ' +
                    (kind === 'row' ? 'columns' : 'rows') + ' loses it either way.'
             });
           }
@@ -307,9 +311,9 @@
             lines: [seg(farR, nearR), seg(nearK, farK), seg(nearR, nearK, 'cross')],
             region: 'row ' + (R.li + 1) + ' and column ' + (K.li + 1),
             why: 'Row ' + (R.li + 1) + ' and column ' + (K.li + 1) + ' have two ' + d + 's each, and ' +
-                 'their near ends ' + list([nearR, nearK]) + ' share box ' + (boxOf(nearR) + 1) +
-                 ' — so they cannot both be the ' + d + '. One of ' + list([farR, farK]) + ' is, and ' +
-                 'anything seeing both loses it.'
+                 'their near ends, ' + cellName(nearR) + ' and ' + cellName(nearK) + ', share box ' +
+                 (boxOf(nearR) + 1) + ', so they can\u2019t both be the ' + d + '. That means ' +
+                 cellName(farR) + ' or ' + cellName(farK) + ' is, and any square that sees both loses it.'
           });
         }
       }));
@@ -355,11 +359,11 @@
                 elims: [{ cell: target, digit: d }],
                 units: [box], lines: [seg(A, Z), seg(Z, target, 'cross')],
                 region: 'box ' + (bi + 1) + ', row ' + (r + 1) + ' and column ' + (c + 1),
-                why: 'Box ' + (bi + 1) + ' keeps its ' + d + 's inside row ' + (r + 1) + ' and column ' +
-                     (c + 1) + ', so its ' + d + ' is on one of them. ' + cellName(A) + ' and ' +
-                     cellName(Z) + ' are a strong link: if ' + cellName(A) + ' is the ' + d + ' the box ' +
-                     'takes the column, and if it is not then ' + cellName(Z) + ' is — and ' +
-                     cellName(target) + ' loses the ' + d + ' both ways.'
+                why: 'In box ' + (bi + 1) + ', the ' + d + 's are all in row ' + (r + 1) + ' or column ' +
+                     (c + 1) + ', so the box\u2019s ' + d + ' is on one of those two lines. ' + cellName(A) +
+                     ' and ' + cellName(Z) + ' are a strong link: if ' + cellName(A) + ' is the ' + d +
+                     ', the box\u2019s ' + d + ' must be in the column, and if it isn\u2019t, ' + cellName(Z) +
+                     ' is. Either way, ' + cellName(target) + ' loses the ' + d + '.'
               });
             });
           });
@@ -421,9 +425,9 @@
               id: 'colouring', name: NAME.colouring, family: 'Single digit', rank: RANK.colouring,
               digits: [d], cells: comp.slice(), soloDigit: d, elims, units: [], lines: drawn,
               region: comp.length + ' linked squares on the ' + d,
-              why: cellName(same[x]) + ' and ' + cellName(same[y]) + ' take the same colour in the ' +
-                   d + '’s chain and they see each other. A colour is all true or all false, and ' +
-                   'these two cannot both be the ' + d + ' — so that whole colour is false.'
+              why: cellName(same[x]) + ' and ' + cellName(same[y]) + ' are the same colour in the ' +
+                   d + '’s chain, and they see each other. Each colour is all true or all false, and ' +
+                   'these two can’t both be the ' + d + ', so that whole colour is false.'
             });
             return;
           }
@@ -440,10 +444,10 @@
           id: 'colouring', name: NAME.colouring, family: 'Single digit', rank: RANK.colouring,
           digits: [d], cells: comp.slice(), soloDigit: d, elims, units: [], lines: drawn,
           region: comp.length + ' linked squares on the ' + d,
-          why: 'The ' + d + '’s strong links chain ' + comp.length + ' squares together, ' +
-               'alternating. One colour is the truth, and ' + list(elims.map(e => e.cell)) + ' ' +
-               (elims.length === 1 ? 'sees' : 'see') + ' both colours — so whichever it is, that ' +
-               d + ' is gone.'
+          why: 'The ' + d + '’s strong links join ' + comp.length + ' squares in a chain, coloured ' +
+               'alternately. One colour is true, and ' + andList(elims.map(e => e.cell)) + ' ' +
+               (elims.length === 1 ? 'sees' : 'see') + ' both colours, so whichever colour is true, ' +
+               (elims.length === 1 ? 'it loses' : 'they lose') + ' the ' + d + '.'
         });
       });
     }
@@ -482,12 +486,12 @@
               elims, units: [L.unit],
               lines: [seg(P, X, 'cross'), seg(X, Y), seg(Y, Q, 'cross')],
               region: cellName(P) + ' and ' + cellName(Q) + ', linked on the ' + B,
-              why: cellName(P) + ' and ' + cellName(Q) + ' both read ' + A + '/' + B + ', and ' +
-                   cellName(X) + '/' + cellName(Y) + ' are the only ' + B + 's in ' + unitName(L.unit) +
-                   '. One of those two is the ' + B + ', which knocks the ' + B + ' out of ' +
+              why: cellName(P) + ' and ' + cellName(Q) + ' are both ' + A + '/' + B + ', and ' +
+                   cellName(X) + ' and ' + cellName(Y) + ' are the only ' + B + 's in ' + unitName(L.unit) +
+                   '. One of those two is the ' + B + ', which rules out the ' + B + ' in ' +
                    (sees(X, P) ? cellName(P) : cellName(Q)) + ' or ' +
-                   (sees(Y, Q) ? cellName(Q) : cellName(P)) + ' — so one of the pair is the ' + A +
-                   ', and anything seeing both loses it.'
+                   (sees(Y, Q) ? cellName(Q) : cellName(P)) + ', so one of the pair must be the ' + A +
+                   ', and any square that sees both loses it.'
             });
           });
         });
@@ -535,8 +539,9 @@
                     region: path.length + ' two-mark squares, ' + cellName(a) + ' to ' + cellName(b),
                     why: 'Follow the chain ' + path.map(cellName).join(' → ') + ': each square ' +
                          'shares a digit with the next, and both ends can be ' + Z + '. If ' +
-                         cellName(a) + ' is not the ' + Z + ' the whole chain flips and ' + cellName(b) +
-                         ' is — so one of them is, and anything seeing both loses the ' + Z + '.'
+                         cellName(a) + ' isn’t the ' + Z + ', every square along the chain is forced in turn, and ' +
+                         cellName(b) + ' ends up as the ' + Z + '. So one of them is, and any square that sees ' +
+                         'both loses the ' + Z + '.'
                   });
                 }
               }
@@ -654,7 +659,7 @@
                   why: 'The chain ' + path.map(p => p.digit + ' in ' + cellName(p.cell)).join(' = ') +
                        ' alternates strong and weak links, so at least one of its two ends is true. ' +
                        (A.digit === B.digit
-                         ? 'Both ends are the ' + A.digit + ', so everything seeing both loses it.'
+                         ? 'Both ends are the ' + A.digit + ', so any square that sees both loses it.'
                          : 'The two ends see each other, so neither can hold the other’s digit.')
                 });
               }
@@ -740,16 +745,16 @@
        every time. */
     function linkCondition(u, d, skip) {
       const clash = witness(u, d, skip);
-      if (clash.length) return bad('You have typed another ' + d + ' at ' + list(clash) + ' in ' +
-        unitName(u) + ', so that is not a strong link — the chain needs exactly two ' + d + 's there.');
+      if (clash.length) return bad('You’ve typed another ' + d + ' at ' + list(clash) + ' in ' +
+        unitName(u) + ', so that isn’t a strong link: the chain needs exactly two ' + d + 's there.');
       const unknown = blanks(u, skip, d);
-      if (unknown.length) return assume(unitName(u) + ' must hold exactly two ' + d + 's — the two in ' +
+      if (unknown.length) return assume(unitName(u) + ' must have exactly two ' + d + 's, the two in ' +
         'the chain. ' + unknown.length + ' of its squares ' + plural(unknown.length, 'is', 'are') +
         ' blank here.');
-      return ok(unitName(u) + ' holds exactly two ' + d + 's — what you typed settles it.');
+      return ok(unitName(u) + ' has exactly two ' + d + 's, and what you typed shows it.');
     }
 
-    if (!cells.length) { bad('Nothing to read — write some pencil marks in first.'); return done(); }
+    if (!cells.length) { bad('Nothing to check yet: write some pencil marks in first.'); return done(); }
     if (R.unmarked.length) {
       bad(list(R.unmarked) + ' ' + plural(R.unmarked.length, 'has', 'have') + ' no marks in it.');
       return done();
@@ -757,18 +762,18 @@
 
     /* ---- unique rectangle: everything it claims is in the four corners ---- */
     if (id === 'unique_rect') {
-      if (cells.length !== 4) { bad('A unique rectangle is four corners; you have marked ' +
+      if (cells.length !== 4) { bad('A unique rectangle is four corners, and you’ve marked ' +
         cells.length + '.'); return done(); }
       const rs = [...new Set(cells.map(rowOf))], cs = [...new Set(cells.map(colOf))];
-      if (rs.length !== 2 || cs.length !== 2) { bad('These four do not make a rectangle: they cover ' +
+      if (rs.length !== 2 || cs.length !== 2) { bad('These four don’t make a rectangle: they cover ' +
         rs.length + ' rows and ' + cs.length + ' columns.'); return done(); }
       ok('Four corners of a rectangle, rows ' + rs.map(x => x + 1).join(' and ') + ', columns ' +
          cs.map(x => x + 1).join(' and ') + '.');
       const bx = new Set(cells.map(boxOf));
-      if (bx.size !== 2) { bad('The four corners lie in ' + bx.size + ' boxes. A deadly pattern ' +
-        'needs exactly two — over four boxes the digits cannot swap without leaving a box short, ' +
-        'and this is the false positive that catches everyone.'); return done(); }
-      ok('They lie in exactly two boxes.');
+      if (bx.size !== 2) { bad('The four corners are in ' + bx.size + ' boxes. The rectangle ' +
+        'only works across exactly two: across four, the digits can’t swap without leaving a box short. ' +
+        'This is the mistake that catches everyone out.'); return done(); }
+      ok('They’re in exactly two boxes.');
       const pairs = common(cells);
       if (pairs.length < 2) { bad('The four corners share ' + (pairs.length ? 'only the ' + pairs[0] :
         'no digit') + '. A unique rectangle needs the same two candidates in all four.'); return done(); }
@@ -781,29 +786,29 @@
       R.digits = [A, B];
       R.lines = [[cells[0], cells[1], 'lead'], [cells[2], cells[3], 'lead'],
                  [cells[0], cells[2], 'lead'], [cells[1], cells[3], 'lead']];
-      assume('This one argues from the puzzle having exactly one answer, not from the grid. It is ' +
-             'only safe on a puzzle you trust and a grid you have not already broken.');
+      assume('This one relies on the puzzle having exactly one solution, not on the grid. It’s ' +
+             'only safe on a puzzle you trust and a grid with no mistakes in it.');
       const extras = cells.filter(i => notes[i].size > 2);
       if (extras.length === 1) {
         ok('Three corners hold nothing but ' + A + '/' + B + ', and ' + cellName(extras[0]) +
-           ' carries ' + of(extras[0]).filter(d => d !== A && d !== B).join('/') + ' as well.');
+           ' has ' + of(extras[0]).filter(d => d !== A && d !== B).join('/') + ' as well.');
         [A, B].forEach(d => { if (notes[extras[0]].has(d)) R.kills.push({ cell: extras[0], digit: d }); });
         R.zoneText = 'Type 1. ' + cellName(extras[0]) + ' loses ' + A + ' and ' + B + ', which leaves ' +
-          'it on ' + of(extras[0]).filter(d => d !== A && d !== B).join('/') + '.';
+          'it with ' + of(extras[0]).filter(d => d !== A && d !== B).join('/') + '.';
       } else if (extras.length === 2 && extras.every(i => notes[i].size === 3)) {
         const e1 = of(extras[0]).filter(d => d !== A && d !== B)[0];
         const e2 = of(extras[1]).filter(d => d !== A && d !== B)[0];
-        if (e1 !== e2) { bad('The two corners with extras carry different ones (' + e1 + ' and ' + e2 +
-          '), so nothing is forced. That is a type 3 or 4 rectangle at best, and this audits ' +
+        if (e1 !== e2) { bad('The two corners with extras have different ones (' + e1 + ' and ' + e2 +
+          '), so nothing is forced. That’s a type 3 or 4 rectangle at best, and this only checks ' +
           'types 1 and 2.'); return done(); }
-        ok(cellName(extras[0]) + ' and ' + cellName(extras[1]) + ' each carry one extra ' + e1 + '.');
+        ok(cellName(extras[0]) + ' and ' + cellName(extras[1]) + ' each have one extra ' + e1 + '.');
         R.digits = [e1];
         seesBoth(extras[0], extras[1], e1, cells);
         R.roof = extras.slice();
-        R.zoneText = 'Type 2. One of ' + list(extras) + ' has to be the ' + e1 + ', so everything ' +
-          'seeing both loses it.';
+        R.zoneText = 'Type 2. One of ' + list(extras) + ' has to be the ' + e1 + ', so any square ' +
+          'that sees both loses it.';
       } else {
-        bad('For a type 1 exactly one corner carries extras; for a type 2, exactly two, one extra ' +
+        bad('For a type 1, exactly one corner has extras; for a type 2, exactly two, with one extra ' +
             'digit each. You have ' + extras.length + ' corners with extras.');
         return done();
       }
@@ -812,21 +817,21 @@
 
     /* ---- BUG+1: the one technique a fragment cannot support at all ---- */
     if (id === 'bug') {
-      bad('BUG+1 is a claim about every unsolved square on the board — that all of them hold two ' +
-          'candidates except one, and that every digit has exactly two homes in every unit. A ' +
-          'handful of squares cannot show that, and no honest answer can be given from one.');
-      R.note = 'Take it to the trainer instead: on the Master tier the coach checks the whole ' +
+      bad('BUG+1 is about every unsolved square on the board: that all of them have two ' +
+          'candidates except one, and that every digit has exactly two places in every unit. A ' +
+          'handful of squares can’t show that, so there’s no honest answer to give here.');
+      R.note = 'Use the trainer instead: on the Master tier the coach checks the whole ' +
                'position for it, and only offers it when the digits on the board still lead to ' +
-               'exactly one answer.';
+               'exactly one solution.';
       return done();
     }
 
     /* ---- finned X-Wing ---- */
     if (id === 'finned') {
       if (cells.length < 4 || cells.length > 7) { bad('A finned X-Wing is the four corners plus its ' +
-        'fins — four to seven squares. You have marked ' + cells.length + '.'); return done(); }
+        'fins: four to seven squares. You’ve marked ' + cells.length + '.'); return done(); }
       const ds = common(cells);
-      if (!ds.length) { bad('They share no digit, and a fish is one digit only.'); return done(); }
+      if (!ds.length) { bad('They don’t share a digit, and this pattern is about one digit.'); return done(); }
       const d = ds[0];
       R.digits = [d];
       ok('All ' + cells.length + ' squares can take the ' + d + '.');
@@ -852,23 +857,23 @@
           return;
         }
       });
-      if (!best) { bad('These do not lay out as a finned fish: two lines, two crossing lines ' +
-        'covering all of it but the fins, and every fin in one box beside the pattern.'); return done(); }
-      ok('Two ' + best.word + 's (' + best.ls.map(x => x + 1).sort().join(' and ') + ') landing on ' +
+      if (!best) { bad('These aren’t laid out like a finned X-Wing: two lines whose spots all sit on ' +
+        'two crossing lines apart from the fins, and every fin in one box beside the pattern.'); return done(); }
+      ok('Two ' + best.word + 's (' + best.ls.map(x => x + 1).sort().join(' and ') + ') lining up on ' +
          best.crossWord + 's ' + best.covers.map(x => x + 1).join(' and ') + ', with ' +
          list(best.fins) + ' left over.');
-      ok('The ' + plural(best.fins.length, 'fin', 'fins') + ' sits in box ' + (boxOf(best.fins[0]) + 1) +
-         ' — that is what keeps the eliminations alive, and what confines them.');
+      ok('The ' + plural(best.fins.length, 'fin is', 'fins are') + ' in box ' + (boxOf(best.fins[0]) + 1) +
+         '. That’s what makes the eliminations work, and it limits them to that box.');
       best.ls.forEach(l => {
         const u = best.lines[l];
         const clash = witness(u, d, cells);
-        if (clash.length) bad('You have typed another ' + d + ' at ' + list(clash) + ' in ' +
-          unitName(u) + ', outside both the pattern and the fins, so there is no fish underneath.');
+        if (clash.length) bad('You’ve typed another ' + d + ' at ' + list(clash) + ' in ' +
+          unitName(u) + ', outside both the pattern and the fins, so there’s no X-Wing underneath.');
         else {
           const unknown = blanks(u, cells, d);
-          if (unknown.length) assume(unitName(u) + ' must hold no ' + d + ' outside these squares. ' +
+          if (unknown.length) assume(unitName(u) + ' must have no ' + d + ' outside these squares. ' +
             unknown.length + ' of its squares ' + plural(unknown.length, 'is', 'are') + ' blank here.');
-          else ok(unitName(u) + ' holds no other ' + d + ' — what you typed settles it.');
+          else ok(unitName(u) + ' has no other ' + d + ', and what you typed shows it.');
         }
       });
       if (R.conditions.some(c => c.state === 'bad')) return done();
@@ -881,18 +886,18 @@
       }));
       land(region, d, cells);
       R.units = best.ls.map(l => best.lines[l]);
-      R.zoneText = 'The ' + d + ' leaves the part of ' + best.crossWord + 's ' +
-        best.covers.map(x => x + 1).join(' and ') + ' that sits inside box ' + (finBox + 1) +
-        ' — and nothing else, because only those squares see every fin.';
+      R.zoneText = 'The ' + d + ' comes out of the part of ' + best.crossWord + 's ' +
+        best.covers.map(x => x + 1).join(' and ') + ' inside box ' + (finBox + 1) +
+        ', and nowhere else, because only those squares see every fin.';
       return done();
     }
 
     /* ---- 2-string kite ---- */
     if (id === 'kite') {
-      if (cells.length !== 4) { bad('A kite is four squares — two in a row, two in a column. You ' +
-        'have marked ' + cells.length + '.'); return done(); }
+      if (cells.length !== 4) { bad('A kite is four squares: two in a row and two in a column. You’ve ' +
+        'marked ' + cells.length + '.'); return done(); }
       const ds = common(cells);
-      if (!ds.length) { bad('They share no digit, and a kite is one digit only.'); return done(); }
+      if (!ds.length) { bad('They don’t share a digit, and a kite is about one digit.'); return done(); }
       const d = ds[0];
       R.digits = [d];
       ok('Four squares, all able to take the ' + d + '.');
@@ -906,12 +911,12 @@
         if (boxOf(nr) !== boxOf(nk)) return;
         found = { nr, nk, fr, fk };
       }));
-      if (!found) { bad('These four are not a kite: it needs two on one row, two on one column, and ' +
-        'the two near ends sharing a box without sharing a line.'); return done(); }
-      ok('Row ' + (rowOf(found.nr) + 1) + ' holds ' + list([found.nr, found.fr]) + ', column ' +
-         (colOf(found.nk) + 1) + ' holds ' + list([found.nk, found.fk]) + '.');
-      ok('The near ends ' + list([found.nr, found.nk]) + ' share box ' + (boxOf(found.nr) + 1) +
-         ', so they cannot both be the ' + d + '.');
+      if (!found) { bad('These four aren’t a kite. A kite needs two on one row, two on one column, and ' +
+        'the two near ends in the same box but not the same line.'); return done(); }
+      ok('Row ' + (rowOf(found.nr) + 1) + ' has ' + list([found.nr, found.fr]) + ', and column ' +
+         (colOf(found.nk) + 1) + ' has ' + list([found.nk, found.fk]) + '.');
+      ok('The near ends, ' + cellName(found.nr) + ' and ' + cellName(found.nk) + ', share box ' +
+         (boxOf(found.nr) + 1) + ', so they can’t both be the ' + d + '.');
       linkCondition(ROWS[rowOf(found.nr)], d, cells);
       linkCondition(COLS[colOf(found.nk)], d, cells);
       if (R.conditions.some(c => c.state === 'bad')) return done();
@@ -920,18 +925,18 @@
       R.lines = [[found.fr, found.nr, 'lead'], [found.nk, found.fk, 'lead'],
                  [found.nr, found.nk, 'cross']];
       seesBoth(found.fr, found.fk, d, cells);
-      R.zoneText = 'One of the far ends ' + list([found.fr, found.fk]) + ' is the ' + d +
-        ', so anything seeing both loses it.';
+      R.zoneText = 'One of the far ends, ' + cellName(found.fr) + ' or ' + cellName(found.fk) + ', is the ' + d +
+        ', so any square that sees both loses it.';
       return done();
     }
 
     /* ---- empty rectangle ---- */
     if (id === 'empty_rect') {
       if (cells.length < 4 || cells.length > 6) { bad('Mark the box’s spots for the digit and ' +
-        'the two ends of the strong link — four to six squares. You have ' + cells.length + '.');
+        'the two ends of the strong link: four to six squares. You’ve marked ' + cells.length + '.');
         return done(); }
       const ds = common(cells);
-      if (!ds.length) { bad('They share no digit, and this is one digit’s argument.'); return done(); }
+      if (!ds.length) { bad('They don’t share a digit, and this pattern is about one digit.'); return done(); }
       const d = ds[0];
       R.digits = [d];
       let found = null;
@@ -959,20 +964,20 @@
           });
         }));
       });
-      if (!found) { bad('These do not lay out as an empty rectangle plus a link: the box’s ' +
-        'spots must fill one row and one column of it, and the other two squares must be a line ' +
-        'pair with one end on that row or column.'); return done(); }
-      ok('Box ' + (found.bi + 1) + '’s ' + d + 's sit in row ' + (found.r + 1) + ' and column ' +
-         (found.c + 1) + ' — so the box’s ' + d + ' is on one of them.');
+      if (!found) { bad('These aren’t laid out like an empty rectangle plus a link. The box’s ' +
+        'spots must all lie on one row and one column, and the other two squares must be the only two ' +
+        'spots on a line, with one end on that row or column.'); return done(); }
+      ok('Box ' + (found.bi + 1) + '’s ' + d + 's are all in row ' + (found.r + 1) + ' or column ' +
+         (found.c + 1) + ', so the box’s ' + d + ' is on one of them.');
       const box = BOXES[found.bi];
       const clash = witness(box, d, cells);
-      if (clash.length) bad('You have typed a ' + d + ' at ' + list(clash) + ' in box ' +
-        (found.bi + 1) + ', off both lines, so the box is not confined at all.');
+      if (clash.length) bad('You’ve typed ' + (String(d) === '8' ? 'an ' : 'a ') + d + ' at ' + list(clash) + ' in box ' +
+        (found.bi + 1) + ', off both lines, so the box’s ' + d + ' isn’t limited to them.');
       else {
         const unknown = blanks(box, cells, d);
-        if (unknown.length) assume('Box ' + (found.bi + 1) + ' must hold no other ' + d + '. ' +
+        if (unknown.length) assume('Box ' + (found.bi + 1) + ' must have no other ' + d + '. ' +
           unknown.length + ' of its squares ' + plural(unknown.length, 'is', 'are') + ' blank here.');
-        else ok('Box ' + (found.bi + 1) + ' holds no other ' + d + ' — what you typed settles it.');
+        else ok('Box ' + (found.bi + 1) + ' has no other ' + d + ', and what you typed shows it.');
       }
       linkCondition(found.unit, d, cells);
       if (R.conditions.some(c => c.state === 'bad')) return done();
@@ -980,16 +985,16 @@
       R.lines = [[found.A, found.Z, 'lead'], [found.Z, found.target, 'cross']];
       land([found.target], d, cells);
       R.zoneText = 'It comes down to one square: ' + cellName(found.target) + '. If ' +
-        cellName(found.A) + ' is the ' + d + ' the box takes column ' + (found.c + 1) + '; if it is ' +
-        'not, ' + cellName(found.Z) + ' is the ' + d + ' — and ' + cellName(found.target) +
-        ' loses it either way.';
+        cellName(found.A) + ' is the ' + d + ', the box’s ' + d + ' must be in column ' + (found.c + 1) + '; if it isn’t, ' +
+        cellName(found.Z) + ' is the ' + d + '. Either way, ' + cellName(found.target) +
+        ' loses it.';
       return done();
     }
 
     /* ---- W-Wing ---- */
     if (id === 'w_wing') {
-      if (cells.length !== 4) { bad('A W-Wing is four squares: the two that read the same pair, and ' +
-        'the two ends of the link between them. You have marked ' + cells.length + '.'); return done(); }
+      if (cells.length !== 4) { bad('A W-Wing is four squares: the two with the same pair, and ' +
+        'the two ends of the link between them. You’ve marked ' + cells.length + '.'); return done(); }
       let found = null;
       cells.forEach(P => cells.forEach(Q => {
         if (found || P >= Q) return;
@@ -1009,11 +1014,11 @@
           else if (sees(Y, P) && sees(X, Q)) found = { P, Q, A, B, X: Y, Y: X, u };
         });
       }));
-      if (!found) { bad('These four are not a W-Wing: two of them must read the same two digits ' +
+      if (!found) { bad('These four aren’t a W-Wing. Two of them must have the same two digits ' +
         'without seeing each other, and the other two must share a unit, both hold one of those ' +
         'digits, and each see one of the pair.'); return done(); }
-      ok(cellName(found.P) + ' and ' + cellName(found.Q) + ' both read ' + found.A + '/' + found.B +
-         ', and they are strangers to each other.');
+      ok(cellName(found.P) + ' and ' + cellName(found.Q) + ' are both ' + found.A + '/' + found.B +
+         ', and they don’t see each other.');
       ok(cellName(found.X) + ' and ' + cellName(found.Y) + ' share ' + unitName(found.u) +
          ', and each sees one of the pair.');
       linkCondition(found.u, found.B, cells);
@@ -1023,16 +1028,16 @@
       R.units = [found.u];
       R.lines = [[found.P, found.X, 'cross'], [found.X, found.Y, 'lead'], [found.Y, found.Q, 'cross']];
       seesBoth(found.P, found.Q, found.A, cells);
-      R.zoneText = 'One of ' + list([found.P, found.Q]) + ' has to be the ' + found.A +
-        ', so anything seeing both loses it.';
+      R.zoneText = cellName(found.P) + ' or ' + cellName(found.Q) + ' has to be the ' + found.A +
+        ', so any square that sees both loses it.';
       return done();
     }
 
     /* ---- XY-chain: the one thing up here a fragment settles outright ---- */
     if (id === 'xy_chain') {
-      if (cells.length < 3) { bad('A chain needs at least three squares; you have marked ' +
+      if (cells.length < 3) { bad('A chain needs at least three squares, and you’ve marked ' +
         cells.length + '.'); return done(); }
-      if (cells.length > 8) { bad('Eight squares is as long a chain as this will order for you.');
+      if (cells.length > 8) { bad('This can only put a chain of up to eight squares in order.');
         return done(); }
       const wrong = cells.filter(i => notes[i].size !== 2);
       if (wrong.length) { bad(list(wrong) + ' ' + plural(wrong.length, 'has', 'have') +
@@ -1063,29 +1068,29 @@
           })(start, other);
         });
       });
-      if (!chain) { bad('These squares will not chain: each has to see the next and carry the digit ' +
-        'the one before it is pushed onto, and the two ends have to land on the same digit.');
+      if (!chain) { bad('These squares don’t make a chain: each has to see the next and have the digit ' +
+        'the one before it is forced to be, and the two ends have to end up on the same digit.');
         return done(); }
       const a = chain.path[0], b = chain.path[chain.path.length - 1];
-      ok('They chain as ' + chain.path.map(cellName).join(' → ') + '.');
-      ok('Both ends can be the ' + chain.Z + ': if ' + cellName(a) + ' is not, the chain flips all ' +
-         'the way along and ' + cellName(b) + ' is.');
+      ok('They make the chain ' + chain.path.map(cellName).join(' → ') + '.');
+      ok('Both ends can be the ' + chain.Z + ': if ' + cellName(a) + ' isn’t, every square along the ' +
+         'chain is forced in turn, and ' + cellName(b) + ' is.');
       R.digits = [chain.Z];
       R.roof = [a, b];
       R.cells = chain.path.slice();
       for (let k = 0; k + 1 < chain.path.length; k++) R.lines.push([chain.path[k], chain.path[k + 1], 'lead']);
       seesBoth(a, b, chain.Z, chain.path);
-      R.zoneText = 'One of ' + list([a, b]) + ' is the ' + chain.Z + ', so anything seeing both ' +
+      R.zoneText = cellName(a) + ' or ' + cellName(b) + ' is the ' + chain.Z + ', so any square that sees both ' +
         'loses it.';
-      R.note = 'Nothing here needs a scan you have not done. Every link is inside a square you ' +
-        'typed, which is what makes this the one chain you can settle from a fragment.';
+      R.note = 'There’s nothing else to check. Every link is inside a square you ' +
+        'typed, which makes this the one chain you can confirm from part of a grid.';
       return done();
     }
 
     /* ---- AIC ---- */
     if (id === 'aic') {
-      if (cells.length < 3 || cells.length > 7) { bad('Mark the squares the chain runs through — ' +
-        'three to seven of them. You have ' + cells.length + '.'); return done(); }
+      if (cells.length < 3 || cells.length > 7) { bad('Mark the squares the chain runs through: ' +
+        'three to seven of them. You’ve marked ' + cells.length + '.'); return done(); }
       /* Order the squares into an alternating chain. A link inside a square is
          strong only when the square has two marks; a link between squares is
          strong only if that unit has two spots, which a fragment cannot show —
@@ -1137,12 +1142,12 @@
           })({ cell: start, digit: sd }, true);
         });
       });
-      if (!chain) { bad('These squares will not make an alternating chain. Strong and weak links ' +
-        'have to alternate, and it has to start and end on a strong one — inside a two-mark square, ' +
-        'or between two squares that are the only homes for a digit in some unit.'); return done(); }
+      if (!chain) { bad('These squares don’t make an alternating chain. Strong and weak links ' +
+        'have to alternate, and it has to start and end with a strong one: inside a two-mark square, ' +
+        'or between two squares that are the only places for a digit in some unit.'); return done(); }
       const A = chain[0], B = chain[chain.length - 1];
-      ok('It reads as ' + chain.map(n => n.digit + ' in ' + cellName(n.cell)).join(' = ') + '.');
-      ok('Strong and weak links alternate, and both ends are strong — so at least one end is true.');
+      ok('The chain is ' + chain.map(n => n.digit + ' in ' + cellName(n.cell)).join(' = ') + '.');
+      ok('Strong and weak links alternate, and both ends are strong, so at least one end is true.');
       chain.forEach(n => { if (n.unit) linkCondition(n.unit, n.digit, cells); });
       R.digits = [...new Set(chain.map(n => n.digit))].sort((a, b) => a - b);
       R.cells = [...new Set(chain.map(n => n.cell))];
@@ -1153,23 +1158,23 @@
       }
       if (A.digit === B.digit) {
         seesBoth(A.cell, B.cell, A.digit, R.cells);
-        R.zoneText = 'Both ends are the ' + A.digit + ', so every square seeing ' + cellName(A.cell) +
+        R.zoneText = 'Both ends are the ' + A.digit + ', so every square that sees ' + cellName(A.cell) +
           ' and ' + cellName(B.cell) + ' loses it.';
       } else if (A.cell === B.cell) {
         of(A.cell).forEach(d => {
           if (d !== A.digit && d !== B.digit) R.kills.push({ cell: A.cell, digit: d });
         });
-        R.zoneText = 'Both ends are in ' + cellName(A.cell) + ', so it is ' + A.digit + ' or ' +
-          B.digit + ' and every other mark in it dies.';
+        R.zoneText = 'Both ends are in ' + cellName(A.cell) + ', so it’s ' + A.digit + ' or ' +
+          B.digit + ', and every other mark in it goes.';
       } else if (sees(A.cell, B.cell)) {
         if (notes[A.cell].has(B.digit)) R.kills.push({ cell: A.cell, digit: B.digit });
         if (notes[B.cell].has(A.digit)) R.kills.push({ cell: B.cell, digit: A.digit });
-        R.zoneText = 'The ends carry different digits and see each other, so neither can hold the ' +
+        R.zoneText = 'The ends have different digits and see each other, so neither can hold the ' +
           'other’s: ' + cellName(A.cell) + ' loses the ' + B.digit + ' and ' + cellName(B.cell) +
           ' loses the ' + A.digit + '.';
       } else {
-        assume('The two ends carry different digits and do not see each other, so this particular ' +
-               'chain proves something true without killing anything. Extend it, or start it ' +
+        assume('The two ends have different digits and don’t see each other, so this ' +
+               'chain is correct but removes nothing. Extend it, or start it ' +
                'somewhere else.');
         R.zoneText = '';
       }
@@ -1178,10 +1183,10 @@
 
     /* ---- simple colouring ---- */
     if (id === 'colouring') {
-      if (cells.length < 4) { bad('Colouring needs a network: at least four squares linked in ' +
-        'pairs. You have marked ' + cells.length + '.'); return done(); }
+      if (cells.length < 4) { bad('Colouring needs a chain: at least four squares linked in ' +
+        'pairs. You’ve marked ' + cells.length + '.'); return done(); }
       const ds = common(cells);
-      if (!ds.length) { bad('They share no digit, and colouring runs on one digit.'); return done(); }
+      if (!ds.length) { bad('They don’t share a digit, and colouring works on one digit.'); return done(); }
       const d = ds[0];
       R.digits = [d];
       ok('All ' + cells.length + ' squares can take the ' + d + '.');
@@ -1195,7 +1200,7 @@
         if (u) links.push({ a: cells[a], b: cells[b], unit: u });
       }
       if (links.length < 2) { bad('Only ' + links.length + ' of these squares pair up in a unit, ' +
-        'so there is no chain to colour.'); return done(); }
+        'so there’s no chain to colour.'); return done(); }
       const colour = new Map();
       colour.set(links[0].a, 0);
       let changed = true, broken = false;
@@ -1207,12 +1212,12 @@
           else if (colour.has(L.a) && colour.get(L.a) === colour.get(L.b)) broken = true;
         });
       }
-      if (broken) { bad('The links you have marked cannot be two-coloured — following them round ' +
-        'gives one square both colours. On a real board that means an elimination somewhere was ' +
+      if (broken) { bad('The links you’ve marked can’t be coloured in two colours: following them round ' +
+        'gives one square both colours. On a real board, that means an elimination somewhere was ' +
         'wrong.'); return done(); }
       const loose = cells.filter(i => !colour.has(i));
       if (loose.length) { bad(list(loose) + ' ' + plural(loose.length, 'is', 'are') +
-        ' not linked to the rest, so the chain does not reach ' + plural(loose.length, 'it', 'them') +
+        ' not linked to the rest, so the chain doesn’t reach ' + plural(loose.length, 'it', 'them') +
         '.'); return done(); }
       ok('They colour alternately: ' + list(cells.filter(i => colour.get(i) === 0)) + ' one colour, ' +
          list(cells.filter(i => colour.get(i) === 1)) + ' the other.');
@@ -1227,9 +1232,9 @@
           if (sees(same[x], same[y])) { trap = { same, pair: [same[x], same[y]] }; return; }
       });
       if (trap) {
-        ok(list(trap.pair) + ' take the same colour and see each other, so that whole colour is false.');
+        ok(list(trap.pair) + ' are the same colour and see each other, so that whole colour is false.');
         trap.same.forEach(i => R.kills.push({ cell: i, digit: d }));
-        R.zoneText = 'A colour is all true or all false. These two cannot both be the ' + d + ', so ' +
+        R.zoneText = 'Each colour is all true or all false. These two can’t both be the ' + d + ', so ' +
           'every square in their colour loses it.';
         return done();
       }
@@ -1240,9 +1245,9 @@
       }
       land(region, d, cells);
       R.zoneText = region.length
-        ? 'One colour is the truth. Anything seeing both colours loses the ' + d + ' whichever it is.'
-        : 'The colouring holds, but nothing sees both colours — this network kills nothing where it ' +
-          'stands. Extend it with another link and try again.';
+        ? 'One colour is true. Any square that sees both colours loses the ' + d + ', whichever it is.'
+        : 'The colouring is correct, but nothing sees both colours, so as it stands it removes ' +
+          'nothing. Extend it with another link and try again.';
       return done();
     }
 

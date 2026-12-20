@@ -81,9 +81,9 @@
           if (!bare.every(i => [...cand[i]].sort((a, b) => a - b).join() === pair.join())) continue;
           out.push({
             cells, digits: pair, elims: [], bad: null,
-            miss: 'the four corners lie in four different boxes. A rectangle only turns deadly ' +
-                  'across two — over four the digits cannot swap without leaving a box short, ' +
-                  'and this is the false positive that catches everyone'
+            miss: 'the four corners are in four different boxes. The rectangle only works ' +
+                  'across two: across four, the digits can’t swap without leaving a box short. ' +
+                  'This is the mistake that catches everyone out'
           });
         }
       return out;
@@ -108,9 +108,10 @@
               if (new Set(fins.map(boxOf)).size === 1) continue;   // that one works
               out.push({
                 cells: all, digits: [d], elims: [], bad: fins[0], soloDigit: d,
-                miss: 'the spots left over — ' + fins.map(cellName).join(', ') + ' — are in ' +
-                      new Set(fins.map(boxOf)).size + ' different boxes. A fin only works when one ' +
-                      'box sees all of it, because that box is the whole of what survives'
+                miss: 'the extra spots, ' + fins.slice(0, -1).map(cellName).join(', ') + ' and ' +
+                      cellName(fins[fins.length - 1]) + ', are in ' +
+                      new Set(fins.map(boxOf)).size + ' different boxes. Fins only help when they’re ' +
+                      'all in one box, because only a square that sees every fin can lose the digit'
               });
             }
           }
@@ -134,8 +135,8 @@
             if (sees(fr, fk)) return;
             out.push({
               cells: [fr, nr, nk, fk], digits: [d], elims: [], bad: nr, soloDigit: d,
-              miss: 'the near ends ' + cellName(nr) + ' and ' + cellName(nk) + ' are strangers — ' +
-                    'different row, column and box — so nothing stops both of them being the ' + d +
+              miss: 'the near ends, ' + cellName(nr) + ' and ' + cellName(nk) + ', don’t see each ' +
+                    'other (they share no row, column or box), so nothing stops both being the ' + d +
                     ', and the far ends prove nothing'
             });
           }
@@ -159,9 +160,9 @@
           if (fits) return;
           out.push({
             cells: sp, digits: [d], elims: [], bad: null, soloDigit: d,
-            miss: 'box ' + (bi + 1) + '’s ' + d + 's do not fit one row and one column of it. ' +
-                  'Without that there is no “the ' + d + ' is on this line or that one”, and ' +
-                  'nothing to cross a link with'
+            miss: 'box ' + (bi + 1) + '’s ' + d + 's don’t all lie on one row and one column. ' +
+                  'Without that, you can’t say “the ' + d + ' is on this line or that one”, so ' +
+                  'there’s nothing to combine with a strong link'
           });
         });
       }
@@ -199,9 +200,9 @@
           out.push({
             cells: comp, digits: [d], elims: [], bad: null, soloDigit: d,
             lines: links.filter(L => comp.indexOf(L.a) >= 0).map(L => [L.a, L.b, 'lead']),
-            miss: 'the colouring is sound and it is worth nothing here: no two squares of one ' +
+            miss: 'the colouring is correct, but it doesn’t help here: no two squares of one ' +
                   'colour share a unit, and no square outside the chain sees both colours. A ' +
-                  'correct reading that kills nothing is still not a move'
+                  'correct pattern that removes nothing still isn’t a move'
           });
         });
       }
@@ -235,9 +236,9 @@
         if (!would) continue;
         out.push({
           cells: [P, Q], digits: p, elims: [], bad: null,
-          miss: cellName(P) + ' and ' + cellName(Q) + ' do read the same two digits, and nothing ' +
-                'joins them: there is no unit where one of ' + p.join(' or ') + ' has exactly two ' +
-                'homes, one seeing each. Two matching pairs on their own force nothing at all'
+          miss: cellName(P) + ' and ' + cellName(Q) + ' do have the same two digits, but nothing ' +
+                'connects them: there’s no unit where ' + p.join(' or ') + ' has exactly two ' +
+                'places, one seeing each. Two matching pairs on their own prove nothing'
         });
       }
       return out;
@@ -263,10 +264,10 @@
               if (would) out.push({
                 cells: path.slice(), digits: [Z], elims: [], bad: cur, chainEnds: ends,
                 lines: path.slice(0, -1).map((c, k) => [c, path[k + 1], 'lead']),
-                miss: 'the chain runs, and it comes back on the wrong digit: start it at ' +
-                      cellName(start) + ' as the ' + Z + ' and the cascade leaves ' + cellName(cur) +
-                      ' as the ' + need + ', not the ' + Z + '. Both ends have to be the same digit ' +
-                      'or there is nothing either way'
+                miss: 'the chain links up, but it ends on the wrong digit: start at ' +
+                      cellName(start) + ' as the ' + Z + ', follow it through, and ' + cellName(cur) +
+                      ' ends up as the ' + need + ', not the ' + Z + '. Both ends have to be the same ' +
+                      'digit, or the chain proves nothing'
               });
             }
             if (path.length >= 5) return;
@@ -330,10 +331,10 @@
                   elims: [], bad: null, chain: path.map(p => ({ cell: p.cell, digit: p.digit })),
                   lines: path.slice(0, -1).map((p, i2) => [p.cell, path[i2 + 1].cell, i2 % 2 ? 'cross' : 'lead'])
                     .filter(l => l[0] !== l[1]),
-                  miss: 'the links do alternate, and the two ends are the ' + A.digit + ' in ' +
+                  miss: 'the links do alternate, but the two ends are the ' + A.digit + ' in ' +
                         cellName(A.cell) + ' and the ' + B.digit + ' in ' + cellName(B.cell) +
-                        ' — different digits, and strangers to each other. One of them is true and ' +
-                        'neither can touch the other, so the chain is sound and pays nothing'
+                        ': different digits, in squares that don’t see each other. One of them is true, ' +
+                        'but neither affects the other, so the chain is correct and removes nothing'
                 });
               }
             }

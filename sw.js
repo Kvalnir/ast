@@ -9,7 +9,7 @@
  * they clear storage. There is no build step to do this automatically —
  * changing it is part of editing the site.
  */
-const VERSION = 'v65';  // v65: the cheat sheet's stall loop is seven moves, and says so
+const VERSION = 'v66';  // v66: plainer wording on every page, in the coach, the check page and the master captions
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

@@ -60,46 +60,46 @@ CARDS = "".join(card(TECH[k]) for k in ORDER)
 # The trigger table, read feature-first the way the Advanced crib's is: what you
 # are looking at, and which of the nine it means.
 TRIGGERS = [
-    ("The same two marks on two cells of one line, twice over", "unique-rectangle",
-     "Unique rectangle &mdash; count the boxes before you believe it"),
+    ("Two cells on one line with the same two marks", "unique-rectangle",
+     "Unique rectangle &mdash; count the boxes before you trust it"),
     ("Every square down to two marks except one", "bug",
      "BUG+1 &mdash; the odd square out takes the digit that appears three times"),
     ("A line with three spots where you wanted two", "finned-fish",
-     "Finned X-Wing &mdash; if the extra sits in a corner's box, the fish still pays"),
-    ("Two lines of two whose near ends share a box", "kite",
-     "2-string kite &mdash; kill what sees both far ends"),
-    ("A box whose spots fill one row and one column", "empty-rectangle",
-     "Empty rectangle &mdash; cross it with a two-spot line"),
+     "Finned X-Wing &mdash; if the extra spot is in a corner&rsquo;s box, you still have a move"),
+    ("A row and a column with two spots each, one of each in the same box", "kite",
+     "2-string kite &mdash; clear the digit from cells that see both far ends"),
+    ("A box whose spots all lie on one row and one column", "empty-rectangle",
+     "Empty rectangle &mdash; combine it with a two-spot line"),
     ("One digit with two-spot units all over the grid", "colouring",
-     "Colour the network &mdash; a repeated colour in a unit kills it outright"),
-    ("The same pair of marks in two cells that are strangers", "w-wing",
-     "W-Wing &mdash; look for a two-spot unit on one of the digits between them"),
-    ("A run of two-mark cells sharing digits end to end", "xy-chain",
-     "XY-chain &mdash; it pays if it comes back to the digit it started on"),
-    ("Nothing above fires and the position is tight", "aic",
-     "Build an AIC by hand &mdash; strong, weak, strong, and read the two ends"),
+     "Simple colouring &mdash; if one colour appears twice in a unit, that whole colour goes"),
+    ("The same pair of marks in two cells that don&rsquo;t see each other", "w-wing",
+     "W-Wing &mdash; look for a two-spot unit on one of the digits that connects them"),
+    ("A line of two-mark cells, each sharing a digit with the next", "xy-chain",
+     "XY-chain &mdash; it works if it ends on the digit it started with"),
+    ("Nothing above works and the position is tight", "aic",
+     "Build an AIC by hand &mdash; strong, weak, strong &mdash; and see what the two ends allow"),
 ]
 
 LOOP = [
-    "Run the <a href=\"cheatsheet.html\">Advanced loop</a> to its end first. Every time.",
-    "Circle the bi-value cells, then look for the same pair twice on a line &mdash; unique rectangle.",
-    "Go back to the lines with three spots for a digit &mdash; finned X-Wing.",
-    "From your list of two-spot lines: near ends in a box is a kite, a box filling one row and one column is an empty rectangle.",
-    "Colour one digit's whole network. Repeat for the digit with the next most two-spot units.",
-    "Matching pairs that are strangers &mdash; W-Wing. Then chain the bi-value cells &mdash; XY-chain.",
+    "Work through the <a href=\"cheatsheet.html\">Advanced routine</a> first. Every time.",
+    "Circle the bi-value cells, then look for the same pair twice on a line: unique rectangle.",
+    "Go back to the lines with three spots for a digit: finned X-Wing.",
+    "From your list of two-spot lines: a row and a column with ends in the same box make a kite; a box whose spots lie on one row and one column makes an empty rectangle.",
+    "Colour all of one digit&rsquo;s strong links. Then do the same for the digit with the next most two-spot units.",
+    "Matching pairs that don&rsquo;t see each other: W-Wing. Then chain the bi-value cells together: XY-chain.",
     "Only then build a chain by hand, and keep it to three links if you want to be able to check it.",
 ]
 
 GLOSSARY = [
-    ("Strong link", "A unit with exactly two homes for a digit, or a cell with exactly two candidates: <b>at least one is true</b>."),
-    ("Weak link", "Two candidates that cannot both be true &mdash; same digit in one unit, or two digits in one cell."),
+    ("Strong link", "A unit with exactly two places for a digit, or a cell with exactly two candidates: <b>at least one is true</b>."),
+    ("Weak link", "Two candidates that can&rsquo;t both be true: the same digit twice in one unit, or two digits in one cell."),
     ("Alternating chain", "Strong, weak, strong &hellip; starting and ending strong. It proves at least one end is true."),
-    ("Fin", "A spot in a fish's base line outside the covering lines. Harmless if one box sees all of it."),
-    ("Near end / far end", "In a kite, the two ends sharing a box, and the two that do not. The far ones do the work."),
-    ("Colour", "One side of an alternating network. All true or all false, and you do not know which."),
-    ("Deadly pattern", "Four cells on a rectangle in two boxes holding the same two candidates. A unique puzzle cannot contain one."),
-    ("Grave (BUG)", "A position where every unsolved cell holds two candidates and every digit has two homes per unit. Its answers come in pairs."),
-    ("Degrades safely", "What a technique does on a grid you have broken: finds nothing, rather than finding something wrong. Every technique here does except the two that reason from uniqueness."),
+    ("Fin", "An extra spot in one of an X-Wing&rsquo;s lines, outside the two crossing lines. You can still use the X-Wing if all the fins are in one box."),
+    ("Near end / far end", "In a kite, the two ends that share a box, and the two that don&rsquo;t. The far ends do the work."),
+    ("Colour", "One side of a coloured chain. All true or all false, and you don&rsquo;t know which."),
+    ("Deadly pattern", "Four cells on a rectangle in two boxes holding the same two candidates. A puzzle with one solution can&rsquo;t contain one."),
+    ("Grave (BUG)", "A position where every unsolved cell holds two candidates and every digit has two places in each unit. Its solutions come in pairs."),
+    ("Fails safely", "What a technique does on a grid with a mistake in it: finds nothing, rather than finding something wrong. Every technique here does, except the two that rely on the puzzle having one solution."),
 ]
 
 TRIG = "".join(
@@ -114,7 +114,7 @@ HTML = f'''<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Master cheat sheet — Advanced Sudoku Techniques</title>
-<meta name="description" content="The master tier on one page: what fires each technique, what it lets you delete, why it is true, and where it goes wrong.">
+<meta name="description" content="The master tier on one page: what to look for, what each technique lets you delete, why it works, and where it goes wrong.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400;12..96,75..100,700;12..96,75..100,800&family=Instrument+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -150,12 +150,12 @@ HTML = f'''<!DOCTYPE html>
   </div>
     <p class="kicker">Master tier · crib notes</p>
     <h1>Nine more, <em>one page</em>.</h1>
-    <p class="lede">The tier above the nine, reduced to what fires it, what it earns and — new on this page — <b>why it is true</b>. A chain you cannot reconstruct is a chain you will not act on. <a href="master.html">The lessons</a> are the long version; the <a href="cheatsheet.html">Advanced crib</a> still comes first, because everything on it still comes first.</p>
+    <p class="lede">The tier above the nine, boiled down to what to look for, what each one lets you delete and, new on this page, <b>why it works</b>. If you can&rsquo;t rebuild the reasoning, you won&rsquo;t trust a chain enough to act on it. <a href="master.html">The lesson</a> is the long version; the <a href="cheatsheet.html">Advanced cheat sheet</a> still comes first, because everything on it still comes first.</p>
     <div class="legend cribleg">
       <p><span class="swatch b"></span> Amber cells are the pattern doing the work</p>
       <p><span class="swatch l"></span> Lines connect the pattern: one colour per pair, and a dashed line takes the colours of both pairs it joins</p>
       <p><span class="swatch p"></span> Ringed cells are ends, fins and wings</p>
-      <p><span class="swatch k"></span> Struck red digits are what it kills</p>
+      <p><span class="swatch k"></span> Struck red digits are the candidates it removes</p>
       <p><span class="swatch n"></span> Grey is the rest of the position; a dot is a cell with more marks than fit</p>
     </div>
   </header>
@@ -164,18 +164,18 @@ HTML = f'''<!DOCTYPE html>
   </div>
 
   <section class="block cribblock" id="loop">
-    <span class="eyebrow"><i>A</i> The loop</span>
+    <span class="eyebrow"><i>A</i> Routine</span>
     <h2>Where these go in the order</h2>
-    <p>Nothing here is worth a minute while a pointing pair is unplayed. Restart at the top after any successful elimination — on this tier one deletion routinely re-opens the cheap techniques.</p>
+    <p>Nothing here is worth a minute while there&rsquo;s a pointing pair you haven&rsquo;t played. Go back to the top whenever you make progress: at this level, one deletion often opens up the quick techniques again.</p>
     <ol class="order">{LOOPLIS}</ol>
   </section>
 
   <section class="block cribblock" id="triggers">
     <span class="eyebrow"><i>B</i> Diagnosis</span>
-    <h2>Read the trigger, not the name</h2>
-    <p>What you are looking at, and which of the nine it means. Ordered roughly by what the move costs you to find.</p>
+    <h2>What you see, what to try</h2>
+    <p>What you&rsquo;re looking at, and which of the nine it points to. Roughly from the quickest to find to the slowest.</p>
     <ol class="triage">{TRIG}</ol>
-    <p class="hint">If nothing fires, the likeliest explanations are still the cheap ones.<br>A missed pointing pair, a wrong digit, or an elimination you made by hand that was not sound.<br>Check those three before you go looking for a longer chain.</p>
+    <p class="hint">If nothing works, the likeliest explanations are still the simple ones:<br>a missed pointing pair, a wrong digit, or an elimination you made by hand that wasn&rsquo;t sound.<br>Check those three before you go looking for a longer chain.</p>
   </section>
 
   <section class="block cribblock" id="glossary">
@@ -185,13 +185,13 @@ HTML = f'''<!DOCTYPE html>
   </section>
 
   <section class="block cribblock" id="warning">
-    <span class="eyebrow"><i>D</i> Honesty</span>
+    <span class="eyebrow"><i>D</i> Caution</span>
     <h2>Two of these trust the puzzle, not your grid</h2>
-    <p>The unique rectangle and BUG+1 argue from the puzzle having exactly one answer. Every other technique on both tiers reads only what is in front of it, and finds nothing on a grid you have corrupted; these two keep working and hand you a confident wrong elimination instead. The trainer will not offer either unless the digits on your board still lead to a single solution — <a href="master.html#uniqueness">the long version is here</a>.</p>
+    <p>The unique rectangle and BUG+1 rely on the puzzle having exactly one solution. Every other technique on both tiers works only from what&rsquo;s in front of it, and finds nothing on a grid with a mistake in it; these two keep working and confidently give you a wrong elimination instead. The trainer won&rsquo;t offer either unless the digits on your board still lead to a single solution. <a href="master.html#uniqueness">The lesson explains more</a>.</p>
   </section>
 
   <footer>
-    <p>Every figure is a real position from a real puzzle, and every elimination shown was checked against that puzzle's solution before the figure was drawn — by <code>assets/js/master.js</code>, the same detectors the <a href="trainer.html">trainer</a> runs. Square references use <code>r5c3</code> for row 5, column 3.</p>
+    <p>Every figure is a real position from a real puzzle, and every elimination shown was checked against that puzzle&rsquo;s solution before the figure was drawn, using <code>assets/js/master.js</code>, the same code the <a href="trainer.html">trainer</a> runs. Squares are named like <code>r5c3</code>, for row 5, column 3.</p>
   </footer>
 
 </div>

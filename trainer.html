@@ -113,7 +113,7 @@
            squares holding it stay bright — which is where its wings are. -->
       <p class="padcap">
         <span id="capPen">Pen</span>
-        <button class="minitog" id="bTwos" aria-pressed="false" title="On: every square not down to exactly two notes steps back, leaving the squares an XY-Wing is built from. Light a digit as well and only the two-mark squares holding it stay bright.">two-mark</button>
+        <button class="minitog" id="bTwos" aria-pressed="false" title="On: every square that doesn’t have exactly two notes fades, leaving the squares an XY-Wing is built from. Highlight a digit as well and only the two-mark squares holding it stay bright.">two-mark</button>
       </p>
       <div class="pad padpen" id="padPen"></div>
     </div>
@@ -127,7 +127,7 @@
     <div class="coachhead">
       <h2>Coach</h2>
       <span class="badge" id="cCount">—</span>
-      <span class="badge" id="cTally" hidden title="Rungs of the ladder revealed, and moves the coach played for you, on this puzzle">—</span>
+      <span class="badge" id="cTally" hidden title="Hint levels you’ve opened, and moves the coach played for you, on this puzzle">—</span>
     </div>
     <div class="chips" id="chips"></div>
     <!-- Above the ladder rather than below it. Every press rewrites the
@@ -163,10 +163,10 @@
     <div class="coachrow">
       <button class="tbtn" id="bNew">New puzzle</button>
       <button class="tbtn" id="bRestart">Restart this one</button>
-      <button class="tbtn" id="bCheckNotes" title="The one thing News+ cannot check">Check my notes</button>
+      <button class="tbtn" id="bCheckNotes" title="The one thing News+ can’t check">Check my notes</button>
       <button class="tbtn" id="bClearBase" title="Play out every single, pointing pair, claiming and subset, and stop at the first advanced pattern">Clear the basics</button>
     </div>
-    <button class="tbtn cta" id="bTypeIn" type="button">Type in the puzzle you are stuck on</button>
+    <button class="tbtn cta" id="bTypeIn" type="button">Type in the puzzle you’re stuck on</button>
     <!-- The quick way in: the printed grid as one run of characters. The box
          lays them out nine to a line as they arrive. Tapping them onto the
          board is the other way, offered from inside. -->
@@ -209,7 +209,7 @@
       <h2>Read the board</h2>
       <span class="badge" id="nCount" hidden>—</span>
     </summary>
-    <p class="note" id="nNote">Select squares and it says what they make &mdash; even a pattern that kills nothing, which the coach never lists because there is no move in it. Squares on another screen? Use the <a href="check.html">pattern check</a>.</p>
+    <p class="note" id="nNote">Select some squares and it tells you what pattern they make, even one that removes nothing (the coach never lists those, because there&rsquo;s no move in them). Squares on another screen? Use the <a href="check.html">pattern check</a>.</p>
     <div class="coachrow">
       <button class="tbtn" id="bInspect" aria-pressed="false">Inspect the board</button>
       <button class="tbtn" id="bInspClear" disabled>Clear selection</button>
@@ -226,7 +226,7 @@
       <h2>Import a puzzle</h2>
       <span class="badge" id="iCount" hidden>—</span>
     </summary>
-    <p class="note" id="iNote">Stuck on a puzzle somewhere else? Type in the digits it prints and the coach reads that one. You enter only the givens; it works out the rest.</p>
+    <p class="note" id="iNote">Stuck on a puzzle somewhere else? Type in its printed digits and the coach will work on that one instead. You only enter the givens; it works out the rest.</p>
 
     <div class="coachrow" id="iStart">
       <button class="tbtn" id="bPaste" title="81 characters, 0 or . for a blank">Type the digits</button>
@@ -236,7 +236,7 @@
     <div class="coachrow" id="iAfter" hidden>
       <button class="tbtn" id="bCatchUp" title="Play every forced move from the printed digits and stop at the first advanced pattern">Catch me up</button>
       <button class="tbtn" id="bCopyLink">Copy link</button>
-      <button class="tbtn" id="bFresh" title="Back to a bank puzzle — yours stays in the saved list below">New puzzle</button>
+      <button class="tbtn" id="bFresh" title="Back to a built-in puzzle; yours stays in the saved list below">New puzzle</button>
     </div>
 
     <p class="note" id="iResult"></p>
@@ -245,12 +245,12 @@
 
   <details class="coach" id="driller">
     <summary class="coachhead"><h2>Drill one technique</h2></summary>
-    <p class="note" id="drillNote">Jumps to a real position where that technique is the move. Everything simpler is already played.</p>
+    <p class="note" id="drillNote">Takes you to a real position where that technique is the next move, with everything simpler already played.</p>
     <div class="chips" id="drills"></div>
     <!-- Name it: the same positions dealt ten at a time with the technique
          withheld, and the coach's chip row turned into the answers. The
          gallery asks "is this one?"; this asks "which one?", on a live board. -->
-    <p class="note">Or be dealt ten of these in a row, unnamed, and say which pattern each one holds.</p>
+    <p class="note">Or get ten of these in a row, without their names, and say which pattern each one has.</p>
     <div class="coachrow">
       <button class="tbtn" id="bQuiz" aria-pressed="false">Name it &mdash; ten in a row</button>
     </div>
@@ -263,11 +263,11 @@
        See assets/js/gen.js. -->
   <details class="coach" id="maker">
     <summary class="coachhead"><h2>Make a puzzle</h2></summary>
-    <p class="note" id="kNote">A fresh puzzle, made here, that needs every pattern you press &mdash; and whatever else the way to the answer turns out to need. Press none for one at the difficulty below.</p>
+    <p class="note" id="kNote">A new puzzle, made here, that needs every pattern you pick, plus whatever else it takes to solve. Pick none to get one at the difficulty below.</p>
     <div class="chips" id="needs"></div>
     <div class="coachrow">
       <button class="tbtn" id="bMake">Make one</button>
-      <button class="tbtn" id="bMakeLink" hidden title="A made puzzle lives only here and in the link">Copy link</button>
+      <button class="tbtn" id="bMakeLink" hidden title="A puzzle made here only exists on this device and in the link">Copy link</button>
     </div>
     <p class="note" id="kResult" role="status" aria-live="polite"></p>
   </details>

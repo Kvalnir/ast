@@ -110,14 +110,14 @@ PAGE = '''<!DOCTYPE html>
   </div>
   <p class="kicker">Master tier · beyond the News+ challenging grid</p>
   <h1>Nine more, and really <em>one idea</em>.</h1>
-  <p class="lede">The <a href="index.html" style="color:var(--accent-text)">Advanced nine</a> get you through every News+ challenging puzzle and most of what an app calls expert. Past that, a puzzle will occasionally hold exactly one move none of them can find. These are those moves: nine more, and seven of them are one idea in different geometry.</p>
-  <p class="lede">The idea is the <b>strong link</b>: a unit where a digit has exactly two possible squares, so one of them is true. You already use it — a skyscraper is two strong links sharing an end. Learn it properly and the names below stop being nine things to remember.</p>
-  <p class="lede" style="margin-bottom:20px">The other two — the <a href="#unique-rectangle" style="color:var(--accent-text)">unique rectangle</a> and <a href="#bug" style="color:var(--accent-text)">BUG+1</a> — reason from the puzzle having one answer rather than from the grid in front of you, so they are the only techniques here that can be confidently wrong on a grid you have already broken. <a href="#uniqueness" style="color:var(--accent-text)">More on that below</a>; the trainer refuses to offer either unless your board still leads to a single solution.</p>
+  <p class="lede">The <a href="index.html" style="color:var(--accent-text)">Advanced nine</a> will get you through every News+ challenging puzzle and most puzzles an app calls expert. Beyond that, a puzzle will now and then reach a point where the only move is one none of them can find. These are those moves: nine more, and seven of them are the same idea laid out in different ways.</p>
+  <p class="lede">The idea is the <b>strong link</b>: a unit where a digit has exactly two possible squares, so one of them must be right. You already use it: a skyscraper is two strong links that share an end. Once you really understand it, the names below stop being nine separate things to remember.</p>
+  <p class="lede" style="margin-bottom:20px">The other two, the <a href="#unique-rectangle" style="color:var(--accent-text)">unique rectangle</a> and <a href="#bug" style="color:var(--accent-text)">BUG+1</a>, rely on the puzzle having only one solution rather than on what&rsquo;s in the grid, so they&rsquo;re the only techniques here that can be confidently wrong once you&rsquo;ve made a mistake. <a href="#uniqueness" style="color:var(--accent-text)">More on that below</a>; the trainer won&rsquo;t offer either unless your board still leads to a single solution.</p>
   <div class="legend">
     <p><span class="swatch b"></span> Amber cells are the pattern doing the work</p>
     <p><span class="swatch l"></span> Lines connect the pattern: one colour per pair, and a dashed line takes the colours of both pairs it joins</p>
     <p><span class="swatch p"></span> Ringed cells are the ends, fins or wings</p>
-    <p><span class="swatch k"></span> Struck red digits are the candidates it kills</p>
+    <p><span class="swatch k"></span> Struck red digits are the candidates it removes</p>
   </div>
 </header>
 
@@ -126,51 +126,51 @@ PAGE = '''<!DOCTYPE html>
 <section class="block mblock" id="links">
   <span class="eyebrow"><i>10</i> Groundwork</span>
   <h2>Strong links, weak links, and what a chain is</h2>
-  <p>Two sentences hold the whole tier up, and they are worth being able to say exactly.</p>
+  <p>This whole tier rests on two ideas, and it&rsquo;s worth being able to state them exactly.</p>
   <ul>
-    <li><b>A strong link</b> joins two candidates where <i>at least one is true</i>. Two of them: a unit with exactly two homes for a digit, and a cell with exactly two candidates. Both are things you can count, and counting them is the entire skill.</li>
-    <li><b>A weak link</b> joins two candidates where <i>at most one is true</i>. Two cells in a unit holding the same digit; two digits in one cell. These are free — they are just what a sudoku grid is.</li>
+    <li><b>A strong link</b> joins two candidates where <i>at least one is true</i>. There are two kinds: a unit with exactly two places for a digit, and a cell with exactly two candidates. You can count both, and counting them is the whole skill.</li>
+    <li><b>A weak link</b> joins two candidates where <i>at most one is true</i>: the same digit in two cells of a unit, or two digits in one cell. These are everywhere; they&rsquo;re just the rules of sudoku.</li>
   </ul>
-  <p>Alternate them, starting and ending on a strong one, and you have a chain that proves <b>at least one of its two ends is true</b>. That single sentence is the whole of the <a href="#aic">AIC</a>, and every named pattern below is one particular short chain that people found often enough to give a name to. You do not have to think of them that way to use them — but when a position refuses all nine, thinking of them that way is what lets you build the tenth yourself.</p>
+  <p>Alternate them, starting and ending with a strong link, and you have a chain that proves <b>at least one of its two ends is true</b>. That one sentence is the whole of the <a href="#aic">AIC</a>, and every named pattern below is a particular short chain that comes up often enough to have been given a name. You don&rsquo;t have to think of them that way to use them, but when none of the nine works, thinking of them that way is what lets you build a chain of your own.</p>
   <h3>What this changes about scanning</h3>
-  <p>On the Advanced tier the scan is <i>where can this digit go</i>. Up here it is <i>which lines have exactly two spots</i> — a different question about the same board, and one you can answer while you are already counting for X-Wings. Write the two-spot lines down as you find them. Half the techniques below are two entries from that list, held up next to each other.</p>
+  <p>On the Advanced tier, the question you scan with is <i>where can this digit go?</i> Up here it&rsquo;s <i>which lines have exactly two spots?</i> It&rsquo;s a different question about the same board, and you can answer it while you&rsquo;re already counting for X-Wings. Write the two-spot lines down as you find them. Half the techniques below are just two entries from that list compared side by side.</p>
 </section>
 %(sections)s
 
 <section class="block mblock" id="uniqueness">
-  <span class="eyebrow"><i>20</i> Honesty</span>
+  <span class="eyebrow"><i>20</i> Caution</span>
   <h2>The two that trust the puzzle</h2>
-  <p>Every other technique on this site — both tiers — reasons only from the grid in front of you. Give one a position you have corrupted with a wrong digit or a mistaken elimination and it finds nothing, or it finds something that contradicts something else, and you discover the mistake. That is a property worth naming: they <b>degrade safely</b>.</p>
-  <p>The unique rectangle and BUG+1 do not. They reason from the puzzle having exactly one solution, which is a fact about the puzzle rather than about your marks, and it stays true no matter how badly you have mangled the grid. So they keep working after you have made an error, and what they produce is a confident, specific, wrong elimination — on exactly the failure mode this site spends its length warning about.</p>
-  <p>Two things follow, and they are why these two are here at all rather than left out as they are on the Advanced tier:</p>
+  <p>Every other technique on this site, on both tiers, works only from the grid in front of you. Give one a position with a wrong digit or a mistaken elimination in it, and it either finds nothing or finds something that contradicts something else, and you discover the mistake. That&rsquo;s worth spelling out: when something&rsquo;s wrong, they <b>fail safely</b>.</p>
+  <p>The unique rectangle and BUG+1 don&rsquo;t. They rely on the puzzle having exactly one solution, which is a fact about the puzzle rather than your marks, and it stays true however badly you&rsquo;ve messed up the grid. So they keep working after you&rsquo;ve made a mistake, and what they give you is a confident, specific, wrong elimination, in exactly the situation this site spends so much time warning about.</p>
+  <p>Two things follow, and they&rsquo;re why these two are included here, when the Advanced tier leaves them out:</p>
   <ul>
-    <li><b>The trainer gates them.</b> Neither is offered unless the digits currently on your board still lead to exactly one solution. That catches a wrong digit outright. It cannot catch a candidate you struck by mistake, because nothing can — your notes are your own claim about the position.</li>
-    <li><b>Use them where the puzzle is guaranteed.</b> An app-generated puzzle has one answer by construction, and an app that checks your entries as you go removes the other half of the risk. On a printed grid of unknown provenance, or one you have been fighting for an hour, treat them as the last thing you reach for rather than the first.</li>
+    <li><b>The trainer holds them back.</b> It won&rsquo;t offer either unless the digits on your board still lead to exactly one solution. That catches a wrong digit straight away. It can&rsquo;t catch a candidate you crossed out by mistake, because nothing can: your notes are your own claim about the position.</li>
+    <li><b>Use them where the puzzle is guaranteed.</b> A puzzle from an app has one solution by design, and an app that checks your entries as you go removes the rest of the risk. On a printed puzzle from who knows where, or one you&rsquo;ve been fighting for an hour, make them the last thing you try, not the first.</li>
   </ul>
-  <p>The <a href="index.html#uniqueness">note at the foot of the Advanced page</a> says the same thing from the other side, and explains why the deadly pattern is a footnote there and a technique here.</p>
+  <p>The <a href="index.html#uniqueness">note at the end of the Advanced lesson</a> makes the same point from the other side, and explains why the deadly pattern is a footnote there but a technique here.</p>
 </section>
 
 <section class="block mblock" id="order">
   <span class="eyebrow"><i>21</i> Method</span>
-  <h2>The order to attack in, master edition</h2>
-  <p>The Advanced loop still runs first, all of it, every time. Nothing here is worth a minute of your attention while a pointing pair is unplayed — and on this tier the overwhelmingly likely explanation for a stall is still a missed cheap move or a wrong digit several steps back.</p>
+  <h2>The order to work in, master edition</h2>
+  <p>The Advanced routine still comes first, all of it, every time. Nothing here is worth a minute of your time while there&rsquo;s a pointing pair you haven&rsquo;t played, and even at this level, when you&rsquo;re stuck, the likeliest reason by far is still a quick move you missed or a wrong digit several steps back.</p>
   <ol class="order">
-    <li>Run the <a href="index.html#order">Advanced order</a> to its end: singles, locked candidates, subsets, X-Wing, skyscraper, swordfish, XY-Wing.</li>
-    <li><b>Unique rectangle.</b> Free to spot if your bi-value cells are circled — you are looking for the same pair twice on one line.</li>
-    <li><b>Finned X-Wing.</b> You already counted the lines; now go back to the ones with three spots.</li>
-    <li><b>Kite, then empty rectangle.</b> Both come off the list of two-spot lines you built during the fish scan.</li>
+    <li>Work through the <a href="index.html#order">Advanced order</a> to the end: singles, locked candidates, pairs and triples, X-Wing, skyscraper, swordfish, XY-Wing.</li>
+    <li><b>Unique rectangle.</b> Easy to spot if your bi-value cells are circled: you&rsquo;re looking for the same pair twice on one line.</li>
+    <li><b>Finned X-Wing.</b> You&rsquo;ve already counted the lines; now go back to the ones with three spots.</li>
+    <li><b>Kite, then empty rectangle.</b> Both come from the list of two-spot lines you made during the X-Wing scan.</li>
     <li><b>Colouring</b>, one digit at a time, starting with whichever digit has the most two-spot units.</li>
     <li><b>W-Wing</b>, then <b>XY-chain</b>, both starting from the bi-value cells.</li>
-    <li><b>AIC</b>, built by hand from wherever the position looks tightest. If you have got this far, expect one or two links, not six.</li>
-    <li><b>BUG+1</b> is not on this list because you do not hunt it. You notice it, late, when every square is down to two.</li>
+    <li><b>AIC</b>, built by hand from wherever the position looks most constrained. If you&rsquo;ve got this far, expect one or two links, not six.</li>
+    <li><b>BUG+1</b> isn&rsquo;t on this list because you don&rsquo;t look for it. You notice it late in the puzzle, when every square is down to two.</li>
   </ol>
   <h3>What comes after these</h3>
-  <p>Almost nothing you will need. The next tier up is about <b>sets</b> rather than chains — almost locked sets, Sue de Coq, death blossom — and then about search: forcing chains, Nishio, and eventually just trying a digit and seeing what breaks. They are deliberately absent here for the same reason the Advanced page stops where it does: at the point where a technique is rarer than the mistake you would make trying to spot it, it costs you more than it pays.</p>
-  <p>If a puzzle beats every technique on both pages, the honest possibilities are, in order: a missed cheap move, a wrong digit, an elimination you made by hand that was not sound, or a puzzle that genuinely needs a search. The first three cover almost all of it.</p>
+  <p>Almost nothing you&rsquo;ll need. The next level up is about <b>sets</b> rather than chains (almost locked sets, Sue de Coq, death blossom), and after that about searching: forcing chains, Nishio, and eventually just trying a digit and seeing what breaks. They&rsquo;re left out on purpose, for the same reason the Advanced lesson stops where it does: once a technique is rarer than the mistakes you&rsquo;d make looking for it, it costs you more than it gives back.</p>
+  <p>If a puzzle beats every technique on both tiers, the realistic explanations, most likely first, are: a quick move you missed, a wrong digit, an elimination you made by hand that wasn&rsquo;t sound, or a puzzle that really does need a search. The first three cover almost every case.</p>
 </section>
 
 <footer>
-  <p>Every position on this page is a real state of a real puzzle with a unique solution, and every elimination shown has been checked against that solution — by the same detectors the <a href="trainer.html">trainer</a> runs, which is where these are worth practising. Square references use <code>r5c3</code> for row 5, column 3. The nine that come before these are on the <a href="index.html">Advanced tier</a>.</p>
+  <p>Every position on this page is a real point in a real puzzle with one solution, and every elimination shown has been checked against that solution, using the same code the <a href="trainer.html">trainer</a> runs. The trainer is the place to practise these. Squares are named like <code>r5c3</code>, for row 5, column 3. The nine that come before these are on the <a href="index.html">Advanced tier</a>.</p>
 </footer>
 
 </div>

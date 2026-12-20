@@ -15,7 +15,7 @@ in the other tier where there is one, and re-reads the board where there is not.
 
 - **`index.html`** — the pattern reference. Nine patterns, each on a real position with real
   pencil marks, each with a scan routine, News+-specific guidance, and the common false positives.
-  The hidden pair, the hidden triple and the XY-Wing also say *where it sits*: what the unit or the
+  The hidden pair, the hidden triple and the XY-Wing also say *where to look*: what the unit or the
   board looks like where one is the move, with the census behind it. The hidden triple is not one
   of the nine; its write-up closes the hidden pair's section, and the bar of section buttons at the
   top has a **Hidden triple** button of its own.
@@ -455,8 +455,8 @@ straight off `examples.json` by `_swordfish()`, cells, lines and caption, becaus
 chosen by `census.py` and may be chosen again; the other cards are copied from their positions by
 hand.
 
-**Below the cards** sit the three things worth having on the same screen as them: the stall loop in
-seven moves, the trigger table read feature-first rather than name-first, and a glossary. There is no
+**Below the cards** sit the three things worth having on the same screen as them: the routine for
+when you get stuck, in seven steps, the trigger table read feature-first rather than name-first, and a glossary. There is no
 JavaScript on the page at all.
 
 **Uniqueness is a footnote, not a card** — see the note at the foot of the lesson, linked from the
@@ -499,15 +499,15 @@ exactly one XY-Wing and nothing simpler left, given up in three steps: the two-m
 hinge, then all of it. Nine lie in a strip of three boxes and three turn a corner, which is the
 proportion they turn up in. The lesson teaches the search that uses that.
 
-**The hidden triple boards** come after them, twelve more, for the one pattern a density scan walks
+**The hidden triple boards** come after them, twelve more, for the one pattern a scan for sparse squares walks
 past: its squares are the crowded ones. It is not one of the nine — the lesson covers it at the end
 of the hidden pair's section, which is where `index.html#hidden-triple` lands — but the coach names
-it, and a reader who reads by density never sees it. Each board has exactly one, nothing else to
+it, and a reader who only looks at sparse squares never sees it. Each board has exactly one, nothing else to
 play, and gives it up as the unit, the three digits, then all of it. What makes the search
 teachable is a fact rather than a habit: with *n* open squares in a unit, a hidden triple leaves a
 naked subset of *n* − 3 on the other squares, and the two strike the same marks. So with six or
 fewer it is also a naked pair or triple, and the hidden triple you have to read by digit lives in a
-unit with seven or more — the emptiest units, which a density scan gives up on.
+unit with seven or more — the emptiest units, which a scan for sparse squares gives up on.
 
 ## The pattern check
 

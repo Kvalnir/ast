@@ -70,18 +70,18 @@
      or two sentences on purpose — it is a reminder for someone mid-puzzle, not
      the lesson. The full write-up is a click away on index.html. */
   const EXPLAIN = {
-    naked_single: 'A square with only one candidate left. Nothing else fits, so it is that digit.',
-    hidden_single: 'A digit with only one square left in its row, column or box — even though that square still shows other candidates of its own.',
-    pointing: 'Every remaining copy of a digit inside one box sits on a single line. That line has to supply the box, so the digit leaves the rest of the line outside it.',
-    claiming: 'Every remaining copy of a digit on one line sits inside a single box. The box has to supply the line, so the digit leaves the rest of the box.',
-    naked_pair: 'Two squares in a unit holding the same two candidates. Between them they use both digits up, so those digits leave every other square in the unit.',
-    naked_triple: 'Three squares in a unit holding only three candidates between them, though no square needs all three. Those digits are spoken for, so they leave the rest of the unit.',
-    hidden_pair: 'Two digits in a unit that can only go in the same two squares. Those squares belong to the pair, so every other candidate inside them dies.',
-    hidden_triple: 'Three digits confined to the same three squares in a unit, though no square needs all three. Those squares are theirs, so their other candidates die; if the unit has six open squares, the other three are a naked triple striking the same marks.',
-    xwing: 'One digit forming a rectangle: two rows where it fits in only the same two columns (or two columns, in the same two rows). It must take a diagonal pair of corners, so it leaves the rest of those crossing lines.',
-    skyscraper: 'Two rows (or two columns) where a digit has just two spots, lined up at one end and not the other. Both lined-up spots cannot be it, so one of the far ends is, and any square seeing both far ends loses the digit.',
-    swordfish: 'The X-Wing with three lines: three rows where a digit fits only in the same three columns, two or three spots each (or the same with rows and columns swapped). The rows take all three, so the digit leaves the rest of those columns.',
-    xy_wing: 'A hinge square of X/Y seeing one wing of X/Z and another of Y/Z. Whichever way the hinge falls, Z lands in a wing, so any square seeing both wings loses Z.'
+    naked_single: 'A square with only one candidate left. Nothing else fits, so it must be that digit.',
+    hidden_single: 'A digit with only one place left in its row, column or box, even though that square still shows other candidates.',
+    pointing: 'In one box, every place a digit can go is on the same line. The box’s digit has to be on that line, so the rest of the line, outside the box, loses it.',
+    claiming: 'On one line, every place a digit can go is inside the same box. The line’s digit has to be in that box, so the rest of the box loses it.',
+    naked_pair: 'Two squares in a unit holding the same two candidates. Between them they use up both digits, so every other square in the unit loses them.',
+    naked_triple: 'Three squares in a unit holding only three candidates between them, though no square needs all three. Those three digits are used up, so the rest of the unit loses them.',
+    hidden_pair: 'Two digits in a unit that can only go in the same two squares. Those squares must hold the pair, so every other candidate in them goes.',
+    hidden_triple: 'Three digits in a unit that can only go in the same three squares, though no square needs all three. Those squares must hold the three digits, so their other candidates go. If the unit has six empty squares, the other three are a naked triple that removes the same marks.',
+    xwing: 'One digit making a rectangle: two rows where it fits only in the same two columns (or two columns where it fits only in the same two rows). It must sit on one diagonal pair of corners, so the rest of those columns (or rows) lose it.',
+    skyscraper: 'Two rows (or two columns) where a digit has just two spots, lined up at one end but not the other. The two lined-up spots can’t both be the digit, so one of the far ends is, and any square that sees both far ends loses it.',
+    swordfish: 'An X-Wing with three lines: three rows where a digit fits only in the same three columns, two or three spots each (or the same with rows and columns swapped). The rows use up all three, so the rest of those columns lose the digit.',
+    xy_wing: 'A hinge square of X/Y that sees one wing of X/Z and another of Y/Z. Whichever digit the hinge turns out to be, one wing must be Z, so any square that sees both wings loses Z.'
   };
   const LESSON = {
     pointing: 'pointing', claiming: 'claiming', naked_pair: 'naked-pair',
@@ -297,8 +297,8 @@
     if (S.solved) return;
     if (S.sel.length !== 1) {
       flash(S.sel.length
-        ? 'The pen writes one square at a time — ' + S.sel.length + ' are selected. The left pad is the one that takes several.'
-        : 'Tap a square to write into.', 'warn');
+        ? 'The pen writes in one square at a time, and ' + S.sel.length + ' are selected. Use the left pad to mark several at once.'
+        : 'Tap a square to write in.', 'warn');
       return;
     }
     const i = S.sel[0];
@@ -340,7 +340,7 @@
     const cells = S.sel.filter(i => !S.grid[i] && S.notes[i].has(d));
     if (!cells.length) {
       flash(S.sel.length
-        ? 'No selected square has a ' + d + ' to mark.'
+        ? 'No selected square has ' + (String(d) === '8' ? 'an ' : 'a ') + d + ' to mark.'
         : 'Tap the squares you want to mark first.', 'warn');
       return;
     }
@@ -388,8 +388,8 @@
     const cells = S.sel.filter(i => !S.given[i] && S.grid[i]);
     if (!cells.length) {
       flash(S.sel.some(i => S.given[i])
-        ? 'That square is one of the puzzle\u2019s own digits — it cannot be erased.'
-        : 'Nothing written in there to erase. The left pad is the one that takes notes away.', 'warn');
+        ? 'That square is one of the puzzle\u2019s own digits, so it can’t be erased.'
+        : 'There’s nothing written there to erase. Use the left pad to remove notes.', 'warn');
       return;
     }
     snapshot();
@@ -467,7 +467,7 @@
     S.off = blank(); S.hi = blank();
     S.noteCheck = null;
     recompute();
-    flash('Notes filled from the digits on the board. Every cross-off and highlight goes with it — that is what a second Autofill costs you in News+ too.');
+    flash('Notes filled in from the digits on the board. Every cross-off and highlight has gone, which is what a second Autofill costs you in News+ too.');
   }
 
   /* ---------------- coach ---------------- */
@@ -515,7 +515,10 @@
      also happen to be present are surfaced separately, not recommended. */
   function chooseDefault() { return S.findings[0] || null; }
   /* No U: "a Unique rectangle". X stays, for "an X-Wing". */
-  function article(name) { return /^[AEIOX]/.test(name) ? 'an ' : 'a '; }
+  function article(name) {
+    if (/^(Claiming|Simple colouring)$/.test(name)) return '';
+    return /^[AEIOX]/.test(name) ? 'an ' : 'a ';
+  }
 
   /* One chip, plus the hover/focus definition that goes with it. Shared by the
      coach row and the drill row so the two cannot drift apart.
@@ -607,7 +610,7 @@
     if (!missing.length) flash('Every note still contains its true digit. Nothing you eliminated was wrong.', 'good');
     else flash(missing.length + ' square' + (missing.length > 1 ? 's have' : ' has') +
       ' lost ' + (missing.length > 1 ? 'their' : 'its') + ' true digit — marked in red. ' +
-      'Cross the digit again to put it back; this is the one error News+ cannot catch for you.', 'warn');
+      'Cross the digit again to put it back. This is the one mistake News+ can’t catch for you.', 'warn');
   }
 
   function flash(msg, kind) {
@@ -663,7 +666,7 @@
   function clearBasics() {
     if (S.capture || S.solved) return;
     if (S.wrong.some(Boolean)) {
-      flash('There is a wrong digit on the board, and every basic move would be played on top of it. Fix that first.', 'warn');
+      flash('There’s a wrong digit on the board, and every basic move would build on it. Fix that first.', 'warn');
       return;
     }
     const anyNotes = S.notes.some(s => s.size);
@@ -676,7 +679,7 @@
         S.noteCheck = missing;
         render();
         flash(missing.length + ' square' + (missing.length > 1 ? 's have' : ' has') +
-          ' lost its true digit \u2014 marked in red. The basics would be played on top of that, so fix those notes and press it again.', 'warn');
+          ' lost its true digit \u2014 marked in red. The basics would build on that mistake, so fix those notes and press it again.', 'warn');
         return;
       }
     }
@@ -687,9 +690,9 @@
     const w = I.walk(S.grid, anyNotes ? liveAll() : null, I.ADV_RANK);
     if (!w.played.length) {
       flash(w.stopped
-        ? 'Nothing basic left to clear \u2014 the cheapest move on the board is already ' +
+        ? 'Nothing basic left to clear: the simplest move on the board is already ' +
           article(NAMES[w.stopped.id]) + NAMES[w.stopped.id] + '.'
-        : 'Nothing fires from here at all.', w.stopped ? '' : 'warn');
+        : 'No technique works from here at all.', w.stopped ? '' : 'warn');
       return;
     }
     snapshot();
@@ -714,13 +717,13 @@
        which is an Autofill you did not ask for. Say so. */
     const noted = anyNotes ? '' : ' Notes were filled in to do it, the same as pressing Autofill.';
     if (w.stopped) {
-      flash('Played ' + played + '. What is left starts at ' + article(NAMES[w.stopped.id]) +
+      flash('Played ' + played + '. What’s left starts with ' + article(NAMES[w.stopped.id]) +
         NAMES[w.stopped.id] + ' \u2014' + filled + noted);
     } else if (w.filled === 81) {
       flash('That solved it outright \u2014 ' + played + '. Nothing advanced was needed.' + noted, 'good');
     } else {
-      flash('Played ' + played + ', and then nothing more fires.' + filled +
-        ' This one needs something past the nine patterns the site teaches.' + noted, 'warn');
+      flash('Played ' + played + ', and then nothing else works.' + filled +
+        ' This one needs something beyond the nine patterns the site teaches.' + noted, 'warn');
     }
   }
 
@@ -829,7 +832,7 @@
     flash('No singles left on this board. ' + article(NAMES[id]).replace(/^./, c => c.toUpperCase()) +
       NAMES[id] + ' is there to be found' +
       (also.length ? ', alongside ' + also.map(x => NAMES[x]).join(', ') : '') +
-      '. Hunt it before you press for hints.');
+      '. Look for it before you ask for hints.');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -856,7 +859,7 @@
       id = pool[Math.floor(Math.random() * pool.length)];
       d = buildDrill(id, q.last);
     }
-    if (!d) { S.quiz = null; flash('No drill position could be built from the bank.', 'warn'); render(); return; }
+    if (!d) { S.quiz = null; flash('Couldn’t find a drill position in the puzzle bank.', 'warn'); render(); return; }
     q.n++; q.target = id; q.answered = null; q.ok = false; q.last = d;
     placeDrill(d);
     flash('');
@@ -1038,21 +1041,21 @@
       puzzle.givens + ' givens, ' +
       (hard.length ? 'needs <b>' + hard.map(x => NAMES[x] || x).join(' + ') + '</b>' :
         TIER_LABEL[tierOf(puzzle)].toLowerCase() + ', nothing advanced') +
-      '. It is in the link, if you want it back.', 'good');
-    flash('A fresh puzzle, made for this' + (hard.length ? ': ' + hard.map(x => NAMES[x] || x).join(' + ') +
-      ' somewhere on the way. Hunt them before you press for hints.' : '.'));
+      '. It’s saved in the link if you want it again.', 'good');
+    flash('A new puzzle, made to order' + (hard.length ? ': you’ll need ' + hard.map(x => NAMES[x] || x).join(' + ') +
+      ' somewhere along the way. Look for them before you ask for hints.' : '.'));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function makeFail(tries) {
     makeStop(true);
-    makeSay('Nothing in ' + tries.toLocaleString() + ' tries. That set is rare together \u2014 ' +
-      'ask for fewer at once, or press again.', 'warn');
+    makeSay('No luck in ' + tries.toLocaleString() + ' tries. Those patterns rarely turn up together, so ' +
+      'ask for fewer at once, or try again.', 'warn');
   }
   /* Without a worker: the same search, a slice at a time, the page breathing
      between slices. */
   function makeInline(spec) {
     const G = window.SudokuGen;
-    if (!G) { makeSay('The maker did not load.', 'warn'); return; }
+    if (!G) { makeSay('The puzzle maker didn’t load.', 'warn'); return; }
     const t0 = Date.now();
     let n = 0;
     const slice = () => {
@@ -1296,7 +1299,7 @@
     count.hidden = !S.inspect;
     count.textContent = S.sel.length
       ? S.sel.length + ' square' + (S.sel.length === 1 ? '' : 's') + ' selected'
-      : 'tap the squares you are reading';
+      : 'tap the squares you’re looking at';
 
     if (!S.report) {
       out.innerHTML = S.inspect
@@ -1310,13 +1313,13 @@
     /* `kills: []` is a result, not a failure — it is the whole reason this
        exists, so it gets the longer sentence rather than an apology. */
     const killLine = k => k.length
-      ? 'Kills ' + k.length + ' candidate' + (k.length === 1 ? '' : 's') + ': <b>' +
+      ? 'Removes ' + k.length + ' candidate' + (k.length === 1 ? '' : 's') + ': <b>' +
         k.map(x => x.digit + ' from ' + C.cellName(x.cell)).join(', ') + '</b>.'
-      : '<b>Kills nothing.</b> The reading is right \u2014 every square it would clear has lost those digits already, which is why the coach never lists it.';
+      : '<b>Removes nothing.</b> The pattern is real, but every square it would clear has already lost those digits, which is why the coach never lists it.';
 
     if (r.filled.length) p.push('<p class="dim">' + names(r.filled) + ' already ' +
       (r.filled.length === 1 ? 'holds a digit' : 'hold digits') + ', so ' +
-      (r.filled.length === 1 ? 'it is' : 'they are') + ' out of the reading.</p>');
+      (r.filled.length === 1 ? 'it’s' : 'they’re') + ' left out.</p>');
 
     r.shapes.forEach(sh => p.push('<p class="found"><b>' + sh.name + '</b> on ' +
       sh.digits.join(', ') + ' \u2014 ' + sh.region + '. ' + killLine(sh.kills) +
@@ -1327,7 +1330,7 @@
       if (nr.missing.length) bits.push('it also needs <b>' + names(nr.missing) + '</b>');
       if (nr.extra.length) bits.push('<b>' + names(nr.extra) + '</b> ' +
         (nr.extra.length === 1 ? 'is not' : 'are not') + ' part of it');
-      p.push('<p class="miss">Close \u2014 there is ' + article(nr.name) + '<b>' + nr.name +
+      p.push('<p class="miss">Close: there’s ' + article(nr.name) + '<b>' + nr.name +
         '</b> on ' + nr.digits.join(', ') + ' here, but ' + bits.join(', and ') + '.</p>');
     });
 
@@ -1340,7 +1343,7 @@
       if (!r.cells.length) why = 'Every square you picked already holds a digit.';
       else if (r.cells.length === 1) why = C.cellName(r.cells[0]) + ' can still be ' +
         [...r.cand[r.cells[0]]].sort((a, b) => a - b).join(', ') + ', and nothing forces it yet.';
-      else if (!r.shared.length) why = 'These squares share no row, column or box, so no subset or interaction can live across them \u2014 and they make no single-digit pattern either.';
+      else if (!r.shared.length) why = 'These squares don’t share a row, column or box, so they can’t form a pair, a triple or locked candidates, and they don’t make a single-digit pattern either.';
       else why = 'No pattern the site teaches fits these ' + r.cells.length + ' squares.';
       p.push('<p class="none">' + why + '</p>');
     }
@@ -1383,15 +1386,15 @@
       lad.innerHTML = '<span class="step">Name it — finished</span><b>' + q.score + ' of ' + ROUNDS +
         '</b>' + (q.score === ROUNDS ? '. Every one.' :
           missed.length ? '. Missed: <em>' + missed.map(x => NAMES[x]).join('</em>, <em>') +
-          '</em> — the gallery drills exactly those.' : '.') +
+          '</em>. The gallery has practice for exactly those.' : '.') +
         ' Press <b>Name it</b> again for another ten, or <b>New puzzle</b> to play on.';
       return;
     }
     if (q && !q.answered) {
       quizPool().forEach(id => chipsEl.appendChild(makeChip(id, { onClick: () => quizAnswer(id) })));
       lad.innerHTML = '<span class="step">Round ' + q.n + ' of ' + ROUNDS + ' — which pattern is here?</span>' +
-        'No singles are left on this board. Read it, then press the pattern you can see. ' +
-        'A board can hold more than one, and any pattern that is really there counts.';
+        'There are no singles left on this board. Look it over, then press the pattern you can see. ' +
+        'A board can have more than one, and any pattern that’s really there counts.';
       return;
     }
     if (q) {
@@ -1399,10 +1402,10 @@
       const target = NAMES[q.target];
       lad.innerHTML = '<span class="step">Round ' + q.n + ' of ' + ROUNDS + ' — ' + (q.ok ? 'yes' : 'no') + '</span>' +
         (q.ok
-          ? 'There is ' + article(NAMES[q.answered]) + '<em>' + NAMES[q.answered] + '</em> here, on the squares in amber.' +
-            (q.answered !== q.target ? ' The one dealt was ' + article(target) + '<em>' + target + '</em>, also present.' : '')
-          : 'No ' + NAMES[q.answered] + ' here. What is on the board is ' + article(target) + '<em>' + target +
-            '</em> — the squares in amber.') +
+          ? 'There’s ' + article(NAMES[q.answered]) + '<em>' + NAMES[q.answered] + '</em> here, on the squares in amber.' +
+            (q.answered !== q.target ? ' This board was picked for its ' + '<em>' + target + '</em>, which is also there.' : '')
+          : 'No ' + NAMES[q.answered] + ' here. What’s on the board is ' + article(target) + '<em>' + target +
+            '</em>: the squares in amber.') +
         ' Score so far: <b>' + q.score + ' of ' + q.n + '</b>.' + defLine(q.ok ? q.answered : q.target);
       return;
     }
@@ -1444,8 +1447,8 @@
     if (!total) {
       lad.innerHTML = '<span class="step">Nothing found</span>' +
         (S.notes.some(s => s.size)
-          ? 'No technique fires on your current notes. Either an elimination was wrong — press <b>Check my notes</b> — or a placed digit is wrong.'
-          : 'Press <b>Autofill</b> to get notes in, and the coach can start reading your position.');
+          ? 'No technique works on your current notes. Either an elimination was wrong (press <b>Check my notes</b>) or a placed digit is wrong.'
+          : 'Press <b>Autofill</b> to fill in the notes, and the coach can start reading your position.');
       return;
     }
     const f = S.pick;
@@ -1457,28 +1460,31 @@
       lad.innerHTML = '<span class="step">Level 0 — what exists</span>' +
         (S.coach === 'off'
           ? 'Coach is off. Turn it on below, or press <b>Show me more</b> for one nudge.'
-          : 'Cheapest move on the board: ' + article(NAMES[hardest.id]) + '<em>' + NAMES[hardest.id] + '</em>.' +
+          : 'Simplest move on the board: ' + article(NAMES[hardest.id]) + '<em>' + NAMES[hardest.id] + '</em>.' +
             (adv.length
-              ? ' Also present, if you want the harder hunt: <em>' + adv.map(x => NAMES[x]).join('</em>, <em>') + '</em>.'
+              ? ' Also there, if you want a harder search: <em>' + adv.map(x => NAMES[x]).join('</em>, <em>') + '</em>.'
               : '') +
             ' Find it yourself first, then press <b>Show me more</b>.' +
             defLine(hardest.id));
       return;
     }
     const steps = [
-      () => '<span class="step">Level 1 — which technique</span>There is ' + article(NAMES[f.id]) + '<em>' + NAMES[f.id] +
-            '</em> on the board' + (f.digits.length === 1 ? ' on the digit <b>' + f.digits[0] + '</b>' : '') +
-            '. Nothing about where yet.' + defLine(f.id),
+      () => '<span class="step">Level 1 — which technique</span>There’s ' + article(NAMES[f.id]) + '<em>' + NAMES[f.id] +
+            '</em> on the board' + (f.digits.length === 1 ? ', on the digit <b>' + f.digits[0] + '</b>' : '') +
+            '. No clues about where yet.' + defLine(f.id),
       () => '<span class="step">Level 2 — where to look</span>Look at <b>' + f.region +
-            '</b>. The relevant unit' + ((f.units && f.units.length > 1) ? 's are' : ' is') + ' tinted on the board.',
-      () => '<span class="step">Level 3 — the pattern</span>The squares doing the work are <b>' +
-            f.cells.map(C.cellName).join(', ') + '</b>' +
-            (f.pivot !== undefined ? ', hinged on <b>' + C.cellName(f.pivot) + '</b>' : '') +
-            '. They are amber, with the connecting geometry drawn over them.',
-      () => '<span class="step">Level 4 — what it kills</span>' +
+            '</b>.' + (f.units && f.units.length ? ' The unit' + (f.units.length > 1 ? 's to look at are' : ' to look at is') +
+            ' tinted on the board.' : ''),
+      () => '<span class="step">Level 3 — the pattern</span>' +
+            (f.cells.length === 1
+              ? 'The square doing the work is <b>' + C.cellName(f.cells[0]) + '</b>. It’s in amber.'
+              : 'The squares doing the work are <b>' + f.cells.map(C.cellName).join(', ') + '</b>' +
+                (f.pivot !== undefined ? ', hinged on <b>' + C.cellName(f.pivot) + '</b>' : '') +
+                '. They’re in amber' + (f.lines && f.lines.length ? ', with lines drawn between them' : '') + '.'),
+      () => '<span class="step">Level 4 — ' + (f.placement ? 'what goes in' : 'what it removes') + '</span>' +
             (f.placement
               ? '<b>' + C.cellName(f.placement.cell) + '</b> must be <b>' + f.placement.digit + '</b>.'
-              : f.elims.length + (f.elims.length === 1 ? ' candidate dies: <b>' : ' candidates die: <b>') +
+              : f.elims.length + (f.elims.length === 1 ? ' candidate goes: <b>' : ' candidates go: <b>') +
                 f.elims.map(e => e.digit + ' from ' + C.cellName(e.cell)).join(', ') + '</b>.'),
       () => '<span class="step">Level 5 — why</span>' + f.why +
             (lessonHref(f.id) ? ' <a href="' + lessonHref(f.id) +
@@ -1635,15 +1641,15 @@
     renderSaved();
     iSay(res.message, res.walk.filled === 81 ? 'good' : '');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    flash('Your puzzle is on the board — play it as you would any other. If you are already ' +
-          'well into it, press Catch me up to skip the moves you have made.');
+    flash('Your puzzle is on the board: play it as you would any other. If you’re already ' +
+          'well into it, press Catch me up to skip the moves you’ve made.');
   }
 
   /* Checking is up to a few hundred solver runs when the grid turns out to be
      wrong — under a second, but it blocks, so the panel says what it is doing
      and the work waits one frame for that to land on screen. */
   function check(text, seed) {
-    iSay('Checking the grid… if something is off, working out where takes a second or two.');
+    iSay('Checking the grid… if something’s wrong, finding where takes a second or two.');
     setTimeout(() => {
       const res = I.analyze(text, NAMES, onMaster() ? M : null);
       if (res.ok) acceptImport(res);
@@ -1730,16 +1736,16 @@
     const played = w.played.map(x => x[1] + ' × ' + NAMES[x[0]]).join(', ') || 'nothing';
     if (w.stopped) {
       iSay('Played ' + played + ', and stopped at the first <b>' + NAMES[w.stopped.id] +
-        '</b> — ' + w.filled + ' of 81 squares filled, notes in. That is the wall, and the ' +
-        'coach is on it: hunt it yourself before you press <b>Show me more</b>.');
+        '</b>, with ' + w.filled + ' of 81 squares filled and notes in. That’s where you’re stuck, and the ' +
+        'coach is ready: look for it yourself before you press <b>Show me more</b>.');
     } else if (w.filled === 81) {
       iSay('That solved it outright — ' + played + ' — without needing anything advanced. ' +
-        'So if you are stuck on this puzzle, what you are missing is not a pattern: press ' +
-        '<b>Restart this one</b>, play your own position back in, and let autocheck find the ' +
-        'entry that is wrong.', 'good');
+        'So if you’re stuck on this puzzle, you aren’t missing a pattern: press ' +
+        '<b>Restart this one</b>, enter your own position again, and let Autocheck find the ' +
+        'wrong entry.', 'good');
     } else {
-      iSay('Played ' + played + ', and then nothing more fires — ' + w.filled + ' of 81 ' +
-        'squares. This one needs something past the nine patterns this site teaches.', 'warn');
+      iSay('Played ' + played + ', and then nothing else works, with ' + w.filled + ' of 81 ' +
+        'squares filled. This one needs something beyond the nine patterns this site teaches.', 'warn');
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -1789,10 +1795,10 @@
      whichever panel the button was pressed in. */
   function copyLink(say) {
     const url = window.location.href;
-    const ok = () => say('Link copied. It carries the puzzle itself, so it opens the same ' +
+    const ok = () => say('Link copied. The puzzle is stored in the link itself, so it opens the same ' +
                          'board on any device.', 'good');
-    const no = () => say('No clipboard available here — the link is in the address bar, and ' +
-                         'it carries the puzzle: ' + url);
+    const no = () => say('Couldn’t copy it here, but the link is in the address bar, and ' +
+                         'the puzzle is stored in it: ' + url);
     try {
       if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, no);
       else no();
@@ -1895,7 +1901,7 @@
     S.pick = null; S.level = 0;
     recompute();
     flash(onMaster()
-      ? 'Master tier: the coach now reads uniqueness, finned fish, colouring, wings and chains as well.'
+      ? 'Master tier: the coach now looks for uniqueness, finned fish, colouring, wings and chains too.'
       : 'Advanced tier: back to the nine.', '');
   });
 
@@ -1993,6 +1999,6 @@
   else if (kept) resume(kept);
   else {
     newPuzzle();
-    if (first) iSay('The puzzle in that link does not read as a real one. ' + first.message, 'warn');
+    if (first) iSay('The puzzle in that link doesn’t look like a valid one. ' + first.message, 'warn');
   }
 })();

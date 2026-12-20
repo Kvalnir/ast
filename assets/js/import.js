@@ -167,8 +167,8 @@
     }
     const cells = [...new Set(reps.map(r => r.cell))];
     if (!cells.length) return '';
-    return ' These squares are each a single change away from a real puzzle, and are marked on ' +
-           'the board: ' + cellList(cells, 6) + '. Re-read those against the printed grid.';
+    return ' Changing any one of these squares could make it a real puzzle, and they’re marked on ' +
+           'the board: ' + cellList(cells, 6) + '. Check those against the printed grid.';
   }
 
   /* Play the position with the coach's own detectors, cheapest move first — the
@@ -250,17 +250,17 @@
     const who = w.master ? 'both tiers' : 'the nine patterns';
     if (w.filled === 81) {
       return hard.length
-        ? 'Read clean, and ' + who + ' take it all the way. Past the singles it needs ' +
+        ? 'All read, and ' + who + ' solve it completely. Beyond the singles it needs ' +
           needs + '.'
-        : 'Read clean — and it falls to singles, locked candidates and subsets alone, with ' +
-          'nothing advanced needed. If you are stuck on it, look first for an entry of yours ' +
-          'that is wrong rather than a pattern you have missed.';
+        : 'All read, and it can be solved with singles, locked candidates, pairs and triples alone, ' +
+          'with nothing advanced needed. If you’re stuck on it, look first for a wrong entry ' +
+          'rather than a pattern you’ve missed.';
     }
-    return 'Read clean, and it is a real puzzle — but ' + who + ' here stall at ' +
+    return 'All read, and it’s a real puzzle, but ' + who + ' here get stuck at ' +
       w.filled + ' of 81 squares' + (hard.length ? ', after ' + needs : '') +
-      '. Past that it wants something this site does not teach' +
+      '. Beyond that it needs something this site doesn’t teach' +
       (w.master ? '' : ' on this tier') + '. Import it anyway if you ' +
-      'want the coach for the part it can see.';
+      'want the coach for the part it can help with.';
   }
 
   /* The whole import in one call. Returns either a bank-shaped puzzle or a
@@ -276,7 +276,7 @@
     }
     if (p.length !== 81) {
       return { ok: false, code: 'length', cells: [],
-        message: p.length + ' characters read and a grid is 81. Blanks count: use 0 or a dot for ' +
+        message: p.length + ' characters read, but a grid has 81. Blanks count: use 0 or a dot for ' +
                  'every empty square.' };
     }
     const grid = C.parse(p);
@@ -289,18 +289,18 @@
     const clash = conflicts(grid);
     if (clash.length) {
       return { ok: false, code: 'conflict', cells: clash,
-        message: 'Two of the same digit share a row, column or box — ' + cellList(clash, 6) +
-                 ', marked on the board. One of them is misread.' };
+        message: 'The same digit appears twice in a row, column or box: ' + cellList(clash, 6) +
+                 ', marked on the board. One of them was entered wrong.' };
     }
 
     const sols = C.solve(grid, 2);
     if (!sols.length) {
       const reps = repairs(grid, 'edit');
       return { ok: false, code: 'unsolvable', cells: [...new Set(reps.map(r => r.cell))],
-        message: 'No arrangement completes this grid, so one of the digits is misread.' +
+        message: 'This grid can’t be completed, so one of the digits was entered wrong.' +
           (reps.length ? repairLine(reps)
-                       : ' No single change fixes it either, so more than one is wrong — ' +
-                         'worth clearing the grid and reading it again.') };
+                       : ' No single change fixes it either, so more than one is wrong. ' +
+                         'It’s worth clearing the grid and entering it again.') };
     }
     if (sols.length > 1) {
       const differ = [];
@@ -312,11 +312,11 @@
       if (!reps.length) reps = repairs(grid, 'edit');
       return { ok: false, code: 'multiple',
         cells: reps.length ? [...new Set(reps.map(r => r.cell))] : differ,
-        message: 'This grid has more than one solution, which a printed puzzle never does — ' +
+        message: 'This grid has more than one solution, which a printed puzzle never does, ' +
           'so a given is missing. Only ' + givens +
-          ' are in' + (givens < 17 ? ', and no sudoku is unique below 17' : '') + '.' +
+          ' are entered' + (givens < 17 ? ', and no sudoku with fewer than 17 has only one solution' : '') + '.' +
           (reps.length ? repairLine(reps)
-                       : ' The two solutions disagree on ' + differ.length + ' squares, marked ' +
+                       : ' The two solutions differ in ' + differ.length + ' squares, marked ' +
                          'on the board; the one you skipped is among them.') };
     }
 

@@ -64,18 +64,18 @@ BUG_SECTION = '''
       <span class="eyebrow"><i>12</i> Uniqueness</span>
       <h2><a href="master.html#bug">BUG+1</a></h2>
       <p class="what">%s</p>
-      <p class="guard"><span>Why there is no drill here</span>BUG+1 is not a pattern you can point
-        at, and cannot be made into one. It is a statement about <b>every unsolved square at once</b> — all of them
-        down to two marks except a single square with three — so a fair figure of it is sixty dots
-        and one number, and there is nothing in it to recognise or to get wrong. You will notice
-        the position or you will not.</p>
+      <p class="guard"><span>Why there is no drill here</span>BUG+1 isn&rsquo;t a pattern you can point
+        at, and it can&rsquo;t be turned into one. It&rsquo;s about <b>every unsolved square at once</b> (all of them
+        down to two marks except one square with three), so an honest figure of it would be sixty dots
+        and one number, with nothing in it to recognise or get wrong. You&rsquo;ll either notice
+        the position or you won&rsquo;t.</p>
       <a class="reveal" href="master.html#bug">Read it on the lesson page</a>
     </div>
     <div class="spots galnone">
       <p>What to do instead: when a hard puzzle thins out and every square you look at is down to
-      two marks, stop and count. One square with three is the whole trigger. The
-      <a href="trainer.html">trainer</a> checks for it on every move of the Master tier, and it will
-      not offer it unless the digits on your board still lead to exactly one answer.</p>
+      two marks, stop and count. One square with three is all you&rsquo;re looking for. The
+      <a href="trainer.html">trainer</a> checks for it after every move on the Master tier, and
+      won&rsquo;t offer it unless the digits on your board still lead to exactly one solution.</p>
     </div>
   </section>''' % TECH["bug"]["what"]
 
@@ -146,24 +146,24 @@ PAGE = '''<!DOCTYPE html>
   <header class="galhero">
     <p class="kicker">Master tier · recognition drill</p>
     <h1>Nine of each. <em>Three are lying.</em></h1>
-    <p class="lede">The <a href="gallery.html">Advanced gallery</a>'s drill, one tier up, and harder in a particular way: here the near misses are <b>sound readings of the wrong thing</b> — a rectangle that cannot swap, fins in two boxes, a chain that comes back on the wrong digit. Six of each nine are real. Read the figure, decide, then tap it.</p>
-    <p class="lede">Two kinds of figure. A single-digit technique — fins, kites, empty rectangles, colouring — shows one digit's whole map, the way the News+ highlight does. A chain shows only its own squares and their marks: the question is whether the links hold, not whether you can find them.</p>
+    <p class="lede">The same drill as the <a href="gallery.html">Advanced gallery</a>, one tier up, and harder in one particular way: here the near misses are <b>correct readings of something that isn&rsquo;t the technique</b>, like a rectangle that can&rsquo;t swap, fins in two boxes, or a chain that ends on the wrong digit. Six of each nine are real. Look at the figure, decide, then tap it.</p>
+    <p class="lede">There are two kinds of figure. A single-digit technique (fins, kites, empty rectangles, colouring) shows everywhere one digit can go, the way the News+ highlight does. A chain shows only its own squares and their marks: the question is whether the links hold, not whether you can find them.</p>
     <div class="legend cribleg">
       <p><span class="swatch b"></span> Amber cells are the pattern you were asked about</p>
       <p><span class="swatch l"></span> Lines connect the pattern: one colour per pair, and a dashed line takes the colours of both pairs it joins</p>
       <p><span class="swatch p"></span> Ringed cells are ends, fins and wings</p>
-      <p><span class="swatch k"></span> Struck red digits are what it kills</p>
+      <p><span class="swatch k"></span> Struck red digits are the candidates it removes</p>
       <p><span class="swatch f"></span> A red ring is the mark that breaks it</p>
       <p><span class="swatch n"></span> Grey is the rest of the position; a dot is a cell with more marks than fit</p>
     </div>
-    <p class="galnote">Positions are real states of real puzzles, and every elimination claimed was checked against the puzzle's own solution before the figure was drawn — by <code>assets/js/master.js</code>, the detectors the trainer runs. See <code>tools/harvest-master.js</code>.</p>
+    <p class="galnote">The positions are real points in real puzzles, and every elimination was checked against the puzzle&rsquo;s own solution before the figure was drawn, using <code>assets/js/master.js</code>, the code the trainer runs. See <code>tools/harvest-master.js</code>.</p>
   </header>
 
 <nav aria-label="Techniques">%s</nav>
 %s
 
   <footer>
-    <p>Cover the captions, work a row of nine, and only then check. When the pattern you are unsure about is one you are actually looking at rather than one of these, the <a href="check.html">pattern check</a> audits it condition by condition — and on this tier most of what it reports is a count only your own grid can settle. Square references use <code>r5c3</code> for row 5, column 3.</p>
+    <p>Cover the captions, do a row of nine, and only then check. When you&rsquo;re unsure about a pattern in a puzzle you&rsquo;re actually playing, the <a href="check.html">pattern check</a> goes through it condition by condition, and at this level most of what it reports is a count only your own grid can settle. Squares are named like <code>r5c3</code>, for row 5, column 3.</p>
   </footer>
 
 </div>
