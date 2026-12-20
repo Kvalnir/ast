@@ -19,7 +19,7 @@
 import json
 import random
 from master_data import TECH, ORDER
-from masterfig import figure, killed, cold_cap
+from masterfig import figure, killed, cold_cap, cellname
 from mini import mini
 
 EX = json.load(open("./master-examples.json"))
@@ -31,6 +31,11 @@ def spot_html(inst, ok):
     cold = cold_cap(inst)
     if ok:
         kills = killed(inst)
+        # Skip the tally when the explanation's last sentence already names every square
+        # and digit in it ("Either way, r5c8 loses the 5.")
+        last = (inst["why"] or "").rstrip().split(". ")[-1]
+        if kills and all(cellname(i) in last and ("the %d" % d) in last for i, d in inst["elims"]):
+            kills = ""
         warm = '<b>Yes.</b> ' + (inst["why"] or "") + ((' <b>' + kills + '</b>') if kills else '')
     else:
         miss = inst["miss"] or "it fails one of the conditions."
@@ -156,14 +161,14 @@ PAGE = '''<!DOCTYPE html>
       <p><span class="swatch f"></span> A red ring is the mark that breaks it</p>
       <p><span class="swatch n"></span> Grey is the rest of the position; a dot is a cell with more marks than fit</p>
     </div>
-    <p class="galnote">The positions are real points in real puzzles, and every elimination was checked against the puzzle&rsquo;s own solution before the figure was drawn, using <code>assets/js/master.js</code>, the code the trainer runs. See <code>tools/harvest-master.js</code>.</p>
+    <p class="galnote">The positions are real points in real puzzles, and every elimination was checked against the puzzle&rsquo;s own solution before the figure was drawn, using the code the trainer runs. Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. Strong links, fins and the other words are explained in <a href="master-cheatsheet.html#glossary">the cheat sheet&rsquo;s glossary</a>.</p>
   </header>
 
 <nav aria-label="Techniques">%s</nav>
 %s
 
   <footer>
-    <p>Cover the captions, do a row of nine, and only then check. When you&rsquo;re unsure about a pattern in a puzzle you&rsquo;re actually playing, the <a href="check.html">pattern check</a> goes through it condition by condition, and at this level most of what it reports is a count only your own grid can settle. Squares are named like <code>r5c3</code>, for row 5, column 3.</p>
+    <p>Cover the captions, do a row of nine, and only then check. When you&rsquo;re unsure about a pattern in a puzzle you&rsquo;re actually playing, the <a href="check.html">pattern check</a> goes through it condition by condition, and at this level most of what it reports is a count only your own grid can settle.</p>
   </footer>
 
 </div>

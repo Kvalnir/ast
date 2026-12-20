@@ -313,7 +313,7 @@
       return { ok: false, code: 'multiple',
         cells: reps.length ? [...new Set(reps.map(r => r.cell))] : differ,
         message: 'This grid has more than one solution, which a printed puzzle never does, ' +
-          'so a given is missing. Only ' + givens +
+          'so a digit is missing. Only ' + givens +
           ' are entered' + (givens < 17 ? ', and no sudoku with fewer than 17 has only one solution' : '') + '.' +
           (reps.length ? repairLine(reps)
                        : ' The two solutions differ in ' + differ.length + ' squares, marked ' +

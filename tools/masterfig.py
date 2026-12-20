@@ -173,7 +173,14 @@ def killed(inst, cap=4):
     es = inst["elims"]
     if not es:
         return ""
-    if len(es) > cap:
-        head = ", ".join("%d from %s" % (d, cellname(i)) for i, d in es[:cap])
-        return head + " and %d more." % (len(es) - cap)
-    return ", ".join("%d from %s" % (d, cellname(i)) for i, d in es) + "."
+    by_digit, by_cell = {}, {}
+    for i, d in es:
+        by_digit.setdefault(d, []).append(i)
+        by_cell.setdefault(i, []).append(d)
+    if len(by_cell) == 1:
+        (i, ds), = by_cell.items()
+        ds = [str(d) for d in ds]
+        return "%s loses its %s." % (
+            cellname(i), ds[0] if len(ds) == 1 else ", ".join(ds[:-1]) + " and " + ds[-1])
+    return "; ".join("%s %s the %d" % (names(cs, cap), "loses" if len(cs) == 1 else "lose", d)
+                     for d, cs in by_digit.items()) + "."

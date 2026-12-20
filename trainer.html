@@ -37,7 +37,7 @@
     <h1 class="sr-only">Pattern trainer</h1>
     <div class="tmeta" id="tmeta">
       <span class="badge lvl" id="mLevel">—</span>
-      <span class="badge" id="mGivens">—</span>
+      <span class="badge" id="mGivens" title="Givens: the digits the puzzle starts with">—</span>
       <span class="badge" id="mNeeds">—</span>
       <span class="tprog" title="Squares filled"><span class="tprog-bar"><span id="mProgBar"></span></span><span class="tprog-n" id="mProg">— / 81</span></span>
     </div>
@@ -147,7 +147,7 @@
     <div class="setrow">
       <label><input type="checkbox" id="sAutocheck" checked> Autocheck</label>
       <label><input type="checkbox" id="sAutoRemove" checked> Clear notes on entry</label>
-      <label><input type="checkbox" id="sHighlightPeers" checked> Highlight peers</label>
+      <label><input type="checkbox" id="sHighlightPeers" checked> Highlight row, column and box</label>
       <label>Coach
         <select id="sCoach">
           <option value="off">Off</option>
@@ -164,7 +164,7 @@
       <button class="tbtn" id="bNew">New puzzle</button>
       <button class="tbtn" id="bRestart">Restart this one</button>
       <button class="tbtn" id="bCheckNotes" title="The one thing News+ can’t check">Check my notes</button>
-      <button class="tbtn" id="bClearBase" title="Play out every single, pointing pair, claiming and subset, and stop at the first advanced pattern">Clear the basics</button>
+      <button class="tbtn" id="bClearBase" title="Play out every single, pointing pair, claiming move, pair and triple, and stop at the first advanced pattern">Clear the basics</button>
     </div>
     <button class="tbtn cta" id="bTypeIn" type="button">Type in the puzzle you’re stuck on</button>
     <!-- The quick way in: the printed grid as one run of characters. The box
@@ -226,7 +226,7 @@
       <h2>Import a puzzle</h2>
       <span class="badge" id="iCount" hidden>—</span>
     </summary>
-    <p class="note" id="iNote">Stuck on a puzzle somewhere else? Type in its printed digits and the coach will work on that one instead. You only enter the givens; it works out the rest.</p>
+    <p class="note" id="iNote">Stuck on a puzzle somewhere else? Type in its printed digits and the coach will work on that one instead. You only need the digits it started with, not your notes; it works out the rest.</p>
 
     <div class="coachrow" id="iStart">
       <button class="tbtn" id="bPaste" title="81 characters, 0 or . for a blank">Type the digits</button>

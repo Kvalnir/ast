@@ -55,7 +55,7 @@ SWORDFISH = _swordfish()
 
 TECH = [
     dict(
-        id="pointing", n="02", family="Interaction", title="Pointing pair",
+        id="pointing", n="02", family="Box and line", title="Pointing pair",
         what="Inside one box, every place a digit can go is in the same row or column.",
         find="A box with two or three spots for a digit, all on one line.",
         kill="That digit, from the rest of the line, outside the box.",
@@ -67,7 +67,7 @@ TECH = [
                "3-1": ("d", "·"), "5-6": ("d", "·"), "1-8": ("d", "·")},
     ),
     dict(
-        id="claiming", n="03", family="Interaction", title="Claiming",
+        id="claiming", n="03", family="Box and line", title="Claiming",
         what="In one row or column, every place a digit can go is inside the same box.",
         find="A line with two or three spots for a digit, all inside one box.",
         kill="That digit, from the rest of the box.",
@@ -79,7 +79,7 @@ TECH = [
                "2-5": ("d", "·"), "4-8": ("d", "·")},
     ),
     dict(
-        id="naked-pair", n="04", family="Subset", title="Naked pair",
+        id="naked-pair", n="04", family="Pairs and triples", title="Naked pair",
         what="Two cells in one unit hold the same two candidates and nothing else.",
         find="Two cells in a unit with exactly the same two marks.",
         kill="Both digits, from every other cell in that unit.",
@@ -93,7 +93,7 @@ TECH = [
                "5-1": ("x", "3"), "5-5": ("x", "8"), "5-9": ("x", "3")},
     ),
     dict(
-        id="naked-triple", n="05", family="Subset", title="Naked triple",
+        id="naked-triple", n="05", family="Pairs and triples", title="Naked triple",
         what="Three cells hold only three candidates between them. No single cell needs all three.",
         find="Three cells in a unit whose marks add up to just three digits.",
         kill="All three digits, from every other cell in that unit.",
@@ -105,7 +105,7 @@ TECH = [
                "5-2": ("x", "9"), "5-3": ("x", "13"), "5-6": ("x", "39")},
     ),
     dict(
-        id="hidden-pair", n="06", family="Subset", title="Hidden pair",
+        id="hidden-pair", n="06", family="Pairs and triples", title="Hidden pair",
         what="In one unit, two digits can only go in the same two cells, hidden among other candidates.",
         find="Two digits that can only go in the same two cells of a unit.",
         kill="Every <em>other</em> candidate, from those two cells.",
@@ -171,7 +171,7 @@ TRIGGERS = [
     ("A box&rsquo;s spots for one digit are all on one line", "pointing", "Pointing pair &mdash; clear it from the rest of the line, outside the box"),
     ("A line&rsquo;s spots for one digit are all in one box", "claiming", "Claiming &mdash; clear it from the rest of the box"),
     ("Two cells in a unit show the same two marks", "naked-pair", "Naked pair &mdash; clear both digits from the rest of the unit"),
-    ("Three sparse cells with only three digits between them", "naked-triple", "Naked triple &mdash; clear all three from the rest of the unit"),
+    ("Three cells with only three digits between them", "naked-triple", "Naked triple &mdash; clear all three from the rest of the unit"),
     ("Two digits that fit only the same two squares, in a unit with six or more empty squares", "hidden-pair", "Hidden pair &mdash; clear everything else from those two cells"),
     ("Three digits that fit only the same three squares, in a unit with seven or more empty squares", "index.html#hidden-triple", "Hidden triple &mdash; clear everything else from those three cells"),
     ("Two lines, two spots each, lined up at both ends", "x-wing", "X-Wing &mdash; clear the digit from the rest of both crossing lines"),
@@ -183,7 +183,7 @@ TRIGGERS = [
 LOOP = [
     "Fill in every single you can see. Then Autofill Notes, <b>once</b>.",
     "Highlight each digit in turn. Check the boxes for a digit stuck on one line, then the lines for a digit stuck in one box.",
-    "Highlight off. Look at the sparse squares, two marks then three, for pairs and triples.",
+    "Highlight off. Look at the squares with only two marks, then three, for pairs and triples.",
     "In units with six or more empty squares, highlight each digit and count where it can go. Two digits sharing two squares are a hidden pair; with seven or more empty squares, three sharing three are a hidden triple.",
     "Highlight each digit again and count its spots in each row and column. Lines with exactly two are what X-Wings and skyscrapers are made of.",
     "One strip of three boxes at a time: two squares with two marks that see each other and share a digit tell you what an XY-Wing&rsquo;s third square must be.",
@@ -192,15 +192,16 @@ LOOP = [
 
 GLOSSARY = [
     ("Unit", "Any row, column or box: nine cells that must hold 1&ndash;9 once each."),
+    ("Line", "A row or a column, when it doesn&rsquo;t matter which."),
     ("Candidate", "A digit that can still go in a cell. Your pencil marks."),
     ("Spot", "A cell where a particular digit is still a candidate. &ldquo;Two spots&rdquo; means two places it could go in that unit."),
+    ("Single", "A cell with only one candidate left (a naked single), or a digit with only one spot left in a unit (a hidden single). Fill these in before anything else."),
     ("Sees", "Two cells see each other if they share a row, column or box. They can&rsquo;t both hold the same digit."),
     ("Strong link", "A unit with exactly two spots for a digit, so one of them must be right."),
     ("Loose end", "In a skyscraper, the spot on each line that isn&rsquo;t in the shared column (or row)."),
     ("Bi-value cell", "A cell with exactly two candidates. What pairs, wings and chains are built from."),
-    ("Footprint", "Every spot one digit has in one unit. You read it digit first, not cell first."),
     ("Locked candidates", "The general name for pointing pairs and claiming."),
-    ("Base / crossing line", "In an X-Wing or swordfish, the lines you count spots in, and the lines you delete from."),
+    ("Crossing lines", "In an X-Wing or swordfish, the lines the spots line up in: the columns, if you counted spots in rows. The digit comes out of the rest of them."),
     ("Hinge", "In an XY-Wing, the middle cell that sees both wings."),
     ("Wing", "In an XY-Wing, each of the two cells the hinge sees. Each shares one digit with the hinge, and the two wings share the digit that gets removed."),
     ("Deadly pattern", "Four cells at the corners of a rectangle in two boxes, all holding the same two candidates. A puzzle with one solution can&rsquo;t contain one. <a href=\"index.html#uniqueness\">The note at the end of the lesson</a> explains why it&rsquo;s a footnote here rather than a tenth card."),
@@ -292,6 +293,7 @@ HTML = f'''<!DOCTYPE html>
       <p><span class="swatch k"></span> Struck red digits are the candidates it removes</p>
       <p><span class="swatch n"></span> Grey digits are other spots for the same digit, and a dot is any unsolved cell</p>
     </div>
+    <p class="galnote">Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. Words like <i>spot</i> and <i>unit</i> are explained in the <a href="#glossary">glossary</a> at the bottom.</p>
   </header>
 
   <div class="cards">{CARDS}
@@ -307,9 +309,9 @@ HTML = f'''<!DOCTYPE html>
   <section class="block cribblock" id="triggers">
     <span class="eyebrow"><i>B</i> Diagnosis</span>
     <h2>What you see, what to try</h2>
-    <p>In play these work as cues rather than logic: you notice something on the board, and it tells you what to try. Roughly from the quickest move to the slowest.</p>
+    <p>These are prompts, not proofs: you notice something on the board, and it tells you what to try. They&rsquo;re listed roughly from the quickest move to the slowest.</p>
     <ol class="triage">{TRIG}</ol>
-    <p class="hint">If nothing works, you missed something in the scan or a digit is wrong.<br>Pick three digits and make sure each one can still go somewhere in every row, column and box.<br>A digit with nowhere to go means a mistake several moves back, and no technique will fix it.</p>
+    <p class="hint">If nothing works, you missed something in the scan or crossed out a note by mistake.<br>Pick three digits and make sure each one can still go somewhere in every row, column and box.<br>A digit with nowhere to go means a mistake several moves back, and no technique will fix it.</p>
   </section>
 
   <section class="block cribblock" id="glossary">
@@ -319,7 +321,7 @@ HTML = f'''<!DOCTYPE html>
   </section>
 
   <footer>
-    <p>These figures use the same positions that <a href="index.html">the lesson</a> works through in full, and every elimination shown is checked against the puzzle&rsquo;s solution. Squares are named like <code>r5c3</code>, for row 5, column 3. To practise the patterns on a live board, open the <a href="trainer.html">trainer</a>.</p>
+    <p>These figures use the same positions that <a href="index.html">the lesson</a> works through in full, and every elimination shown is checked against the puzzle&rsquo;s solution. To practise the patterns on a live board, open the <a href="trainer.html">trainer</a>.</p>
   </footer>
 
 </div>

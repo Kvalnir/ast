@@ -9,7 +9,7 @@
  * they clear storage. There is no build step to do this automatically —
  * changing it is part of editing the site.
  */
-const VERSION = 'v68';  // v68: the lesson says what its words mean, and the XY-Wing what a hinge and a wing are
+const VERSION = 'v69';  // v69: every page explains its words: square names, box numbers, glossary links, plainer labels and captions
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

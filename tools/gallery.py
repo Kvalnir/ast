@@ -843,19 +843,19 @@ def warm_cap(inst, ok):
 # one on the way it lies to you — which is what the three near misses in every
 # row are drawn from.
 TECH = [
-    dict(id="pointing", kind="pointing", n="02", family="Interaction", title="Pointing pair",
+    dict(id="pointing", kind="pointing", n="02", family="Box and line", title="Pointing pair",
          what="Inside one box, every place a digit can go is in the same row or column.",
          guard="Check the whole box first. If the digit has one more spot anywhere else in the box, off that line, there&rsquo;s nothing here."),
-    dict(id="claiming", kind="claiming", n="03", family="Interaction", title="Claiming",
+    dict(id="claiming", kind="claiming", n="03", family="Box and line", title="Claiming",
          what="In one row or column, every place a digit can go is inside the same box.",
          guard="Easy to get backwards. It&rsquo;s the rest of the <b>box</b> that loses the digit, and only if the line has no spot for it outside that box."),
-    dict(id="naked-pair", kind="naked_2", n="04", family="Subset", title="Naked pair",
+    dict(id="naked-pair", kind="naked_2", n="04", family="Pairs and triples", title="Naked pair",
          what="Two cells in one unit hold the same two candidates and nothing else.",
          guard="Both cells must hold <b>nothing but</b> those two digits. A 3/8/9 next to a 3/8 isn&rsquo;t half a pair; it&rsquo;s a cell a real pair would trim."),
-    dict(id="naked-triple", kind="naked_3", n="05", family="Subset", title="Naked triple",
+    dict(id="naked-triple", kind="naked_3", n="05", family="Pairs and triples", title="Naked triple",
          what="Three cells holding only three candidates between them. No single cell needs all three.",
          guard="A cell with four or more marks can never be part of a triple, and three cells holding <b>four</b> digits between them is the most common mistake here."),
-    dict(id="hidden-pair", kind="hidden_2", n="06", family="Subset", title="Hidden pair",
+    dict(id="hidden-pair", kind="hidden_2", n="06", family="Pairs and triples", title="Hidden pair",
          what="In one unit, two digits can only go in the same two cells, hidden among other marks.",
          guard="Check the whole unit, not just the two cells. If either digit can go anywhere else, there&rsquo;s no pair.",
          more='<a class="reveal galmore" href="#hidden-triple-boards">Find a hidden triple on a full board</a>'),
@@ -864,7 +864,7 @@ TECH = [
          guard="<b>Exactly</b> two spots per line. A line with three, even if two are in your columns, proves nothing."),
     dict(id="swordfish", kind="swordfish", n="08", family="Single digit", title="Swordfish",
          what="An X-Wing with an extra line: three rows where a digit has two or three spots each, all in the same three columns.",
-         guard="Three lines whose spots fall in <b>four</b> crossing lines aren&rsquo;t a swordfish, and that&rsquo;s what most of them turn out to be."),
+         guard="Three rows whose spots fall in <b>four</b> columns aren&rsquo;t a swordfish, and that&rsquo;s what most of them turn out to be."),
     dict(id="skyscraper", kind="skyscraper", n="09", family="Single digit", title="Skyscraper",
          what="Two rows where a digit has two spots each, lined up in one column but not the other. One of the two loose ends must be the digit.",
          guard="Check the loose ends. If they line up as well, it&rsquo;s an X-Wing; if they share a box, it&rsquo;s a pointing pair."),
@@ -1067,9 +1067,9 @@ def triple_section():
     return '''
   <section class="boardsec" id="hidden-triple-boards">
     <div class="boardintro">
-      <span class="eyebrow"><i>06</i> Subset</span>
+      <span class="eyebrow"><i>06</i> Pairs and triples</span>
       <h2>Find the hidden triple</h2>
-      <p>It isn&rsquo;t one of the nine, and it&rsquo;s the pattern you&rsquo;re most likely to miss, because its squares are the crowded ones you skip when you look for sparse squares. %s boards with every pencil mark filled in, each stopped where nothing simpler is left and a hidden triple is the next move. Each has exactly one. Look first; the button under each board reveals it in three steps: the unit, the three digits, then the whole thing. On the early boards the triple is in the emptiest unit on the board, which is where you&rsquo;d start looking; the later ones make you look further.</p>
+      <p>It isn&rsquo;t one of the nine, and it&rsquo;s the pattern you&rsquo;re most likely to miss, because its squares are the crowded ones you skip when you look for squares with only a few marks. %s boards with every pencil mark filled in, each stopped where nothing simpler is left and a hidden triple is the next move. Each has exactly one. Look first; the button under each board reveals it in three steps: the unit, the three digits, then the whole thing. On the early boards the triple is in the emptiest unit on the board, which is where you&rsquo;d start looking; the later ones make you look further.</p>
       <p>Every one is in a unit with seven or more empty squares, and on %s of them no unit on the board has more. That&rsquo;s not luck: with six or fewer, the same move shows up as a naked pair or triple in the other squares, and you&rsquo;d have found it that way. On %s of the boards, no square holds all three digits. <a href="index.html#hidden-triple">The lesson</a> explains how to search.</p>
     </div>
     <div class="boards">%s
@@ -1132,14 +1132,14 @@ PAGE = '''<!DOCTYPE html>
       <p><span class="swatch f"></span> A red ring is the mark that breaks it</p>
       <p><span class="swatch n"></span> Grey is the rest of the position; a dot is a cell with more marks than fit</p>
     </div>
-    <p class="galnote">Single-digit figures show everywhere one digit can go, the way the News+ highlight does. Pair and triple figures show one unit&rsquo;s marks. XY-Wing figures show every square on the board with two marks. The positions are real, and every elimination is checked against the puzzle&rsquo;s solution before the figure is drawn (see <code>tools/gallery.py</code>).</p>
+    <p class="galnote">Single-digit figures show everywhere one digit can go, the way the News+ highlight does. Pair and triple figures show one unit&rsquo;s marks. XY-Wing figures show every square on the board with two marks. The positions are real, and every elimination is checked against the puzzle&rsquo;s solution before the figure is drawn. Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. Words like <i>spot</i> and <i>unit</i> are explained in <a href="cheatsheet.html#glossary">the cheat sheet&rsquo;s glossary</a>.</p>
   </header>
 
 <nav aria-label="Techniques">%s</nav>
 %s
 
   <footer>
-    <p>Spotting patterns is a visual skill, so treat this as practice rather than reading: cover the captions, do a row of nine, and only then check. To test a position you&rsquo;re actually looking at rather than one of these, the <a href="check.html">pattern check</a> takes the cells and marks you can see and checks them condition by condition. Squares are named like <code>r5c3</code>, for row 5, column 3.</p>
+    <p>Spotting patterns is a visual skill, so treat this as practice rather than reading: cover the captions, do a row of nine, and only then check. To test a position you&rsquo;re actually looking at rather than one of these, the <a href="check.html">pattern check</a> takes the cells and marks you can see and checks them condition by condition.</p>
   </footer>
 
 </div>

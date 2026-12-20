@@ -48,12 +48,13 @@
       <p><span class="swatch k"></span> Struck red digits are the candidates it removes</p>
       <p><span class="swatch n"></span> Grey digits are other spots for the same digit, and a dot is any unsolved cell</p>
     </div>
+    <p class="galnote">Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. Words like <i>spot</i> and <i>unit</i> are explained in the <a href="#glossary">glossary</a> at the bottom.</p>
   </header>
 
   <div class="cards">
   <article class="card" id="pointing">
     <div class="cardhead">
-      <span class="eyebrow"><i>02</i> Interaction</span>
+      <span class="eyebrow"><i>02</i> Box and line</span>
       <h2><a href="index.html#pointing">Pointing pair</a></h2>
     </div>
     <div class="cardfig">
@@ -71,7 +72,7 @@
   </article>
   <article class="card" id="claiming">
     <div class="cardhead">
-      <span class="eyebrow"><i>03</i> Interaction</span>
+      <span class="eyebrow"><i>03</i> Box and line</span>
       <h2><a href="index.html#claiming">Claiming</a></h2>
     </div>
     <div class="cardfig">
@@ -89,7 +90,7 @@
   </article>
   <article class="card" id="naked-pair">
     <div class="cardhead">
-      <span class="eyebrow"><i>04</i> Subset</span>
+      <span class="eyebrow"><i>04</i> Pairs and triples</span>
       <h2><a href="index.html#naked-pair">Naked pair</a></h2>
     </div>
     <div class="cardfig">
@@ -107,7 +108,7 @@
   </article>
   <article class="card" id="naked-triple">
     <div class="cardhead">
-      <span class="eyebrow"><i>05</i> Subset</span>
+      <span class="eyebrow"><i>05</i> Pairs and triples</span>
       <h2><a href="index.html#naked-triple">Naked triple</a></h2>
     </div>
     <div class="cardfig">
@@ -125,7 +126,7 @@
   </article>
   <article class="card" id="hidden-pair">
     <div class="cardhead">
-      <span class="eyebrow"><i>06</i> Subset</span>
+      <span class="eyebrow"><i>06</i> Pairs and triples</span>
       <h2><a href="index.html#hidden-pair">Hidden pair</a></h2>
     </div>
     <div class="cardfig">
@@ -219,25 +220,25 @@
     <span class="eyebrow"><i>A</i> Routine</span>
     <h2>When you get stuck, in seven steps</h2>
     <p>Go back to the top whenever you make progress: one placement usually opens up the quick techniques again.</p>
-    <ol class="order"><li>Fill in every single you can see. Then Autofill Notes, <b>once</b>.</li><li>Highlight each digit in turn. Check the boxes for a digit stuck on one line, then the lines for a digit stuck in one box.</li><li>Highlight off. Look at the sparse squares, two marks then three, for pairs and triples.</li><li>In units with six or more empty squares, highlight each digit and count where it can go. Two digits sharing two squares are a hidden pair; with seven or more empty squares, three sharing three are a hidden triple.</li><li>Highlight each digit again and count its spots in each row and column. Lines with exactly two are what X-Wings and skyscrapers are made of.</li><li>One strip of three boxes at a time: two squares with two marks that see each other and share a digit tell you what an XY-Wing&rsquo;s third square must be.</li><li>Make the changes by hand in Notes mode, and never Autofill again.</li></ol>
+    <ol class="order"><li>Fill in every single you can see. Then Autofill Notes, <b>once</b>.</li><li>Highlight each digit in turn. Check the boxes for a digit stuck on one line, then the lines for a digit stuck in one box.</li><li>Highlight off. Look at the squares with only two marks, then three, for pairs and triples.</li><li>In units with six or more empty squares, highlight each digit and count where it can go. Two digits sharing two squares are a hidden pair; with seven or more empty squares, three sharing three are a hidden triple.</li><li>Highlight each digit again and count its spots in each row and column. Lines with exactly two are what X-Wings and skyscrapers are made of.</li><li>One strip of three boxes at a time: two squares with two marks that see each other and share a digit tell you what an XY-Wing&rsquo;s third square must be.</li><li>Make the changes by hand in Notes mode, and never Autofill again.</li></ol>
   </section>
 
   <section class="block cribblock" id="triggers">
     <span class="eyebrow"><i>B</i> Diagnosis</span>
     <h2>What you see, what to try</h2>
-    <p>In play these work as cues rather than logic: you notice something on the board, and it tells you what to try. Roughly from the quickest move to the slowest.</p>
-    <ol class="triage"><li><span class="see">A box&rsquo;s spots for one digit are all on one line</span><span class="try">&rarr; <a href="#pointing">Pointing pair &mdash; clear it from the rest of the line, outside the box</a></span></li><li><span class="see">A line&rsquo;s spots for one digit are all in one box</span><span class="try">&rarr; <a href="#claiming">Claiming &mdash; clear it from the rest of the box</a></span></li><li><span class="see">Two cells in a unit show the same two marks</span><span class="try">&rarr; <a href="#naked-pair">Naked pair &mdash; clear both digits from the rest of the unit</a></span></li><li><span class="see">Three sparse cells with only three digits between them</span><span class="try">&rarr; <a href="#naked-triple">Naked triple &mdash; clear all three from the rest of the unit</a></span></li><li><span class="see">Two digits that fit only the same two squares, in a unit with six or more empty squares</span><span class="try">&rarr; <a href="#hidden-pair">Hidden pair &mdash; clear everything else from those two cells</a></span></li><li><span class="see">Three digits that fit only the same three squares, in a unit with seven or more empty squares</span><span class="try">&rarr; <a href="index.html#hidden-triple">Hidden triple &mdash; clear everything else from those three cells</a></span></li><li><span class="see">Two lines, two spots each, lined up at both ends</span><span class="try">&rarr; <a href="#x-wing">X-Wing &mdash; clear the digit from the rest of both crossing lines</a></span></li><li><span class="see">Two lines, two spots each, lined up at one end only</span><span class="try">&rarr; <a href="#skyscraper">Skyscraper &mdash; clear it from cells that see both loose ends</a></span></li><li><span class="see">Three lines, two or three spots each, in just three crossing lines</span><span class="try">&rarr; <a href="#swordfish">Swordfish &mdash; clear it from the rest of those three crossing lines</a></span></li><li><span class="see">Two bi-value cells that see each other and share one digit</span><span class="try">&rarr; <a href="#xy-wing">XY-Wing &mdash; find the third cell they point to, then clear the wings&rsquo; shared digit from cells that see both</a></span></li></ol>
-    <p class="hint">If nothing works, you missed something in the scan or a digit is wrong.<br>Pick three digits and make sure each one can still go somewhere in every row, column and box.<br>A digit with nowhere to go means a mistake several moves back, and no technique will fix it.</p>
+    <p>These are prompts, not proofs: you notice something on the board, and it tells you what to try. They&rsquo;re listed roughly from the quickest move to the slowest.</p>
+    <ol class="triage"><li><span class="see">A box&rsquo;s spots for one digit are all on one line</span><span class="try">&rarr; <a href="#pointing">Pointing pair &mdash; clear it from the rest of the line, outside the box</a></span></li><li><span class="see">A line&rsquo;s spots for one digit are all in one box</span><span class="try">&rarr; <a href="#claiming">Claiming &mdash; clear it from the rest of the box</a></span></li><li><span class="see">Two cells in a unit show the same two marks</span><span class="try">&rarr; <a href="#naked-pair">Naked pair &mdash; clear both digits from the rest of the unit</a></span></li><li><span class="see">Three cells with only three digits between them</span><span class="try">&rarr; <a href="#naked-triple">Naked triple &mdash; clear all three from the rest of the unit</a></span></li><li><span class="see">Two digits that fit only the same two squares, in a unit with six or more empty squares</span><span class="try">&rarr; <a href="#hidden-pair">Hidden pair &mdash; clear everything else from those two cells</a></span></li><li><span class="see">Three digits that fit only the same three squares, in a unit with seven or more empty squares</span><span class="try">&rarr; <a href="index.html#hidden-triple">Hidden triple &mdash; clear everything else from those three cells</a></span></li><li><span class="see">Two lines, two spots each, lined up at both ends</span><span class="try">&rarr; <a href="#x-wing">X-Wing &mdash; clear the digit from the rest of both crossing lines</a></span></li><li><span class="see">Two lines, two spots each, lined up at one end only</span><span class="try">&rarr; <a href="#skyscraper">Skyscraper &mdash; clear it from cells that see both loose ends</a></span></li><li><span class="see">Three lines, two or three spots each, in just three crossing lines</span><span class="try">&rarr; <a href="#swordfish">Swordfish &mdash; clear it from the rest of those three crossing lines</a></span></li><li><span class="see">Two bi-value cells that see each other and share one digit</span><span class="try">&rarr; <a href="#xy-wing">XY-Wing &mdash; find the third cell they point to, then clear the wings&rsquo; shared digit from cells that see both</a></span></li></ol>
+    <p class="hint">If nothing works, you missed something in the scan or crossed out a note by mistake.<br>Pick three digits and make sure each one can still go somewhere in every row, column and box.<br>A digit with nowhere to go means a mistake several moves back, and no technique will fix it.</p>
   </section>
 
   <section class="block cribblock" id="glossary">
     <span class="eyebrow"><i>C</i> Vocabulary</span>
     <h2>Glossary</h2>
-    <dl class="gloss"><div><dt>Unit</dt><dd>Any row, column or box: nine cells that must hold 1&ndash;9 once each.</dd></div><div><dt>Candidate</dt><dd>A digit that can still go in a cell. Your pencil marks.</dd></div><div><dt>Spot</dt><dd>A cell where a particular digit is still a candidate. &ldquo;Two spots&rdquo; means two places it could go in that unit.</dd></div><div><dt>Sees</dt><dd>Two cells see each other if they share a row, column or box. They can&rsquo;t both hold the same digit.</dd></div><div><dt>Strong link</dt><dd>A unit with exactly two spots for a digit, so one of them must be right.</dd></div><div><dt>Loose end</dt><dd>In a skyscraper, the spot on each line that isn&rsquo;t in the shared column (or row).</dd></div><div><dt>Bi-value cell</dt><dd>A cell with exactly two candidates. What pairs, wings and chains are built from.</dd></div><div><dt>Footprint</dt><dd>Every spot one digit has in one unit. You read it digit first, not cell first.</dd></div><div><dt>Locked candidates</dt><dd>The general name for pointing pairs and claiming.</dd></div><div><dt>Base / crossing line</dt><dd>In an X-Wing or swordfish, the lines you count spots in, and the lines you delete from.</dd></div><div><dt>Hinge</dt><dd>In an XY-Wing, the middle cell that sees both wings.</dd></div><div><dt>Wing</dt><dd>In an XY-Wing, each of the two cells the hinge sees. Each shares one digit with the hinge, and the two wings share the digit that gets removed.</dd></div><div><dt>Deadly pattern</dt><dd>Four cells at the corners of a rectangle in two boxes, all holding the same two candidates. A puzzle with one solution can&rsquo;t contain one. <a href="index.html#uniqueness">The note at the end of the lesson</a> explains why it&rsquo;s a footnote here rather than a tenth card.</dd></div></dl>
+    <dl class="gloss"><div><dt>Unit</dt><dd>Any row, column or box: nine cells that must hold 1&ndash;9 once each.</dd></div><div><dt>Line</dt><dd>A row or a column, when it doesn&rsquo;t matter which.</dd></div><div><dt>Candidate</dt><dd>A digit that can still go in a cell. Your pencil marks.</dd></div><div><dt>Spot</dt><dd>A cell where a particular digit is still a candidate. &ldquo;Two spots&rdquo; means two places it could go in that unit.</dd></div><div><dt>Single</dt><dd>A cell with only one candidate left (a naked single), or a digit with only one spot left in a unit (a hidden single). Fill these in before anything else.</dd></div><div><dt>Sees</dt><dd>Two cells see each other if they share a row, column or box. They can&rsquo;t both hold the same digit.</dd></div><div><dt>Strong link</dt><dd>A unit with exactly two spots for a digit, so one of them must be right.</dd></div><div><dt>Loose end</dt><dd>In a skyscraper, the spot on each line that isn&rsquo;t in the shared column (or row).</dd></div><div><dt>Bi-value cell</dt><dd>A cell with exactly two candidates. What pairs, wings and chains are built from.</dd></div><div><dt>Locked candidates</dt><dd>The general name for pointing pairs and claiming.</dd></div><div><dt>Crossing lines</dt><dd>In an X-Wing or swordfish, the lines the spots line up in: the columns, if you counted spots in rows. The digit comes out of the rest of them.</dd></div><div><dt>Hinge</dt><dd>In an XY-Wing, the middle cell that sees both wings.</dd></div><div><dt>Wing</dt><dd>In an XY-Wing, each of the two cells the hinge sees. Each shares one digit with the hinge, and the two wings share the digit that gets removed.</dd></div><div><dt>Deadly pattern</dt><dd>Four cells at the corners of a rectangle in two boxes, all holding the same two candidates. A puzzle with one solution can&rsquo;t contain one. <a href="index.html#uniqueness">The note at the end of the lesson</a> explains why it&rsquo;s a footnote here rather than a tenth card.</dd></div></dl>
   </section>
 
   <footer>
-    <p>These figures use the same positions that <a href="index.html">the lesson</a> works through in full, and every elimination shown is checked against the puzzle&rsquo;s solution. Squares are named like <code>r5c3</code>, for row 5, column 3. To practise the patterns on a live board, open the <a href="trainer.html">trainer</a>.</p>
+    <p>These figures use the same positions that <a href="index.html">the lesson</a> works through in full, and every elimination shown is checked against the puzzle&rsquo;s solution. To practise the patterns on a live board, open the <a href="trainer.html">trainer</a>.</p>
   </footer>
 
 </div>

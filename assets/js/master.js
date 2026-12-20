@@ -47,15 +47,15 @@
   };
   const IDS = Object.keys(RANK);
   const EXPLAIN = {
-    unique_rect: 'Four cells on a rectangle in two boxes, three of them holding the same two candidates. A puzzle with one answer cannot let the fourth hold only those two, so it loses them.',
-    bug: 'Every unsolved cell down to two candidates except one with three. The board is one step from a position with two answers, and the digit that appears three times in the odd cell out is what prevents it.',
-    finned: 'An X-Wing with one extra spot in a base line, all of it inside one box. The eliminations survive, but only in that box.',
-    kite: 'A row and a column with two spots each for one digit, whose near ends share a box. One of the far ends must be the digit.',
-    empty_rect: 'A box whose candidates for a digit fit in one row and one column of it, joined to a strong link elsewhere. Kills the cell where the two meet.',
-    colouring: 'Colour a digit’s strong links alternately across the board. Two of one colour in a unit kills that colour; any cell seeing both colours loses the digit.',
-    w_wing: 'Two cells holding the same two candidates, joined by a strong link on one of them. Whatever happens, the other digit lands in one of the pair.',
-    xy_chain: 'A chain of two-candidate cells, each sharing a digit with the next, that starts and ends on the same digit. One end or the other must be it.',
-    aic: 'A chain of alternating strong and weak links. It proves that one of its two ends is true, and everything that sees both ends pays for it.'
+    unique_rect: 'Four squares on the corners of a rectangle in two boxes, three of them holding just the same two candidates. If the fourth held only those two as well, the puzzle would have two solutions, so it loses them.',
+    bug: 'Every unsolved square is down to two candidates except one, which has three. Of those three, the one that appears three times in that square’s row, column or box is the answer: without it, the puzzle would have more than one solution.',
+    finned: 'An X-Wing with one or two extra spots in one of its lines, all inside one box. Its eliminations still hold, but only inside that box.',
+    kite: 'A row and a column with just two spots each for one digit, where one spot from each shares a box. Those two can’t both be the digit, so one of the other two ends must be, and any square that sees both loses it.',
+    empty_rect: 'A box whose spots for a digit all lie on one of its rows and one of its columns, plus a line elsewhere with just two spots for that digit. Together they take the digit out of the one square where the two meet.',
+    colouring: 'Follow one digit’s strong links across the board, colouring the spots in two alternating colours. If one colour turns up twice in a unit, every spot of that colour loses the digit; any square that sees both colours loses it too.',
+    w_wing: 'Two squares holding the same two candidates, joined by a strong link on one of those digits. Either way, one of the pair must be the other digit, so any square that sees both loses it.',
+    xy_chain: 'A chain of two-candidate squares, each sharing a digit with the next, that starts and ends on the same digit. One end or the other must be it, so any square that sees both ends loses it.',
+    aic: 'A chain that alternates strong and weak links, starting and ending with a strong one. It proves at least one of its two ends is true, so anything that clashes with both ends can go.'
   };
   /* Anchors on master.html, for the coach's "read the full technique" link. */
   const LESSON = {
@@ -857,8 +857,8 @@
           return;
         }
       });
-      if (!best) { bad('These aren’t laid out like a finned X-Wing: two lines whose spots all sit on ' +
-        'two crossing lines apart from the fins, and every fin in one box beside the pattern.'); return done(); }
+      if (!best) { bad('These aren’t laid out like a finned X-Wing: two lines whose spots, apart from the ' +
+        'fins, line up in the same two places, with every fin in one box beside the pattern.'); return done(); }
       ok('Two ' + best.word + 's (' + best.ls.map(x => x + 1).sort().join(' and ') + ') lining up on ' +
          best.crossWord + 's ' + best.covers.map(x => x + 1).join(' and ') + ', with ' +
          list(best.fins) + ' left over.');

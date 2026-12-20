@@ -52,10 +52,11 @@ TECH = {
         id="bug", key="bug", n="12", family="Uniqueness", title="BUG+1",
         what="Every unsolved cell is down to two candidates except one, which has three.",
         why="""Picture a grid where every unsolved cell has two candidates and every digit has
-             exactly two places to go in every unit. That&rsquo;s a <i>bivalue universal
-             grave</i>, and its solutions come in pairs: you can switch every cell to its other
-             candidate and still have a valid grid. The one cell with an extra candidate is all
-             that separates your position from that grave. Take the extra candidate away and the
+             exactly two places to go in every unit. That&rsquo;s called a <i>bivalue universal
+             grave</i>, or BUG (bivalue just means two candidates), and its solutions come in
+             pairs: you can switch every cell to its other candidate and still have a valid grid.
+             The one cell with an extra candidate, the +1 in the name, is all that separates your
+             position from that grave. Take the extra candidate away and the
              puzzle would have an even number of solutions. It has exactly one, so the extra
              candidate must be the answer in that cell.""",
         find="""You don&rsquo;t look for this one; you notice it. Late in a hard puzzle, when
@@ -78,8 +79,9 @@ TECH = {
         what="An X-Wing with one or two extra spots in one of its lines, all inside a single box.",
         why="""Either the extra spots (the fins) are all wrong, in which case what&rsquo;s left
              is a plain X-Wing and its eliminations hold, or one of the fins is the digit. A cell
-             that&rsquo;s in the X-Wing&rsquo;s crossing lines <i>and</i> sees every fin loses
-             the digit either way. Since the fins share a box, seeing all of them means being in
+             that&rsquo;s in one of the X-Wing&rsquo;s <i>crossing lines</i> (the two columns its
+             spots line up in, if its lines are rows) <i>and</i> sees every fin loses the digit
+             either way. Since the fins share a box, seeing all of them means being in
              that box.""",
         find="""This is the pattern you&rsquo;ve already half found and thrown away. Whenever a
              line has three spots instead of two, don&rsquo;t give up on the X-Wing: check
@@ -99,8 +101,9 @@ TECH = {
     "kite": dict(
         id="kite", key="kite", n="14", family="Single digit", title="2-string kite",
         what="A row and a column with exactly two spots each for one digit, where one spot from each is in the same box.",
-        why="""Each line is a strong link: one of its two spots is the digit. The two near ends
-             are in the same box, so they can&rsquo;t both be it. At least one of them
+        why="""Each line is a strong link: one of its two spots is the digit. One spot from each
+             line sits in the shared box; call those two the <i>near ends</i>, and the other two
+             the <i>far ends</i>. The near ends see each other, so they can&rsquo;t both be it. At least one of them
              isn&rsquo;t, and whichever it is, the other end of its line must be the digit. So
              <b>one of the two far ends is the digit</b>, and anything that sees both far ends
              can&rsquo;t be.""",
@@ -158,7 +161,7 @@ TECH = {
              three isn&rsquo;t a link and will colour your grid into nonsense. If following the
              links round gives one cell both colours, stop: the position already contradicts
              itself, which means an earlier elimination was wrong.""",
-        cost="""If you only learn one, learn this. The skyscraper, the kite and many fish are
+        cost="""If you only learn one, learn this. The skyscraper, the kite and many X-Wings are
              special cases of it, and all it needs is a pencil, not a new idea."""),
 
     "w-wing": dict(
@@ -203,7 +206,7 @@ TECH = {
 
     "aic": dict(
         id="aic", key="aic", n="19", family="Chain", title="AIC",
-        what="A chain that alternates strong and weak links and starts and ends with a strong one.",
+        what="Short for alternating inference chain: a chain that alternates strong and weak links, and starts and ends with a strong one.",
         why="""A <b>strong</b> link says at least one of two things is true; a <b>weak</b> link
              says at most one of them is. Alternate them, starting and ending with a strong link,
              and the chain proves that <b>at least one of its two ends is true</b>. That&rsquo;s

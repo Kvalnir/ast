@@ -33,11 +33,14 @@ def fig_html(inst, t):
        The argument on this particular position is prose, so it goes in the
        body beside the general one rather than under the picture."""
     kills = killed(inst)
+    region = inst["region"]
+    if region and kills.startswith(region + " "):
+        region = None   # BUG+1: the region is the one square the caption already names
     return '''
       <figure class="mfig">
         %s
         <figcaption class="figcap"><b>%s.</b>%s</figcaption>
-      </figure>''' % (mini(figure(inst, True)), inst["region"] or t["title"],
+      </figure>''' % (mini(figure(inst, True)), region or t["title"],
                       (" " + kills) if kills else "")
 
 
@@ -119,6 +122,7 @@ PAGE = '''<!DOCTYPE html>
     <p><span class="swatch p"></span> Ringed cells are the ends, fins or wings</p>
     <p><span class="swatch k"></span> Struck red digits are the candidates it removes</p>
   </div>
+  <p class="galnote">Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. Strong links are explained just below, and the other words these techniques use, like <i>fin</i> and <i>far end</i>, are collected in <a href="master-cheatsheet.html#glossary">the cheat sheet&rsquo;s glossary</a>.</p>
 </header>
 
 <nav aria-label="Techniques">%(nav)s</nav>
@@ -131,7 +135,7 @@ PAGE = '''<!DOCTYPE html>
     <li><b>A strong link</b> joins two candidates where <i>at least one is true</i>. There are two kinds: a unit with exactly two places for a digit, and a cell with exactly two candidates. You can count both, and counting them is the whole skill.</li>
     <li><b>A weak link</b> joins two candidates where <i>at most one is true</i>: the same digit in two cells of a unit, or two digits in one cell. These are everywhere; they&rsquo;re just the rules of sudoku.</li>
   </ul>
-  <p>Alternate them, starting and ending with a strong link, and you have a chain that proves <b>at least one of its two ends is true</b>. That one sentence is the whole of the <a href="#aic">AIC</a>, and every named pattern below is a particular short chain that comes up often enough to have been given a name. You don&rsquo;t have to think of them that way to use them, but when none of the nine works, thinking of them that way is what lets you build a chain of your own.</p>
+  <p>Alternate them, starting and ending with a strong link, and you have a chain that proves <b>at least one of its two ends is true</b>. That one sentence is the whole of the <a href="#aic">alternating inference chain</a>, or AIC, and every named pattern below is a particular short chain that comes up often enough to have been given a name. You don&rsquo;t have to think of them that way to use them, but when none of the nine works, thinking of them that way is what lets you build a chain of your own.</p>
   <h3>What this changes about scanning</h3>
   <p>On the Advanced tier, the question you scan with is <i>where can this digit go?</i> Up here it&rsquo;s <i>which lines have exactly two spots?</i> It&rsquo;s a different question about the same board, and you can answer it while you&rsquo;re already counting for X-Wings. Write the two-spot lines down as you find them. Half the techniques below are just two entries from that list compared side by side.</p>
 </section>
@@ -170,7 +174,7 @@ PAGE = '''<!DOCTYPE html>
 </section>
 
 <footer>
-  <p>Every position on this page is a real point in a real puzzle with one solution, and every elimination shown has been checked against that solution, using the same code the <a href="trainer.html">trainer</a> runs. The trainer is the place to practise these. Squares are named like <code>r5c3</code>, for row 5, column 3. The nine that come before these are on the <a href="index.html">Advanced tier</a>.</p>
+  <p>Every position on this page is a real point in a real puzzle with one solution, and every elimination shown has been checked against that solution, using the same code the <a href="trainer.html">trainer</a> runs. The trainer is the place to practise these. The nine that come before these are on the <a href="index.html">Advanced tier</a>.</p>
 </footer>
 
 </div>

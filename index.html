@@ -46,7 +46,7 @@
     <li><a href="gallery.html">Gallery &rarr;</a> each pattern on nine boards, three of them fakes, to train your eye</li>
     <li><a href="check.html">Check &rarr;</a> copy in a few squares from another screen and check them one condition at a time</li>
   </ul>
-  <p class="lede" style="margin-bottom:20px">Comfortable with these? The <a href="master.html" style="color:var(--accent-text)">Master tier &rarr;</a>, which you can switch to from the bar at the top of any page, adds nine more for the very hardest puzzles an app can generate: unique rectangles, finned fish, kites, colouring, wings and chains.</p>
+  <p class="lede" style="margin-bottom:20px">Comfortable with these? The <a href="master.html" style="color:var(--accent-text)">Master tier &rarr;</a>, which you can switch to from the bar at the top of any page, adds nine more for the very hardest puzzles an app can generate: unique rectangles, finned X-Wings, kites, colouring, wings and chains.</p>
   <div class="legend">
     <p><span class="swatch b"></span> Amber cells are the pattern doing the work</p>
     <p><span class="swatch l"></span> Lines connect the pattern: one colour per pair, and a dashed line takes the colours of both pairs it joins</p>
@@ -61,7 +61,7 @@
   <h2>Pencil marks are not optional</h2>
   <p>Every technique below works on candidates, not placed digits. If your marks are wrong or incomplete, you&rsquo;ll find patterns that aren&rsquo;t there and waste an hour chasing a contradiction. Four rules:</p>
   <ul>
-    <li><b>Do the easy stuff first.</b> Fill in every naked and hidden single before you write any pencil marks. Marking too early just creates clutter you then have to keep up to date.</li>
+    <li><b>Do the easy stuff first.</b> Fill in every digit you can place straight away before you write any pencil marks: a square only one digit can go in (a <i>naked single</i>), or a digit with only one place left in a row, column or box (a <i>hidden single</i>). Marking too early just creates clutter you then have to keep up to date.</li>
     <li><b>Then mark everything.</b> Partial marking hides patterns. You can&rsquo;t eliminate a candidate from a cell you never marked, and half the techniques here depend on knowing that a line has <i>exactly</i> two places for a digit, which partial notes can&rsquo;t tell you.</li>
     <li><b>Keep them up to date.</b> As soon as you place a digit, cross it off in all 20 cells that see it: the other eight in its row, the other eight in its column and the remaining four in its box. An out-of-date mark is worse than no mark.</li>
     <li><b>Circle every cell with two candidates.</b> These bi-value cells are what pairs, wings and chains are built from. Spotting them at a glance is most of the skill, and it&rsquo;s the one bit of bookkeeping worth doing by hand even in an app.</li>
@@ -72,10 +72,11 @@
   <h3>Words this page uses</h3>
   <p>A few words come up again and again below:</p>
   <ul>
-    <li><b>Square</b> or <b>cell</b>: one of the 81 places a digit goes. This page uses both words for the same thing.</li>
-    <li><b>Box</b>: one of the nine 3&times;3 blocks. News+ calls them blocks.</li>
+    <li><b>Square</b> or <b>cell</b>: one of the 81 places a digit goes. This page uses both words for the same thing. Squares are named by row and column, with rows counted down from the top and columns across from the left, so <b>r5c3</b> is row 5, column 3.</li>
+    <li><b>Box</b>: one of the nine 3&times;3 blocks. News+ calls them blocks. They&rsquo;re numbered 1 to 9 the way you read a page: 1 to 3 across the top, 4 to 6 through the middle and 7 to 9 along the bottom.</li>
     <li><b>Unit</b>: any row, column or box. Each one has to hold the digits 1 to 9 exactly once. A row or column on its own is a <b>line</b>.</li>
-    <li><b>Candidate</b>: a digit that could still go in a square, as far as you can tell so far. Your pencil marks (notes, in News+) are your candidates written down.</li>
+    <li><b>Givens</b>: the digits printed in the puzzle before you start.</li>
+    <li><b>Candidate</b>: a digit that could still go in a square, as far as you can tell so far. Your pencil marks (notes, in News+) are your candidates written down, and crossing one out is an <b>elimination</b>.</li>
     <li><b>Spot</b>: a square where one particular digit is still a candidate. &ldquo;Row 3 has two spots for the 6&rdquo; means the 6 can only go in two places in row 3.</li>
     <li><b>Sees</b>: two squares see each other if they share a row, column or box, so they can&rsquo;t both hold the same digit.</li>
     <li><b>Bi-value cell</b>: a square with exactly two candidates.</li>
@@ -152,7 +153,7 @@
 
 <section class="case" id="pointing">
   <header class="casehead">
-    <span class="eyebrow"><i>02</i> Interaction</span>
+    <span class="eyebrow"><i>02</i> Box and line</span>
     <h2>Pointing pair</h2>
     <p class="look">Inside one box, every place a digit can go is in the same row or column.</p>
   </header>
@@ -170,7 +171,7 @@
 
 <section class="case" id="claiming">
   <header class="casehead">
-    <span class="eyebrow"><i>03</i> Interaction</span>
+    <span class="eyebrow"><i>03</i> Box and line</span>
     <h2>Claiming (line to box)</h2>
     <p class="look">In one row or column, every place a digit can go is inside the same box.</p>
   </header>
@@ -182,13 +183,13 @@
   <h3 class="sub">Why it works</h3>
   <ol class="steps"><li>Same puzzle, one move later. In row 8 the only cells that can still be 1 are <b>r8c1</b> and <b>r8c2</b>.</li><li>Both are in the bottom-left box. Row 8&rsquo;s 1 has to be one of them, so the box&rsquo;s 1 is one of them too.</li><li>Every other cell in the box loses its 1: <b>r9c1</b> and <b>r9c3</b> go from 1/5/9 down to 5/9.</li></ol>
   <div class="scan"><span>How to find it</span><ol><li>Pick a row or column with four or fewer empty cells. That&rsquo;s where a digit is most likely to be squeezed into one box.</li><li>List the digits that line still needs.</li><li>For each one, find where it can go along the line. If those cells are all in the same box, the line claims the digit for that box.</li><li>Eliminate the digit from the other six cells of the box.</li><li>Then check the box for a single. About one claiming move in seven leaves one there and most leave none, so don&rsquo;t spend long looking.</li></ol></div>
-  <div class="auto"><span>In Apple News+</span><p>Keep the same digit highlighted and look the other way round: go along the rows and columns for one whose lit squares are all inside one box. Do both checks while the digit is still lit, since you&rsquo;re already looking at the right map: pointing asks <i>where in the box</i>, and claiming asks <i>where in the line</i>. Afterwards, look for squares left with a single note, and touch and hold that number on the keypad to fill it in.</p></div>
+  <div class="auto"><span>In Apple News+</span><p>Keep the same digit highlighted and turn the question around: go along the rows and columns for one whose lit squares are all inside one box. Do both checks while the digit is still lit, since you&rsquo;re already looking at the right map: pointing asks <i>where in the box</i>, and claiming asks <i>where in the line</i>. Afterwards, look for squares left with a single note, and touch and hold that number on the keypad to fill it in.</p></div>
   <p class="watch"><span>Where it goes wrong</span>It&rsquo;s easy to mix this up with pointing and eliminate in the wrong direction. Say the conclusion to yourself before you erase anything: <i>the box&rsquo;s 1 must be in row 8</i> means the rest of row 8 is safe and the rest of the box isn&rsquo;t.</p>
 </section>
 
 <section class="case" id="naked-pair">
   <header class="casehead">
-    <span class="eyebrow"><i>04</i> Subset</span>
+    <span class="eyebrow"><i>04</i> Pairs and triples</span>
     <h2>Naked pair</h2>
     <p class="look">Two cells in one unit hold the same two candidates and nothing else.</p>
   </header>
@@ -206,7 +207,7 @@
 
 <section class="case" id="naked-triple">
   <header class="casehead">
-    <span class="eyebrow"><i>05</i> Subset</span>
+    <span class="eyebrow"><i>05</i> Pairs and triples</span>
     <h2>Naked triple</h2>
     <p class="look">Three cells in one unit hold only three candidates between them. No single cell needs all three.</p>
   </header>
@@ -224,7 +225,7 @@
 
 <section class="case" id="hidden-pair">
   <header class="casehead">
-    <span class="eyebrow"><i>06</i> Subset</span>
+    <span class="eyebrow"><i>06</i> Pairs and triples</span>
     <h2>Hidden pair</h2>
     <p class="look">In one unit, two digits can only go in the same two cells, hidden among other candidates.</p>
   </header>
@@ -238,7 +239,7 @@
   <h3 class="sub">Where to look</h3>
   <p>Count the empty squares in the unit. The squares outside a hidden pair can only hold the unit&rsquo;s other missing digits, and there are exactly as many of those digits as there are squares. So with four empty squares, the other two are a <a href="#naked-pair">naked pair</a>, and with five, the other three are a <a href="#naked-triple">naked triple</a>. Either one removes the same marks as the hidden pair, and you&rsquo;ll find it by looking for sparse squares. With six or more empty squares, the rest of the unit is four squares or more, too many to spot, so you have to find the pair digit by digit.</p>
   <p>In 9,600 generated puzzles, a hidden pair was the simplest move left 1,715 times. Of those, 1,053 were in a unit with six or more empty squares and the other 662 in a unit with five. Nine in ten were in a row or column rather than a box, so check rows and columns first.</p>
-  <div class="scan"><span>How to find it</span><ol><li>Pick a unit with six or more empty squares (rows and columns before boxes) and change how you&rsquo;re looking: instead of reading cells, read digits.</li><li>For each digit the unit still needs, write down where it could go, like <code>3: c1 c4</code>.</li><li>Ignore digits with three or more possible cells. You want the ones with exactly two.</li><li>Compare those short lists. Two digits with the <i>same</i> two cells are a hidden pair.</li><li>Delete every other candidate from those two cells. Notice which way round this works: it clears out the pair&rsquo;s own cells, not the rest of the unit.</li></ol></div>
+  <div class="scan"><span>How to find it</span><ol><li>Pick a unit with six or more empty squares (rows and columns before boxes) and change how you&rsquo;re looking: instead of reading cells, read digits.</li><li>For each digit the unit still needs, write down where it could go, like <code>3: c1 c4</code>.</li><li>Ignore digits with three or more possible cells. You want the ones with exactly two.</li><li>Compare those short lists. Two digits with the <i>same</i> two cells are a hidden pair.</li><li>Delete every other candidate from those two cells. Notice what gets cleared: the pair&rsquo;s own cells, not the rest of the unit.</li></ol></div>
   <div class="auto"><span>In Apple News+</span><p>This is where the digit highlight really helps, because a hidden pair is about where digits can go, and News shows you that for one digit at a time. Take the row you&rsquo;re stuck on, highlight each digit in turn, and count how many squares in that row light up. Two digits that each light exactly two squares, and the same two, are your pair. Nine taps, and a row that looked hopeless gives you a move. The highlight shows notes as well as placed digits, so you&rsquo;re counting every place the digit can go, not just the answers already on the board.</p></div>
   <p class="watch"><span>Where it goes wrong</span>A hidden pair is only worth finding when at least one of the two cells has other candidates too. If both already show just 3/5, it&rsquo;s just a naked pair and there&rsquo;s nothing to erase.</p>
   <div class="triple" id="hidden-triple">
@@ -321,7 +322,7 @@
   </figure>
   <h3 class="sub">Why it works</h3>
   <ol class="steps"><li>Only the 4s are shown. Row 3 has two: <b>r3c4</b> and <b>r3c7</b>. Row 9 has two: <b>r9c4</b> and <b>r9c8</b>. Both rows have a spot in column 4.</li><li>Column 4 can only hold one 4, so <b>r3c4</b> and <b>r9c4</b> can&rsquo;t both be 4s. At least one of the two rows must have its 4 at the other end.</li><li>So at least one of the loose ends, <b>r3c7</b> and <b>r9c8</b>, is a 4, and any cell that sees both of them can&rsquo;t be: <b>r1c8</b> and <b>r7c7</b> lose their 4.</li></ol>
-  <div class="scan"><span>How to find it</span><ol><li>Use your X-Wing list: every line where the digit has exactly two spots. This time you want the pairs of lines that <i>weren&rsquo;t</i> X-Wings.</li><li>Find two rows that each have a spot in the same column but not in the other. The two spots that don&rsquo;t line up are the loose ends.</li><li>Check that the loose ends aren&rsquo;t in the same box. If they are, it&rsquo;s a pointing pair, and there&rsquo;s a simpler move available.</li><li>Find the cells that see both loose ends: where one end&rsquo;s row crosses the other end&rsquo;s column, the same the other way round, and any cell in the same box as one end and the same row or column as the other.</li><li>Any of those cells with the digit in its marks loses it.</li></ol></div>
+  <div class="scan"><span>How to find it</span><ol><li>Use your X-Wing list: every line where the digit has exactly two spots. This time you want the pairs of lines that <i>weren&rsquo;t</i> X-Wings.</li><li>Find two rows that each have a spot in the same column but not in the other. The two spots that don&rsquo;t line up are the loose ends.</li><li>Check that the loose ends aren&rsquo;t in the same box. If they are, it&rsquo;s a pointing pair, and there&rsquo;s a simpler move available.</li><li>Find the cells that see both loose ends: where each end&rsquo;s row crosses the other end&rsquo;s column, and any cell in the same box as one end and the same row or column as the other.</li><li>Any of those cells with the digit in its marks loses it.</li></ol></div>
   <div class="auto"><span>In Apple News+</span><p>The best-value advanced pattern in News+, because you find it during the X-Wing scan you&rsquo;ve already done with the digit highlighted: two rows with two lit squares each, lined up in one column but not the other. Write the four squares down, work out which squares see both loose ends, then tap those notes off. If a square is left with one note, touch and hold that number on the keypad to make it an answer.</p></div>
   <p class="watch"><span>Where it goes wrong</span>If the loose ends line up in a column as well, it&rsquo;s an X-Wing, not a skyscraper. If they&rsquo;re in the same box, it&rsquo;s a pointing pair. The skyscraper is the near miss in between, and it&rsquo;s the simplest real chain in sudoku. It&rsquo;s worth learning well, because the same strong-link logic is behind everything harder.</p>
 </section>
@@ -444,7 +445,7 @@
   </section>
 
 <footer>
-  <p>Every grid on this page is a real position from a real puzzle with one solution, and every elimination shown has been checked against that solution. Squares are named like <code>r5c3</code>, for row 5, column 3. What&rsquo;s said here about the app follows Apple&rsquo;s current documentation for News+ sudoku on iPhone, iPad and Mac; if a future update adds cell colouring or lets you highlight more than one digit, the scans will get easier, not different.</p>
+  <p>Every grid on this page is a real position from a real puzzle with one solution, and every elimination shown has been checked against that solution. What&rsquo;s said here about the app follows Apple&rsquo;s current documentation for News+ sudoku on iPhone, iPad and Mac; if a future update adds cell colouring or lets you highlight more than one digit, the scans will get easier, not different.</p>
 </footer>
 
 </div>

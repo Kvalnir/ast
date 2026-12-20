@@ -46,7 +46,7 @@
     <li><a href="gallery.html">Gallery &rarr;</a> each pattern on nine boards, three of them fakes, to train your eye</li>
     <li><a href="check.html">Check &rarr;</a> copy in a few squares from another screen and check them one condition at a time</li>
   </ul>
-  <p class="lede" style="margin-bottom:20px">Comfortable with these? The <a href="master.html" style="color:var(--accent-text)">Master tier &rarr;</a>, which you can switch to from the bar at the top of any page, adds nine more for the very hardest puzzles an app can generate: unique rectangles, finned fish, kites, colouring, wings and chains.</p>
+  <p class="lede" style="margin-bottom:20px">Comfortable with these? The <a href="master.html" style="color:var(--accent-text)">Master tier &rarr;</a>, which you can switch to from the bar at the top of any page, adds nine more for the very hardest puzzles an app can generate: unique rectangles, finned X-Wings, kites, colouring, wings and chains.</p>
   <div class="legend">
     <p><span class="swatch b"></span> Amber cells are the pattern doing the work</p>
     <p><span class="swatch l"></span> Lines connect the pattern: one colour per pair, and a dashed line takes the colours of both pairs it joins</p>
@@ -61,7 +61,7 @@
   <h2>Pencil marks are not optional</h2>
   <p>Every technique below works on candidates, not placed digits. If your marks are wrong or incomplete, you&rsquo;ll find patterns that aren&rsquo;t there and waste an hour chasing a contradiction. Four rules:</p>
   <ul>
-    <li><b>Do the easy stuff first.</b> Fill in every naked and hidden single before you write any pencil marks. Marking too early just creates clutter you then have to keep up to date.</li>
+    <li><b>Do the easy stuff first.</b> Fill in every digit you can place straight away before you write any pencil marks: a square only one digit can go in (a <i>naked single</i>), or a digit with only one place left in a row, column or box (a <i>hidden single</i>). Marking too early just creates clutter you then have to keep up to date.</li>
     <li><b>Then mark everything.</b> Partial marking hides patterns. You can&rsquo;t eliminate a candidate from a cell you never marked, and half the techniques here depend on knowing that a line has <i>exactly</i> two places for a digit, which partial notes can&rsquo;t tell you.</li>
     <li><b>Keep them up to date.</b> As soon as you place a digit, cross it off in all 20 cells that see it: the other eight in its row, the other eight in its column and the remaining four in its box. An out-of-date mark is worse than no mark.</li>
     <li><b>Circle every cell with two candidates.</b> These bi-value cells are what pairs, wings and chains are built from. Spotting them at a glance is most of the skill, and it&rsquo;s the one bit of bookkeeping worth doing by hand even in an app.</li>
@@ -72,10 +72,11 @@
   <h3>Words this page uses</h3>
   <p>A few words come up again and again below:</p>
   <ul>
-    <li><b>Square</b> or <b>cell</b>: one of the 81 places a digit goes. This page uses both words for the same thing.</li>
-    <li><b>Box</b>: one of the nine 3&times;3 blocks. News+ calls them blocks.</li>
+    <li><b>Square</b> or <b>cell</b>: one of the 81 places a digit goes. This page uses both words for the same thing. Squares are named by row and column, with rows counted down from the top and columns across from the left, so <b>r5c3</b> is row 5, column 3.</li>
+    <li><b>Box</b>: one of the nine 3&times;3 blocks. News+ calls them blocks. They&rsquo;re numbered 1 to 9 the way you read a page: 1 to 3 across the top, 4 to 6 through the middle and 7 to 9 along the bottom.</li>
     <li><b>Unit</b>: any row, column or box. Each one has to hold the digits 1 to 9 exactly once. A row or column on its own is a <b>line</b>.</li>
-    <li><b>Candidate</b>: a digit that could still go in a square, as far as you can tell so far. Your pencil marks (notes, in News+) are your candidates written down.</li>
+    <li><b>Givens</b>: the digits printed in the puzzle before you start.</li>
+    <li><b>Candidate</b>: a digit that could still go in a square, as far as you can tell so far. Your pencil marks (notes, in News+) are your candidates written down, and crossing one out is an <b>elimination</b>.</li>
     <li><b>Spot</b>: a square where one particular digit is still a candidate. &ldquo;Row 3 has two spots for the 6&rdquo; means the 6 can only go in two places in row 3.</li>
     <li><b>Sees</b>: two squares see each other if they share a row, column or box, so they can&rsquo;t both hold the same digit.</li>
     <li><b>Bi-value cell</b>: a square with exactly two candidates.</li>
@@ -214,7 +215,7 @@
   </section>
 
 <footer>
-  <p>Every grid on this page is a real position from a real puzzle with one solution, and every elimination shown has been checked against that solution. Squares are named like <code>r5c3</code>, for row 5, column 3. What&rsquo;s said here about the app follows Apple&rsquo;s current documentation for News+ sudoku on iPhone, iPad and Mac; if a future update adds cell colouring or lets you highlight more than one digit, the scans will get easier, not different.</p>
+  <p>Every grid on this page is a real position from a real puzzle with one solution, and every elimination shown has been checked against that solution. What&rsquo;s said here about the app follows Apple&rsquo;s current documentation for News+ sudoku on iPhone, iPad and Mac; if a future update adds cell colouring or lets you highlight more than one digit, the scans will get easier, not different.</p>
 </footer>
 
 </div>

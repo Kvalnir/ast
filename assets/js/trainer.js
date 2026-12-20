@@ -1276,7 +1276,7 @@
       const hard = S.puzzle.adv.concat(S.puzzle.mst || []);
       $('mNeeds').textContent = hard.length
         ? 'needs ' + hard.map(x => NAMES[x] || x).join(' + ')
-        : 'subsets only';
+        : 'basics only';
     }
     const filled = S.grid.filter(v => v).length;
     $('mProg').textContent = filled + ' / 81';
@@ -1901,7 +1901,7 @@
     S.pick = null; S.level = 0;
     recompute();
     flash(onMaster()
-      ? 'Master tier: the coach now looks for uniqueness, finned fish, colouring, wings and chains too.'
+      ? 'Master tier: the coach now looks for unique rectangles, finned X-Wings, kites, colouring, wings and chains too.'
       : 'Advanced tier: back to the nine.', '');
   });
 

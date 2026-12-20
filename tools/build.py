@@ -26,7 +26,7 @@ PAIR_WHERE = f"""
 # ---------------- 02 pointing ----------------
 m = ex["pointing"]["move"]; st = ex["pointing"]["state"]
 CASES.append(dict(
-    id="pointing", family="Interaction", n="02",
+    id="pointing", family="Box and line", n="02",
     title="Pointing pair",
     look="Inside one box, every place a digit can go is in the same row or column.",
     mode="full", key=[m["digit"]], state=st, base=m["base"], elim=m["elim"],
@@ -49,7 +49,7 @@ CASES.append(dict(
 # ---------------- 03 claiming ----------------
 m = ex["claiming"]["move"]; st = ex["claiming"]["state"]
 CASES.append(dict(
-    id="claiming", family="Interaction", n="03",
+    id="claiming", family="Box and line", n="03",
     title="Claiming (line to box)", chip="Claiming",
     look="In one row or column, every place a digit can go is inside the same box.",
     mode="full", key=[m["digit"]], state=st, base=m["base"], elim=m["elim"],
@@ -66,13 +66,13 @@ CASES.append(dict(
         "For each one, find where it can go along the line. If those cells are all in the same box, the line claims the digit for that box.",
         "Eliminate the digit from the other six cells of the box.",
         f"Then check the box for a single. About {MOVES['claim']} leaves one there and most leave none, so don&rsquo;t spend long looking."],
-    auto="Keep the same digit highlighted and look the other way round: go along the rows and columns for one whose lit squares are all inside one box. Do both checks while the digit is still lit, since you&rsquo;re already looking at the right map: pointing asks <i>where in the box</i>, and claiming asks <i>where in the line</i>. Afterwards, look for squares left with a single note, and touch and hold that number on the keypad to fill it in.",
+    auto="Keep the same digit highlighted and turn the question around: go along the rows and columns for one whose lit squares are all inside one box. Do both checks while the digit is still lit, since you&rsquo;re already looking at the right map: pointing asks <i>where in the box</i>, and claiming asks <i>where in the line</i>. Afterwards, look for squares left with a single note, and touch and hold that number on the keypad to fill it in.",
     watch="It&rsquo;s easy to mix this up with pointing and eliminate in the wrong direction. Say the conclusion to yourself before you erase anything: <i>the box&rsquo;s 1 must be in row 8</i> means the rest of row 8 is safe and the rest of the box isn&rsquo;t."))
 
 # ---------------- 04 naked pair ----------------
 m = ex["naked_2"]["move"]; st = ex["naked_2"]["state"]
 CASES.append(dict(
-    id="naked-pair", family="Subset", n="04",
+    id="naked-pair", family="Pairs and triples", n="04",
     title="Naked pair",
     look="Two cells in one unit hold the same two candidates and nothing else.",
     mode="full", key=m["digits"], state=st, base=m["base"], elim=m["elim"],
@@ -95,7 +95,7 @@ CASES.append(dict(
 # ---------------- 05 naked triple ----------------
 m = ex["naked_3"]["move"]; st = ex["naked_3"]["state"]
 CASES.append(dict(
-    id="naked-triple", family="Subset", n="05",
+    id="naked-triple", family="Pairs and triples", n="05",
     title="Naked triple",
     look="Three cells in one unit hold only three candidates between them. No single cell needs all three.",
     mode="full", key=m["digits"], state=st, base=m["base"], elim=m["elim"],
@@ -118,7 +118,7 @@ CASES.append(dict(
 # ---------------- 06 hidden pair ----------------
 m = ex["hidden_2"]["move"]; st = ex["hidden_2"]["state"]
 CASES.append(dict(
-    id="hidden-pair", family="Subset", n="06",
+    id="hidden-pair", family="Pairs and triples", n="06",
     title="Hidden pair",
     look="In one unit, two digits can only go in the same two cells, hidden among other candidates.",
     mode="full", key=m["digits"], state=st, base=m["base"], elim=m["elim"],
@@ -135,7 +135,7 @@ CASES.append(dict(
         "For each digit the unit still needs, write down where it could go, like <code>3: c1 c4</code>.",
         "Ignore digits with three or more possible cells. You want the ones with exactly two.",
         "Compare those short lists. Two digits with the <i>same</i> two cells are a hidden pair.",
-        "Delete every other candidate from those two cells. Notice which way round this works: it clears out the pair&rsquo;s own cells, not the rest of the unit."],
+        "Delete every other candidate from those two cells. Notice what gets cleared: the pair&rsquo;s own cells, not the rest of the unit."],
     auto="This is where the digit highlight really helps, because a hidden pair is about where digits can go, and News shows you that for one digit at a time. Take the row you&rsquo;re stuck on, highlight each digit in turn, and count how many squares in that row light up. Two digits that each light exactly two squares, and the same two, are your pair. Nine taps, and a row that looked hopeless gives you a move. The highlight shows notes as well as placed digits, so you&rsquo;re counting every place the digit can go, not just the answers already on the board.",
     watch="A hidden pair is only worth finding when at least one of the two cells has other candidates too. If both already show just 3/5, it&rsquo;s just a naked pair and there&rsquo;s nothing to erase."))
 
@@ -231,7 +231,7 @@ CASES.append(dict(
         "Use your X-Wing list: every line where the digit has exactly two spots. This time you want the pairs of lines that <i>weren&rsquo;t</i> X-Wings.",
         "Find two rows that each have a spot in the same column but not in the other. The two spots that don&rsquo;t line up are the loose ends.",
         "Check that the loose ends aren&rsquo;t in the same box. If they are, it&rsquo;s a pointing pair, and there&rsquo;s a simpler move available.",
-        "Find the cells that see both loose ends: where one end&rsquo;s row crosses the other end&rsquo;s column, the same the other way round, and any cell in the same box as one end and the same row or column as the other.",
+        "Find the cells that see both loose ends: where each end&rsquo;s row crosses the other end&rsquo;s column, and any cell in the same box as one end and the same row or column as the other.",
         "Any of those cells with the digit in its marks loses it."],
     auto="The best-value advanced pattern in News+, because you find it during the X-Wing scan you&rsquo;ve already done with the digit highlighted: two rows with two lit squares each, lined up in one column but not the other. Write the four squares down, work out which squares see both loose ends, then tap those notes off. If a square is left with one note, touch and hold that number on the keypad to make it an answer.",
     watch="If the loose ends line up in a column as well, it&rsquo;s an X-Wing, not a skyscraper. If they&rsquo;re in the same box, it&rsquo;s a pointing pair. The skyscraper is the near miss in between, and it&rsquo;s the simplest real chain in sudoku. It&rsquo;s worth learning well, because the same strong-link logic is behind everything harder."))

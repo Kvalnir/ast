@@ -32,9 +32,13 @@ def card(t):
     inst = example(t["key"])
     fig = ""
     if inst:
+        kills = killed(inst)
+        region = inst["region"]
+        if region and kills.startswith(region + " "):
+            region = None   # BUG+1: the region is the one square the caption already names
         fig = '%s\n      <p class="figcap">%s</p>' % (
             mini(figure(inst, True)),
-            ("<b>%s.</b> %s" % (inst["region"], killed(inst))) if inst["region"] else killed(inst))
+            ("<b>%s.</b> %s" % (region, kills)) if region else kills)
     return '''
   <article class="card mcard" id="%(id)s">
     <div class="cardhead">
@@ -94,7 +98,8 @@ GLOSSARY = [
     ("Strong link", "A unit with exactly two places for a digit, or a cell with exactly two candidates: <b>at least one is true</b>."),
     ("Weak link", "Two candidates that can&rsquo;t both be true: the same digit twice in one unit, or two digits in one cell."),
     ("Alternating chain", "Strong, weak, strong &hellip; starting and ending strong. It proves at least one end is true."),
-    ("Fin", "An extra spot in one of an X-Wing&rsquo;s lines, outside the two crossing lines. You can still use the X-Wing if all the fins are in one box."),
+    ("Crossing lines", "In an X-Wing, the two lines its spots line up in: the columns, if you counted spots in rows. The digit comes out of the rest of them."),
+    ("Fin", "An extra spot in one of an X-Wing&rsquo;s lines, off its crossing lines. You can still use the X-Wing if all the fins are in one box."),
     ("Near end / far end", "In a kite, the two ends that share a box, and the two that don&rsquo;t. The far ends do the work."),
     ("Colour", "One side of a coloured chain. All true or all false, and you don&rsquo;t know which."),
     ("Deadly pattern", "Four cells on a rectangle in two boxes holding the same two candidates. A puzzle with one solution can&rsquo;t contain one."),
@@ -158,6 +163,7 @@ HTML = f'''<!DOCTYPE html>
       <p><span class="swatch k"></span> Struck red digits are the candidates it removes</p>
       <p><span class="swatch n"></span> Grey is the rest of the position; a dot is a cell with more marks than fit</p>
     </div>
+    <p class="galnote">Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. Strong links, fins and the other words are explained in the <a href="#glossary">glossary</a> at the bottom.</p>
   </header>
 
   <div class="cards">{CARDS}
@@ -191,7 +197,7 @@ HTML = f'''<!DOCTYPE html>
   </section>
 
   <footer>
-    <p>Every figure is a real position from a real puzzle, and every elimination shown was checked against that puzzle&rsquo;s solution before the figure was drawn, using <code>assets/js/master.js</code>, the same code the <a href="trainer.html">trainer</a> runs. Squares are named like <code>r5c3</code>, for row 5, column 3.</p>
+    <p>Every figure is a real position from a real puzzle, and every elimination shown was checked against that puzzle&rsquo;s solution before the figure was drawn, using the same code the <a href="trainer.html">trainer</a> runs.</p>
   </footer>
 
 </div>
