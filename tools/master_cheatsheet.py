@@ -133,7 +133,9 @@ HTML = f'''<!DOCTYPE html>
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AST">
 <script src="assets/js/theme.js"></script>
+<script src="assets/js/motion.js"></script>
 <link rel="stylesheet" href="assets/css/site.css">
+<link rel="expect" href="#bar-ready" blocking="render">
 </head>
 <body data-page="cheatsheet" data-tier="master">
 <div class="crib">
@@ -153,7 +155,8 @@ HTML = f'''<!DOCTYPE html>
     <a data-page="patterns" href="master.html">Lesson</a>
     <a data-page="cheatsheet" href="master-cheatsheet.html" aria-current="page">Cheat sheet</a>
   </div>
-    <p class="kicker">Master tier · crib notes</p>
+  <script src="assets/js/tier.js"></script>
+    <p class="kicker" id="bar-ready">Master tier · crib notes</p>
     <h1>Nine more, <em>one page</em>.</h1>
     <p class="lede">The tier above the nine, boiled down to what to look for, what each one lets you delete and, new on this page, <b>why it works</b>. If you can&rsquo;t rebuild the reasoning, you won&rsquo;t trust a chain enough to act on it. <a href="master.html">The lesson</a> is the long version; the <a href="cheatsheet.html">Advanced cheat sheet</a> still comes first, because everything on it still comes first.</p>
     <div class="legend cribleg">
@@ -201,7 +204,6 @@ HTML = f'''<!DOCTYPE html>
   </footer>
 
 </div>
-<script src="assets/js/tier.js"></script>
 <script src="assets/js/pwa.js" defer></script>
 </body>
 </html>

@@ -18,7 +18,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AST">
 <script src="assets/js/theme.js"></script>
+<script src="assets/js/motion.js" data-wait="board-ready"></script>
 <link rel="stylesheet" href="assets/css/site.css">
+<link rel="expect" href="#bar-ready" blocking="render">
 </head>
 <body data-page="check">
 <div class="trainer check">
@@ -32,9 +34,10 @@
       <a data-page="check" aria-current="page" href="check.html">Check</a>
     </nav>
   </div>
+  <script src="assets/js/tier.js"></script>
 
   <header class="thead">
-    <h1>Pattern check</h1>
+    <h1 id="bar-ready">Pattern check</h1>
     <p class="look">Copy in the marks and digits you&rsquo;re looking at, pick the technique you think they make, and each condition is checked against them &mdash; or <b>flagged for you to check</b>, never guessed.</p>
     <div class="tmeta">
       <span class="badge" id="mCount">empty board</span>
@@ -113,11 +116,11 @@
 
 </div>
 
-<script src="assets/js/tier.js"></script>
 <script src="assets/js/core.js"></script>
 <script src="assets/js/techniques.js"></script>
 <script src="assets/js/master.js"></script>
 <script src="assets/js/check.js"></script>
+<i id="board-ready" hidden></i>
 <script src="assets/js/pwa.js" defer></script>
 </body>
 </html>

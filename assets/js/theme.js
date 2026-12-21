@@ -54,7 +54,7 @@
      picker, and no menu of ours to get wrong. */
   function build() {
     const bar = doc.querySelector('.sitebar');
-    if (!bar) return;
+    if (!bar || pick) return;
     const wrap = doc.createElement('span');
     wrap.className = 'themepick';
     wrap.title = 'Appearance';
@@ -68,7 +68,9 @@
     pick.addEventListener('change', () => {
       choice = pick.value;
       try { root.localStorage.setItem(KEY, choice); } catch (e) { /* private mode; holds for this page */ }
-      apply();
+      /* The one place a theme changes under somebody's eyes, so the one place
+         it crossfades. */
+      if (root.SudokuMotion) root.SudokuMotion.view(apply); else apply();
     });
     bar.appendChild(wrap);
     apply();
@@ -81,4 +83,7 @@
   root.addEventListener('pageshow', e => { if (e.persisted) { choice = stored(); apply(); } });
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', build);
   else build();
+  /* tier.js calls this as soon as the bar is in the page, so the button is
+     there for the first paint; DOMContentLoaded is for a page without it. */
+  root.SudokuTheme = { mount: build };
 })(window);

@@ -2,7 +2,8 @@
 (function () {
   'use strict';
   const C = window.SudokuCore, T = window.SudokuTech, BANK = window.SUDOKU_BANK,
-        I = window.SudokuImport, M = window.SudokuMaster, TIER = window.SudokuTier;
+        I = window.SudokuImport, M = window.SudokuMaster, TIER = window.SudokuTier,
+        Mo = window.SudokuMotion;
   /* The tier decides which detectors the coach is allowed to run, and nothing
      else: the board, the pads, the ladder and the inspector are the same
      surface either way. See assets/js/tier.js. */
@@ -36,6 +37,9 @@
        set of squares the validator wants looked at again, `before` is the
        puzzle capture interrupted so Cancel can put it back. */
     capture: false, mark: [], before: null,
+    /* The squares this move filled, in the order they were forced, for the
+       redraw to play them in. Emptied by the redraw. */
+    trail: [],
     /* inspect: the board read the other way round. `insp` is the squares you
        have pointed at, `report` is what SudokuTech.verify made of them. */
     inspect: false, insp: [], report: null,
@@ -125,7 +129,7 @@
     }
     d.appendChild(val); d.appendChild(nts);
     boardEl.appendChild(d);
-    cells.push({ el: d, val, notes: [...nts.children] });
+    cells.push({ el: d, val, pencil: nts, notes: [...nts.children] });
   }
   /* Selection runs off pointer events rather than click, so that dragging
      across the board picks up everything it crosses.
@@ -177,7 +181,7 @@
     const pen = document.createElement('button');
     pen.className = 'key'; pen.type = 'button';
     pen.innerHTML = d + '<span class="left" data-left="' + d + '"></span>';
-    pen.addEventListener('click', () => press(d));
+    pen.addEventListener('click', () => pressing(pen, () => press(d)));
     padPen.appendChild(pen);
 
     const mk = document.createElement('button');
@@ -186,7 +190,7 @@
     mk.style.setProperty('--c', (d - 1) % 3 + 1);
     mk.style.setProperty('--r', Math.floor((d - 1) / 3) + 1);
     mk.setAttribute('aria-label', 'Note ' + d);
-    mk.addEventListener('click', () => mark(d));
+    mk.addEventListener('click', () => pressing(mk, () => mark(d)));
     padMark.appendChild(mk);
   }
 
@@ -197,6 +201,10 @@
      In Erase the pen pad takes a digit back rather than writing one, and which
      key you press does not matter: there is one digit in the square and the
      pad's job in this mode is to remove it. */
+  /* Which key a refusal belongs to: flash() shakes it. */
+  let key = null;
+  function pressing(b, fn) { key = b; try { fn(); } finally { key = null; } }
+
   function press(d) {
     if (!S.sel.length) { S.focus = S.focus === d ? null : d; render(); return; }
     if (!S.capture && S.pencil === 'erase') { erase(); return; }
@@ -302,8 +310,9 @@
       return;
     }
     const i = S.sel[0];
-    if (S.given[i]) return;
+    if (S.given[i]) { Mo.play(cells[i].val, 'refuse'); return; }
     snapshot();
+    S.trail = [i];
     if (S.grid[i] === d) { S.grid[i] = 0; S.wrong[i] = false; }
     else {
       S.grid[i] = d;
@@ -451,6 +460,7 @@
         C.PEERS[i].forEach(x => {
           S.notes[x].delete(d); S.off[x].delete(d); S.hi[x].delete(d);
         });
+        S.trail.push(i);
         moved = true; placed++;
       }
       if (!moved) break;
@@ -527,17 +537,14 @@
      text inside the button joins its accessible name, which would make every
      chip announce as a full paragraph before you could tell what it was. */
   let tipSeq = 0;
-  function makeChip(id, opts) {
-    opts = opts || {};
+  function makeChip(id) {
     const wrap = document.createElement('span');
     wrap.className = 'chipwrap';
+    wrap.dataset.id = id;
     const b = document.createElement('button');
     b.className = 'chip' + (MASTER.includes(id) ? ' mst' : ADVANCED.includes(id) ? ' adv' : '');
     b.type = 'button';
-    b.innerHTML = NAMES[id] + (opts.count ? '<span class="n">' + opts.count + '</span>' : '');
-    if (opts.pressed !== undefined) b.setAttribute('aria-pressed', !!opts.pressed);
-    if (opts.title) b.title = opts.title;
-    if (opts.onClick) b.addEventListener('click', opts.onClick);
+    b.addEventListener('click', () => { if (wrap.go) wrap.go(); });
     wrap.appendChild(b);
     if (EXPLAIN[id]) {
       const tip = document.createElement('span');
@@ -549,6 +556,28 @@
       wrap.appendChild(tip);
     }
     return wrap;
+  }
+
+  /* Make a row hold these chips, in this order, keeping every one that is
+     already there. The rows used to be emptied and rebuilt on each redraw,
+     which took the keyboard's place away the moment a chip was pressed and
+     would have brought all of them in again on every tap. */
+  function setChips(el, list) {
+    const had = new Map([...el.children].map(w => [w.dataset.id, w]));
+    const grown = had.size > 0;
+    list.forEach(it => { it.wrap = had.get(it.id); had.delete(it.id); });
+    had.forEach(w => w.remove());
+    list.forEach((it, k) => {
+      const w = it.wrap || makeChip(it.id), b = w.firstChild;
+      const label = NAMES[it.id] + (it.count ? '<span class="n">' + it.count + '</span>' : '');
+      if (b.dataset.label !== label) { b.dataset.label = label; b.innerHTML = label; }
+      if (it.pressed === undefined) b.removeAttribute('aria-pressed');
+      else b.setAttribute('aria-pressed', !!it.pressed);
+      b.title = it.title || '';
+      w.go = it.onClick || null;
+      if (el.children[k] !== w) el.insertBefore(w, el.children[k] || null);
+      if (!it.wrap && grown) Mo.play(b, 'in');
+    });
   }
 
   /* The same text as the tooltip, inlined into the hint ladder. Hover is not
@@ -574,6 +603,7 @@
     snapshot();
     if (f.placement) {
       const { cell, digit } = f.placement;
+      S.trail = [cell];
       S.grid[cell] = digit;
       S.notes[cell] = new Set(); S.off[cell] = new Set(); S.hi[cell] = new Set();
       S.wrong[cell] = false;
@@ -614,9 +644,11 @@
   }
 
   function flash(msg, kind) {
-    const n = $('cNote');
+    const n = $('cNote'), fresh = msg && msg !== n.textContent;
     n.textContent = msg;
     n.className = 'note' + (kind ? ' ' + kind : '');
+    if (kind === 'warn') { Mo.play(n, 'refuse'); Mo.play(key, 'refuse'); }
+    else if (fresh) Mo.play(n, 'in');
   }
 
   /* ---------------- inspect ----------------
@@ -833,7 +865,7 @@
       NAMES[id] + ' is there to be found' +
       (also.length ? ', alongside ' + also.map(x => NAMES[x]).join(', ') : '') +
       '. Look for it before you ask for hints.');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    Mo.toTop();
   }
 
   /* ---------------- name it ----------------
@@ -863,7 +895,7 @@
     q.n++; q.target = id; q.answered = null; q.ok = false; q.last = d;
     placeDrill(d);
     flash('');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    Mo.toTop();
   }
   function quizAnswer(id) {
     const q = S.quiz;
@@ -932,6 +964,7 @@
     S.off = (v.off || []).length === 81 ? v.off.map(a => new Set(a)) : blank();
     S.hi = (v.hi || []).length === 81 ? v.hi.map(a => new Set(a)) : blank();
     S.tally = v.tally && typeof v.tally.hints === 'number' ? v.tally : { hints: 0, applied: 0 };
+    painted = null;   // where you left it, not something that just happened
     recompute();
     if (v.puzzle.imported) { I.setHash(v.puzzle.p); importPanel('after'); }
     else if (v.puzzle.generated) I.setHash(v.puzzle.p);
@@ -1002,10 +1035,8 @@
     el.className = 'note' + (kind ? ' ' + kind : '');
   };
   function fillNeeds() {
-    const el = $('needs');
-    el.innerHTML = '';
-    makeIds().forEach(id => el.appendChild(makeChip(id, {
-      pressed: MAKE.want.has(id),
+    setChips($('needs'), makeIds().map(id => ({
+      id, pressed: MAKE.want.has(id),
       onClick: () => { if (MAKE.want.has(id)) MAKE.want.delete(id); else MAKE.want.add(id); fillNeeds(); }
     })));
     const n = MAKE.want.size;
@@ -1044,7 +1075,7 @@
       '. It’s saved in the link if you want it again.', 'good');
     flash('A new puzzle, made to order' + (hard.length ? ': you’ll need ' + hard.map(x => NAMES[x] || x).join(' + ') +
       ' somewhere along the way. Look for them before you ask for hints.' : '.'));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    Mo.toTop();
   }
   function makeFail(tries) {
     makeStop(true);
@@ -1093,8 +1124,121 @@
     fillNeeds();
   }
 
+  /* ---------------- what just changed ----------------
+     Nothing that makes a move plays an animation. The redraw compares the
+     board with the one it drew last and works out what happened from that, so
+     a digit lands the same way whether you wrote it, Autoclear forced it or
+     the coach played it, and Undo needs no code of its own. motion.js plays
+     the result; the effects themselves are in site.css.
+
+     Two things a comparison cannot tell, and is told: the order Autoclear
+     forced its squares in (S.trail), and that a restored position is not a
+     move at all (painted = null). */
+  let painted = null;
+  function picture() {
+    const f = S.pick, struck = new Set();
+    if (f && S.level >= 4) f.elims.forEach(e => struck.add(e.cell + ':' + e.digit));
+    return {
+      grid: S.grid.slice(), given: S.given.join(), solved: S.solved, miss: S.noteCheck,
+      notes: S.notes.map((x, i) => new Set(S.grid[i] ? [] : x)), off: S.off.map(x => new Set(x)),
+      pick: f ? f.id + ':' + f.cells.join() + ':' + f.digits.join() : '', level: f ? S.level : 0, struck
+    };
+  }
+  const apart = (a, b) => Math.max(Math.abs(C.rowOf(a) - C.rowOf(b)), Math.abs(C.colOf(a) - C.colOf(b)));
+  /* Corner to corner, for a change with no one square it came from. */
+  const sweep = i => (C.rowOf(i) + C.colOf(i)) * 0.6;
+
+  function changes() {
+    const was = painted, now = picture(), trail = S.trail, list = [];
+    painted = now;
+    S.trail = [];
+    if (!was || Mo.quiet()) return { list, beats: null };
+    const put = (el, fx, i) => list.push([el, fx, i]);
+    const note = (i, d) => cells[i].notes[d - 1];
+
+    if (now.given !== was.given && !S.capture) {
+      /* A different puzzle: the digits go down corner to corner, and the notes
+         come up under them a square at a time. */
+      for (let i = 0; i < 81; i++) {
+        if (now.grid[i]) put(cells[i].val, 'place', sweep(i));
+        else put(cells[i].pencil, 'in', 7 + sweep(i) * 0.4);
+      }
+    } else {
+      const filled = [], at = new Map();
+      for (let i = 0; i < 81; i++) if (now.grid[i] && now.grid[i] !== was.grid[i]) filled.push(i);
+      const forced = trail.filter(i => filled.indexOf(i) >= 0);
+      const per = Math.min(4, 24 / Math.max(1, forced.length));
+      filled.forEach(i => {
+        const k = forced.indexOf(i);
+        at.set(i, k >= 0 ? k * per : filled.length > 1 ? sweep(i) : 0);
+        put(cells[i].val, S.wrong[i] ? 'wrong' : 'place', at.get(i));
+        /* The notes it had stay until it lands. */
+        if (at.get(i)) put(cells[i].pencil, 'wash', at.get(i));
+      });
+      const crossed = [], back = [], gone = [];
+      for (let i = 0; i < 81; i++) {
+        if (now.grid[i]) continue;
+        now.notes[i].forEach(d => { if (!was.notes[i].has(d)) back.push(note(i, d)); });
+        was.notes[i].forEach(d => {
+          if (now.notes[i].has(d)) return;
+          const by = filled.find(c => now.grid[c] === d && C.PEERS[c].has(i));
+          if (by !== undefined) gone.push([note(i, d), at.get(by) + apart(by, i)]);
+        });
+        /* One the coach had already struck in red only changes colour. */
+        now.off[i].forEach(d => {
+          if (!was.off[i].has(d) && now.notes[i].has(d) && !was.struck.has(i + ':' + d)) crossed.push(note(i, d));
+        });
+      }
+      /* Past a couple of dozen it is no longer something you watch happen, it
+         is a different board, and drawing each one is work for a phone. */
+      if (gone.length <= 40) gone.forEach(([el, i]) => put(el, 'wash', i));
+      if (back.length <= 40) back.forEach(el => put(el, 'wash', 0));
+      if (crossed.length <= 24) crossed.forEach((el, k) => put(el, 'strike', k * Math.min(2, 18 / crossed.length)));
+      if (now.solved && !was.solved) {
+        const from = forced.length ? forced[forced.length - 1] : filled.length ? filled[filled.length - 1] : 40;
+        for (let i = 0; i < 81; i++) put(cells[i].el, 'wave', (at.get(from) || 0) + 6 + apart(from, i) * 2.5);
+      }
+    }
+    if (now.miss && now.miss !== was.miss) {
+      now.miss.forEach((i, k) => put(note(i, S.sol[i]), 'place', k * Math.min(3, 18 / now.miss.length)));
+    }
+
+    /* The ladder: only the rungs climbed since the last redraw, so tapping
+       about on the board with a hint up does not play the hint again. */
+    let beats = null;
+    const from = now.pick === was.pick ? was.level : 0;
+    if (now.pick && now.level > from) {
+      const f = S.pick;
+      const sc = Mo.score({ id: f.id, cells: f.cells, lines: f.lines, units: f.units, kills: f.elims }, from, now.level);
+      sc.cell.forEach((i, c) => put(cells[c].el, 'wash', i));
+      sc.kill.forEach((i, k) => { const [c, d] = k.split(':'); put(note(+c, +d), 'strike', i); });
+      beats = sc.line;
+    }
+    return { list, beats };
+  }
+
+  /* The hint again from the top: back to a bare board, with nothing left
+     half way, and up to the rung you were on. On a phone the board is above
+     the coach and may be off the screen, so it is brought back first. */
+  function again() {
+    if (!S.pick || S.level < 2) return;
+    const run = () => {
+      const lv = S.level;
+      if (!S.pick || lv < 2) return;
+      S.level = 1; render(true);
+      Mo.finish($('boardwrap'));
+      S.level = lv; render(true);
+    };
+    if ($('boardwrap').getBoundingClientRect().bottom < window.innerHeight * 0.4) { Mo.toTop(); setTimeout(run, 450); }
+    else run();
+  }
+
   /* ---------------- render ---------------- */
-  function render() {
+  function render(boardOnly) {
+    const change = changes();
+    /* A new move finishes the last one rather than playing over it. A tap that
+       only moves the selection changes nothing, and lets it run. */
+    if (change.list.length) Mo.finish();
     const f = S.pick, lvl = S.level;
     const showUnits = f && lvl >= 2, showCells = f && lvl >= 3, showElims = f && lvl >= 4;
 
@@ -1175,7 +1319,9 @@
     }
 
     /* geometry overlay — drawn by core.js, which the check board shares */
-    C.drawGeo(geoEl, showCells ? f.lines : null);
+    C.drawGeo(geoEl, showCells ? f.lines : null, change.beats);
+    change.list.forEach(([el, fx, i]) => Mo.play(el, fx, i));
+    if (boardOnly === true) return;
 
     /* keypad. In Notes mode the pad doubles as a readout of the selected
        square's pencil marks, so a digit key shows whether pressing it will add
@@ -1302,8 +1448,8 @@
       : 'tap the squares you’re looking at';
 
     if (!S.report) {
-      out.innerHTML = S.inspect
-        ? '<p class="none">Tap the squares you think make a pattern. Tap one again to drop it.</p>' : '';
+      Mo.write(out, S.inspect
+        ? '<p class="none">Tap the squares you think make a pattern. Tap one again to drop it.</p>' : '');
       out.hidden = !S.inspect;
       return;
     }
@@ -1347,19 +1493,22 @@
       else why = 'No pattern the site teaches fits these ' + r.cells.length + ' squares.';
       p.push('<p class="none">' + why + '</p>');
     }
-    out.innerHTML = p.join('');
+    Mo.write(out, p.join(''));
     out.hidden = false;
   }
 
+  const AGAIN = '<button class="again" type="button">Show it again</button>';
   function renderCoach() {
-    const g = groups(), chipsEl = $('chips'), lad = $('ladder');
+    const g = groups(), chipsEl = $('chips');
+    /* `part` is what is new in it, when some of it was already there. */
+    const ladder = (markup, part) => Mo.write($('ladder'), markup, part);
     if (S.capture) {
       $('cCount').textContent = S.grid.filter(v => v).length + ' of 81';
-      chipsEl.innerHTML = '';
-      lad.innerHTML = '<span class="step">Importing — reading the grid</span>' +
+      setChips(chipsEl, []);
+      ladder('<span class="step">Importing — reading the grid</span>' +
         'Tap a square, then the number printed in it; tap the same number again to take it ' +
         'back out. Leave the blanks blank. A digit repeated in a row, column or box is ' +
-        'struck through as you go. When the grid matches, press <b>Check it</b>.';
+        'struck through as you go. When the grid matches, press <b>Check it</b>.');
       return;
     }
     const total = S.findings.length;
@@ -1380,38 +1529,39 @@
       : S.coach === 'off' ? 'hidden'
       : total ? total + ' move' + (total === 1 ? '' : 's') + ' available' : 'nothing available';
 
-    chipsEl.innerHTML = '';
     if (q && q.done) {
+      setChips(chipsEl, []);
       const missed = [...new Set(q.misses)];
-      lad.innerHTML = '<span class="step">Name it — finished</span><b>' + q.score + ' of ' + ROUNDS +
+      ladder('<span class="step">Name it — finished</span><b>' + q.score + ' of ' + ROUNDS +
         '</b>' + (q.score === ROUNDS ? '. Every one.' :
           missed.length ? '. Missed: <em>' + missed.map(x => NAMES[x]).join('</em>, <em>') +
           '</em>. The gallery has practice for exactly those.' : '.') +
-        ' Press <b>Name it</b> again for another ten, or <b>New puzzle</b> to play on.';
+        ' Press <b>Name it</b> again for another ten, or <b>New puzzle</b> to play on.');
       return;
     }
     if (q && !q.answered) {
-      quizPool().forEach(id => chipsEl.appendChild(makeChip(id, { onClick: () => quizAnswer(id) })));
-      lad.innerHTML = '<span class="step">Round ' + q.n + ' of ' + ROUNDS + ' — which pattern is here?</span>' +
+      setChips(chipsEl, quizPool().map(id => ({ id, onClick: () => quizAnswer(id) })));
+      ladder('<span class="step">Round ' + q.n + ' of ' + ROUNDS + ' — which pattern is here?</span>' +
         'There are no singles left on this board. Look it over, then press the pattern you can see. ' +
-        'A board can have more than one, and any pattern that’s really there counts.';
+        'A board can have more than one, and any pattern that’s really there counts.');
       return;
     }
     if (q) {
-      quizPool().forEach(id => chipsEl.appendChild(makeChip(id, { pressed: id === q.answered })));
+      setChips(chipsEl, quizPool().map(id => ({ id, pressed: id === q.answered })));
       const target = NAMES[q.target];
-      lad.innerHTML = '<span class="step">Round ' + q.n + ' of ' + ROUNDS + ' — ' + (q.ok ? 'yes' : 'no') + '</span>' +
+      ladder('<span class="step">Round ' + q.n + ' of ' + ROUNDS + ' — ' + (q.ok ? 'yes' : 'no') + '</span>' +
         (q.ok
           ? 'There’s ' + article(NAMES[q.answered]) + '<em>' + NAMES[q.answered] + '</em> here, on the squares in amber.' +
             (q.answered !== q.target ? ' This board was picked for its ' + '<em>' + target + '</em>, which is also there.' : '')
           : 'No ' + NAMES[q.answered] + ' here. What’s on the board is ' + article(target) + '<em>' + target +
             '</em>: the squares in amber.') +
-        ' Score so far: <b>' + q.score + ' of ' + q.n + '</b>.' + defLine(q.ok ? q.answered : q.target);
+        ' Score so far: <b>' + q.score + ' of ' + q.n + '</b>.' + defLine(q.ok ? q.answered : q.target) +
+        (S.pick ? AGAIN : ''));
       return;
     }
-    if (S.coach !== 'off') {
-      [...g.entries()].sort((a, b) => a[1][0].rank - b[1][0].rank).forEach(([id, arr]) => {
-        chipsEl.appendChild(makeChip(id, {
+    setChips(chipsEl, S.coach === 'off' ? [] :
+      [...g.entries()].sort((a, b) => a[1][0].rank - b[1][0].rank).map(([id, arr]) => ({
+          id,
           count: S.coach === 'full' ? arr.length : 0,
           pressed: !!(S.pick && S.pick.id === id),
           title: arr.length > 1 ? 'Click again for the next of the ' + arr.length : '',
@@ -1431,24 +1581,22 @@
             render();
             savePosition();
           }
-        }));
-      });
-    }
+      })));
 
     if (S.solved) {
       const took = !t.hints && !t.applied ? 'without a hint'
         : (t.hints ? 'with ' + t.hints + ' hint' + (t.hints === 1 ? '' : 's') : '') +
           (t.hints && t.applied ? ' and ' : (t.applied ? 'with ' : '')) +
           (t.applied ? t.applied + ' move' + (t.applied === 1 ? '' : 's') + ' applied by the coach' : '');
-      lad.innerHTML = '<span class="step">Solved</span>Every square correct, ' + took +
-        '. Try a drill for the technique you leaned on most, or <b>Name it</b> for ten in a row.';
+      ladder('<span class="step">Solved</span>Every square correct, ' + took +
+        '. Try a drill for the technique you leaned on most, or <b>Name it</b> for ten in a row.');
       return;
     }
     if (!total) {
-      lad.innerHTML = '<span class="step">Nothing found</span>' +
+      ladder('<span class="step">Nothing found</span>' +
         (S.notes.some(s => s.size)
           ? 'No technique works on your current notes. Either an elimination was wrong (press <b>Check my notes</b>) or a placed digit is wrong.'
-          : 'Press <b>Autofill</b> to fill in the notes, and the coach can start reading your position.');
+          : 'Press <b>Autofill</b> to fill in the notes, and the coach can start reading your position.'));
       return;
     }
     const f = S.pick;
@@ -1457,7 +1605,7 @@
       const harder = ADVANCED.concat(MASTER);
       const adv = [...new Set(S.findings.filter(x => harder.includes(x.id) && x.id !== hardest.id)
                                         .map(x => x.id))];
-      lad.innerHTML = '<span class="step">Level 0 — what exists</span>' +
+      ladder('<span class="step">Level 0 — what exists</span>' +
         (S.coach === 'off'
           ? 'Coach is off. Turn it on below, or press <b>Show me more</b> for one nudge.'
           : 'Simplest move on the board: ' + article(NAMES[hardest.id]) + '<em>' + NAMES[hardest.id] + '</em>.' +
@@ -1465,7 +1613,7 @@
               ? ' Also there, if you want a harder search: <em>' + adv.map(x => NAMES[x]).join('</em>, <em>') + '</em>.'
               : '') +
             ' Find it yourself first, then press <b>Show me more</b>.' +
-            defLine(hardest.id));
+            defLine(hardest.id)));
       return;
     }
     const steps = [
@@ -1509,7 +1657,8 @@
       }
       climbed += '</ol>';
     }
-    lad.innerHTML = climbed + steps[lv - 1]();
+    ladder(climbed + '<div class="now">' + steps[lv - 1]() + '</div>' + (lv >= 3 ? AGAIN : ''),
+           '.now, .rungs li:last-child');
   }
 
 
@@ -1586,7 +1735,7 @@
     $('boardwrap').classList.add('capturing');
     importPanel('capture');
     captureRefresh();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    Mo.toTop();
   }
 
   /* Same digit twice clears the square, which is the fastest correction for the
@@ -1626,7 +1775,7 @@
     captureRefresh();
     iSay(res.message, 'warn');
     /* Under the sticky bar or above the window: bring the reason into view. */
-    if ($('capMsg').getBoundingClientRect().top < 48) window.scrollTo({ top: 0, behavior: 'smooth' });
+    if ($('capMsg').getBoundingClientRect().top < 48) Mo.toTop();
   }
 
   function acceptImport(res) {
@@ -1640,7 +1789,7 @@
     importPanel('after');
     renderSaved();
     iSay(res.message, res.walk.filled === 81 ? 'good' : '');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    Mo.toTop();
     flash('Your puzzle is on the board: play it as you would any other. If you’re already ' +
           'well into it, press Catch me up to skip the moves you’ve made.');
   }
@@ -1747,7 +1896,7 @@
       iSay('Played ' + played + ', and then nothing else works, with ' + w.filled + ' of 81 ' +
         'squares filled. This one needs something beyond the nine patterns this site teaches.', 'warn');
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    Mo.toTop();
   }
 
   /* Saved imports are the puzzle, not the position: 81 characters that survive
@@ -1827,6 +1976,7 @@
   $('bTwos').addEventListener('click', () => { S.twos = !S.twos; render(); });
   $('bAutofill').addEventListener('click', autofill);
   $('bMore').addEventListener('click', more);
+  $('ladder').addEventListener('click', e => { if (e.target.closest('.again')) again(); });
   $('bApply').addEventListener('click', applyPick);
   $('bClearHint').addEventListener('click', () => { S.pick = null; S.level = 0; flash(''); render(); });
   $('bNew').addEventListener('click', newPuzzle);
@@ -1884,9 +2034,8 @@
 
   const drillEl = $('drills');
   function fillDrills() {
-    drillEl.innerHTML = '';
-    DRILLS.concat(onMaster() ? MASTER : [])
-      .forEach(id => drillEl.appendChild(makeChip(id, { onClick: () => startDrill(id) })));
+    setChips(drillEl, DRILLS.concat(onMaster() ? MASTER : [])
+      .map(id => ({ id, onClick: () => startDrill(id) })));
   }
   fillDrills();
 
@@ -1938,7 +2087,9 @@
     const dig = /^Digit([1-9])$/.exec(e.code || '') ||
       (/^[1-9]$/.test(e.key) && /^Numpad([1-9])$/.exec(e.code || ''));
     if (dig) {
-      if (e.shiftKey) mark(+dig[1]); else press(+dig[1]);
+      const b = (e.shiftKey ? padMark : padPen).children[+dig[1] - 1];
+      pressing(b, () => { if (e.shiftKey) mark(+dig[1]); else press(+dig[1]); });
+      if (!b.dataset.fx) Mo.play(b, 'press');
       e.preventDefault();
       return;
     }

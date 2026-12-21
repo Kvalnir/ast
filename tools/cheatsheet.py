@@ -263,7 +263,9 @@ HTML = f'''<!DOCTYPE html>
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AST">
 <script src="assets/js/theme.js"></script>
+<script src="assets/js/motion.js"></script>
 <link rel="stylesheet" href="assets/css/site.css">
+<link rel="expect" href="#bar-ready" blocking="render">
 </head>
 <body data-page="cheatsheet" data-tier="advanced">
 <div class="crib">
@@ -283,7 +285,8 @@ HTML = f'''<!DOCTYPE html>
     <a data-page="patterns" href="index.html">Lesson</a>
     <a data-page="cheatsheet" href="cheatsheet.html" aria-current="page">Cheat sheet</a>
   </div>
-    <p class="kicker">Advanced Sudoku Techniques · crib notes</p>
+  <script src="assets/js/tier.js"></script>
+    <p class="kicker" id="bar-ready">Advanced Sudoku Techniques · crib notes</p>
     <h1>Nine patterns, <em>one page</em>.</h1>
     <p class="lede">Every technique boiled down to what to look for and what it lets you delete. <a href="index.html">The lesson</a> explains them; this is the page to keep open while you play. Each name links back to its full write-up.</p>
     <div class="legend cribleg">
@@ -325,7 +328,6 @@ HTML = f'''<!DOCTYPE html>
   </footer>
 
 </div>
-<script src="assets/js/tier.js"></script>
 <script src="assets/js/pwa.js" defer></script>
 </body>
 </html>

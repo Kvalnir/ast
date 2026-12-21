@@ -129,7 +129,9 @@ PAGE = '''<!DOCTYPE html>
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AST">
 <script src="assets/js/theme.js"></script>
+<script src="assets/js/motion.js"></script>
 <link rel="stylesheet" href="assets/css/site.css">
+<link rel="expect" href="#bar-ready" blocking="render">
 <noscript><style>.spot .warm{display:block}.spot .cold{display:none}.spotbtn{cursor:default}
 .spot .mini i.b{background:var(--b-pat);color:var(--amber-ink)}
 .spot .mini i.x{background:var(--b-xtint);color:var(--red-ink);text-decoration:line-through}
@@ -147,9 +149,10 @@ PAGE = '''<!DOCTYPE html>
       <a data-page="check" href="check.html">Check</a>
     </nav>
   </div>
+  <script src="assets/js/tier.js"></script>
 
   <header class="galhero">
-    <p class="kicker">Master tier · recognition drill</p>
+    <p class="kicker" id="bar-ready">Master tier · recognition drill</p>
     <h1>Nine of each. <em>Three are lying.</em></h1>
     <p class="lede">The same drill as the <a href="gallery.html">Advanced gallery</a>, one tier up, and harder in one particular way: here the near misses are <b>correct readings of something that isn&rsquo;t the technique</b>, like a rectangle that can&rsquo;t swap, fins in two boxes, or a chain that ends on the wrong digit. Six of each nine are real. Look at the figure, decide, then tap it.</p>
     <p class="lede">There are two kinds of figure. A single-digit technique (fins, kites, empty rectangles, colouring) shows everywhere one digit can go, the way the News+ highlight does. A chain shows only its own squares and their marks: the question is whether the links hold, not whether you can find them.</p>
@@ -193,7 +196,6 @@ document.querySelectorAll(".galall").forEach(function (btn) {
   });
 });
 </script>
-<script src="assets/js/tier.js"></script>
 <script src="assets/js/pwa.js" defer></script>
 </body>
 </html>

@@ -18,7 +18,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AST">
 <script src="assets/js/theme.js"></script>
+<script src="assets/js/motion.js" data-wait="board-ready"></script>
 <link rel="stylesheet" href="assets/css/site.css">
+<link rel="expect" href="#bar-ready" blocking="render">
 </head>
 <body data-page="trainer">
 <div class="trainer">
@@ -32,9 +34,10 @@
       <a data-page="check" href="check.html">Check</a>
     </nav>
   </div>
+  <script src="assets/js/tier.js"></script>
 
   <header class="thead">
-    <h1 class="sr-only">Pattern trainer</h1>
+    <h1 class="sr-only" id="bar-ready">Pattern trainer</h1>
     <div class="tmeta" id="tmeta">
       <span class="badge lvl" id="mLevel">—</span>
       <span class="badge" id="mGivens" title="Givens: the digits the puzzle starts with">—</span>
@@ -277,7 +280,6 @@
 
 </div>
 
-<script src="assets/js/tier.js"></script>
 <script src="assets/js/core.js"></script>
 <script src="assets/js/techniques.js"></script>
 <script src="assets/js/master.js"></script>
@@ -285,6 +287,7 @@
 <script src="assets/js/import.js"></script>
 <script src="assets/js/gen.js"></script>
 <script src="assets/js/trainer.js"></script>
+<i id="board-ready" hidden></i>
 <script src="assets/js/pwa.js" defer></script>
 </body>
 </html>

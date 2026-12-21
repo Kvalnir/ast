@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   const C = window.SudokuCore, T = window.SudokuTech,
-        M = window.SudokuMaster, TIER = window.SudokuTier;
+        M = window.SudokuMaster, TIER = window.SudokuTier, Mo = window.SudokuMotion;
   const onMaster = () => !!(M && TIER && TIER.is('master'));
   const $ = id => document.getElementById(id);
   const boardEl = $('board'), geoEl = $('geo');
@@ -121,7 +121,7 @@
     }
     d.appendChild(nts);
     boardEl.appendChild(d);
-    cells.push({ el: d, val, notes: [...nts.children] });
+    cells.push({ el: d, val, pencil: nts, notes: [...nts.children] });
   }
 
   let dragging = false, dragged = false;
@@ -163,16 +163,19 @@
 
   /* ---------------- writing ---------------- */
   const pad = $('pad'), padPen = $('padPen');
+  /* Which key a refusal belongs to: say() shakes it. */
+  let key = null;
+  function pressing(b, fn) { key = b; try { fn(); } finally { key = null; } }
   for (let d = 1; d <= 9; d++) {
-    const key = (into, label, press) => {
+    const add = (into, label, press) => {
       const b = document.createElement('button');
       b.className = 'key'; b.type = 'button'; b.textContent = d;
       b.setAttribute('aria-label', label + ' ' + d);
-      b.addEventListener('click', () => press(d));
+      b.addEventListener('click', () => pressing(b, () => press(d)));
       into.appendChild(b);
     };
-    key(pad, 'Mark', mark);
-    key(padPen, 'Digit', pen);
+    add(pad, 'Mark', mark);
+    add(padPen, 'Digit', pen);
   }
 
   const seenAt = (i, d) => C.seenAt(S.grid, i, d);
@@ -322,8 +325,11 @@
 
   function say(msg, kind) {
     const el = $('flash');
+    const fresh = msg && msg !== el.textContent;
     el.textContent = msg || '';
     el.className = 'note flash' + (kind ? ' ' + kind : '');
+    if (kind === 'warn') { Mo.play(el, 'refuse'); Mo.play(key, 'refuse'); }
+    else if (fresh) Mo.play(el, 'in');
   }
 
   /* A press on the page at large lets the selection go — the trainer's rule,
@@ -355,7 +361,9 @@
        because shift+5 arrives as '%', and the numpad only while it types. */
     const dig = /^Digit([1-9])$/.exec(e.code || '') || /^([1-9])$/.exec(e.key);
     if (dig) {
-      if (e.shiftKey) mark(+dig[1]); else pen(+dig[1]);
+      const b = (e.shiftKey ? pad : padPen).children[+dig[1] - 1];
+      pressing(b, () => { if (e.shiftKey) mark(+dig[1]); else pen(+dig[1]); });
+      if (!b.dataset.fx) Mo.play(b, 'press');
       e.preventDefault();
       return;
     }
@@ -382,8 +390,40 @@
     render();
   });
 
+  /* ---------------- what just changed ----------------
+     The trainer's way of doing it, on a smaller board: the redraw compares
+     itself with the last one and motion.js plays the difference. A report is a
+     whole new reading each time, so one that has just arrived is always read
+     out from the start: the pattern and its lines, what goes, then the squares
+     that are left for you to check. */
+  let painted = null;
+  function changes() {
+    const was = painted, list = [];
+    painted = { grid: S.grid.slice(), notes: S.notes.map(x => new Set(x)), report: S.report };
+    if (!was || Mo.quiet()) return { list, beats: null };
+    const put = (el, fx, i) => list.push([el, fx, i]);
+    for (let i = 0; i < 81; i++) {
+      const d = S.grid[i];
+      if (!d || d === was.grid[i]) continue;
+      put(cells[i].val, 'place', 0);
+      C.PEERS[i].forEach(p => {
+        if (was.notes[p].has(d) && !S.notes[p].has(d)) put(cells[p].notes[d - 1], 'wash',
+          Math.max(Math.abs(C.rowOf(i) - C.rowOf(p)), Math.abs(C.colOf(i) - C.colOf(p))));
+      });
+    }
+    const r = S.report;
+    if (!r || r === was.report) return { list, beats: null };
+    const up = r.verdict !== 'no';
+    const sc = Mo.score({ id: S.id, cells: r.cells, lines: up ? r.lines : [], kills: r.kills, zone: r.zone }, 0, 4);
+    sc.cell.forEach((i, c) => put(cells[c].el, 'wash', i));
+    sc.kill.forEach((i, k) => { const [c, d] = k.split(':'); put(cells[+c].notes[d - 1], 'strike', i); });
+    return { list, beats: sc.line };
+  }
+
   /* ---------------- render ---------------- */
   function render() {
+    const change = changes();
+    if (change.list.length) Mo.finish();
     const r = S.report;
     const pat = new Set(r ? r.cells : []);
     const zone = new Set(r ? r.zone : []);
@@ -425,7 +465,8 @@
     }
 
     /* geometry overlay — drawn by core.js, which the trainer shares */
-    C.drawGeo(geoEl, r && r.verdict !== 'no' ? r.lines : null);
+    C.drawGeo(geoEl, r && r.verdict !== 'no' ? r.lines : null, change.beats);
+    change.list.forEach(([el, fx, i]) => Mo.play(el, fx, i));
 
     /* pads: a marking key reports whether the selection already carries it —
        and with nothing selected both pads sink a shade, because a press then
@@ -486,8 +527,8 @@
   function renderReport() {
     const out = $('report'), r = S.report;
     if (!r) {
-      out.innerHTML = '<p class="none">Nothing named yet. Press a technique above, or ' +
-        '<b>Show me one</b> under the board for a worked example.</p>';
+      Mo.write(out, '<p class="none">Nothing named yet. Press a technique above, or ' +
+        '<b>Show me one</b> under the board for a worked example.</p>');
       return;
     }
     const p = [];
@@ -525,7 +566,11 @@
       p.push('<p class="lands">' + bits.join(' ') + '</p>');
     }
     if (r.note) p.push('<p class="rnote">' + r.note + '</p>');
-    out.innerHTML = p.join('');
+    /* The conditions tick in one at a time, the way you would go down the
+       list yourself. */
+    if (Mo.write(out, p.join(''), '.verdict')) {
+      out.querySelectorAll('.conds li, .lands, .rnote').forEach((x, k) => Mo.play(x, 'in', 3 + k * 3));
+    }
   }
 
   /* ---------------- buttons ---------------- */

@@ -155,9 +155,17 @@
     });
   }
 
-  function drawGeo(svg, lines) {
+  /* The boards call this every time they redraw, which is every tap, so lines
+     that are already up are left alone. `beats` is given only when they are to
+     be drawn in front of you: motion.js's word on when each one starts, and
+     which end it starts from. */
+  function drawGeo(svg, lines, beats) {
+    const key = lines && lines.length ? JSON.stringify(lines) : '';
+    if (key === (svg.dataset.drawn || '') && !(beats && beats.length)) return;
+    svg.dataset.drawn = key;
     svg.innerHTML = '';
-    if (!lines || !lines.length) return;
+    if (!key) return;
+    const motion = root.SudokuMotion;
     const ends = new Map();
     lines.forEach(([a, b]) => {
       ends.set(a, (ends.get(a) || 0) + 1);
@@ -194,7 +202,14 @@
         l.setAttribute('class', casing
           ? 'case' + (dashed ? ' cross' : '')
           : (dashed ? 'cross ' : '') + 'c' + ink);
+        /* One dash is the whole line, whatever its length: what the drawing
+           effect counts in. Not on a dashed one, whose dashes are in squares. */
+        if (!dashed) l.setAttribute('pathLength', 1);
         svg.appendChild(l);
+        if (motion && beats && beats[k]) {
+          motion.play(l, 'draw', beats[k].i);
+          if (beats[k].back) l.style.setProperty('--dash', -1.02);
+        }
       }));
     });
   }

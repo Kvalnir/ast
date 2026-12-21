@@ -1098,7 +1098,9 @@ PAGE = '''<!DOCTYPE html>
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AST">
 <script src="assets/js/theme.js"></script>
+<script src="assets/js/motion.js"></script>
 <link rel="stylesheet" href="assets/css/site.css">
+<link rel="expect" href="#bar-ready" blocking="render">
 <noscript><style>.spot .warm{display:block}.spot .cold{display:none}.spotbtn{cursor:default}
 .spot .mini i.b{background:var(--b-pat);color:var(--amber-ink)}
 .spot .mini i.x{background:var(--b-xtint);color:var(--red-ink);text-decoration:line-through}
@@ -1117,9 +1119,10 @@ PAGE = '''<!DOCTYPE html>
       <a data-page="check" href="check.html">Check</a>
     </nav>
   </div>
+  <script src="assets/js/tier.js"></script>
 
   <header class="galhero">
-    <p class="kicker">Advanced Sudoku Techniques · recognition drill</p>
+    <p class="kicker" id="bar-ready">Advanced Sudoku Techniques · recognition drill</p>
     <h1>Nine of each. <em>Three are lying.</em></h1>
     <p class="lede">One clean example per technique isn&rsquo;t enough to train your eye. Here each of the nine appears on nine boards: <b>six are the real thing and three aren&rsquo;t</b>, shuffled, with the answers hidden. Look at the figure, decide, then tap it.</p>
     <p class="lede">The near misses are the point. None of them is made up: each is a real position with something that&rsquo;s easily mistaken for the technique, like a box with one stray spot, three cells holding four digits between them, or two lines that line up at both ends. Each one has also been checked to make sure the technique doesn&rsquo;t appear anywhere in the figure, so a <b>no</b> means no for the whole picture. If you can tell those three from the other six, you can trust yourself in a real puzzle.</p>
@@ -1173,7 +1176,6 @@ document.querySelectorAll(".fullboard").forEach(function (fig) {
   });
 });
 </script>
-<script src="assets/js/tier.js"></script>
 <script src="assets/js/pwa.js" defer></script>
 </body>
 </html>

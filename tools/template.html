@@ -17,7 +17,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AST">
 <script src="assets/js/theme.js"></script>
+<script src="assets/js/motion.js"></script>
 <link rel="stylesheet" href="assets/css/site.css">
+<link rel="expect" href="#bar-ready" blocking="render">
 </head>
 <body data-page="patterns" data-tier="advanced">
 <div class="wrap">
@@ -37,7 +39,8 @@
     <a data-page="patterns" href="index.html" aria-current="page">Lesson</a>
     <a data-page="cheatsheet" href="cheatsheet.html">Cheat sheet</a>
   </div>
-  <p class="kicker">Apple News+ Sudoku · the Challenging tier</p>
+  <script src="assets/js/tier.js"></script>
+  <p class="kicker" id="bar-ready">Apple News+ Sudoku · the Challenging tier</p>
   <h1>You&rsquo;re not missing a number. You&rsquo;re missing a <em>pattern</em>.</h1>
   <p class="lede">You can solve easy puzzles just by scanning. Hard ones are built so that at some point no square can be filled in directly: the only way forward is to prove that a digit <i>can&rsquo;t</i> go somewhere, and that proof is always a pattern. Here are nine of them, each shown on a real position with real pencil marks and each with a routine for finding it, plus how to do it in the News app, where notes don&rsquo;t update themselves and there&rsquo;s no colouring to help.</p>
   <ul class="goto">
@@ -230,7 +233,6 @@ document.querySelectorAll(".reveal").forEach(function(btn){
   });
 });
 </script>
-<script src="assets/js/tier.js"></script>
 <script src="assets/js/pwa.js" defer></script>
 </body>
 </html>

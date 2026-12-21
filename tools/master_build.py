@@ -91,7 +91,9 @@ PAGE = '''<!DOCTYPE html>
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AST">
 <script src="assets/js/theme.js"></script>
+<script src="assets/js/motion.js"></script>
 <link rel="stylesheet" href="assets/css/site.css">
+<link rel="expect" href="#bar-ready" blocking="render">
 </head>
 <body data-page="patterns" data-tier="master">
 <div class="wrap">
@@ -111,7 +113,8 @@ PAGE = '''<!DOCTYPE html>
     <a data-page="patterns" href="master.html" aria-current="page">Lesson</a>
     <a data-page="cheatsheet" href="master-cheatsheet.html">Cheat sheet</a>
   </div>
-  <p class="kicker">Master tier · beyond the News+ challenging grid</p>
+  <script src="assets/js/tier.js"></script>
+  <p class="kicker" id="bar-ready">Master tier · beyond the News+ challenging grid</p>
   <h1>Nine more, and really <em>one idea</em>.</h1>
   <p class="lede">The <a href="index.html" style="color:var(--accent-text)">Advanced nine</a> will get you through every News+ challenging puzzle and most puzzles an app calls expert. Beyond that, a puzzle will now and then reach a point where the only move is one none of them can find. These are those moves: nine more, and seven of them are the same idea laid out in different ways.</p>
   <p class="lede">The idea is the <b>strong link</b>: a unit where a digit has exactly two possible squares, so one of them must be right. You already use it: a skyscraper is two strong links that share an end. Once you really understand it, the names below stop being nine separate things to remember.</p>
@@ -178,7 +181,6 @@ PAGE = '''<!DOCTYPE html>
 </footer>
 
 </div>
-<script src="assets/js/tier.js"></script>
 <script src="assets/js/pwa.js" defer></script>
 </body>
 </html>

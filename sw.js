@@ -9,7 +9,7 @@
  * they clear storage. There is no build step to do this automatically —
  * changing it is part of editing the site.
  */
-const VERSION = 'v69';  // v69: every page explains its words: square names, box numbers, glossary links, plainer labels and captions
+const VERSION = 'v70';  // v70: one animation system (motion.js): page changes, moves on the board, and hints drawn in order
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between
@@ -37,6 +37,7 @@ const PRECACHE = [
   './manifest.webmanifest',
   './assets/css/site.css',
   './assets/js/theme.js',
+  './assets/js/motion.js',
   './assets/js/core.js',
   './assets/js/techniques.js',
   './assets/js/master.js',

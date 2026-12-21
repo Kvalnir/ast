@@ -461,11 +461,6 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:v
    ones. The master page's body and footer links had no rule at all and came
    out in the browser's own blue on a near-black page. */
 .wrap .block a,.wrap .case a,.wrap footer a{color:var(--accent-text)}
-@media (prefers-reduced-motion:no-preference){
-  .geo line{stroke-dasharray:12;stroke-dashoffset:12;animation:draw .7s ease forwards}
-  .geo line.cross{animation:none;stroke-dashoffset:0}
-  @keyframes draw{to{stroke-dashoffset:0}}
-}
 
 /* ============================================================
    Site chrome shared by the lesson and the trainer
@@ -510,9 +505,8 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:v
 }
 .tprog{display:inline-flex;align-items:center;gap:8px;flex:1 1 120px;min-width:120px}
 .tprog-bar{flex:1 1 auto;height:4px;border-radius:2px;background:var(--rail);overflow:hidden}
-.tprog-bar > span{display:block;height:100%;width:0;background:var(--progress);transition:width .2s ease}
+.tprog-bar > span{display:block;height:100%;width:0;background:var(--progress);transition:width var(--t3) var(--ease)}
 .tprog-n{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--mist);white-space:nowrap}
-@media (prefers-reduced-motion:reduce){.tprog-bar > span{transition:none}}
 /* A phone has no room for the bar beside three badges: at 120px it wrapped to
    a row of its own, a line taken from the board on every visit. The count
    says the same thing in 56px, so the bar goes and the count ends the row. */
@@ -571,7 +565,7 @@ footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:v
 }
 .sq{
   display:grid;place-items:center;position:relative;min-width:0;min-height:0;cursor:pointer;
-  background:var(--paper);transition:background .12s ease;
+  background:var(--paper);
 }
 .sq.given{background:var(--b-given)}
 .sq.peer{background:var(--b-peer)}
@@ -978,13 +972,14 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--focus);o
   background:var(--tip-bg);border:1px solid var(--amber-ink);border-radius:3px;
   padding:9px 11px;font-family:var(--sans);font-size:12.5px;line-height:1.5;
   color:var(--text);text-align:left;pointer-events:none;
-  opacity:0;visibility:hidden;transition:opacity .12s ease;
+  opacity:0;visibility:hidden;transition:opacity var(--t1) var(--ease);
   box-shadow:0 10px 26px var(--shadow-tip);
 }
 .tip b{color:var(--accent-text);font-weight:500}
+/* From the keyboard, and only until the chip is pressed: a pressed one has its
+   definition written out in the ladder, which is what the popup would cover. */
 .chipwrap:hover .tip,
-.chipwrap:focus-within .tip{opacity:1;visibility:visible}
-@media (prefers-reduced-motion:reduce){.tip{transition:none}}
+.chip:focus-visible:not([aria-pressed="true"]) + .tip{opacity:1;visibility:visible}
 .chip{
   font-family:var(--mono);font-size:11.5px;padding:5px 9px;border-radius:2px;cursor:pointer;
   border:1px solid var(--line-ctl);background:transparent;color:var(--mist);
@@ -1005,6 +1000,13 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--focus);o
   display:block;margin-top:7px;padding-left:9px;font-size:13px;
   color:var(--mist);border-left:1px solid var(--line-ctl);
 }
+.ladder .again{
+  display:block;margin-top:9px;padding:0;background:none;border:none;cursor:pointer;
+  font-family:var(--mono);font-size:12px;color:var(--accent-text);
+  text-decoration:underline;text-decoration-color:var(--underline);text-underline-offset:3px;
+}
+.ladder .again:hover{text-decoration-color:currentColor}
+.ladder .again:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 /* The rungs already climbed: set back, one line each, numbered as the ladder
    numbers them, so the current rung under them is still the thing to read. */
 .rungs{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:4px}
@@ -1861,7 +1863,7 @@ body[data-tier="master"] .viewswitch a[aria-current="page"]{background:var(--mas
   border:1px solid var(--line-ctl);border-radius:3px;
   box-shadow:0 10px 30px var(--shadow-float);
   font-size:13px;line-height:1.4;
-  animation:pwabar-in .18s ease-out;
+  --rise:8px;animation:fx-in var(--t2) var(--ease);
 }
 .pwabar span{flex:1 1 auto}
 .pwabar .tbtn{flex:0 0 auto}
@@ -1871,15 +1873,12 @@ body[data-tier="master"] .viewswitch a[aria-current="page"]{background:var(--mas
 }
 .pwabar-x:hover{color:var(--text)}
 .pwabar-x:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-@keyframes pwabar-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (max-width:700px){
   .pwabar{
     top:calc(52px + env(safe-area-inset-top));bottom:auto;
-    animation-name:pwabar-in-top;
+    --rise:-8px;
   }
-  @keyframes pwabar-in-top{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 }
-@media (prefers-reduced-motion:reduce){.pwabar{animation:none}}
 
 /* ============================================================
    Shape and role
@@ -1947,4 +1946,134 @@ nav[aria-label="Techniques"] a,.reveal{border-radius:8px}
 @media (max-width:559px){
   .sitebar .mark{display:none}
   .sitebar{box-sizing:border-box;min-height:var(--bar)}
+}
+
+/* ============================================================
+   Motion
+
+   Everything on the site that moves gets its look and its timing here, and
+   assets/js/motion.js decides when. Four durations, one curve and one beat; a
+   new animation picks from them rather than bringing its own, which is what
+   makes a digit landing, a line being drawn and a page changing feel like one
+   thing.
+
+   An effect is played by data-fx on an element, or by the state a generated
+   page already keeps (data-state, data-step). --i is how many beats it waits:
+   set it on the element, and --at on a whole figure to put the figure off.
+
+   Two rules. Nothing here changes a height, because the board's size is a
+   measured constant and so are the sticky bars. And .sq takes a background
+   colour and nothing else: opacity or a transform on it would trap its notes
+   under the connector lines (see .geo2).
+   ============================================================ */
+:root{
+  --t1:90ms;    /* a press, a highlight: too quick to notice, slow enough not to snap */
+  --t2:170ms;   /* a small thing changing: a note, a slash, a line of text */
+  --t3:300ms;   /* a thing arriving: a digit, a connector, a page */
+  --t4:520ms;   /* one pass over something large */
+  --step:28ms;  /* one beat */
+  --ease:cubic-bezier(.2,.7,.3,1);
+}
+@view-transition{navigation:auto}
+/* The one reduced-motion rule. Every duration above is a token, so this is all
+   of it; motion.js asks the same question before it marks anything. */
+@media (prefers-reduced-motion:reduce){
+  :root{--t1:0ms;--t2:0ms;--t3:0ms;--t4:0ms;--step:0ms}
+  @view-transition{navigation:none}
+}
+
+/* ---- what each one looks like ---- */
+@keyframes fx-in{from{opacity:0;translate:0 var(--rise,5px)}}
+@keyframes fx-fade{from{opacity:0}}
+@keyframes fx-place{from{opacity:0;scale:1.55}}
+@keyframes fx-strike{from{clip-path:inset(-1em 100% -1em 0)}to{clip-path:inset(-1em 0)}}
+@keyframes fx-refuse{20%{translate:-3px}40%{translate:3px}60%{translate:-2px}80%{translate:1px}}
+@keyframes fx-press{35%{scale:.92}}
+@keyframes fx-wave{35%{background-color:var(--b-hit)}}
+/* Solid connectors only: they carry pathLength="1", so one dash is the whole
+   line however long it is. Just over 1 to start, because a dash that ends
+   exactly at the line's first point still paints its round cap there. */
+@keyframes fx-draw{
+  from{stroke-dasharray:1 2;stroke-dashoffset:var(--dash,1.02)}
+  to{stroke-dasharray:1 2;stroke-dashoffset:0}
+}
+
+[data-fx="in"]{animation:fx-in var(--t2) var(--ease) calc((var(--at,0) + var(--i,0))*var(--step)) backwards}
+[data-fx="place"]{animation:fx-place var(--t3) var(--ease) calc((var(--at,0) + var(--i,0))*var(--step)) backwards}
+[data-fx="refuse"]{animation:fx-refuse var(--t3) linear}
+[data-fx="press"]{animation:fx-press var(--t2) var(--ease)}
+[data-fx="wave"]{animation:fx-wave var(--t4) var(--ease) calc(var(--i,0)*var(--step))}
+/* A wrong digit: it lands, and only then is it judged, which is the order the
+   app does it in and the reason its notes are already gone. */
+[data-fx="wrong"]{
+  animation:fx-place var(--t3) var(--ease) calc(var(--i,0)*var(--step)) backwards,
+            fx-refuse var(--t3) linear calc((var(--i,0) + 8)*var(--step));
+}
+[data-fx="wrong"]::after{animation:fx-strike var(--t2) var(--ease) calc((var(--i,0) + 8)*var(--step)) backwards}
+[data-fx="strike"]::after{animation:fx-strike var(--t2) var(--ease) calc(var(--i,0)*var(--step)) backwards}
+
+/* Connectors. The solid ones are drawn from one end to the other; a dashed one
+   has no spare dash to draw with, so it fades in, on its own beat. */
+line[data-fx="draw"],[data-fx="draw"] line,
+.spot[data-state="shown"] .geo3 line,.fullboard[data-step="3"] .geo line{
+  animation:fx-draw var(--t3) var(--ease) calc((var(--at,0) + var(--i,0))*var(--step)) backwards;
+}
+line.cross[data-fx="draw"],[data-fx="draw"] line.cross,
+.spot[data-state="shown"] .geo3 line.cross,.fullboard[data-step="3"] .geo line.cross{animation-name:fx-fade}
+/* A figure further down the page, waiting to be scrolled to. Never on paper. */
+@media screen{[data-fx="hold"] line{opacity:0}}
+
+/* The boards. These are plain transitions, so a square or a note goes to
+   wherever it is going from wherever it was. --i is set for the length of one
+   redraw when they should not all go at once, and a note takes its square's.
+
+   Only a note with a part in the move changes gradually. There can be a couple
+   of hundred on a board, and each one that fades is a layer of its own: with
+   all of them fading, lighting a digit held one frame for 130ms on a processor
+   slowed four times over, where the plain redraw takes 65. The rest change at
+   once. */
+.sq{transition:background-color var(--t1) var(--ease) calc(var(--i,0)*var(--step))}
+.sq[data-fx="wash"]{transition-duration:var(--t2)}
+.sq > .val{transition:opacity var(--t1) var(--ease)}
+.nt[data-fx],.sq[data-fx="wash"] .nt,.notes[data-fx="wash"] .nt{
+  transition:opacity var(--t2) var(--ease) calc(var(--i,0)*var(--step)),
+             color var(--t2) var(--ease) calc(var(--i,0)*var(--step)),
+             background-color var(--t1) var(--ease) calc(var(--i,0)*var(--step));
+}
+
+/* A key gives under the finger, and a button does the same more quietly. */
+.pad .key,.tbtn,.chip,.reveal,.minitog{
+  transition:scale var(--t1) var(--ease),background-color var(--t1) var(--ease),border-color var(--t1) var(--ease),color var(--t1) var(--ease);
+}
+.pad .key:active{scale:.92}
+.tbtn:active:not(:disabled),.chip:active:not(:disabled),.reveal:active,.minitog:active{scale:.96}
+
+/* ---- from one page to the next ----
+   The bar's parts are named one by one rather than the bar as a whole: its
+   column is a different width on different pages, and one picture of it would
+   be stretched from one to the other. Named, each part keeps its size and
+   slides to its new place, which on a phone is the place it was in. */
+.sitebar{view-transition-name:bar}
+.sitebar .mark{view-transition-name:bar-mark}
+.sitebar nav{view-transition-name:bar-nav}
+.tierswitch{view-transition-name:bar-tier}
+.themepick{view-transition-name:bar-theme}
+/* Presses go to the page underneath, which is already the new one. */
+::view-transition{pointer-events:none}
+::view-transition-group(*){animation-duration:var(--t3);animation-timing-function:var(--ease)}
+::view-transition-old(*),::view-transition-new(*){animation-duration:var(--t2)}
+::view-transition-old(title),::view-transition-new(title){height:100%;width:auto}
+@keyframes vt-from-above{from{opacity:0;translate:0 -26px}}
+@keyframes vt-from-below{from{opacity:0;translate:0 26px}}
+@keyframes vt-to-above{to{opacity:0;translate:0 -26px}}
+@keyframes vt-to-below{to{opacity:0;translate:0 26px}}
+:root[data-via="up"]::view-transition-old(root){animation:vt-to-below var(--t2) var(--ease) both}
+:root[data-via="up"]::view-transition-new(root){animation:vt-from-above var(--t3) var(--ease) both}
+:root[data-via="down"]::view-transition-old(root){animation:vt-to-above var(--t2) var(--ease) both}
+:root[data-via="down"]::view-transition-new(root){animation:vt-from-below var(--t3) var(--ease) both}
+/* Where you landed. A jump down a long page puts a heading under your eye with
+   nothing to say it is the one you asked for. */
+@keyframes fx-land{from{background-color:var(--wash);box-shadow:0 0 0 6px var(--wash)}40%{background-color:var(--wash);box-shadow:0 0 0 6px var(--wash)}}
+:is(.case,.block,.galsec,.boardsec,.card):target h2,.triple:target > h3:first-child,.minicase:target .mclabel{
+  border-radius:3px;animation:fx-land calc(var(--t4)*3) var(--ease) var(--t2) backwards;
 }

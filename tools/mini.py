@@ -68,11 +68,19 @@ def colours(geo):
 
 
 def lines(geo):
-    """The <line> elements for a geo list, coloured and split as above."""
+    """The <line> elements for a geo list, coloured and split as above.
+
+    And timed: --i is the beat a line starts on when the figure is drawn in
+    front of you, in the order the list is in. A long chain runs its beats
+    closer together, so it takes no longer than a short one. pathLength makes
+    one dash the whole of a solid line, which is what site.css draws it with
+    (see core.js, which does both of these for the live boards)."""
     out = []
+    beat = min(5.0, 30.0 / max(1, len(geo)))
     def line(cls, ink, x1, y1, x2, y2):
-        out.append('<line class="%s c%d" x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f"/>' % (cls, ink, x1, y1, x2, y2))
-    for (x1, y1, x2, y2, cls), (a, b) in zip(geo, colours(geo)):
+        out.append('<line class="%s c%d" style="--i:%g"%s x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f"/>'
+                   % (cls, ink, round(k * beat, 1), '' if cls == "cross" else ' pathLength="1"', x1, y1, x2, y2))
+    for k, ((x1, y1, x2, y2, cls), (a, b)) in enumerate(zip(geo, colours(geo))):
         if a == b:
             line(cls, a, x1, y1, x2, y2)
         else:

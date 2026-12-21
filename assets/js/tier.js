@@ -13,6 +13,11 @@
  * a link someone hands you should open at whatever tier they are reading in
  * rather than dragging you back to theirs.
  *
+ * Loaded straight after the bar and the Lesson | Cheat sheet links rather than
+ * at the foot of the page, so the first paint already has the switch in it. On
+ * a page change the bar is meant to stand still, and a switch that turned up a
+ * moment late would blink.
+ *
  * With JS off, every nav link stays exactly what the HTML says it is: the
  * Advanced pages, which are the ones a first-time reader wants anyway.
  */
@@ -86,6 +91,7 @@
     /* Same page, other tier — unless this page is the same in both, in which
        case nothing needs to move and the page re-reads itself in place. */
     if (p && p[tier] && p[tier] !== p[pageTier || 'advanced'] && p.advanced !== p.master) {
+      if (root.SudokuMotion) root.SudokuMotion.leave(tier === 'master' ? 'up' : 'down');
       root.location.href = p[tier] + (root.location.hash || '');
       return;
     }
@@ -131,6 +137,7 @@
 
   build();
   paint();
+  if (root.SudokuTheme) root.SudokuTheme.mount();
 
   root.SudokuTier = {
     get: () => tier,
