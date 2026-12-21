@@ -40,6 +40,7 @@ only at the end, so a killed run leaves `bank.json` intact.
 - **Difficulty tiers**: `tier_of()` in `tools/bank.py` and `tierOf()` in `assets/js/import.js`
   are the same rule twice. Change both. (The trainer and the maker's worker both read the JS one.)
 - **Connector colours**: `lines()` in `tools/mini.py` and `lineColours()` in `assets/js/core.js`.
+  Both also put `pathLength="1"` on solid lines, which is what the drawing effect needs.
 - **Colours**: tokens in `assets/css/site.css`, set twice — `:root` is light, and
   `:root[data-theme="dark"]` is dark. A new colour goes in both; a literal in a rule shows in only
   one theme. Amber text is `--accent-text`, never `--amber`. The board's tints are `--paper`,
@@ -47,6 +48,10 @@ only at the end, so a killed run leaves `bank.json` intact.
   `:where(html:not([data-theme="dark"]))`. `assets/js/theme.js` picks the theme and repeats the bar
   colour for `theme-color` and the iOS status-bar style; each page head loads it before the
   stylesheet, after both metas.
+- **Motion**: durations, curve and effects are the Motion section at the foot of `site.css`; what
+  plays and when is `assets/js/motion.js`. Nothing else holds a duration or a keyframe. Never put
+  opacity or a transform on `.sq` (its notes drop under the connector lines). `tier.js` loads right
+  after the bar on every page, not at the foot. README, *Motion*.
 - **Icon geometry**: `tools/icons.py` and `assets/icons/icon.svg`.
 - **Prose for the master tier**: `tools/master_data.py`, shared by three pages.
 

@@ -61,7 +61,7 @@ Both tiers are finished and in service — nothing here is a sketch or a stub.
   quiz you check something further: a figure captioned *no* is checked to contain no genuine
   instance of the technique it is filed under, and on the gallery a figure captioned *yes* is
   checked to be one you would need, with no cheaper technique on the board striking the same marks.
-- **Offline:** 26 files precached, both tiers, no lazy loading.
+- **Offline:** 29 files precached, both tiers, no lazy loading.
 
 What is deliberately absent is a short list, and it is in *Notes on scope*: sets (almost locked
 sets, Sue de Coq, death blossom), grouped and finned chains, and search. Each is rarer than the
@@ -132,6 +132,7 @@ assets/js/check.js      the scratch board: marks in, conditions out
 assets/js/master.js     the master tier's nine detectors, plus its audits
 assets/js/tier.js       the Advanced/Master switch, and which page is which
 assets/js/theme.js      System, Light or Dark, set before the first paint
+assets/js/motion.js     when things move: pages, moves on the board, hints — see "Motion"
 assets/js/pwa.js        service worker registration, update and install prompts
 assets/icons/*.png      app icons (generated — see tools/icons.py)
 assets/icons/icon.svg   the same mark as vector, for the tab favicon (hand-written)
@@ -179,8 +180,8 @@ the network off.
 
 Two things worth knowing:
 
-- **Everything is precached on the first visit** — all eight pages, the CSS, all nine scripts and
-  the seven icons: 26 files. Both tiers work offline; there is no lazy loading to go wrong later.
+- **Everything is precached on the first visit** — all eight pages, the CSS, all twelve scripts,
+  the manifest and the seven icons: 29 files. Both tiers work offline; there is no lazy loading to go wrong later.
 - **Fonts arrive one visit late.** They come from Google Fonts, and on a first visit the page has
   already requested them before the worker takes control, so they are only cached from the second
   visit onwards. Until then an offline load falls back to the system stack — the layout holds, the
@@ -384,6 +385,9 @@ board at all, because a drill position often holds two and naming the other one 
 mistake. Ten rounds, a score, and the techniques you missed listed at the end, which is exactly
 the list the gallery drills. Anything that puts a different puzzle on the board — New puzzle, a
 drill, an import, the tier switch — ends a round in progress.
+
+**Show it again** appears under the words from the third rung on, and after a Name it answer: it
+plays the pattern onto the board from where to look. It is not another hint and is not counted.
 
 **The tally.** Every rung of the ladder you reveal and every move you let the coach play is
 counted, shown beside the coach's heading while it is non-zero, and read back when the board is
@@ -894,6 +898,45 @@ dark tile in both.
 
 On a phone the theme button takes the place of the **AST** initials, which were not a link; the bar
 has no room for both and four destinations.
+
+## Motion
+
+One system for everything that moves. What a movement looks like and how long it takes is the
+*Motion* section at the foot of `site.css`; when it happens is `assets/js/motion.js`. A new
+animation picks one of the four durations, the one curve and the one beat rather than bringing its
+own.
+
+- **The board is never waiting.** A move is finished the moment you make it, and the animation only
+  plays the way there. The next move ends whatever is still playing, so tapping quickly is safe.
+- **An effect is an attribute.** `Mo.play(el, 'place', i)` sets `data-fx` and `--i`, the number of
+  beats to wait, and clears both afterwards. Not a class, because `render()` rewrites `className` on
+  every square.
+- **`.sq` only ever changes its background colour.** Opacity or a transform on it would make it a
+  stacking context, and its notes would drop under the connector lines. Move the digit or the note.
+- **Nothing on or above the board changes height**, for the reasons under the layout constants.
+- **A hint shows no more than the rung you asked for.** `score()` in `motion.js` puts the squares,
+  lines and struck notes in the order you would find them, for the trainer and the check board both.
+- **Reduced motion** is one block that sets every duration to nothing, and one test in `motion.js`.
+  It follows the device; there is no switch.
+
+On a board, `changes()` in `trainer.js` compares the last drawing with the new one and decides what
+to play. Only the notes with a part in the move change gradually, and past forty of them none do:
+each one that fades is a layer of its own, and a phone feels two hundred.
+
+On the generated pages the beats are in the markup: `lines()` in `mini.py` times the connectors,
+`mini()` and `render_grid()` the struck marks. A lesson figure's lines draw when you scroll to it.
+
+Changing page is the browser's own cross-document view transition, so there is no loader and a
+browser without it just changes page. The bar's parts are named one by one in `site.css` so they
+stay put. That is why `tier.js` is loaded straight after the bar and not at the foot: the switch and
+the theme button have to be there before the first paint. Master arrives from above and Advanced
+from below, and a technique's name on a card grows into the heading it leads to.
+
+To look at one, stop it partway in the console, then take the screenshot:
+
+```js
+document.getAnimations().forEach(a => { a.pause(); a.currentTime = 200; })
+```
 
 ## Words
 
