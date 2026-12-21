@@ -309,6 +309,8 @@ def render_grid(case):
     tintmap = {}
     for cls, cells in case.get("tint", []):
         for i in cells: tintmap.setdefault(i, set()).add(cls)
+    # The beat each square's marks are struck on when the button is pressed.
+    due = {i: round(k * min(3.0, 18.0 / len(elim)), 1) for k, i in enumerate(sorted(elim))}
     out = ['<div class="gridwrap"><div class="grid%s">' % (' solo' if case['mode']=='single' else '')]
     for i in range(81):
         r, c = rc(i)
@@ -335,7 +337,8 @@ def render_grid(case):
                         elif d in case["elimdigits"]:
                             mcls.append("kill")
                 marks.append('<span class="%s">%s</span>' % (" ".join(mcls), d if present else "&nbsp;"))
-            out.append('<div class="%s"><div class="marks">%s</div></div>' % (" ".join(cls), "".join(marks)))
+            at = ' style="--i:%g"' % due[i] if i in due else ""
+            out.append('<div class="%s"%s><div class="marks">%s</div></div>' % (" ".join(cls), at, "".join(marks)))
     out.append('</div>')
     svg = ['<svg class="geo" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true">']
     svg.append(geolines([(g["x1"], g["y1"], g["x2"], g["y2"], g["cls"]) for g in case.get("geo", [])]))
@@ -497,7 +500,8 @@ for i in range(81):
         cls.append("given")
         pcells.append('<div class="%s"><span class="dig">%d</span></div>' % (" ".join(cls), pr["puzzle"][i]))
     else:
-        pcells.append('<div class="%s"><span class="sol">%d</span></div>' % (" ".join(cls), pr["solution"][i]))
+        # In from the top left corner, as a new puzzle is dealt on the trainer.
+        pcells.append('<div class="%s"><span class="sol" style="--i:%g">%d</span></div>' % (" ".join(cls), round((r + c) * .8, 1), pr["solution"][i]))
 
 PRACTICE = """
 <section class="block" id="practice">

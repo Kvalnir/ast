@@ -98,11 +98,20 @@
     root.scrollTo({ top: 0, behavior: quiet.matches ? 'auto' : 'smooth' });
   }
 
-  /* One change to the whole page at once — the theme. */
+  /* One change to the whole page at once — the theme. Every colour on it is
+     about to change, and each square and note that knows how to change
+     gradually would set about doing so underneath the crossfade, so they are
+     told to keep still until it is done. */
   function view(fn) {
-    if (!doc.startViewTransition || quiet.matches || doc.hidden) { fn(); return; }
+    const go = () => {
+      html.dataset.still = '';
+      fn();
+      void html.offsetWidth;
+      delete html.dataset.still;
+    };
+    if (!doc.startViewTransition || quiet.matches || doc.hidden) { go(); return; }
     delete html.dataset.via;
-    doc.startViewTransition(fn);
+    doc.startViewTransition(go);
   }
 
   /* ---------------- a pattern, in the order you would read it ----------------

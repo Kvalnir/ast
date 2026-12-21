@@ -886,7 +886,7 @@ def spot_html(inst, ok):
             '<figcaption class="figcap">'
             '<span class="cold">%s</span>'
             '<span class="warm %s">%s</span>'
-            '</figcaption></figure>' % (cold, mini(fig), cold, "yes" if ok else "no", warm))
+            '</figcaption></figure>' % (cold, mini(fig, timed=True), cold, "yes" if ok else "no", warm))
 
 
 def section_html(t, figs):
@@ -1151,6 +1151,7 @@ document.querySelectorAll(".spot").forEach(function (sp) {
   var btn = sp.querySelector(".spotbtn");
   btn.addEventListener("click", function () {
     var shown = sp.getAttribute("data-state") === "shown";
+    sp.style.removeProperty("--at");
     sp.setAttribute("data-state", shown ? "hidden" : "shown");
     btn.setAttribute("aria-expanded", String(!shown));
   });
@@ -1159,7 +1160,8 @@ document.querySelectorAll(".galall").forEach(function (btn) {
   btn.addEventListener("click", function () {
     var sec = btn.closest(".galsec");
     var show = sec.querySelectorAll('.spot[data-state="hidden"]').length > 0;
-    sec.querySelectorAll(".spot").forEach(function (sp) {
+    sec.querySelectorAll(".spot").forEach(function (sp, k) {
+      sp.style.setProperty("--at", k * 4);
       sp.setAttribute("data-state", show ? "shown" : "hidden");
       sp.querySelector(".spotbtn").setAttribute("aria-expanded", String(show));
     });

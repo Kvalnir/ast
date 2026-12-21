@@ -2016,7 +2016,7 @@ nav[aria-label="Techniques"] a,.reveal{border-radius:8px}
    has no spare dash to draw with, so it fades in, on its own beat. */
 line[data-fx="draw"],[data-fx="draw"] line,
 .spot[data-state="shown"] .geo3 line,.fullboard[data-step="3"] .geo line{
-  animation:fx-draw var(--t3) var(--ease) calc((var(--at,0) + var(--i,0))*var(--step)) backwards;
+  animation:fx-draw var(--t3) var(--ease) calc((var(--at,0) + var(--lead,0) + var(--i,0))*var(--step)) backwards;
 }
 line.cross[data-fx="draw"],[data-fx="draw"] line.cross,
 .spot[data-state="shown"] .geo3 line.cross,.fullboard[data-step="3"] .geo line.cross{animation-name:fx-fade}
@@ -2039,6 +2039,50 @@ line.cross[data-fx="draw"],[data-fx="draw"] line.cross,
   transition:opacity var(--t2) var(--ease) calc(var(--i,0)*var(--step)),
              color var(--t2) var(--ease) calc(var(--i,0)*var(--step)),
              background-color var(--t1) var(--ease) calc(var(--i,0)*var(--step));
+}
+
+/* An answer that is already on the page, brought out by a press: the gallery's
+   figures and full boards, and the lesson's eliminations. The same order as a
+   hint on the trainer: where to look, the squares, the lines, what goes. The
+   beats of what is struck come from the generators. Only the way out is
+   animated; putting an answer away again is instant. */
+.spot[data-state="shown"] .mini :is(.tint,.b,.r,.f,.x,.xk,s){
+  transition:var(--t2) var(--ease) calc((var(--at,0) + var(--i,0))*var(--step));
+  transition-property:background-color,color,box-shadow,text-decoration-color;
+}
+.spot .mini :is(.b,.r,.f){--i:3}
+.spot .geo3{--lead:6}
+.spot[data-state="hidden"] .mini :is(i.x,i.xk,s),.fig[data-state="hidden"] .m.kill,
+.fullboard:not([data-step="3"]) .kill{text-decoration-color:transparent}
+.spot[data-state="shown"] .warm{animation:fx-in var(--t2) var(--ease) calc(var(--at,0)*var(--step)) backwards}
+
+.fig[data-state="shown"] :is(.cell.target,.m.kill){
+  transition:var(--t2) var(--ease) calc(var(--i,0)*var(--step));
+  transition-property:background-color,color,opacity,text-decoration-color;
+}
+.fig[data-state="shown"] .sol{animation:fx-place var(--t3) var(--ease) calc(var(--i,0)*var(--step)) backwards}
+
+.fullboard :is(.cell,.cell > *,.unit .marks > *,.kill){
+  transition:var(--t2) var(--ease) calc(var(--i,0)*var(--step));
+  transition-property:background-color,box-shadow,opacity,color,text-decoration-color;
+}
+.wing[data-step="3"] .tgt{--i:14}
+.trip[data-step="3"] .kill{--i:6}
+.boardcap [data-s]{animation:fx-fade var(--t2) var(--ease)}
+
+/* The whole page is changing at once (see `view` in motion.js). */
+:root[data-still] *{transition:none!important}
+
+/* A panel opening. Where a browser can animate to a height it does not know,
+   the panels below slide down to make room; elsewhere the contents fade in.
+   Clipped only on the way, because a chip's note hangs outside its panel. */
+@keyframes fx-open{from{block-size:0;opacity:0;overflow:clip}to{block-size:auto;overflow:clip}}
+@supports not (interpolate-size:allow-keywords){
+  details.coach[open] > :not(summary){animation:fx-in var(--t2) var(--ease)}
+}
+@supports (interpolate-size:allow-keywords){
+  details.coach{interpolate-size:allow-keywords}
+  details.coach[open]::details-content{animation:fx-open var(--t3) var(--ease)}
 }
 
 /* A key gives under the finger, and a button does the same more quietly. */

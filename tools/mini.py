@@ -67,19 +67,23 @@ def colours(geo):
     return out
 
 
+def beat(n):
+    """How many beats apart n lines start. A long chain runs its beats closer
+    together, so it takes no longer than a short one."""
+    return min(5.0, 30.0 / max(1, n))
+
+
 def lines(geo):
     """The <line> elements for a geo list, coloured and split as above.
 
     And timed: --i is the beat a line starts on when the figure is drawn in
-    front of you, in the order the list is in. A long chain runs its beats
-    closer together, so it takes no longer than a short one. pathLength makes
-    one dash the whole of a solid line, which is what site.css draws it with
+    front of you, in the order the list is in. pathLength makes one dash the whole of a solid line, which is what site.css draws it with
     (see core.js, which does both of these for the live boards)."""
     out = []
-    beat = min(5.0, 30.0 / max(1, len(geo)))
+    per = beat(len(geo))
     def line(cls, ink, x1, y1, x2, y2):
         out.append('<line class="%s c%d" style="--i:%g"%s x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f"/>'
-                   % (cls, ink, round(k * beat, 1), '' if cls == "cross" else ' pathLength="1"', x1, y1, x2, y2))
+                   % (cls, ink, round(k * per, 1), '' if cls == "cross" else ' pathLength="1"', x1, y1, x2, y2))
     for k, ((x1, y1, x2, y2, cls), (a, b)) in enumerate(zip(geo, colours(geo))):
         if a == b:
             line(cls, a, x1, y1, x2, y2)
@@ -92,7 +96,15 @@ def lines(geo):
     return "".join(out)
 
 
-def mini(t):
+def mini(t, timed=False):
+    """The figure. `timed` is for one whose answer is shown by a press: each
+    square with something struck in it carries its beat, which starts when the
+    last line is nearly drawn (the lines start on beat 6, --lead in site.css)."""
+    geo = t.get("geo") or []
+    struck = sorted(tuple(int(x) for x in k.split("-")) for k, (cls, label) in t["cells"].items()
+                    if set(cls.split()) & {"x", "xk"} or "<s>" in label)
+    start, gap = (6 + len(geo) * beat(len(geo)) + 4) if geo else 6, min(3.0, 18.0 / max(1, len(struck)))
+    due = {rc: round(start + k * gap, 1) for k, rc in enumerate(struck)} if timed else {}
     # The overlay is a sibling of the grid inside .miniwrap, not a child of it:
     # .mini has overflow:hidden so its tinted cells stay inside the rounded
     # corners, which would clip the line ends too.
@@ -109,7 +121,8 @@ def mini(t):
                     cls.append("tint")
             hit = t["cells"].get("%d-%d" % (r, c))
             if hit: cls.append(hit[0])
-            out.append('<i class="%s">%s</i>' % (" ".join(cls), hit[1] if hit else ""))
+            at = ' style="--i:%g"' % due[r, c] if (r, c) in due else ""
+            out.append('<i class="%s"%s>%s</i>' % (" ".join(cls), at, hit[1] if hit else ""))
     out.append("</div>")
     if t.get("geo"):
         out.append('<svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true">')
