@@ -96,7 +96,7 @@
   --key-ink:#17191C;
   --key-line:#D5D2CA;
   --key-count:var(--mist);
-  --key-out:#716F69;
+  --key-out:#CBC8C0;
   --key-lit-bg:#8FD48A;
   --key-lit-line:#2E7D32;
   --key-lit-ink:#123D17;
@@ -130,6 +130,8 @@
   --b-unit:#DAE7FA;
   --b-given-unit:#CBDCF4;
   --b-hit:#D9F2CF;
+  --b-hi:#6435C9;  /* a note you highlighted, and its key on the pad */
+  --b-hi-ink:#FFFFFF;
   --b-pat:#FBE3A6;
   --link-plain:#7A818D;  /* a line that says nothing by its colour */
   --b-alt:#CFE0F7;   /* colouring's second colour, and its ink */
@@ -193,7 +195,7 @@
   --key-sunk:var(--panel);
   --key-ink:var(--text);
   --key-line:#2A3D45;
-  --key-out:#6E7F87;
+  --key-out:#2F3D44;
   --key-lit-bg:#2E5A32;
   --key-lit-line:#8FD48A;
   --key-lit-ink:#DFF3DC;
@@ -224,6 +226,8 @@
   --b-unit:#C7D7E6;
   --b-given-unit:#BFD1DE;
   --b-hit:#CFEAC2;
+  --b-hi:#7446DA;
+  --b-hi-ink:#FFFFFF;
   --b-pat:#F5DFA4;
   --link-plain:#6B7F88;
   --b-alt:#BFD4E8;
@@ -898,23 +902,21 @@ body > div > footer p{max-width:100ch;margin:0}
    colour on this board is already the coach talking: green is the focus digit,
    amber the pattern, red what dies, blue the unit. This one is yours.
 
-   Colour only, no chip. The filled square is what says "this is the digit you
-   are hunting", and it has to stay scannable across eighty-one squares — put
-   one behind every highlight too and the two read as the same signal, so the
-   focus digit stops jumping out of the grid the moment you highlight anything.
-   A highlight you can pick out by hue alone; the focus digit you can pick out
-   without reading at all. */
-.nt.hi{opacity:1;color:#6435C9;font-weight:600;background:none;padding:0;margin:0}
-/* Except when the highlighted note IS the focus digit — and then the chip stays
-   GREEN. It used to turn violet, which meant the board answered "this is a 1"
-   in two colours: you scan a row for green chips, and the one 1 you had already
-   marked yourself is the one you skip. The chip is the answer to WHICH DIGIT,
-   so it never changes hue; the violet moves into the ink, where it says "and
-   this one is mine" without competing for the same read. */
-.nt.hi.lit{
-  color:#3B1E7A;background:#8FD48A;
-  border-radius:2px;padding:0 2px;margin:-1px -1px;
+   A solid chip, and the same one its key wears on the pad. It was violet ink on
+   its own once, so that a filled square would only ever mean the focus digit,
+   and at 8px on a phone nobody could find it. Deep violet under white is as far
+   from the focus digit's pale green under black as two chips can be, in
+   lightness as well as hue, so the greens still scan.
+
+   Where the note is already somebody else's, the focus digit or one the coach is
+   pointing at, their chip and ink stay and yours is the ring round it: the chip
+   answers WHICH DIGIT and must not change colour under you. */
+.nt.hi{
+  opacity:1;font-weight:600;border-radius:2px;padding:0 2px;margin:-1px -1px;
+  box-shadow:0 0 0 1px var(--b-hi);
 }
+.nt.hi:not(.lit):not(.patd):not(.dead):not(.miss){color:var(--b-hi-ink);background:var(--b-hi)}
+.nt.hi.lit{box-shadow:0 0 0 1.5px var(--b-hi)}
 /* Crossed off. A real elimination — the coach reads notes minus these — but
    drawn rather than deleted, so it can be taken back by crossing it again.
    Pencil-dark and struck, not red: red is what the coach is proposing to kill,
@@ -959,7 +961,7 @@ body > div > footer p{max-width:100ch;margin:0}
 .sq.tgt .nt.patd:not(.lit),.sq.tgt .nt.dead{
   background:var(--b-tgt);border-radius:2px;padding:0 2px;margin:-1px -1px;
 }
-.board.solo .nt.on:not(.solo){opacity:.13}
+.board.solo .nt.on:not(.solo):not(.hi){opacity:.13}
 /* Seeking one digit. .board.solo above is the coach's version and works on
    notes: it fades every note that is not the finding's digit, wherever it sits.
    This one is yours and works a level up — a square that cannot hold the focus
@@ -971,14 +973,16 @@ body > div > footer p{max-width:100ch;margin:0}
    coach talking (blue unit, amber pattern, red kill) and that has to survive
    you looking at a digit. Dimmed, not hidden — the givens are how you keep
    your place on the board, and this still reads as a digit at arm's length. */
-.board.seek .sq.cold > .val{opacity:.3}
+.board.seek .sq.cold:not(.sel) > .val{opacity:.3}
 /* Two exceptions, both about not stepping on something that outranks you.
    :not(.solo) leaves the coach's harder dim above in charge wherever it
    applies. patd, dead and miss are the coach pointing at one specific note,
    and they stay lit even in a square you have looked past — there are two or
    three of them on the whole board, and being able to act on a hint is the
-   reason you asked for it. */
-.board.seek:not(.solo) .sq.cold .nt.on:not(.patd):not(.dead):not(.miss){opacity:.26}
+   reason you asked for it. Nor does it step on what you are doing: the squares
+   you have selected keep their full strength, since those are the ones you are
+   reading, and a note you highlighted keeps it wherever it is. */
+.board.seek:not(.solo) .sq.cold:not(.sel) .nt.on:not(.patd):not(.dead):not(.miss):not(.hi){opacity:.26}
 .geo2{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
 /* Every connector runs through the centres of the squares it joins — which is
    the middle row of the pencil marks, where 4, 5 and 6 live. At .05 of a cell
@@ -1191,7 +1195,7 @@ body > div > footer p{max-width:100ch;margin:0}
   border-style:solid;font-weight:500;text-decoration:line-through;
 }
 .padmark.himode .key.noted{
-  background:#C6A9F0;border-color:#C6A9F0;color:#2E1A55;text-decoration:none;
+  background:var(--b-hi);border-color:var(--b-hi);color:var(--b-hi-ink);text-decoration:none;
 }
 /* In Erase both pads take something away rather than putting it on, so both
    wear the same warning edge — the keys carry no state, because there is none
@@ -2248,13 +2252,15 @@ body[data-tier="master"] .viewswitch a[aria-current="page"]{background:var(--mas
 #padMark .key.done{opacity:.65}
 /* Not a number the selected squares have. The key goes and the digit steps back,
    in both pads and every mode, so what is left standing is what you can use.
-   Colour rather than opacity, as everywhere: a faded black key is still a dark
-   key. And size, on the pen pad, whose digits are big enough to stand up on
-   their own: those keys still work, so they can be small but not illegible.
-   The place is kept, because where a number is on the pad is how a thumb
-   finds it. */
+   Right back: at a contrast you could read easily, nine digits were still nine
+   digits and the pad looked full. A trace is left because the pen's keys still
+   work, and because where a number is on the pad is how a thumb finds it.
+   Colour rather than opacity: a faded black key is still a dark key. */
 .pad .key.out,.pad.rubmode .key.out{background:transparent;border-color:transparent;color:var(--key-out)}
 .pad .key.out .left{visibility:hidden}
+/* The pen's still write, so one comes up to be read when you are on it. */
+.pad.padpen .key.out:focus-visible{color:var(--mist)}
+@media (hover:hover){.pad.padpen .key.out:hover{color:var(--mist)}}
 .pad.padpen .key.out{font-size:14px}
 
 /* ---------------- the theme button ----------------

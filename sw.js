@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v78';  // v78: with squares selected, the pads light only the numbers in them
+const VERSION = 'v79';  // v79: highlights are solid and never fade, nor do selected squares; unlit pad numbers go right back
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

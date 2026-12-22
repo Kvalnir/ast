@@ -412,8 +412,9 @@ the pad:
 | **Erase** | Removes the note outright | Takes back a digit you wrote and gives the square its notes again |
 
 **The pads show what the selected squares have.** Select one square or several and only the numbers noted
-in them stay lit, on both pads; the rest lose their key and step back, in the same places, because where
-a number is on the pad is how a thumb finds it. A crossed-off note stays on the left pad, where it can
+in them stay lit, on both pads; the rest lose their key and fade to a trace, in the same places, because
+where a number is on the pad is how a thumb finds it. The trace is faint on purpose (about 1.5:1): at a
+contrast that reads easily the pad still looked full. A mouse or the keyboard on a pen key brings it up. A crossed-off note stays on the left pad, where it can
 be put back, and goes out on the right one. A filled square lights its own digit alone, and in Erase the
 right pad lights the digits you can take back. It goes by what is written, never by the answer, so a
 note you removed by mistake goes out too, and a pen key that is out still writes. Nothing goes out where
@@ -432,9 +433,12 @@ Automatic removal still deletes, because that is the board keeping itself rather
 of yours, and a grid wearing three dozen automatic cross-offs would bury the handful you made by
 hand.
 
-**The filled square means focus, and only focus.** A highlight is colour alone. The square has to
-stay scannable across eighty-one of them, and putting one behind every highlight too makes the two
-read as one signal — at which point the digit you are hunting stops jumping out of the grid.
+**A highlight is a solid violet chip, and nothing fades it.** It was violet ink with no chip, so that a
+filled square would only ever mean the lit digit, and on a phone nobody could find it. Deep violet under
+white against pale green under black is far enough apart that the greens still scan. Where the note is
+also the lit digit, or one the coach is pointing at, that chip stays and yours is a violet ring round
+it. A lit digit or Two-mark fades the squares it rules out, but not your highlights in them, and not the
+squares you have selected: those are the ones you are reading.
 
 **Autoclear**, on by default, fills any square whose notes have come down to one — inside the box
 you just changed, and nowhere else. It runs again for whatever that forces in the same box, so one
