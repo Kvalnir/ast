@@ -156,7 +156,7 @@ assets/icons/*.png      app icons (generated — see tools/icons.py), and card.p
                         shows (tools/card.js, tags in tools/shell.py and by hand in the two other pages)
 assets/icons/icon.svg   the same mark as vector, for the tab favicon (hand-written)
 sync/                   the server sync.js talks to, and how to set it up
-tests/                  what is checked on every push (Node and a browser; nothing the site needs)
+tests/                  what to check before a push (Node and a browser; nothing the site needs)
 tools/                  Python generators (only needed to rebuild content)
 CLAUDE.md               the rules that bite if skipped, for an assistant working in the repo
 ```
@@ -1022,7 +1022,7 @@ the figures above.
 
 ### The tests
 
-`tests/` runs on GitHub after every push (`.github/workflows/test.yml`), in about a minute, and by hand:
+`tests/` is run by hand before a push, in about 20 seconds:
 
 ```bash
 cd tests
@@ -1040,8 +1040,9 @@ BASE=origin/main npm test                     # what to compare sw.js with; this
 | `sync.test.js` | two browsers and the real server |
 | `layout.test.js` | the measured sizes, nothing wider than the screen, and every page with no network |
 
-A push is live before the tests have run, because Pages publishes `main` as it is. So they tell you what to
-put right, by mail, and don't stop anything. Run them first if you have Node.
+Nothing runs them by itself. `.github/workflows/test.yml` can, on a machine of GitHub's, but only when you press
+**Run workflow** on the Actions tab, because every run there takes about a minute of the account's Actions
+time. A push to `main` starts the Pages deploy and nothing else.
 
 ### Checks that need no engine
 

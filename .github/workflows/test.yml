@@ -1,9 +1,7 @@
-# Runs after every push. The push has already gone live by then, so a failure here
-# is a mail saying what to put right, not a gate.
+# Only when somebody presses Run workflow on the Actions tab. Never on a push: it would
+# spend Actions minutes on what `npm test` in tests/ does for nothing.
 name: Tests
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,5 +31,5 @@ jobs:
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm test
         env:
-          # What was live before this push, for the check on sw.js.
-          BASE: ${{ github.event.before }}
+          # The commit before this one, for the check on sw.js.
+          BASE: HEAD^

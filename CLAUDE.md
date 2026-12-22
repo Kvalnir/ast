@@ -16,8 +16,8 @@ Static site, no build step, served from `main` at kvalnir.github.io/ast/. The RE
   fire on its own.
 - **`git add` named paths, never `-A`.** Under WSL the root picks up dotfiles that must not be
   published. `.gitignore` covers the known ones; a blanket add is the wrong habit here.
-- **Run the tests if there is node**: `cd tests && npm ci && npm test`, about 20 seconds. GitHub runs them after the
-  push in any case, and by then it is live. README, *The tests*.
+- **Run the tests if there is node**: `cd tests && npm ci && npm test`, about 20 seconds. Nothing runs them for
+  you: the workflow on GitHub is started by hand only, to save Actions minutes, and stays that way. README, *The tests*.
 - **Push to `main`.** That push is the deploy and the only way the site can be tested for real.
   No feature branches.
 
