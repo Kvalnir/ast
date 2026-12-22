@@ -1,9 +1,11 @@
-/* trainer.js — a News+-shaped board that names the techniques in your position. */
+/* trainer.js — the game: a News+-shaped board, its clock, and a coach that names
+   the techniques in your position. What there is to play and how you have done
+   are game.js. */
 (function () {
   'use strict';
   const C = window.SudokuCore, T = window.SudokuTech, BANK = window.SUDOKU_BANK,
         I = window.SudokuImport, M = window.SudokuMaster, TIER = window.SudokuTier,
-        Mo = window.SudokuMotion;
+        Mo = window.SudokuMotion, Ga = window.SudokuGame;
   /* The tier decides which detectors the coach is allowed to run, and nothing
      else: the board, the pads, the ladder and the inspector are the same
      surface either way. See assets/js/tier.js. */
@@ -43,10 +45,20 @@
     /* inspect: the board read the other way round. `insp` is the squares you
        have pointed at, `report` is what SudokuTech.verify made of them. */
     inspect: false, insp: [], report: null,
-    /* How much help this puzzle has taken: rungs of the ladder revealed, and
-       moves the coach played for you. Reset with the puzzle, saved with the
-       position, and read out when the board is solved. */
-    tally: { hints: 0, applied: 0 },
+    /* How this puzzle has gone: rungs of the ladder revealed, moves the coach
+       played for you, and wrong digits written. Reset with the puzzle, saved
+       with the position, and read out when the board is solved. */
+    tally: { hints: 0, applied: 0, slips: 0 },
+    /* The time spent on it, and whether the clock is stopped with the board
+       covered. See the clock section. */
+    ms: 0, paused: false, clock: true,
+    /* Whether a new puzzle comes with its notes filled in, and whether this one
+       didn't: then the notes are the ones you write, and the coach reads the
+       digits alone until you press Autofill. */
+    fill: true, own: false,
+    /* What game.js made of the finish, and whether you have asked what the
+       puzzle needs. */
+    result: null, told: false,
     /* Name it: ten drill positions in a row, the technique withheld and the
        coach's chips replaced by the answers. null when not playing. */
     quiz: null,
@@ -61,14 +73,11 @@
   const DRILLS = ['pointing', 'claiming', 'naked_pair', 'hidden_pair', 'naked_triple',
                   'xwing', 'skyscraper', 'swordfish', 'xy_wing'];
 
-  /* The four difficulties, named for what a puzzle asks of you rather than for
-     how it feels — and a fifth label for a made puzzle that needs the tier
-     above, which the selector does not offer because the bank has none. The
-     rule itself is SudokuImport.tierOf, shared with the maker's worker, and
-     mirrors tier_of() in tools/bank.py. */
+  /* The difficulties are named for what a puzzle asks of you rather than for how
+     it feels: Ga.LEVELS. The rule is shared with the maker's worker, and mirrors
+     tier_of() in tools/bank.py. */
   const tierOf = I.tierOf;
-  const TIER_LABEL = { easy: 'Easy', normal: 'Normal', challenging: 'Challenging', extra: 'Extra',
-                       master: 'Master' };
+  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
 
   /* What each technique *is*, independent of the position on the board. The
      coach's `why` explains this instance; this explains the idea. Kept to one
@@ -235,6 +244,10 @@
     for (let i = 0; i < 81; i++) out.push(S.grid[i] ? new Set() : live(i));
     return out;
   }
+  /* The notes the coach reasons from, or null for "work them out from the
+     digits". Notes you are writing yourself are never all of them, and a coach
+     that took the gaps for eliminations would talk nonsense. */
+  const reading = () => (!S.own && S.notes.some(s => s.size) ? liveAll() : null);
   const lastSel = () => (S.sel.length ? S.sel[S.sel.length - 1] : null);
   /* Autocheck's verdict on one square, and on the lot: switching it on says so
      about everything already written, not just what comes next. */
@@ -248,7 +261,7 @@
       grid: S.grid.slice(), wrong: S.wrong.slice(),
       /* `given` never moves during play, but it is what capture mode is
          editing, so undo has to carry it. */
-      given: S.given.slice(),
+      given: S.given.slice(), own: S.own,
       notes: S.notes.map(s => [...s]),
       off: S.off.map(s => [...s]),
       hi: S.hi.map(s => [...s])
@@ -257,7 +270,7 @@
   }
   function undo() {
     const h = S.history.pop(); if (!h) return;
-    S.grid = h.grid; S.wrong = h.wrong; S.given = h.given;
+    S.grid = h.grid; S.wrong = h.wrong; S.given = h.given; S.own = h.own;
     S.notes = h.notes.map(a => new Set(a));
     S.off = h.off.map(a => new Set(a));
     S.hi = h.hi.map(a => new Set(a));
@@ -333,6 +346,7 @@
     if (S.grid[i] === d) { S.grid[i] = 0; S.wrong[i] = false; }
     else {
       S.grid[i] = d;
+      if (d !== S.sol[i]) S.tally.slips++;
       S.notes[i] = new Set(); S.off[i] = new Set(); S.hi[i] = new Set();
       S.wrong[i] = isWrong(i);
       /* News clears notes on entry, before judging whether the entry was right.
@@ -349,7 +363,7 @@
       S.at = i;
       /* Inside the same snapshot as the entry that caused it: one thing you
          did, one press of Undo to take it back. Its box only — see autoclear. */
-      if (S.autoclear) autoclear(houseOf([i]));
+      if (clears()) autoclear(houseOf([i]));
     }
     S.focus = S.grid[i] || null;
     S.noteCheck = null;
@@ -365,6 +379,7 @@
      it, and it stops a mixed selection flickering half on and half off. */
   function mark(d) {
     if (S.capture || S.solved) return;
+    if (S.own && S.pencil === 'off') { jot(d); return; }
     const cells = S.sel.filter(i => !S.grid[i] && S.notes[i].has(d));
     if (!cells.length) {
       flash(S.sel.length
@@ -382,7 +397,7 @@
       cells.forEach(i => {
         S.notes[i].delete(d); S.off[i].delete(d); S.hi[i].delete(d);
       });
-      if (S.autoclear) autoclear(houseOf(cells));
+      if (clears()) autoclear(houseOf(cells));
       S.noteCheck = null;
       recompute();
       return;
@@ -392,7 +407,25 @@
     cells.forEach(i => { if (allOn) set[i].delete(d); else set[i].add(d); });
     /* Crossing off changes the position, so anything it forces should fall out
        the same way it would after an entry. Highlighting changes nothing. */
-    if (S.pencil === 'off' && !allOn && S.autoclear) autoclear(houseOf(cells));
+    if (S.pencil === 'off' && !allOn && clears()) autoclear(houseOf(cells));
+    S.noteCheck = null;
+    recompute();
+  }
+
+  /* The left pad on a board that started without notes: write one, or take it
+     back. Nothing is crossed off here. A note you no longer believe is one you
+     rub out, and the board holds only what you put on it. */
+  function jot(d) {
+    const cells = S.sel.filter(i => !S.grid[i]);
+    if (!cells.length) {
+      flash(S.sel.length ? 'Notes go in empty squares.' : 'Tap the squares you want to note first.', 'warn');
+      return;
+    }
+    snapshot();
+    const allOn = cells.every(i => S.notes[i].has(d));
+    cells.forEach(i => {
+      if (allOn) { S.notes[i].delete(d); S.hi[i].delete(d); } else S.notes[i].add(d);
+    });
     S.noteCheck = null;
     recompute();
   }
@@ -424,7 +457,7 @@
     cells.forEach(i => { S.grid[i] = 0; S.wrong[i] = false; });
     const base = C.baseCandidates(S.grid);
     cells.forEach(i => {
-      S.notes[i] = base[i]; S.off[i] = new Set(); S.hi[i] = new Set();
+      S.notes[i] = S.own ? new Set() : base[i]; S.off[i] = new Set(); S.hi[i] = new Set();
     });
     S.noteCheck = null;
     recompute();
@@ -486,6 +519,8 @@
     }
     return placed;
   }
+  /* A lone note you wrote yourself is a thought, not the last one standing. */
+  const clears = () => S.autoclear && !S.own;
   const anyForced = () => S.grid.some((v, i) => !v && live(i).size === 1);
 
   function autofill() {
@@ -495,8 +530,11 @@
     for (let i = 0; i < 81; i++) S.notes[i] = S.grid[i] ? new Set() : base[i];
     S.off = blank(); S.hi = blank();
     S.noteCheck = null;
+    const own = S.own;
+    S.own = false;
     recompute();
-    flash('Notes filled in from the digits on the board. Every cross-off and highlight has gone, which is what a second Autofill costs you in News+ too.');
+    flash(own ? 'Notes filled in from the digits on the board, in place of your own. The coach reads them from here on.'
+      : 'Notes filled in from the digits on the board. Every cross-off and highlight has gone, which is what a second Autofill costs you in News+ too.');
   }
 
   /* ---------------- coach ---------------- */
@@ -520,14 +558,16 @@
     if (S.capture) { captureRefresh(); return; }
     /* A move after round ten is somebody playing the board on. */
     if (S.quiz && S.quiz.done) S.quiz = null;
-    const notes = S.notes.some(s => s.size) ? liveAll() : null;
-    S.findings = allFindings(S.grid, notes, onMaster());
+    if (S.paused) pause(false);
+    S.findings = allFindings(S.grid, reading(), onMaster());
     if (S.pick) {
       const still = S.findings.find(f => f.id === S.pick.id &&
         f.cells.join() === S.pick.cells.join() && f.digits.join() === S.pick.digits.join());
       if (still) S.pick = still; else { S.pick = null; S.level = 0; }
     }
-    S.solved = S.grid.every(v => v) && S.grid.every((v, i) => v === S.sol[i]);
+    const done = S.grid.every((v, i) => v && v === S.sol[i]);
+    if (done && !S.solved) finish();
+    S.solved = done;
     computeReport();
     render();
     savePosition();
@@ -640,26 +680,28 @@
         S.notes[p].delete(digit); S.off[p].delete(digit); S.hi[p].delete(digit);
       });
     } else {
-      if (!S.notes.some(s => s.size)) {
+      if (S.own || !S.notes.some(s => s.size)) {
         const base = C.baseCandidates(S.grid);
         for (let i = 0; i < 81; i++) S.notes[i] = S.grid[i] ? new Set() : base[i];
+        if (S.own) amiss = 'The notes are filled in now, in place of your own, because that move crosses some off.';
+        S.own = false;
       }
       /* Crossed off, not deleted — the same mark you would have made yourself,
          so Apply it leaves a board you can read back rather than one that has
          quietly lost candidates. */
       f.elims.forEach(e => { S.notes[e.cell].add(e.digit); S.off[e.cell].add(e.digit); });
     }
-    if (S.autoclear) {
+    if (clears()) {
       autoclear(houseOf(f.placement ? [f.placement.cell] : f.elims.map(e => e.cell)));
     }
     S.pick = null; S.level = 0; S.noteCheck = null;
     S.tally.applied++;
     recompute();
-    if (amiss) flash(amiss, 'warn');
+    if (amiss) flash(amiss, f.placement ? 'warn' : '');
   }
 
   function checkNotes() {
-    if (!S.notes.some(s => s.size)) { flash('No notes to check yet — press Autofill first.', 'warn'); return; }
+    if (!S.notes.some(s => s.size)) { flash(S.own ? 'You haven’t written any notes yet.' : 'No notes to check yet — press Autofill first.', 'warn'); return; }
     const missing = [];
     for (let i = 0; i < 81; i++) {
       if (S.grid[i] || !S.notes[i].size) continue;
@@ -670,7 +712,7 @@
     if (!missing.length) flash('Every note still contains its true digit. Nothing you eliminated was wrong.', 'good');
     else flash(missing.length + ' square' + (missing.length > 1 ? 's have' : ' has') +
       ' lost ' + (missing.length > 1 ? 'their true digits' : 'its true digit') + ' — marked in red. ' +
-      'Cross the digit again to put it back. This is the one mistake News+ can’t catch for you.', 'warn');
+      (S.own ? '' : 'Cross the digit again to put it back. ') + 'This is the one mistake News+ can’t catch for you.', 'warn');
   }
 
   function flash(msg, kind) {
@@ -710,7 +752,7 @@
      not go on describing a board you have since played a move into. */
   function computeReport() {
     S.report = S.inspect && S.sel.length
-      ? T.verify(S.grid, S.notes.some(s => s.size) ? liveAll() : null, S.sel, S.findings)
+      ? T.verify(S.grid, reading(), S.sel, S.findings)
       : null;
   }
 
@@ -725,16 +767,18 @@
      It refuses rather than guesses. The walker reasons from YOUR notes, so a
      single wrong elimination lets it prove a false single and then build on it
      — the one error this trainer otherwise exists to catch. */
+  /* How many moves a walk played, for the tally: they were not yours. */
+  const moves = w => w.played.reduce((n, x) => n + x[1], 0);
   function clearBasics() {
     if (S.capture || S.solved) return;
     /* Against the answer rather than against S.wrong, which is empty while
        Autocheck is off: the moves would build on it all the same. */
     if (S.grid.some((v, i) => v && v !== S.sol[i])) {
       flash('There’s a wrong digit on the board, and every basic move would build on it. ' +
-        (S.autocheck ? 'Fix that first.' : 'Turn on Autocheck to see which, and fix that first.'), 'warn');
+        (S.autocheck ? 'Fix that first.' : 'Turn on Autocheck, in Settings, to see which, and fix that first.'), 'warn');
       return;
     }
-    const anyNotes = S.notes.some(s => s.size);
+    const anyNotes = !S.own && S.notes.some(s => s.size);
     if (anyNotes) {
       const missing = [];
       for (let i = 0; i < 81; i++) {
@@ -767,6 +811,7 @@
        made by hand survive, and everything it worked out is readable as the
        same kind of mark. Done before S.grid moves, since a square it filled has
        no notes left to compare. */
+    if (S.own) { S.notes = blank(); S.hi = blank(); S.own = false; }
     for (let i = 0; i < 81; i++) {
       if (w.grid[i]) { S.notes[i] = new Set(); S.off[i] = new Set(); S.hi[i] = new Set(); continue; }
       if (!S.notes[i].size) S.notes[i] = new Set(w.notes[i]);
@@ -776,6 +821,7 @@
     S.wrong = new Array(81).fill(false);
     S.sel = []; S.pick = null; S.level = 0; S.noteCheck = null;
     S.report = null;
+    S.tally.applied += moves(w);
     recompute();
     const played = w.played.map(x => x[1] + ' \u00d7 ' + NAMES[x[0]]).join(', ');
     const filled = ' ' + w.filled + ' of 81 squares filled.';
@@ -839,10 +885,12 @@
       '000703045030002000520000070280400906069000400040100000008090050000800100000000083'
     ]
   };
-  const rare = id => (RARE[id] || []).map(p => {
-    const g = C.parse(p), w = I.walk(g, null, 0, M);
-    return I.describe(p, C.solve(g, 1)[0].join(''), w, M);
-  });
+  /* A puzzle from nothing but its digits, or null if they are not one. */
+  function known(p, master) {
+    const g = C.parse(p), sol = C.solve(g, 1)[0];
+    return sol ? I.describe(p, sol.join(''), I.walk(g, null, 0, master), master) : null;
+  }
+  const rare = id => (RARE[id] || []).map(p => known(p, M));
   const WANT = 10;
   const drillCache = new Map();
   function drillsFor(id) {
@@ -909,11 +957,12 @@
     S.wrong = new Array(81).fill(false);
     S.history = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0;
     S.solved = false; S.noteCheck = null; S.mark = []; S.report = null;
-    S.tally = { hints: 0, applied: 0 };
-    S.drill = true;
+    S.tally = { hints: 0, applied: 0, slips: 0 };
+    S.drill = true; S.own = false; S.result = null; S.ms = 0;
     recompute();
   }
 
+  const KEPT = 'The puzzle you were on is kept: press Back to my puzzle, or find it under New game.';
   let lastDrill = null;
   function startDrill(id) {
     if (S.quiz) stopQuiz();
@@ -929,7 +978,7 @@
       NAMES[id] + ' is there to be found' +
       (also.length ? ', alongside ' + also.map(x => NAMES[x]).join(', ') : '') +
       '. Look for it before you ask for hints.' +
-      (aside ? ' The puzzle you were on is kept: “Back to my puzzle” is under Puzzle.' : ''));
+      (aside ? ' ' + KEPT : ''));
     Mo.toTop();
   }
 
@@ -1011,8 +1060,9 @@
   const SETTINGS = {
     autocheck: v => typeof v === 'boolean', autoRemove: v => typeof v === 'boolean',
     peers: v => typeof v === 'boolean', autoclear: v => typeof v === 'boolean',
+    clock: v => typeof v === 'boolean', fill: v => typeof v === 'boolean',
     coach: v => [...$('sCoach').options].some(o => o.value === v),
-    tier: v => [...$('sTier').options].some(o => o.value === v)
+    tier: v => !!Ga.nameOf(v)
   };
   function saveSettings() {
     const out = {};
@@ -1030,7 +1080,8 @@
     $('sAutoRemove').checked = S.autoRemove;
     $('sHighlightPeers').checked = S.peers;
     $('sCoach').value = S.coach;
-    $('sTier').value = S.tier;
+    $('sClock').checked = S.clock;
+    $('sFill').checked = S.fill;
   }
 
   /* ---------------- resume ----------------
@@ -1057,7 +1108,7 @@
     return {
       puzzle: S.puzzle, grid: S.grid.slice(),
       notes: S.notes.map(x => [...x]), off: S.off.map(x => [...x]), hi: S.hi.map(x => [...x]),
-      tally: S.tally, drill: !!S.drill, at: Date.now()
+      tally: S.tally, drill: !!S.drill, ms: Math.round(S.ms), own: S.own, at: Date.now()
     };
   }
   function savePosition() {
@@ -1068,52 +1119,68 @@
       else window.localStorage.removeItem(POS_KEY);
     } catch (e) { /* no memory available; the position lasts as long as the tab */ }
   }
-  function savedPosition(key) {
+  /* One of those as it comes back out of storage, or nothing if it isn't one. */
+  function revive(v) {
     try {
-      const v = JSON.parse(window.localStorage.getItem(key || POS_KEY) || 'null');
       const puzzle = v && I.tidy(v.puzzle), is81 = a => Array.isArray(a) && a.length === 81;
       if (!puzzle || !is81(v.grid) || !is81(v.notes)) return null;
       const digit = d => d >= 1 && d <= 9;
       const layer = a => (is81(a) ? a.map(x => (Array.isArray(x) ? x.filter(digit) : [])) : blank());
-      const given = C.parse(puzzle.p);
+      const given = C.parse(puzzle.p), t = v.tally || {}, count = n => (n > 0 ? Math.floor(n) : 0);
       return {
         puzzle, grid: v.grid.map((x, i) => given[i] || (digit(x) ? x : 0)),
-        notes: layer(v.notes), off: layer(v.off), hi: layer(v.hi), tally: v.tally, drill: v.drill === true
+        notes: layer(v.notes), off: layer(v.off), hi: layer(v.hi), drill: v.drill === true,
+        tally: { hints: count(t.hints), applied: count(t.applied), slips: count(t.slips) },
+        ms: count(v.ms), own: v.own === true
       };
     } catch (e) { return null; }
   }
+  const savedPosition = () => revive(Ga.read(POS_KEY));
 
-  /* One puzzle put to one side, under a key of its own. A drill or a link takes
-     the board, and a lesson has a drill at the foot of it, so the puzzle you
-     had spent twenty minutes on was one press from gone. Only one you had done
-     something to is worth keeping: not a drill, and not a puzzle as dealt. */
+  /* The puzzles put to one side, newest first, under a key of its own. A new
+     game, a drill or a link takes the board, and a lesson has a drill at the
+     foot of it, so the puzzle you had spent twenty minutes on was one press from
+     gone. Only one you had done something to is worth keeping: not a drill, and
+     not a puzzle as dealt. */
+  const SHELF = 6;
   function started(v) {
     if (!v || v.drill) return false;
-    const given = C.parse(v.puzzle.p), base = C.baseCandidates(given);
+    const given = C.parse(v.puzzle.p), base = v.own ? null : C.baseCandidates(given);
     return v.grid.some((x, i) => x !== given[i]) || v.off.some(x => x.length) || v.hi.some(x => x.length) ||
-      v.notes.some((x, i) => !given[i] && x.length !== base[i].size);
+      v.notes.some((x, i) => !given[i] && x.length !== (base ? base[i].size : 0));
   }
-  function setAside(v) {
-    if (!started(v)) return false;
-    try { window.localStorage.setItem(SHELF_KEY, JSON.stringify(v)); }
-    catch (e) { return false; }
+  function shelf() {
+    /* It held one, not a list, until there was a New game button to press. */
+    const v = Ga.read(SHELF_KEY);
+    return (Array.isArray(v) ? v : [v]).map(revive).filter(Boolean);
+  }
+  function shelve(list) {
+    const ok = Ga.write(SHELF_KEY, list.length ? list.slice(0, SHELF) : null);
     showShelf();
+    return ok;
+  }
+  const others = p => shelf().filter(v => v.puzzle.p !== p);
+  function setAside(v) { return started(v) && shelve([v].concat(others(v.puzzle.p))); }
+  function showShelf() { $('bShelf').hidden = $('bShelf2').hidden = !shelf().length; }
+  /* Back on the board as it was left, if it is one of them. */
+  function bring(p) {
+    const v = shelf().find(x => x.puzzle.p === p);
+    if (!v) return false;
+    shelve(others(p));
+    resume(v);
     return true;
   }
-  function showShelf() { $('bShelf').hidden = !savedPosition(SHELF_KEY); }
-  function takeBack() {
+  function takeBack(p) {
     if (S.quiz) stopQuiz();
     if (S.capture) cancelCapture();
-    const v = savedPosition(SHELF_KEY);
+    const v = p ? shelf().find(x => x.puzzle.p === p) : shelf()[0];
     if (!v) { showShelf(); return; }
     /* The two change places if the one on the board is a puzzle as well. */
-    if (!setAside(standing())) {
-      try { window.localStorage.removeItem(SHELF_KEY); } catch (e) { /* it was read a moment ago */ }
-    }
+    setAside(standing());
     importPanel('start');
     I.clearHash();
-    resume(v);
-    showShelf();
+    bring(v.puzzle.p);
+    wake();
     Mo.toTop();
   }
   function resume(v) {
@@ -1123,12 +1190,11 @@
     S.notes = v.notes.map(a => new Set(a));
     S.off = v.off.map(a => new Set(a));
     S.hi = v.hi.map(a => new Set(a));
-    S.tally = v.tally && typeof v.tally.hints === 'number' ? v.tally : { hints: 0, applied: 0 };
+    S.tally = v.tally; S.ms = v.ms; S.own = v.own;
     S.drill = v.drill;
     painted = null;   // where you left it, not something that just happened
     recompute();
     if (v.puzzle.imported) { I.setHash(v.puzzle.p); importPanel('after'); }
-    else if (v.puzzle.generated) I.setHash(v.puzzle.p);
     flash('Back where you left off.');
   }
 
@@ -1140,149 +1206,406 @@
     S.given = g.map(v => v > 0);
     S.grid = g.slice();
     S.sol = C.parse(p.s);
-    /* Notes in from the start. News+ makes you press Autofill and so does the
-       button, but nothing here is being taught by withholding them — the coach
-       cannot read a position without notes, so an empty board just means the
-       first thing you do on every puzzle is press the same key. */
+    /* Notes in from the start, unless you would rather write them. News+ makes
+       you press Autofill and so does the button, but the coach cannot read a
+       position without notes, so for most people an empty board only means the
+       first thing they do on every puzzle is press the same key. */
     const base = C.baseCandidates(g);
-    S.notes = []; for (let i = 0; i < 81; i++) S.notes.push(g[i] ? new Set() : base[i]);
+    S.own = !S.fill;
+    S.notes = []; for (let i = 0; i < 81; i++) S.notes.push(g[i] || S.own ? new Set() : base[i]);
     S.off = blank(); S.hi = blank();
     S.wrong = new Array(81).fill(false);
     S.history = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0;
     S.solved = false; S.noteCheck = null; S.mark = []; S.report = null;
-    S.tally = { hints: 0, applied: 0 };
+    S.tally = { hints: 0, applied: 0, slips: 0 };
+    S.ms = 0; S.result = null; S.told = !!p.imported;
     recompute();
     flash('');
   }
-  function newPuzzle() {
+
+  /* Back to the digits it started with. The same go at the same puzzle, so the
+     clock and the tally carry on, and Undo puts the board back; once it is
+     solved, or out of a drill, it is a new go. */
+  function restart() {
+    if (S.solved || S.drill) { load(S.puzzle); wake(); return; }
+    if (!started(standing())) { flash('This is how it started.'); return; }
+    snapshot();
+    const keep = { history: S.history, tally: S.tally, ms: S.ms, told: S.told };
+    load(S.puzzle);
+    Object.assign(S, keep);
+    recompute();
+    flash('Back to the digits it started with. The clock carries on, and Undo puts your board back.');
+  }
+
+  /* ---------------- a new game ----------------
+     Whatever was on the board is put to one side first, so pressing New game
+     never costs you a puzzle. */
+  function begin(p) {
+    closeSheet();
+    if (S.capture) cancelCapture();
     if (S.quiz) stopQuiz();
+    const aside = setAside(standing());
     importPanel('start');
     I.clearHash();
-    /* Falls back to the whole bank rather than dealing nothing, which is what a
-       tier with no puzzles left in it would otherwise do. */
-    const pool = BANK.filter(p => tierOf(p) === S.tier);
-    if (!pool.length) return load(BANK[Math.floor(Math.random() * BANK.length)]);
-    let p, guard = 0;
-    do { p = pool[Math.floor(Math.random() * pool.length)]; guard++; }
-    while (S.puzzle && p.p === S.puzzle.p && guard < 20);
-    load(p);
+    /* On the Advanced tier the coach would run out of moves on one of these. */
+    if (tierOf(p) === 'master' && !onMaster() && TIER) TIER.set('master');
+    if (!bring(p.p)) { load(p); if (aside) flash(KEPT); }
+    wake();
+    Mo.toTop();
+    fillSoon();
   }
 
-  /* ---------------- make a puzzle ----------------
-     A fresh puzzle that needs the patterns you pick — every one of them, and
-     whatever else the walk to the answer turns up — or, with none picked, one
-     at the selected difficulty. The making is assets/js/gen.js, run in a
-     worker so the board stays live while it looks; this end owns the chips,
-     the button and the status line.
+  /* The bank, for when there is nothing in hand and no time to make one: the
+     very first visit, and a search that came back empty. Master puzzles are not
+     in it, so those come from the drills' own. */
+  function fromBank(level) {
+    if (level === 'master') {
+      const own = [].concat(...Object.values(RARE));
+      return known(own[Math.floor(Math.random() * own.length)], M);
+    }
+    const pool = BANK.filter(p => tierOf(p) === level && !(S.puzzle && p.p === S.puzzle.p));
+    return pool[Math.floor(Math.random() * pool.length)] || BANK[0];
+  }
 
-     The chips are the four advanced patterns and, on the Master tier, its
-     nine. Flipping the switch to Advanced drops any master pattern that was
+  /* A search somebody is waiting for: which button they pressed, how far it has
+     got, and how to stop it. One at a time. `go` starts it, `land` gets the
+     puzzle, and `miss` hears how many were tried if there wasn't one. */
+  let wait = null;
+  function look(key, go, land, miss) {
+    stopLooking();
+    Ga.hold();
+    const w = wait = { key, tries: 0, stop: null };
+    const over = fn => (...a) => {
+      if (wait !== w) return;
+      wait = null;
+      fn(...a);
+      renderPlay();
+      fillSoon();
+    };
+    w.stop = go({ tick: n => { w.tries = n; renderPlay(); }, done: over(land), fail: over(miss) });
+    renderPlay();
+  }
+  function stopLooking() {
+    if (!wait) return;
+    const w = wait;
+    wait = null;
+    if (w.stop) w.stop();
+    renderPlay();
+  }
+
+  function deal(level) {
+    S.tier = level;
+    saveSettings();
+    const p = Ga.take(level);
+    if (p) { stopLooking(); begin(p); return; }
+    look(level, on => Ga.make({ tier: level }, on), begin, () => begin(fromBank(level)));
+  }
+  const upNow = p => !!p && !!S.puzzle && S.puzzle.p === p.p && !S.solved && !S.drill && !S.quiz && !S.capture;
+  function playToday() {
+    const day = Ga.today();
+    if (upNow(day.puzzle)) { closeSheet(); wake(); return; }
+    look('today', on => Ga.makeToday(on), begin,
+      () => { closeSheet(); flash('Today’s puzzle couldn’t be made. Try a new one instead.', 'warn'); });
+  }
+  /* The next ones are made once this one is up and the page has settled. */
+  let soon = null;
+  function fillSoon() { clearTimeout(soon); soon = setTimeout(() => { if (!wait) Ga.fill(S.tier); }, 1500); }
+
+  /* ---------------- a puzzle with patterns you pick ----------------
+     It will need every one of them, and whatever else the walk to the answer
+     turns up. The chips are the four advanced patterns and, on the Master tier,
+     its nine. Flipping the switch to Advanced drops any master pattern that was
      pressed rather than keeping it as an invisible demand.
 
-     One worker per search, made when the button is pressed and terminated
-     when it answers or is stopped — a worker mid-search has no way to be
-     interrupted except that, and a fresh one is a few milliseconds of
-     importScripts from the cache. Where a worker cannot be made (file://,
-     or a browser without them) the same search runs on the page in slices,
-     which is slower to the eye but ends at the same puzzle. */
-  const MAKE = { want: new Set(), worker: null, timer: null, tries: 0 };
-  /* The hidden triple is the one pattern below the four that the maker will
-     make to order. The bank never needs one, so it has no drill; this is where
-     the gallery's twelve boards send you when they run out. */
-  const makeIds = () => ['hidden_triple'].concat(ADVANCED, onMaster() ? MASTER : []);
+     The hidden triple is the one pattern below the four that can be asked for.
+     The bank never needs one, so it has no drill; this is where the gallery's
+     twelve boards send you when they run out. */
+  const WANT_IDS = () => ['hidden_triple'].concat(ADVANCED, onMaster() ? MASTER : []);
+  const want = new Set();
   const makeSay = (msg, kind) => {
     const el = $('kResult');
-    el.innerHTML = msg;
+    el.textContent = msg;
     el.className = 'note' + (kind ? ' ' + kind : '');
   };
+  const listed = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
   function fillNeeds() {
-    setChips($('needs'), makeIds().map(id => ({
-      id, pressed: MAKE.want.has(id),
-      onClick: () => { if (MAKE.want.has(id)) MAKE.want.delete(id); else MAKE.want.add(id); fillNeeds(); }
-    })));
-    const n = MAKE.want.size;
-    $('bMake').textContent = MAKE.worker || MAKE.timer ? 'Stop'
-      : n ? 'Make one that needs ' + (n === 1 ? 'it' : 'all ' + n) : 'Make one at this difficulty';
-    $('bMake').setAttribute('aria-pressed', !!(MAKE.worker || MAKE.timer));
-  }
-  function makeSpec() {
-    /* The walk tags in the bank's vocabulary, where a hidden triple is hidden_3. */
-    return { want: makeIds().filter(id => MAKE.want.has(id)).map(id => BANK_TAG[id] || id),
-             tier: S.tier, cap: 4000, every: 25 };
-  }
-  function makeProgress(n) {
-    MAKE.tries = n;
-    makeSay('Looking\u2026 ' + n.toLocaleString() + ' tried.');
-  }
-  function makeStop(quiet) {
-    if (MAKE.worker) { MAKE.worker.terminate(); MAKE.worker = null; }
-    if (MAKE.timer) { clearTimeout(MAKE.timer); MAKE.timer = null; }
-    if (!quiet) makeSay('Stopped after ' + MAKE.tries.toLocaleString() + ' tried.');
-    fillNeeds();
-  }
-  function makeLand(puzzle, tries, ms) {
-    makeStop(true);
-    if (S.quiz) stopQuiz();
-    endCapture();
-    importPanel('start');
-    load(puzzle);
-    I.setHash(puzzle.p);
-    const hard = (puzzle.t.includes('hidden_3') ? ['hidden_triple'] : []).concat(puzzle.adv, puzzle.mst || []);
-    makeSay('Made in ' + tries.toLocaleString() + (tries === 1 ? ' try' : ' tries') +
-      (ms ? ' and ' + (ms < 1000 ? ms + ' ms' : (ms / 1000).toFixed(1) + ' s') : '') + ': ' +
-      puzzle.givens + ' givens, ' +
-      (hard.length ? 'needs <b>' + hard.map(x => NAMES[x] || x).join(' + ') + '</b>' :
-        TIER_LABEL[tierOf(puzzle)].toLowerCase() + ', nothing advanced') +
-      '. It’s saved in the link if you want it again.', 'good');
-    flash('A new puzzle, made to order' + (hard.length ? ': you’ll need ' + hard.map(x => NAMES[x] || x).join(' + ') +
-      ' somewhere along the way. Look for them before you ask for hints.' : '.'));
-    Mo.toTop();
-  }
-  function makeFail(tries) {
-    makeStop(true);
-    makeSay('No luck in ' + tries.toLocaleString() + ' tries. Those patterns rarely turn up together, so ' +
-      'ask for fewer at once, or try again.', 'warn');
-  }
-  /* Without a worker: the same search, a slice at a time, the page breathing
-     between slices. */
-  function makeInline(spec) {
-    const G = window.SudokuGen;
-    if (!G) { makeSay('The puzzle maker didn’t load.', 'warn'); return; }
-    const t0 = Date.now();
-    let n = 0;
-    const slice = () => {
-      MAKE.timer = null;
-      for (let k = 0; k < spec.every; k++) {
-        const puzzle = G.attempt(spec);
-        n++;
-        if (puzzle) { makeLand(puzzle, n, Date.now() - t0); return; }
-        if (n >= spec.cap) { makeFail(n); return; }
+    setChips($('needs'), WANT_IDS().map(id => ({
+      id, pressed: want.has(id),
+      onClick: () => {
+        if (want.has(id)) want.delete(id); else want.add(id);
+        makeSay('');
+        fillNeeds();
       }
-      makeProgress(n);
-      MAKE.timer = setTimeout(slice, 0);
-    };
-    MAKE.timer = setTimeout(slice, 0);
+    })));
+    const n = want.size, busy = !!wait && wait.key === 'needs', b = $('bMake');
+    b.textContent = busy ? 'Stop' : n > 1 ? 'Make one that needs all ' + n : n ? 'Make one that needs it' : 'Make one';
+    b.disabled = !busy && !n;
+    if (busy) makeSay('Looking\u2026' + (wait.tries ? ' ' + wait.tries.toLocaleString() + ' tried.' : ''));
   }
-  function makeStart() {
-    if (MAKE.worker || MAKE.timer) { makeStop(); return; }
-    const spec = makeSpec();
-    MAKE.tries = 0;
-    makeSay('Looking\u2026');
-    let w = null;
-    try { if (typeof Worker === 'function') w = new Worker('assets/js/gen.js'); } catch (e) { w = null; }
-    if (!w) { fillNeeds(); makeInline(spec); return; }
-    MAKE.worker = w;
-    w.onmessage = e => {
-      const m = e.data || {};
-      if (m.type === 'progress') makeProgress(m.tries);
-      else if (m.type === 'done') makeLand(m.puzzle, m.tries, m.ms);
-      else if (m.type === 'fail') makeFail(m.tries);
-    };
-    /* A worker that cannot start — a script it could not fetch, usually —
-       says so once, and the page does the work instead. */
-    w.onerror = () => { makeStop(true); makeInline(spec); };
-    w.postMessage(spec);
+  function makeOne() {
+    if (wait && wait.key === 'needs') {
+      const n = wait.tries;
+      stopLooking();
+      makeSay('Stopped after ' + n.toLocaleString() + ' tried.');
+      return;
+    }
+    const ids = WANT_IDS().filter(id => want.has(id));
+    /* The walk tags in the bank's vocabulary, where a hidden triple is hidden_3. */
+    look('needs', on => Ga.make({ want: ids.map(id => BANK_TAG[id] || id) }, on), p => {
+      makeSay('');
+      begin(p);
+      S.told = true;
+      renderFacts();
+      flash('A new puzzle, made to order: you’ll need ' + listed(needs(p)) +
+        ' somewhere along the way. Look before you ask for hints.');
+    }, n => makeSay('No luck in ' + n.toLocaleString() + ' tries. Those patterns rarely turn up together, ' +
+      'so ask for fewer at once, or try again.', 'warn'));
+  }
+
+  /* What a puzzle needs past the basics, as "an X-Wing", with links if they
+     are wanted. */
+  function needs(p, linked) {
+    return ((p.t || []).includes('hidden_3') ? ['hidden_triple'] : []).concat(p.adv || [], p.mst || []).map(id => {
+      const n = NAMES[id] || id;
+      return article(n) + (linked && lessonHref(id) ? '<a href="' + lessonHref(id) + '">' + n + '</a>' : n);
+    });
+  }
+  const NOTHING_HARDER = { easy: 'nothing but singles', normal: 'nothing harder than pairs, triples and pointing pairs' };
+  const needsLine = (p, linked) => listed(needs(p, linked)) || NOTHING_HARDER[tierOf(p)] || 'no pattern the site teaches';
+
+  /* ---------------- the clock ----------------
+     It runs while you could be playing: the page in front of you, a puzzle of
+     yours on the board, no list open over it. It waits for the first touch
+     after the page opens, because opening the page is not yet playing, and it
+     stops by itself after five minutes without one, because leaving is not
+     playing either. Neither covers the board. Pressing pause does.
+
+     The time is added up a second at a time and never more than two at once, so
+     a laptop that slept in between is not charged for the night. */
+  const IDLE = 5 * 60000;
+  const CK = { at: Date.now(), touched: 0, still: true, woke: 0, saved: 0 };
+  const onClock = () => !!S.puzzle && !S.drill && !S.quiz && !S.capture;
+  const going = () => onClock() && !S.solved && !S.paused && !CK.still && !document.hidden && !$('sheet').open;
+  /* Bring the count up to now. Called before anything that starts or stops it. */
+  function settle() {
+    const now = Date.now();
+    if (going()) {
+      S.ms += Math.max(0, Math.min(now - CK.at, 2000));
+      if (now - CK.touched > IDLE) CK.still = true;
+    }
+    CK.at = now;
+  }
+  function wake() {
+    settle();
+    CK.touched = CK.at;
+    CK.still = false;
+    paintClock();
+  }
+  function paintClock() {
+    const t = Ga.clock(S.ms), b = $('bPause'), runs = !S.paused && !CK.still;
+    b.hidden = !S.clock || !onClock() || S.solved;
+    $('mClock').textContent = t;
+    C.relabel(b, t + '. ' + (runs ? 'Pause' : S.paused ? 'Carry on' : 'Start'));
+    $('mClockIcon').setAttribute('d', runs ? 'M3 2v6M7 2v6' : 'M3 1.6v6.8L8.4 5z');
+  }
+  function beat() {
+    settle();
+    paintClock();
+    if (going() && S.ms - CK.saved > 10000) { CK.saved = S.ms; savePosition(); }
+    setTimeout(beat, going() ? 1000 - S.ms % 1000 : 1000);
+  }
+  function pause(on) {
+    if (on === S.paused || (on && (!onClock() || S.solved))) return;
+    settle();
+    S.paused = on;
+    $('cover').hidden = !on;
+    $('cTime').textContent = S.clock ? Ga.clock(S.ms) : '';
+    ['board', 'deck', 'coach', 'puzzle'].forEach(id => { $(id).inert = on; });
+    if (on) { savePosition(); $('bResume').focus({ preventScroll: true }); }
+    else { wake(); boardEl.focus({ preventScroll: true }); }
+    paintClock();
+  }
+
+  /* ---------------- solved ---------------- */
+  /* The last digit has just gone in. A puzzle of yours goes on the record; a
+     drill does not. There is nothing left to undo. */
+  function finish() {
+    settle();
+    S.history = []; S.sel = []; S.focus = null; S.told = true;
+    S.result = onClock() ? Ga.add({
+      p: S.puzzle.p, level: tierOf(S.puzzle), ms: Math.round(S.ms), daily: S.puzzle.daily,
+      hints: S.tally.hints, applied: S.tally.applied, slips: S.tally.slips
+    }) : null;
+    /* An import keeps its address while it is being played. Kept past the end,
+       a reload would start it over. */
+    I.clearHash();
+    renderRecord();
+  }
+  function took() {
+    const t = S.tally;
+    return [t.hints ? plural(t.hints, 'hint') : 'no hints',
+            t.applied ? plural(t.applied, 'move') + ' played by the coach' : '',
+            t.slips ? plural(t.slips, 'mistake') : 'no mistakes'].filter(Boolean).join(', ');
+  }
+  function renderFinish() {
+    const on = S.solved && !S.capture, r = S.result;
+    $('deck').classList.toggle('done', on);
+    if ($('finish').hidden !== on) return;     // drawn once, when it comes in
+    $('finish').hidden = !on;
+    if (!on) return;
+    const level = Ga.nameOf(tierOf(S.puzzle));
+    $('fTime').textContent = r ? Ga.clock(r.game.ms) : '';
+    $('fHow').textContent = (r ? (S.puzzle.daily ? dayName(S.puzzle.daily) + ', ' : '') + level : 'A drill, played to the end') + ': ' + took() + '.';
+    let say = '';
+    if (r) {
+      const l = r.level, avg = Ga.clock(l.ms / l.timed);
+      say = r.again ? 'You’ve finished this one before, so the time doesn’t count.'
+        : !r.fair ? 'The coach played some of it, so the time doesn’t count.'
+        : l.timed === 1 ? 'That’s your first ' + level + ' time to beat.'
+        : r.best ? 'Your best ' + level + ' yet. It was ' + Ga.clock(r.before.best) + '.'
+        : 'Your best is ' + Ga.clock(l.best) + ' and your average ' + avg + '.';
+      if (S.puzzle.daily && !r.again && r.run.now > 1) say += ' That’s ' + r.run.now + ' days in a row.';
+    }
+    $('fSay').textContent = say;
+    /* The hardest three, where there were more: the rest are under This puzzle. */
+    const all = needs(S.puzzle, true), more = all.length > 4 ? all.length - 3 : 0;
+    $('fNeeds').innerHTML = 'It needed ' +
+      (more ? listed(all.slice(-3).reverse().concat(more + ' more')) : needsLine(S.puzzle, true)) + '.';
+    $('fNeeds').hidden = !r;
+    renderPlay();
+    flash('');
+    Mo.play($('finish'), 'in');
+    /* The coach can play the last move, and on a phone it is a scroll away. */
+    const at = $('finish').getBoundingClientRect();
+    if (at.top < 48 || at.top > window.innerHeight - 80) Mo.toTop();
+  }
+
+  /* ---------------- the record ---------------- */
+  const dayName = key => Ga.dateOf(key).toLocaleDateString(undefined, { weekday: 'long' });
+  const shortDay = at => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  /* A row of a list you can press: what it is, what it says about itself, and
+     what is at the end of it. */
+  function pick(name, about, end, go, opts) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'game';
+    const part = (tag, text) => { const e = document.createElement(tag); e.textContent = text; b.appendChild(e); };
+    part('b', name); part('span', about); part('em', end);
+    b.disabled = !!(opts && opts.off);
+    if (opts && opts.on) b.setAttribute('aria-current', 'true');
+    b.addEventListener('click', go);
+    return b;
+  }
+  function renderRecord() {
+    const r = Ga.record(), n = Ga.LEVELS.reduce((t, l) => t + r.levels[l.id].n, 0);
+    $('rCount').hidden = $('rSome').hidden = !n;
+    $('rNone').hidden = !!n;
+    if (!n) return;
+    $('rCount').textContent = n + ' solved';
+    $('rRows').innerHTML = Ga.LEVELS.map(l => {
+      const x = r.levels[l.id], time = v => (v ? Ga.clock(v) : '\u2013');
+      return '<tr><th scope="row">' + l.name + '</th><td>' + x.n + '</td><td>' + x.clean + '</td><td>' +
+        time(x.timed && x.ms / x.timed) + '</td><td>' + time(x.best) + '</td></tr>';
+    }).join('');
+    const run = Ga.run(r);
+    $('rDaily').textContent = r.days.length
+      ? 'Today’s puzzle: ' + plural(r.days.length, 'day') + ' done, ' +
+        (run.now ? run.now + ' in a row now' : 'none in a row now') + ', ' + run.best + ' at best.'
+      : 'Times count for a first go with no move played by the coach.';
+    $('rRecent').replaceChildren(...r.recent.slice(0, 8).map(g => pick(
+      Ga.nameOf(g.level), [shortDay(g.at), g.hints ? plural(g.hints, 'hint') : '',
+        g.applied ? g.applied + ' played for you' : ''].filter(Boolean).join(', '),
+      Ga.clock(g.ms), () => {
+        const p = known(g.p, g.level === 'master' ? M : null);
+        if (!p) return;
+        if (g.daily) p.daily = g.daily;
+        begin(p);
+      })));
+  }
+  /* Twice, because there is no getting it back. */
+  let sure = null;
+  function clearRecord() {
+    const b = $('bClearRecord');
+    if (!sure) {
+      b.textContent = 'Press again to clear it';
+      sure = setTimeout(() => { sure = null; b.textContent = 'Clear the record'; }, 4000);
+      return;
+    }
+    clearTimeout(sure); sure = null;
+    b.textContent = 'Clear the record';
+    Ga.clear();
+    renderRecord();
+  }
+
+  /* ---------------- the New game list ---------------- */
+  function openSheet() {
+    if (S.capture || $('sheet').open) return;
+    settle();
+    $('sheet').showModal();
+    renderPlay();
+    paintClock();
+    const now = $('pLevels').querySelector('[aria-current]');
+    if (now) now.focus({ preventScroll: true });
+    $('sheet').scrollTop = 0;
+  }
+  function closeSheet() { if ($('sheet').open) $('sheet').close(); }
+  /* Everything a search in progress shows in: the list, and the button in the
+     finish. */
+  function renderPlay() {
+    const busy = k => !!wait && wait.key === k;
+    const another = $('bAnother');
+    another.textContent = wait && !$('sheet').open ? 'Making it\u2026' : 'New ' + Ga.nameOf(S.tier) + ' game';
+    another.disabled = !!wait;
+    if (!$('sheet').open) return;
+    const r = Ga.record(), day = Ga.today(), run = Ga.run(r);
+    const had = document.activeElement && document.activeElement.dataset.key;
+    const row = (key, b) => { b.dataset.key = key; return b; };
+
+    const done = r.days.includes(day.key), last = r.recent.find(g => g.daily === day.key);
+    const aside = day.puzzle && shelf().some(v => v.puzzle.p === day.puzzle.p);
+    $('pToday').replaceChildren(row('today', pick('Today’s puzzle',
+      Ga.nameOf(day.level) + ' \u00b7 ' + day.date.toLocaleDateString(undefined, { day: 'numeric', month: 'long' }) +
+        (run.now > 1 ? ' \u00b7 ' + run.now + ' days in a row' : ''),
+      busy('today') ? 'Making it\u2026' : upNow(day.puzzle) || aside ? 'Carry on'
+        : done ? 'Solved' + (last ? ' ' + Ga.clock(last.ms) : '') : 'Play',
+      playToday, { off: !!wait })));
+    $('pLevels').replaceChildren(...Ga.LEVELS.map(l => row(l.id, pick(l.name, l.asks,
+      busy(l.id) ? 'Making it\u2026' : r.levels[l.id].best ? 'Best ' + Ga.clock(r.levels[l.id].best) : '',
+      () => deal(l.id), { off: !!wait, on: l.id === S.tier }))));
+
+    const list = shelf();
+    $('pShelfBox').hidden = !list.length;
+    $('pShelf').replaceChildren(...list.map(v => {
+      const wrap = document.createElement('div');
+      wrap.className = 'gamerow';
+      const name = v.puzzle.daily ? dayName(v.puzzle.daily) + '’s puzzle' : Ga.nameOf(tierOf(v.puzzle));
+      const at = v.grid.filter(x => x).length + ' of 81 squares' + (v.ms ? ', ' + Ga.clock(v.ms) : '');
+      const x = document.createElement('button');
+      x.type = 'button'; x.className = 'sheetx'; x.textContent = '×';
+      x.setAttribute('aria-label', 'Throw away ' + name + ', ' + at);
+      x.addEventListener('click', () => { shelve(others(v.puzzle.p)); renderPlay(); $('bSheetX').focus(); });
+      wrap.append(row('s' + v.puzzle.p, pick(name, at, 'Carry on', () => { closeSheet(); takeBack(v.puzzle.p); }, { off: !!wait })), x);
+      return wrap;
+    }));
     fillNeeds();
+    /* Drawn again under the keyboard: put it back where it was. */
+    const back = had && [...$('sheet').querySelectorAll('.game')].find(b => b.dataset.key === had);
+    if (back && !back.disabled) back.focus({ preventScroll: true });
+  }
+
+  /* What the puzzle on the board is, under its own heading. */
+  function renderFacts() {
+    const p = S.puzzle, off = S.capture || !p;
+    $('pFacts').parentElement.hidden = off;
+    if (off) return;
+    const play = !S.drill && !S.quiz;
+    $('pFacts').innerHTML = (!play ? 'A position from a real puzzle.'
+      : p.daily ? dayName(p.daily) + '’s puzzle, ' + Ga.nameOf(tierOf(p)) + '.'
+      : p.imported ? 'One you brought in.'
+      : p.generated ? 'A new one, made for you.' : 'One of the thirty-two that come with the site.') +
+      (play ? ' It starts with ' + p.givens + ' digits.' : '') +
+      (play && S.told ? ' It needs ' + needsLine(p, true) + '.' : '');
+    $('bNeeds').hidden = !play || S.told;
   }
 
   /* ---------------- what just changed ----------------
@@ -1525,21 +1848,31 @@
        selected square that has that note already carries the mark, which is
        also exactly when pressing it would take the mark off. Dimmed when no
        selected square has the note at all, because the press would do nothing. */
-    const markSet = S.pencil === 'hi' ? S.hi : S.off;
+    const jots = S.own && !S.capture, markSet = S.pencil === 'hi' ? S.hi : S.off;
+    padMark.classList.toggle('jotmode', jots && S.pencil === 'off');
     padMark.classList.toggle('himode', S.pencil === 'hi');
     padMark.classList.toggle('rubmode', S.pencil === 'erase');
     padPen.classList.toggle('rubmode', S.pencil === 'erase');
     [...padMark.children].forEach((b, k) => {
       const d = k + 1;
-      const cells = S.sel.filter(i => !S.grid[i] && S.notes[i].has(d));
+      const writes = jots && S.pencil === 'off';
+      const cells = S.sel.filter(i => !S.grid[i] && (writes || S.notes[i].has(d)));
       /* Nothing to light in Rub: the press takes the note away rather than
          toggling a mark, so there is no state to read back. */
       b.classList.toggle('noted', S.pencil !== 'erase' &&
-        cells.length > 0 && cells.every(i => markSet[i].has(d)));
+        cells.length > 0 && cells.every(i => (writes ? S.notes : markSet)[i].has(d)));
       b.classList.toggle('done', !cells.length);
     });
+    /* On a board that started without notes the third mode writes them instead,
+       Autofill takes the room Autoclear leaves, and Autoclear has nothing to
+       go on. */
+    $('bOff').textContent = jots ? 'Write' : 'Cross off';
+    $('bOff').title = jots ? 'Write — put a note in a square, or take it out again'
+      : 'Cross off — a real elimination, drawn rather than deleted. Cross it again to put it back.';
+    $('bAutofill').classList.toggle('stretch', jots);
+    $('bAutoclear').hidden = S.capture || jots;
     $('capMark').textContent =
-      S.pencil === 'hi' ? 'Highlight' : S.pencil === 'erase' ? 'Erase' : 'Cross off';
+      S.pencil === 'hi' ? 'Highlight' : S.pencil === 'erase' ? 'Erase' : jots ? 'Notes' : 'Cross off';
     $('capPen').textContent = S.pencil === 'erase' ? 'Erase' : 'Pen';
     /* Kept short enough to hold one line down to the 320px board floor. The
        height of this line is part of the constant .tplay sizes the board
@@ -1553,9 +1886,9 @@
         : S.pencil === 'erase'
           ? 'Left pad removes a note, right pad a digit'
           : S.sel.length === 1
-            ? 'Left pad ' + (S.pencil === 'hi' ? 'highlights' : 'crosses off') +
+            ? 'Left pad ' + (S.pencil === 'hi' ? 'highlights' : jots ? 'writes' : 'crosses off') +
               ' a note, right writes the digit'
-            : S.sel.length + ' squares — the left pad marks all of them at once';
+            : S.sel.length + ' squares — the left pad ' + (jots ? 'notes' : 'marks') + ' all of them at once';
 
     $('bAutoclear').setAttribute('aria-pressed', S.autoclear);
     $('bHi').setAttribute('aria-pressed', S.pencil === 'hi');
@@ -1570,42 +1903,37 @@
        Erase and the pen pad stay: those are the transcription controls. The
        marking pad goes with the rest — there are no notes to mark yet. */
     ['bAutofill', 'bAutoclear', 'bHi', 'bOff', 'bErase', 'bMore', 'bCheckNotes', 'bNew',
-     'bRestart', 'bCatchUp', 'bCopyLink', 'bClearBase', 'bQuiz', 'bMake', 'bMakeLink', 'bTypeIn', 'sTier']
+     'bRestart', 'bCatchUp', 'bLink', 'bClearBase', 'bQuiz', 'bTypeIn', 'bClearRecord']
       .forEach(id => { $(id).disabled = S.capture; });
+    /* Nothing left for these to work on. */
+    if (S.solved) ['bMore', 'bCheckNotes', 'bClearBase'].forEach(id => { $(id).disabled = true; });
     /* The tool column swaps over for capture; Undo is the one both share. */
-    ['bErase', 'bHi', 'bOff', 'bAutofill', 'bAutoclear'].forEach(id => { $(id).hidden = S.capture; });
+    ['bErase', 'bHi', 'bOff', 'bAutofill'].forEach(id => { $(id).hidden = S.capture; });
     ['bCapDone', 'bCapClear', 'bCapCancel'].forEach(id => { $(id).hidden = !S.capture; });
     /* While typing, the "entered" badge already counts the squares filled. */
     $('mProg').parentElement.hidden = S.capture;
-    [...$('needs').querySelectorAll('.chip')].forEach(b => { b.disabled = S.capture; });
-    /* A made puzzle lives nowhere but this board and the URL, so the link is
-       offered beside the button that made it, for as long as it is up. */
-    $('bMakeLink').hidden = !(S.puzzle && S.puzzle.generated);
     $('bQuiz').textContent = S.quiz && !S.quiz.done ? 'Stop naming' : 'Name it — ten in a row';
     $('bQuiz').setAttribute('aria-pressed', !!(S.quiz && !S.quiz.done));
     [...padMark.children].forEach(b => { b.disabled = S.capture; });
     [...$('drills').querySelectorAll('.chip')].forEach(b => { b.disabled = S.capture; });
 
     /* meta */
-    if (S.capture) {
-      $('mLevel').textContent = 'Importing';
-      $('mGivens').textContent = S.grid.filter(v => v).length + ' entered';
-      $('mNeeds').textContent = 'not checked yet';
-    } else if (S.puzzle) {
-      $('mLevel').textContent = TIER_LABEL[tierOf(S.puzzle)] || 'Imported';
-      $('mGivens').textContent = S.puzzle.givens + ' givens';
-      const hard = S.puzzle.adv.concat(S.puzzle.mst || []);
-      /* While Name it is waiting for an answer, this is the answer. */
-      $('mNeeds').textContent = S.quiz && !S.quiz.done && !S.quiz.answered ? 'one to name'
-        : hard.length ? 'needs ' + hard.map(x => NAMES[x] || x).join(' + ')
-        : 'basics only';
-    }
+    const q = S.quiz, tag = S.capture ? S.grid.filter(v => v).length + ' entered'
+      : q ? (q.done ? q.score + ' of ' + ROUNDS : q.n + ' of ' + ROUNDS) : '';
+    $('mLevel').textContent = S.capture ? 'Importing' : q ? 'Name it' : S.drill ? 'Drill'
+      : Ga.nameOf(tierOf(S.puzzle));
+    $('mNote').textContent = tag;
+    $('mNote').hidden = !tag;
+    $('bNew').hidden = S.capture;
     const filled = S.grid.filter(v => v).length;
     $('mProg').textContent = filled + ' / 81';
     $('mProgBar').style.width = (filled / 81 * 100).toFixed(1) + '%';
     $('boardwrap').classList.toggle('inspecting', S.inspect);
     renderCoach();
     renderInspector();
+    renderFacts();
+    renderFinish();
+    paintClock();
   }
 
   /* The report. Everything it says comes out of SudokuTech.verify — this only
@@ -1704,9 +2032,9 @@
     const q = S.quiz;
     $('bQuizNext').hidden = !q || !q.answered || q.done;
     $('bQuizNext').textContent = q && q.n >= ROUNDS ? 'Finish' : 'Next round';
-    $('bMore').disabled = !!(q && !q.answered);
+    $('bMore').disabled = S.solved || !!(q && !q.answered);
     $('cCount').textContent = q ? 'Name it · round ' + Math.min(q.n, ROUNDS) + ' of ' + ROUNDS
-      : S.coach === 'off' ? 'hidden'
+      : S.solved ? 'solved' : S.coach === 'off' ? 'hidden'
       : total ? total + ' move' + (total === 1 ? '' : 's') + ' available' : 'nothing available';
 
     if (q && q.done) {
@@ -1764,17 +2092,23 @@
       })));
 
     if (S.solved) {
-      const took = !t.hints && !t.applied ? 'without a hint'
-        : (t.hints ? 'with ' + t.hints + ' hint' + (t.hints === 1 ? '' : 's') : '') +
-          (t.hints && t.applied ? ' and ' : (t.applied ? 'with ' : '')) +
-          (t.applied ? t.applied + ' move' + (t.applied === 1 ? '' : 's') + ' applied by the coach' : '');
-      ladder('<span class="step">Solved</span>Every square correct, ' + took +
+      ladder('<span class="step">Solved</span>Every square correct' +
+        (S.result ? ', in ' + Ga.clock(S.result.game.ms) : '') + ': ' + took() +
         '. Try a drill for the technique you leaned on most, or <b>Name it</b> for ten in a row.');
       return;
     }
+    if (S.grid.every(v => v)) {
+      ladder('<span class="step">Not quite</span>Every square is filled, but something in it is wrong. ' +
+        (S.autocheck ? 'The wrong digits are struck through.'
+          : 'Look for a digit twice in one row, column or box, or turn on <b>Autocheck</b> in Settings to be shown.'));
+      return;
+    }
     if (!total) {
+      const above = !onMaster() && tierOf(S.puzzle) === 'master';
       ladder('<span class="step">Nothing found</span>' +
-        (S.notes.some(s => s.size)
+        (above ? 'None of the nine works from here. This puzzle needs a pattern from the tier above: switch to <b>Master</b> at the top, and the coach will look for those too.'
+          : S.own ? 'No technique works from the digits alone. Press <b>Autofill</b> to have the notes filled in, and the coach can use those.'
+          : S.notes.some(s => s.size)
           ? 'No technique works on your current notes. Either an elimination was wrong (press <b>Check my notes</b>) or a placed digit is wrong.'
           : 'Press <b>Autofill</b> to fill in the notes, and the coach can start reading your position.'));
       return;
@@ -1787,12 +2121,13 @@
                                         .map(x => x.id))];
       ladder('<span class="step">Level 0 — what exists</span>' +
         (S.coach === 'off'
-          ? 'Coach is off. Turn it on below, or press <b>Show me more</b> for one nudge.'
+          ? 'Coach is off. Turn it on in Settings, or press <b>Show me more</b> for one nudge.'
           : 'Simplest move on the board: ' + article(NAMES[hardest.id]) + '<em>' + NAMES[hardest.id] + '</em>.' +
             (adv.length
               ? ' Also there, if you want a harder search: <em>' + adv.map(x => NAMES[x]).join('</em>, <em>') + '</em>.'
               : '') +
             ' Find it yourself first, then press <b>Show me more</b>.' +
+            (S.own && !hardest.placement ? ' The coach works from the digits, not from notes you write. To have it follow what you rule out, press <b>Autofill</b>.' : '') +
             defLine(hardest.id)));
       return;
     }
@@ -1902,16 +2237,22 @@
      just the puzzle. By reference: capture replaces every one of these rather
      than writing into it. */
   const POSITION = ['puzzle', 'given', 'grid', 'sol', 'notes', 'off', 'hi', 'wrong', 'history',
-                    'solved', 'noteCheck', 'tally', 'drill', 'quiz', 'pick', 'level', 'focus'];
+                    'solved', 'noteCheck', 'tally', 'drill', 'quiz', 'pick', 'level', 'focus',
+                    'ms', 'own', 'result', 'told'];
 
   function startCapture(seed) {
     if (!S.capture) {
+      settle();
+      pause(false);
+      /* A puzzle still being looked for would land on top of the typing. */
+      stopLooking();
+      /* Put to one side now, while it is still what is on the board. Cancel
+         takes it back off the shelf. */
+      setAside(standing());
       S.before = {};
       POSITION.forEach(k => { S.before[k] = S[k]; });
-      /* A puzzle still being looked for would land on top of the typing. */
-      if (MAKE.worker || MAKE.timer) makeStop();
     }
-    S.quiz = null;
+    S.quiz = null; S.own = false; S.result = null;
     S.capture = true;
     S.puzzle = null;
     S.grid = seed ? C.parse(seed) : new Array(81).fill(0);
@@ -1957,9 +2298,10 @@
       POSITION.forEach(k => { S[k] = back[k]; });
       S.sel = [];
       painted = null;   // put back, not played
+      shelve(others(back.puzzle.p));
       recompute();
       importPanel(back.puzzle.imported ? 'after' : 'start');
-    } else newPuzzle();
+    } else open();
     iSay('');
   }
 
@@ -1979,14 +2321,18 @@
     $('iText').value = '';
     held = 0;
     endCapture();
-    load(p);
+    setAside(standing());
+    /* One you have already made a start on comes back as you left it. */
+    const had = bring(p.p);
+    if (!had) load(p);
     I.save(p);
     I.setHash(p.p);
     importPanel('after');
     renderSaved();
     iSay(res.message, res.walk.filled === 81 ? 'good' : '');
     Mo.toTop();
-    flash('Your puzzle is on the board: play it as you would any other. If you’re already ' +
+    if (had) flash('You’ve played some of this one already, so here it is as you left it.');
+    else flash('Your puzzle is on the board: play it as you would any other. If you’re already ' +
           'well into it, press Catch me up to skip the moves you’ve made.');
   }
 
@@ -2079,6 +2425,7 @@
     S.wrong = new Array(81).fill(false);
     S.history = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0;
     S.solved = false; S.noteCheck = null; S.mark = [];
+    S.own = false; S.result = null; S.tally.applied += moves(w);
     recompute();
     const played = w.played.map(x => x[1] + ' × ' + NAMES[x[0]]).join(', ') || 'nothing';
     if (w.stopped) {
@@ -2088,7 +2435,7 @@
     } else if (w.filled === 81) {
       iSay('That solved it outright — ' + played + ' — without needing anything advanced. ' +
         'So if you’re stuck on this puzzle, you aren’t missing a pattern: press ' +
-        '<b>Restart this one</b>, enter your own position again, and let Autocheck find the ' +
+        '<b>Restart</b>, enter your own position again, and let Autocheck find the ' +
         'wrong entry.', 'good');
     } else {
       iSay('Played ' + played + ', and then nothing else works, with ' + w.filled + ' of 81 ' +
@@ -2120,8 +2467,8 @@
       b.title = 'Load this imported puzzle' +
         (hard.length ? ' — needs ' + hard.map(x => NAMES[x] || x).join(' + ') : '');
       b.addEventListener('click', () => {
-        endCapture();
-        load(p);
+        if (S.capture) cancelCapture();
+        begin(p);
         I.setHash(p.p);
         importPanel('after');
         iSay('Back on your imported puzzle: ' + label + '.');
@@ -2138,15 +2485,12 @@
     });
   }
 
-  /* `say` is where the answer goes: the importer's line or the maker's,
-     whichever panel the button was pressed in. */
-  function copyLink(say) {
-    /* The answer is set as markup, so the address is made safe for it. */
-    const url = window.location.href, shown = url.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
-    const ok = () => say('Link copied. The puzzle is stored in the link itself, so it opens the same ' +
-                         'board on any device.', 'good');
-    const no = () => say('Couldn’t copy it here, but the link is in the address bar, and ' +
-                         'the puzzle is stored in it: ' + shown);
+  /* The puzzle, not how far you have got with it. */
+  function copyLink() {
+    if (!S.puzzle) return;
+    const url = window.location.href.replace(/[?#].*$/, '') + '#p=' + S.puzzle.p;
+    const ok = () => flash('Link copied. The puzzle is stored in the link itself, so it opens on any device.', 'good');
+    const no = () => flash('Couldn’t copy it here. This is the link: ' + url);
     try {
       if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, no);
       else no();
@@ -2178,11 +2522,24 @@
   $('ladder').addEventListener('click', e => { if (e.target.closest('.again')) again(); });
   $('bApply').addEventListener('click', applyPick);
   $('bClearHint').addEventListener('click', () => { S.pick = null; S.level = 0; flash(''); render(); });
-  $('bNew').addEventListener('click', newPuzzle);
-  $('bShelf').addEventListener('click', takeBack);
+  $('bNew').addEventListener('click', openSheet);
+  $('bChoose').addEventListener('click', openSheet);
+  $('bAnother').addEventListener('click', () => deal(S.tier));
+  ['bShelf', 'bShelf2'].forEach(id => $(id).addEventListener('click', () => takeBack()));
+  /* The press that starts a clock that was waiting has started it already. */
+  $('bPause').addEventListener('click', () => { if (Date.now() - CK.woke > 700) pause(!S.paused); });
+  $('bResume').addEventListener('click', () => pause(false));
+  $('bNeeds').addEventListener('click', () => { S.told = true; renderFacts(); });
+  $('bLink').addEventListener('click', copyLink);
+  $('bClearRecord').addEventListener('click', clearRecord);
+  /* The sheet closes on its button, on Escape, and on a press outside it, which
+     lands on the dialog itself. Whatever it was still looking for is dropped. */
+  $('bSheetX').addEventListener('click', closeSheet);
+  $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
+  $('sheet').addEventListener('close', () => { stopLooking(); wake(); });
   $('bQuiz').addEventListener('click', () => { if (S.quiz && !S.quiz.done) stopQuiz(); else startQuiz(); });
   $('bQuizNext').addEventListener('click', quizNext);
-  $('bRestart').addEventListener('click', () => load(S.puzzle));
+  $('bRestart').addEventListener('click', restart);
   /* Switching it on resolves what is already forced, because a toggle that
      waits for your next entry to show what it does looks broken. This is the
      one pass that reads the whole board: you pressed it deliberately, and there
@@ -2206,7 +2563,8 @@
   $('sAutoRemove').addEventListener('change', e => { S.autoRemove = e.target.checked; saveSettings(); });
   $('sHighlightPeers').addEventListener('change', e => { S.peers = e.target.checked; saveSettings(); render(); });
   $('sCoach').addEventListener('change', e => { S.coach = e.target.value; saveSettings(); render(); });
-  $('sTier').addEventListener('change', e => { S.tier = e.target.value; saveSettings(); newPuzzle(); });
+  $('sClock').addEventListener('change', e => { S.clock = e.target.checked; saveSettings(); paintClock(); });
+  $('sFill').addEventListener('change', e => { S.fill = e.target.checked; saveSettings(); });
 
   $('bCapture').addEventListener('click', () => { startCapture(null); iSay(''); });
   $('bTypeIn').addEventListener('click', openPaste);
@@ -2226,16 +2584,8 @@
   $('bCapClear').addEventListener('click', () => { startCapture(null); iSay(''); });
   $('bCapCancel').addEventListener('click', cancelCapture);
   $('bCatchUp').addEventListener('click', catchUp);
-  $('bCopyLink').addEventListener('click', () => copyLink(iSay));
-  $('bMake').addEventListener('click', makeStart);
-  $('bMakeLink').addEventListener('click', () => copyLink(makeSay));
+  $('bMake').addEventListener('click', makeOne);
   fillNeeds();
-  /* Out of the import and back to the bank. An import takes the board over —
-     hash, meta line, panel — and until now the only way off it was the New
-     puzzle button three sections down, which is not where you are looking.
-     newPuzzle() already drops the hash and returns the panel to 'start'; the
-     puzzle itself is in the saved list, so nothing is thrown away. */
-  $('bFresh').addEventListener('click', () => { endCapture(); newPuzzle(); iSay(''); });
 
   const drillEl = $('drills');
   function fillDrills() {
@@ -2249,12 +2599,13 @@
      has to be rebuilt here. */
   if (TIER) TIER.onChange(() => {
     fillDrills();
-    if (!onMaster()) MASTER.forEach(id => MAKE.want.delete(id));
+    if (!onMaster()) MASTER.forEach(id => want.delete(id));
     fillNeeds();
     S.quiz = null;
     S.pick = null; S.level = 0;
     if (S.before) S.before.quiz = S.before.pick = null;
     recompute();
+    renderPlay();
     flash(onMaster()
       ? 'Master tier: the coach now looks for unique rectangles, finned X-Wings, kites, colouring, wings and chains too.'
       : 'Advanced tier: back to the nine.', '');
@@ -2281,7 +2632,9 @@
     /* The paste box wants the same digits the pad does. While the caret is in a
        field, every key belongs to that field — otherwise typing 81 characters
        lands 1-9 on the grid and leaves only the 0s behind. */
-    if (isTyping(e.target)) return;
+    if (isTyping(e.target) || $('sheet').open) return;
+    if ((e.key === 'p' || e.key === 'P') && !e.metaKey && !e.ctrlKey && !S.capture) { pause(!S.paused); return; }
+    if (S.paused) return;
     if (e.metaKey || e.ctrlKey) {
       /* Lower-cased: with Caps Lock on it arrives as 'Z'. */
       if (String(e.key).toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
@@ -2347,6 +2700,7 @@
 
   loadSettings();
   renderSaved();
+  renderRecord();
   importPanel('start');
   /* A link that carries a puzzle is someone arriving at THAT one, so it beats
      the bank's opening draw — unless it is the puzzle whose position is saved,
@@ -2362,26 +2716,54 @@
     (res.code === 'empty' || res.code === 'length'
       ? 'The link is damaged or was cut short, so ask for it again. '
       : res.message + ' ') + instead, 'warn');
+  /* With nothing kept and nothing asked for, a puzzle at the difficulty you
+     last chose: the one in hand if there is one, since it can be up before the
+     page is. Not a Master one if you have since switched the tier back. */
+  function open() {
+    const level = S.tier === 'master' && !onMaster() ? 'extra' : S.tier;
+    load(Ga.take(level) || fromBank(level));
+  }
+  /* The app's own shortcuts: trainer.html#daily and trainer.html#new. */
+  const shortcut = () => (/^#(daily|new)$/.exec(window.location.hash) || [])[1];
+  function takeShortcut(what) {
+    I.clearHash();
+    if (S.capture) cancelCapture();
+    if (what === 'new') openSheet();
+    else { flash('Making today’s puzzle…'); playToday(); }
+  }
+  const quick = shortcut();
   const first = readLink(), kept = savedPosition(), asked = readDrill();
   showShelf();
   if (first && first.ok && !(kept && kept.puzzle.p === first.puzzle.p)) { setAside(kept); acceptImport(first); }
   else {
     if (first && !first.ok) I.clearHash();
-    if (kept) resume(kept); else newPuzzle();
+    if (kept) resume(kept); else open();
     if (first && !first.ok) badLink(first, kept ? 'This is the board you left.' : 'Here’s a new one instead.');
     /* After your own puzzle is back on the board, so that it is there to be
        put to one side. */
     if (asked) drillFromLink(asked);
+    else if (quick) takeShortcut(quick);
   }
+  /* First touch, or the first in a while, starts the clock. */
+  ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, () => {
+    if (CK.still) { wake(); CK.woke = Date.now(); } else CK.touched = Date.now();
+  }, true));
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) savePosition(); else CK.at = Date.now();
+  });
+  window.addEventListener('pagehide', savePosition);
+  beat();
+  fillSoon();
   /* The same link opened in a tab that already has the trainer in it does not
      load the page again, it only changes the address. */
   window.addEventListener('hashchange', () => {
     const drill = readDrill();
     if (drill) { drillFromLink(drill); return; }
+    if (shortcut()) { takeShortcut(shortcut()); return; }
     const res = readLink();
     if (!res || (res.ok && S.puzzle && S.puzzle.p === res.puzzle.p)) return;
     if (res.ok) { if (S.quiz) stopQuiz(); setAside(standing()); acceptImport(res); return; }
-    if (S.puzzle && (S.puzzle.imported || S.puzzle.generated)) I.setHash(S.puzzle.p); else I.clearHash();
+    if (S.puzzle && S.puzzle.imported) I.setHash(S.puzzle.p); else I.clearHash();
     badLink(res, 'The board is as you left it.');
   });
 })();

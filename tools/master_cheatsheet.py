@@ -144,12 +144,12 @@ HTML = shell.head("Master cheat sheet &mdash; Advanced Sudoku Techniques",
 
   <section class="view cribblock" id="warning" data-title="Two of these trust the puzzle">
     <h2>Two of these trust the puzzle, not your grid</h2>
-    <p>The unique rectangle and BUG+1 rely on the puzzle having exactly one solution. Every other technique on both tiers works only from what&rsquo;s in front of it, and finds nothing on a grid with a mistake in it; these two keep working and confidently give you a wrong answer instead. The trainer won&rsquo;t offer either unless the digits on your board still lead to a single solution. <a href="master.html#uniqueness">The lesson explains more</a>.</p>
+    <p>The unique rectangle and BUG+1 rely on the puzzle having exactly one solution. Every other technique on both tiers works only from what&rsquo;s in front of it, and finds nothing on a grid with a mistake in it; these two keep working and confidently give you a wrong answer instead. The coach won&rsquo;t offer either unless the digits on your board still lead to a single solution. <a href="master.html#uniqueness">The lesson explains more</a>.</p>
   </section>
 
 </main>
 <footer>
-  <p>These figures are the boards <a href="master.html">the lessons</a> work through in full, and every mark they cross off was checked against the puzzle&rsquo;s solution, using the same code the <a href="trainer.html">trainer</a> runs.</p>
+  <p>These figures are the boards <a href="master.html">the lessons</a> work through in full, and every mark they cross off was checked against the puzzle&rsquo;s solution, using the same code the <a href="trainer.html">coach</a> runs.</p>
 </footer>
 
 </div>

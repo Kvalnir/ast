@@ -116,8 +116,8 @@ PRACTICE = """
       <button class="reveal" type="button" data-other="Hide the solution">Show the solution</button>
     </figure>
     <div class="say">
-      <p>Copy it onto paper, type the givens into any app, or play it here. Take your time: the point is the search, not the finish.</p>
-      <p><a class="button" href="trainer.html#p=%s">Play it on the trainer</a></p>
+      <p>Copy it onto paper, type the givens into any app, or play it on this site. Take your time: the point is the search, not the finish.</p>
+      <p><a class="button" href="trainer.html#p=%s">Play it here</a></p>
       <h3>When you get stuck, work down this list</h3>
       <ol class="order">
         <li>No more singles? Go box by box, looking for a digit that&rsquo;s stuck in one row or column.</li>
@@ -125,7 +125,7 @@ PRACTICE = """
         <li>Still nothing? Pick one digit and count its spots in every row and column. Look for a skyscraper.</li>
         <li>Still nothing? Go back to the squares with two marks, and look for an XY-Wing.</li>
       </ol>
-      <p>If you&rsquo;d rather be told which pattern is next, the coach beside the trainer&rsquo;s board gives hints a level at a time.</p>
+      <p>If you&rsquo;d rather be told which pattern is next, the coach beside the board gives hints a level at a time.</p>
     </div>
   </div>
   <!--FOOT:practice-->
@@ -193,7 +193,7 @@ OVERVIEW = f"""<section class="view home" id="overview" data-home data-title="Ad
       <h3 class="sub">Put it to work</h3>
       <ul class="onward">
         <li><a href="gallery.html"><b>Practise</b> <span>Each pattern on nine boards, three of them fakes.</span></a></li>
-        <li><a href="trainer.html"><b>Train</b> <span>A live board that tells you which patterns are in it.</span></a></li>
+        <li><a href="trainer.html"><b>Play</b> <span>A new puzzle whenever you want one, with a coach for when you&rsquo;re stuck.</span></a></li>
         <li><a href="check.html"><b>Check</b> <span>Copy in squares from another screen and test them.</span></a></li>
         <li><a href="master.html"><b>Master tier</b> <span>Nine more, for the hardest puzzles an app can make.</span></a></li>
       </ul>
@@ -235,7 +235,7 @@ END = f"""
 ONWARD = {c["id"]: onward(c) for c in CASES}
 ONWARD["after"] = [("master.html", "Master tier", "Nine more patterns, seven of them built from the strong link."),
                    ("gallery.html", "Practise", "Each pattern on nine boards, three of them fakes."),
-                   ("trainer.html", "Train", "A live board that tells you which patterns are in it.")]
+                   ("trainer.html", "Play", "A new puzzle whenever you want one, with a coach for when you&rsquo;re stuck.")]
 
 HTML = open("./template.html").read()
 HTML = (HTML.replace("<!--TOP-->", TOP)

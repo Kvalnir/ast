@@ -44,6 +44,10 @@ only at the end, so a killed run leaves `bank.json` intact.
   seeing a hidden triple.
 - **Difficulty tiers**: `tier_of()` in `tools/bank.py` and `tierOf()` in `assets/js/import.js`
   are the same rule twice. Change both. (The trainer and the maker's worker both read the JS one.)
+- **The difficulties, today's puzzle and the record**: `assets/js/game.js` (`SudokuGame`). `LEVELS` is
+  the five levels and what each asks; `WEEK` is which one each day gets. It touches nothing on the page.
+- **How a puzzle is dealt**: `assets/js/gen.js`. The day's puzzle is a seed through it, so any change to
+  how it deals changes today's puzzle for everybody. Not a reason not to, but do it knowingly.
 - **Connector colours**: `lines()` in `tools/mini.py` and `lineColours()` in `assets/js/core.js`.
   Both also put `pathLength="1"` on solid lines, which is what the drawing effect needs.
 - **Colours**: tokens in `assets/css/site.css`, set twice — `:root` is light, and
@@ -82,6 +86,9 @@ to stay stuck to the end. Change the bar's height, the page's bottom padding or 
 check the board's top after scrolling to the end of the page (it should be 62px at a 900px
 window).
 
+The finished card sits in the pads' own grid area (`.deck.done`), so the page doesn't jump when a
+puzzle is solved. It is allowed to be taller than the pads on a phone and must not be shorter.
+
 The six generated pages show **one view at a time**: `<section class="view" id data-title>`, chosen
 by the hash, by `assets/js/views.js`. A new lesson is a section and a line in its generator's
 `CONTENTS`; the previous and next links and the phone's strip follow from that. `--strip` (45px, only
@@ -89,13 +96,18 @@ under 1000px) is that strip's height, and landing offsets use `--bar` and `--str
 column has to fit a 900px window without scrolling. README, *How the reading pages work*.
 
 A class on those pages can also be one the trainer or the check board uses (`.look` and `.step` both
-were). After adding a rule, measure the two boards again.
+were, and `.picks`, which is the gallery's list of boards, so New game's lists are `.games` and `.game`).
+After adding a rule, measure the two boards again.
 
-The trainer has no entry text, just the status line (badges and progress); the check board's
+The trainer has no entry text, just the status line (level, clock, progress, New game); the check board's
 entry text is one sentence on purpose. Every line of prose above the board is a line taken from
 the grid on every visit, on every phone.
 
 ## Verifying
+
+`trainer.js` is one long function scope: **two functions with one name is not an error**, the second
+quietly wins. That broke Undo on the live site for a release. Before adding one, search for the name,
+and after touching the board, write a digit and press Undo.
 
 No node on the usual machine. The engine checks in the README run unchanged in a browser
 console on any page of the site (`SudokuCore`, `SudokuTech`, `SudokuMaster`, `SUDOKU_BANK` are
@@ -109,7 +121,8 @@ the previous build — take two.
 ## Words
 
 The lessons say **square** (never cell), **mark**, **spot**, and **row, column or box** spelled out.
-Only the trainer's coach says *unit* and *candidate*.
+Only the trainer's coach says *unit* and *candidate*. The page is **Play** in the bar and *the Play page*
+in prose, or *the coach* where that is what is meant; *trainer* is for the code and the README.
 
 **Pattern** is the configuration on the board and the countable noun for the nine. **Technique**
 is the named method. **Shape** is not a synonym for either. The README's *Words* section has the

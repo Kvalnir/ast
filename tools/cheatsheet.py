@@ -86,7 +86,7 @@ GLOSSARY = [
     ("Mark", "A digit that could still go in a square. Also called a candidate, or a note in News+."),
     ("Spot", "A square where one particular digit could still go. &ldquo;Two spots&rdquo; means two places it could go in that row, column or box."),
     ("Line", "A row or a column, when it doesn&rsquo;t matter which."),
-    ("Unit", "Any row, column or box: nine squares that must hold 1 to 9 once each. The trainer&rsquo;s word for it."),
+    ("Unit", "Any row, column or box: nine squares that must hold 1 to 9 once each. The coach&rsquo;s word for it."),
     ("Single", "A square with only one mark left (a naked single), or a digit with only one spot left in a row, column or box (a hidden single). Fill these in before anything else."),
     ("Sees", "Two squares see each other if they share a row, column or box. They can&rsquo;t both be the same digit."),
     ("Strip", "Three boxes side by side, or three in a stack. There are six on the board."),
@@ -179,7 +179,7 @@ def page():
 
 </main>
 <footer>
-  <p>These figures are the boards <a href="index.html">the lessons</a> work through in full, and every mark crossed off is checked against the puzzle&rsquo;s solution. To practise the patterns on a live board, open the <a href="trainer.html">trainer</a>.</p>
+  <p>These figures are the boards <a href="index.html">the lessons</a> work through in full, and every mark crossed off is checked against the puzzle&rsquo;s solution. To use them on a live board, <a href="trainer.html">play a puzzle</a>.</p>
 </footer>
 
 </div>

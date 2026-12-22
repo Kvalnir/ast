@@ -342,7 +342,7 @@ lesson("aic", tag="r1c4 is the 8, or r6c4 is the 9. Either way r1c4 isn't a 9",
          pic("Ends of 8 and 9 that see each other: the 8 end can't be a 9, and the 9 end can't be an 8",
              cells={"1-4": ("r", "68<s>9</s>"), "1-7": ("b", "58"), "9-7": ("b", "89"), "6-7": ("b", "29"), "6-4": ("r", "29")},
              geo=[trim(mseg("1-4", "1-7"), .4), trim(mseg("1-7", "9-7", "cross"), .4), trim(mseg("6-7", "6-4"), .4)])),
-        ("Expect five steps.", "The three-step ones already have names, like the skyscraper and the kite, so you'll have found those. The trainer stops at five, because longer ones are too easy to get wrong.")],
+        ("Expect five steps.", "The three-step ones already have names, like the skyscraper and the kite, so you'll have found those. The coach stops at five, because longer ones are too easy to get wrong.")],
     cost="Only when nothing else works, and then yes: nearly half of the puzzles the first nine can't finish need one somewhere. It's the slowest thing on this site to find, so run everything quicker first.")
 
 assert list(LESSONS) == ORDER

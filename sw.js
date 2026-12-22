@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v74';  // v74: Undo works on the trainer again
+const VERSION = 'v75';  // v75: the trainer is a game: endless new puzzles, one a day, a clock and a record. The page is called Play
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between
@@ -50,6 +50,7 @@ const PRECACHE = [
   './assets/js/bank.js',
   './assets/js/import.js',
   './assets/js/gen.js',
+  './assets/js/game.js',
   './assets/js/trainer.js',
   './assets/js/check.js',
   './assets/js/reveal.js',

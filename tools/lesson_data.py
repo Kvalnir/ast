@@ -401,7 +401,7 @@ lesson(
         "Either way, one of the wings is a 9. r7c8 sees both of them, along row 7 and up column 8, so it can't be a 9."],
     scan=[
         ("Look only at the squares with two marks. Nothing else can be part of one.",
-         "there are nineteen. On the trainer, the *two-mark* button fades out the rest."),
+         "there are nineteen. On the Play page, the *two-mark* button fades out the rest."),
         ("Take two that see each other and share one digit.",
          "r5c7 (1/5) and r7c7 (1/9) share the 1."),
         ("Drop the digit they share. The two that are left tell you what the third square has to be.",

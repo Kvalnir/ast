@@ -9,11 +9,13 @@ wall above that. It has **two tiers**, switched from the site bar and remembered
   unique rectangles, BUG+1, finned fish, kites, empty rectangles, colouring, W-Wings, XY-chains,
   and the alternating inference chain that generates most of the others.
 
+It is also a sudoku to play: a new puzzle whenever you want one, at five difficulties, and one a day.
+
 Three pages exist once per tier — the reference, the cheat sheet and the gallery. The trainer and
 the pattern check exist once and change what they detect. The switch carries you to the same page
 in the other tier where there is one, and re-reads the board where there is not.
 
-The bar reads in the order you would use it: **Learn · Practise · Train · Check**. A lesson, a
+The bar reads in the order you would use it: **Learn · Practise · Play · Check**. A lesson, a
 drill or a table is **one thing at a time**, with a list of the rest beside it: see *How the
 reading pages work*.
 
@@ -21,12 +23,13 @@ reading pages work*.
   pencil marks: why it works, how to find it step by step, where it goes wrong, tips for spotting
   it, and how to do it in News+. Each ends with the way to practise it. The hidden triple is not one
   of the nine, so it has a lesson and no number. See *How a lesson is written*.
-- **`trainer.html`** — a live board that keeps the News+ reflexes and names the patterns available
-  in your position, one hint level at a time. Thirty-two verified puzzles across four difficulties
-  are built in, it can **make a fresh one to order** — press the patterns it must need, on either
-  tier — and you can **import the one you are actually stuck on** — by typing it, or by pasting 81
-  characters into a box that lays them out as a nine-by-nine grid so you can check them against
-  the page.
+- **`trainer.html`** — **Play**: a full sudoku that never runs out. **New game** makes a puzzle nobody
+  has seen at any of five difficulties, with the patterns you name if you name some, and there is
+  **one puzzle a day**, the same for everybody. It has a clock, a record of what you have solved, and a
+  place for the ones you haven't finished. The board keeps the News+ reflexes, and a **coach** beside
+  it names the patterns available in your position, one hint level at a time. You can also
+  **import the one you are actually stuck on** — by typing it, or by pasting 81 characters into a box
+  that lays them out as a nine-by-nine grid so you can check them against the page.
 - **`cheatsheet.html`** — the same nine patterns as a card grid: the trigger that fires each one,
   the deletion it earns, and where it goes wrong. The reference is what you read; this is what you
   keep open beside the puzzle. Each card links back to its full write-up, and its figures are
@@ -62,7 +65,9 @@ Both tiers are finished and in service — nothing here is a sketch or a stub.
   quiz you check something further: a figure captioned *no* is checked to contain no genuine
   instance of the technique it is filed under, and on the gallery a figure captioned *yes* is
   checked to be one you would need, with no cheaper technique on the board striking the same marks.
-- **Offline:** 36 files precached, both tiers, the fonts included, no lazy loading.
+- **A game.** A year of daily puzzles was made and checked: 365 of 365 found, no two alike, the slowest
+  about a second on a laptop. Any other new puzzle is usually ready in well under a second.
+- **Offline:** 37 files precached, both tiers, the fonts included, no lazy loading.
 
 What is deliberately absent is a short list, and it is in *Notes on scope*: sets (almost locked
 sets, Sue de Coq, death blossom), grouped and finned chains, and search. Each is rarer than the
@@ -129,8 +134,11 @@ assets/js/techniques.js the nine detectors, verify() and audit() — see "Three 
 assets/js/bank.js       32 verified puzzles, tagged by technique required
 assets/js/import.js     read a puzzle off another screen: validate, derive, tag — and the walk,
                         describe() and tierOf() that a made puzzle is put through as well
-assets/js/gen.js        make a puzzle to order: a worker that deals until the walk needed what was asked
-assets/js/trainer.js    board UI, News+ behaviours, hint ladder, the two pads
+assets/js/gen.js        make a puzzle: a worker that deals until the walk needed what was asked, at random
+                        or from a seed
+assets/js/game.js       what there is to play and how you have done: the five levels, the puzzle in hand
+                        for each, today's, and the record
+assets/js/trainer.js    board UI, News+ behaviours, the clock, New game, hint ladder, the two pads
 assets/js/check.js      the scratch board: marks in, conditions out
 assets/js/master.js     the master tier's nine detectors, plus its audits
 assets/js/tier.js       the Advanced/Master switch, and which page is which
@@ -194,7 +202,7 @@ one on screen.
   is no use with r6c2 off the top of the screen. The way it goes wrong sits under the board, in the
   room the longer column leaves.
 - **Every lesson ends in the same place**: *Spot it* (nine figures), *Find it* (full boards, where
-  there are any), *Play it* (a drill on the trainer), then previous and next.
+  there are any), *Play it* (a drill on the Play page), then previous and next.
 
 A new view is a section with the class and an id, a line in the generator's `CONTENTS`, and
 nothing else. A new lesson is an entry in `lesson_data.py` as well.
@@ -235,14 +243,15 @@ All nineteen are the same page with different words: `lesson.py` lays one out, `
 The site is a PWA, which matters here because a sudoku trainer is something you reach for on a
 phone, on a train, without a signal. Open it, then **Add to Home Screen** (iOS Share menu) or take
 the **Install** offer the site makes on Chromium browsers. It opens without browser chrome and
-starts on the trainer; everything else is one tap away in the site bar, and all of it works with
-the network off.
+starts on the board; everything else is one tap away in the site bar, and all of it works with
+the network off. Hold the icon down for **New game** (`trainer.html#new`), **Today's puzzle**
+(`trainer.html#daily`) and the cheat sheet.
 
 Two things worth knowing:
 
 - **Everything is precached on the first visit** — all eight pages, the two stylesheets, the four
-  font files, all fourteen scripts, the manifest and the seven icons: 36 files. Both tiers work
-  offline; there is no lazy loading to go wrong later.
+  font files, all fifteen scripts, the manifest and the seven icons: 37 files. Both tiers work
+  offline, and so do new puzzles, which are made on the device; there is no lazy loading to go wrong later.
 - **A visit is one version from end to end.** Pages come out of that cache like everything else,
   not off the network. They used to be fetched fresh while the scripts and styles came from the
   cache, so the first visit after every deploy was the new page running the old code.
@@ -278,8 +287,50 @@ python3 -m http.server 8123
 
 ## The trainer
 
+The page is called **Play** in the site bar and *the trainer* in here and in the code.
+
+**A sudoku that never runs out.** The site used to have thirty-two puzzles and a maker folded away at
+the foot of a column. Now **New game**, at the end of the status line, opens one list with everything
+there is to play:
+
+- **Today's puzzle.** One a day, the same for everybody, made on your own device from the date: the
+  date is the seed (`ast 2026-12-22`), so there is nothing to download and nothing to run out. It
+  gets harder through the week: Easy on Monday, Normal on Tuesday and Wednesday, Challenging on
+  Thursday and Friday, Extra at the weekend. It changes at midnight where you are.
+- **A new puzzle**, at five difficulties. Easy needs nothing but singles, Normal adds pairs, triples and
+  pointing, Challenging needs one advanced pattern, Extra needs two or more, and Master needs at least
+  one pattern from the Master tier. The level you last played is the one that is marked.
+- **Unfinished.** Up to six you left part way, newest first: see *Your puzzle is kept*.
+- **Pick the patterns it needs**: see *Made to order*.
+
+**Every puzzle is made on the device.** `gen.js` deals random minimal puzzles until one is right. Half
+came up within 10ms for Easy, 25ms for Normal, 60ms for Challenging, 35ms for Master and 190ms for
+Extra on a laptop, but the slowest took over a second and a phone takes longer, so `game.js` keeps
+**one in hand** for each level (`ast:next`), made while nobody is waiting, and a new game is normally on
+the board at once. The bank is what a first visit opens on, and where drills come from. **Changing how
+`gen.js` deals changes what every seed gives**, so today's puzzle would change under anybody part
+way through it; the one they have open is safe, because the puzzle itself is saved with the position.
+
+**The clock starts with your first touch** of the board, stops when you leave the tab, and stops after
+five minutes with nothing pressed. Press it, or <kbd>P</kbd>, to pause: the board is covered, because a
+clock you can stop with the grid in view times nothing. It is off for a drill or a round of Name it,
+and *Show the clock* puts it away for good.
+
+**Finishing puts a card where the pads were**: the time, the hints and mistakes, how it compares with
+your best and your average, what the puzzle needed, and another at the same level. It takes the pads'
+own room so the page doesn't jump, and can grow past it on a phone when there is a lot to say.
+
+**Your record** counts what you solved at each level, how many without a hint, your average and best, the
+days in a row you did today's puzzle, and the last few you finished. It is `ast:record` in this browser and goes
+nowhere. A time counts only the first time you solve a puzzle and only if the coach played none of it:
+a restart is a puzzle you know, and a time with moves played for you isn't yours.
+
+**What a puzzle needs is not shown until you ask.** It used to sit in the status line, which gave away
+the thing you were there to find. **What does it need?** in *This puzzle* says, and the finished card
+says anyway.
+
 **The board is on the first screen.** The trainer has no entry text, only a status line (level,
-givens, what it needs, squares filled; on a phone the count without the bar, so the line stays one
+clock, squares filled, New game; on a phone the count without the bar, so the line stays one
 line); the check board keeps its one sentence. The hint line
 under the pads is kept to one line down to the 320px board floor, so that on a phone the whole
 board and both pads fit above the fold and on a laptop the board is as large as the window
@@ -386,6 +437,7 @@ notes of the square you are on.
 | <kbd>M</kbd> | Select multiple on or off |
 | <kbd>T</kbd> | Two-mark on or off — every square not down to two notes steps back |
 | <kbd>H</kbd> | Show me more — the next rung of the hint ladder |
+| <kbd>P</kbd> | Pause the clock, or carry on |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Z</kbd> | Undo, notes and marks included |
 
 <kbd>Shift</kbd> is read off `event.code` rather than `event.key`, because shift+5 arrives as `%`.
@@ -412,11 +464,14 @@ unbounded search into a bounded one, which is the whole problem; the counts tell
 one you found is the only one. Clicking a technique picks it, and clicking it again walks to its
 next instance.
 
-**Notes arrive with the puzzle.** Autofill is still there for rebuilding them, but the board no
-longer opens empty: the coach cannot read a position without notes, so starting blank only meant
-the first thing you did on every puzzle was press the same key. **Difficulty** picks which of the
-four tiers the next puzzle comes from — Easy needs nothing but singles, Normal adds pointing and
-subsets, Challenging needs one advanced pattern, Extra needs two or more.
+**Notes arrive with the puzzle**, unless you say otherwise. The coach cannot read a position without
+notes, and on a drill they are the point. But writing your own is half of playing for its own sake, so
+**Start with the notes filled in** in New game can be switched off, and then the board opens empty: the
+left pad's first mode is **Write**, a digit you enter still comes off the notes of the squares it sees,
+and Autoclear has nothing to go on, so its button is away. The coach still works. While the notes are
+yours it reads the ones the digits allow instead, so it never takes a note you haven't written yet for
+one you ruled out, and if you ask it to play a note move it fills them in first and says so.
+**Autofill** does the same when you have had enough, and from there it is the ordinary board.
 
 **Read the board** is the coach asked backwards. Turn it on, select the squares you think make a
 pattern, and it says what they are — including a pattern read correctly that kills nothing, which
@@ -439,18 +494,16 @@ nothing else fires at all. Those two bring six puzzles each of their own, `RARE`
 **A lesson links to its own drill**: `trainer.html#drill=x-wing`, by the lesson's own anchor. A
 master one switches the tier. The address is cleared once it has been read, so a reload is a reload.
 
-**Your puzzle is kept.** A drill, a Name it round or a link with a puzzle in it takes the board, and
-now that every lesson has a drill at its foot that is one press away from anywhere. So a puzzle you
-had done something to is put to one side first, under `ast:shelf`, and **Back to my puzzle** appears
-at the top of the Puzzle panel. If the board holds another puzzle of yours by then, the two change
-places. One place on the shelf: the last puzzle put there. A drill is never kept, and nor is a
-puzzle as dealt. New puzzle and typing one in replace what is there, as they always did, because
-that is what those buttons are for.
+**Your puzzle is kept.** Anything that takes the board — a new game, a drill, a Name it round, a link —
+puts a puzzle you had done something to on one side first, under `ast:shelf`, with its notes, its clock
+and its hints. The last six are under **Unfinished** in New game, and after a drill **Back to my puzzle**
+is at the top of *This puzzle*. A drill is never kept, nor is a puzzle as dealt, nor a solved one, and
+the same puzzle is never there twice. Restart is the one thing that throws your work away, and Undo
+takes it back.
 
-**Make a puzzle** is the bank made infinite. Press the patterns the next puzzle must need — the
-four advanced ones and the hidden triple, and on the Master tier its nine as well — and a worker deals random minimal
-puzzles until one comes up whose walk to the answer used every pattern you pressed, then puts it
-on the board. Press none and it deals one at the selected difficulty instead. "Needs" means what it
+**Made to order.** Under *Pick the patterns it needs*, press the patterns the next puzzle must need — the
+four advanced ones and the hidden triple, and on the Master tier its nine as well — and a worker deals
+until one comes up whose walk to the answer used every pattern you pressed. "Needs" means what it
 means in the bank: the technique turned up in the walk, cheapest move first, with the same
 order-dependence — a puzzle that needed an XY-Wing may have had a skyscraper route too. It is *at
 least* those patterns, not exactly: a puzzle asked to need an X-Wing will often need a second thing
@@ -459,12 +512,11 @@ asked to need a kite is one the nine alone cannot finish. Every made puzzle is u
 construction and solved by the detectors before it is dealt — that is the acceptance test — so the
 coach cannot run out of moves on one. The common patterns take a fraction of a second; a swordfish
 takes a few seconds and a few hundred tries, and so does a hidden triple, which no bank puzzle
-needs and so has no drill: the maker is where the gallery's twelve boards send you when they run
-out. The status line counts. The search is capped at
-four thousand and says so when a combination did not turn up. A made puzzle lives only on the
-board and in the link (`#p=…`, like an import), and comes back with the saved position. The making
-is `assets/js/gen.js`, run as a Web Worker so the board stays live; where a worker cannot be made
-(`file://`) the same search runs on the page in slices.
+needs and so has no drill: this is where the gallery's twelve boards send you when they run
+out. The line under the button counts. The search is capped at four thousand and says so when a
+combination did not turn up. Any made puzzle has a link (`#p=…`, like an import) under **Copy link**.
+The making is a Web Worker so the board stays live; where a worker cannot be made (`file://`) the
+same search runs on the page in slices.
 
 **Name it** is the gallery made live: ten drill positions in a row, the technique withheld, and
 the coach's chip row turned into the answers. Press the pattern you can see; the board is read
@@ -472,15 +524,16 @@ and you are told yes or no, with what was there drawn in amber either way — a 
 the right one shown is the lesson. A round counts as right if the pattern you named is on the
 board at all, because a drill position often holds two and naming the other one is not a
 mistake. Ten rounds, a score, and the techniques you missed listed at the end, which is exactly
-the list the gallery drills. Anything that puts a different puzzle on the board — New puzzle, a
+the list the gallery drills. Anything that puts a different puzzle on the board — New game, a
 drill, an import, the tier switch — ends a round in progress.
 
 **Show it again** appears under the words from the third rung on, and after a Name it answer: it
 plays the pattern onto the board from where to look. It is not another hint and is not counted.
 
 **The tally.** Every rung of the ladder you reveal and every move you let the coach play is
-counted, shown beside the coach's heading while it is non-zero, and read back when the board is
-solved: *with 3 hints and 1 move applied by the coach*, or *without a hint*. Naming a technique
+counted, shown beside the coach's heading while it is non-zero, and read back with your mistakes when
+the board is solved: *3 hints, 1 move played by the coach, no mistakes*. A mistake is a wrong digit
+you entered. Naming a technique
 with a chip counts as a hint however the chip was reached. It resets with the puzzle and is
 saved with the position.
 
@@ -488,10 +541,9 @@ saved with the position.
 lost its real digit. This is the one error News+ cannot catch: Autocheck validates answers and never
 notes, so an elimination you made in error is invisible until the grid dies twenty moves later.
 
-**Importing the puzzle you are stuck on** is the point of the whole thing: the thirty-two in the
-bank and anything the maker deals are for practice, and the one beating you is on another screen.
-Press **Type in the puzzle you are stuck on** in the Puzzle panel, which sits directly under the
-coach, and type or paste the grid as one run, 0 for each blank: the box lays it out nine to a line,
+**Importing the puzzle you are stuck on** is the point of the whole thing: everything the
+site deals is for playing, and the one beating you is on another screen.
+Press **Type in the puzzle you're stuck on** under *This puzzle*, directly below the coach, and type or paste the grid as one run, 0 for each blank: the box lays it out nine to a line,
 counts to 81, and <kbd>Enter</kbd> loads it. The other way in is **Tap them on the board**, where
 the board becomes the entry surface — tap a square, tap the printed digit; **Check it**, **Clear
 grid** and **Cancel** take the tools' places beside the keypad while you do. A grid that is not a
@@ -527,10 +579,10 @@ Imported puzzles are kept in `localStorage` — the puzzle, which is 81 characte
 anything — and, separately, **the position you were on** is kept too: grid, notes, cross-offs,
 highlights, wrong-digit flags and the tally, saved after every change and put back on the next
 visit, so closing the app on a train and reopening it lands you where you were. One position,
-the current one; a solved board is not kept, so the next visit deals fresh. A link that carries a
+the current one, with the clock; a solved board is not kept, so the next visit deals fresh. A link that carries a
 puzzle still wins over the saved position, unless it is the same puzzle, in which case the
 position is what the link should open on. Restart still exists for getting back to the start.
-The switches under the coach and the difficulty are remembered the same way, under `ast:settings`.
+The switches under *Settings* and the level you last played are remembered the same way, under `ast:settings`.
 Everything read back from storage goes through `tidy()` in `import.js` first, as a link does.
 
 ## The cheat sheet
@@ -1057,9 +1109,10 @@ pages in a row.
   *Nine patterns, the pattern doing the work, pattern cells.* The default; when in doubt, use it.
 - **Technique** — the named method you apply, as a method: the drills, the coach ladder, the
   detectors in `techniques.js`.
-- **Area names in the site bar** — *Train, Learn, Practise, Check* — name what you have come to do.
-  The pages keep their nouns in prose: the trainer, the lesson or reference, the cheat sheet, the
-  gallery, the pattern check. Neither replaces the other.
+- **Area names in the site bar** — *Learn, Practise, Play, Check* — name what you have come to do.
+  The pages keep their nouns in prose: the lesson or reference, the cheat sheet, the gallery, the
+  pattern check. Neither replaces the other. The Play page is *the Play page* there, and *the coach*
+  where it is the coach that is meant; *the trainer* is a word for this file and the code.
 - **Square, mark, spot, line** are the lessons' words. A *square* is never a cell. A *mark* is a digit
   that could still go in one. A *spot* is a square where one particular digit could go. A *line* is a
   row or a column, and all three together are spelled out as *row, column or box*. The trainer's coach

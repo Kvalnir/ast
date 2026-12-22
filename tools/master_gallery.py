@@ -120,7 +120,7 @@ BUG_SECTION = """
       You&rsquo;ll either notice the position or you won&rsquo;t.</p>
       <h3>What to do instead</h3>
       <p>When a hard puzzle thins out and every square you look at is down to two marks, stop and count. One
-      square with three is all you&rsquo;re looking for. The <a href="trainer.html">trainer</a> checks for it
+      square with three is all you&rsquo;re looking for. The <a href="trainer.html">coach</a> checks for it
       after every move on the Master tier, and won&rsquo;t offer it unless the digits on your board still lead
       to exactly one solution.</p>
     </div>
@@ -209,7 +209,7 @@ def page(sections):
 </main>
 </div>
 <footer>
-  <p>Every position is a real one, and every mark crossed off was checked against the puzzle&rsquo;s solution before the figure was drawn, using the code the trainer runs. When you&rsquo;re unsure about a pattern in a puzzle you&rsquo;re actually playing, the <a href="check.html">pattern check</a> goes through it condition by condition, and at this level most of what it reports is a count only your own grid can settle.</p>
+  <p>Every position is a real one, and every mark crossed off was checked against the puzzle&rsquo;s solution before the figure was drawn, using the code the coach runs. When you&rsquo;re unsure about a pattern in a puzzle you&rsquo;re actually playing, the <a href="check.html">pattern check</a> goes through it condition by condition, and at this level most of what it reports is a count only your own grid can settle.</p>
 </footer>
 
 </div>

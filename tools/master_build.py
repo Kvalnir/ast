@@ -120,7 +120,7 @@ PAGE = shell.head("Master techniques &mdash; Advanced Sudoku Techniques",
       <h3 class="sub">Put it to work</h3>
       <ul class="onward">
         <li><a href="master-gallery.html"><b>Practise</b> <span>Each pattern on nine boards, three of them fakes.</span></a></li>
-        <li><a href="trainer.html"><b>Train</b> <span>A live board that tells you which patterns are in it.</span></a></li>
+        <li><a href="trainer.html"><b>Play</b> <span>A new puzzle whenever you want one, with a coach for when you&rsquo;re stuck.</span></a></li>
         <li><a href="check.html"><b>Check</b> <span>Copy in squares from another screen and test them.</span></a></li>
       </ul>
     </div>
@@ -183,7 +183,7 @@ PAGE = shell.head("Master techniques &mdash; Advanced Sudoku Techniques",
     <li><b>AIC.</b> Start from a square with three marks, and expect a chain of five links. Every three-link one already has a name.</li>
     <li><b>BUG+1</b> has no place in the list, because you don&rsquo;t look for it. You notice it near the end, when every other square is down to two marks.</li>
   </ol>
-  <p>The trainer names them in the order of the lessons, so it may offer you a unique rectangle before a finned X-Wing. Both are fine. This is the order that&rsquo;s quickest to look in.</p>
+  <p>The coach on the <b>Play</b> page names them in the order of the lessons, so it may offer you a unique rectangle before a finned X-Wing. Both are fine. This is the order that&rsquo;s quickest to look in.</p>
     </div>
     <div>
   <h3 class="top">What comes after these</h3>
@@ -207,7 +207,7 @@ PAGE = shell.head("Master techniques &mdash; Advanced Sudoku Techniques",
     <div>
   <p>Two things follow, and they&rsquo;re why these two are included here, when the Advanced tier leaves them out:</p>
   <ul>
-    <li><b>The trainer holds them back.</b> It won&rsquo;t offer either unless the digits on your board still lead to exactly one solution. That catches a wrong digit straight away. It can&rsquo;t catch a mark you crossed off by mistake, because nothing can: your notes are your own claim about the position.</li>
+    <li><b>The coach holds them back.</b> It won&rsquo;t offer either unless the digits on your board still lead to exactly one solution. That catches a wrong digit straight away. It can&rsquo;t catch a mark you crossed off by mistake, because nothing can: your notes are your own claim about the position.</li>
     <li><b>Use them where the puzzle is guaranteed.</b> A puzzle from an app has one solution by design, and an app that checks your entries as you go removes the rest of the risk. On a printed puzzle from who knows where, or one you&rsquo;ve been fighting for an hour, make them the last thing you try, not the first.</li>
   </ul>
   <p>The <a href="index.html#uniqueness">last lesson on the Advanced tier</a> makes the same point from the other side, and explains why the unique rectangle is a footnote there but a lesson here.</p>
@@ -219,7 +219,7 @@ PAGE = shell.head("Master techniques &mdash; Advanced Sudoku Techniques",
 </main>
 </div>
 <footer>
-  <p>Every position in these lessons is a real point in a real puzzle with one solution, and every mark they cross off has been checked against that solution, using the same code the <a href="trainer.html">trainer</a> runs.</p>
+  <p>Every position in these lessons is a real point in a real puzzle with one solution, and every mark they cross off has been checked against that solution, using the same code the <a href="trainer.html">coach</a> runs.</p>
 </footer>
 
 </div>

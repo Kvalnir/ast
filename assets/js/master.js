@@ -769,7 +769,7 @@
 
     /* ---- BUG+1: the one technique a fragment cannot support at all ---- */
     if (id === 'bug') {
-      R.note = 'Use the trainer instead: on the Master tier the coach checks the whole ' +
+      R.note = 'Use the Play page instead: on the Master tier the coach checks the whole ' +
                'position for it, and only offers it when the digits on the board still lead to ' +
                'exactly one solution.';
       return none('This board can’t settle a BUG+1.',

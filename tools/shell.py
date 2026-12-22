@@ -19,7 +19,7 @@ TIERS = {
 }
 # In the order you would use them: read about a pattern, learn to spot it, play
 # it on a live board, check one from a puzzle of your own.
-BAR = [("patterns", "Learn"), ("gallery", "Practise"), ("trainer", "Train"), ("check", "Check")]
+BAR = [("patterns", "Learn"), ("gallery", "Practise"), ("trainer", "Play"), ("check", "Check")]
 
 
 def plain(s):

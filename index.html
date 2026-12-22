@@ -31,7 +31,7 @@
     <nav aria-label="Site">
       <a data-page="patterns" aria-current="page" href="index.html">Learn</a>
       <a data-page="gallery" href="gallery.html">Practise</a>
-      <a data-page="trainer" href="trainer.html">Train</a>
+      <a data-page="trainer" href="trainer.html">Play</a>
       <a data-page="check" href="check.html">Check</a>
     </nav>
   </header>
@@ -87,7 +87,7 @@
       <h3 class="sub">Put it to work</h3>
       <ul class="onward">
         <li><a href="gallery.html"><b>Practise</b> <span>Each pattern on nine boards, three of them fakes.</span></a></li>
-        <li><a href="trainer.html"><b>Train</b> <span>A live board that tells you which patterns are in it.</span></a></li>
+        <li><a href="trainer.html"><b>Play</b> <span>A new puzzle whenever you want one, with a coach for when you&rsquo;re stuck.</span></a></li>
         <li><a href="check.html"><b>Check</b> <span>Copy in squares from another screen and test them.</span></a></li>
         <li><a href="master.html"><b>Master tier</b> <span>Nine more, for the hardest puzzles an app can make.</span></a></li>
       </ul>
@@ -124,7 +124,7 @@
   <ul>
     <li><b>Square</b>: one of the 81 places a digit goes. Named by row, then column, so <b>r5c3</b> is row 5, column 3.</li>
     <li><b>Box</b>: one of the nine 3&times;3 blocks, numbered the way you read: 1 to 3 across the top, 4 to 6 across the middle, 7 to 9 along the bottom. News+ calls them blocks.</li>
-    <li><b>Line</b>: a row or a column, when it doesn&rsquo;t matter which. A <b>unit</b> is any row, column or box. The trainer&rsquo;s coach uses that word.</li>
+    <li><b>Line</b>: a row or a column, when it doesn&rsquo;t matter which. A <b>unit</b> is any row, column or box. The coach uses that word.</li>
     <li><b>Mark</b>: a digit that could still go in a square. Also called a <b>candidate</b>.</li>
     <li><b>Spot</b>: a square where one particular digit could still go. &ldquo;Row 3 has two spots for the 6&rdquo; means only two squares in row 3 have a 6 marked.</li>
     <li><b>Sees</b>: two squares see each other if they&rsquo;re in the same row, column or box. They can&rsquo;t both be the same digit.</li>
@@ -466,7 +466,7 @@
     <div class="say">
       <h3 class="sub">Why it works</h3>
       <ol class="steps"><li>The hinge is <b>r5c7</b>, with 1/5. It sees <b>r7c7</b> (1/9) down its column and <b>r6c8</b> (5/9) in its box. Those are the wings. Each shares one digit with the hinge, and both have a 9.</li><li>Try the hinge both ways. If it&rsquo;s the 1, then <b>r7c7</b> can&rsquo;t be 1, so it&rsquo;s the 9. If it&rsquo;s the 5, then <b>r6c8</b> can&rsquo;t be 5, so that&rsquo;s the 9.</li><li>Either way, one of the wings is a 9. <b>r7c8</b> sees both of them, along row 7 and up column 8, so it can&rsquo;t be a 9.</li></ol>
-      <div class="scan"><span>How to find it</span><ol><li>Look only at the squares with two marks. Nothing else can be part of one.<span class="here"><b>Here</b> There are nineteen. On the trainer, the <b>two-mark</b> button fades out the rest.</span></li><li>Take two that see each other and share one digit.<span class="here"><b>Here</b> r5c7 (1/5) and r7c7 (1/9) share the 1.</span></li><li>Drop the digit they share. The two that are left tell you what the third square has to be.<span class="here"><b>Here</b> Dropping the 1 leaves 5 and 9, so you&rsquo;re looking for a 5/9.</span></li><li>Look for that square where it sees just one of your two. The one it sees is the hinge.<span class="here"><b>Here</b> r6c8 is a 5/9. It sees r5c7, in the same box, but not r7c7.</span></li><li>Cross the digit the hinge doesn&rsquo;t have off every square that sees both wings.<span class="here"><b>Here</b> That&rsquo;s the 9 in r7c8.</span></li></ol></div>
+      <div class="scan"><span>How to find it</span><ol><li>Look only at the squares with two marks. Nothing else can be part of one.<span class="here"><b>Here</b> There are nineteen. On the Play page, the <b>two-mark</b> button fades out the rest.</span></li><li>Take two that see each other and share one digit.<span class="here"><b>Here</b> r5c7 (1/5) and r7c7 (1/9) share the 1.</span></li><li>Drop the digit they share. The two that are left tell you what the third square has to be.<span class="here"><b>Here</b> Dropping the 1 leaves 5 and 9, so you&rsquo;re looking for a 5/9.</span></li><li>Look for that square where it sees just one of your two. The one it sees is the hinge.<span class="here"><b>Here</b> r6c8 is a 5/9. It sees r5c7, in the same box, but not r7c7.</span></li><li>Cross the digit the hinge doesn&rsquo;t have off every square that sees both wings.<span class="here"><b>Here</b> That&rsquo;s the 9 in r7c8.</span></li></ol></div>
     </div>
     <p class="watch"><span>Where it goes wrong</span>The hinge must see both wings, and the wings must not see each other. If all three squares see each other, it&rsquo;s a naked triple. And check which digit you&rsquo;re removing: it&rsquo;s the one the hinge <i>doesn&rsquo;t</i> have.</p>
   </div>
@@ -555,8 +555,8 @@
       <button class="reveal" type="button" data-other="Hide the solution">Show the solution</button>
     </figure>
     <div class="say">
-      <p>Copy it onto paper, type the givens into any app, or play it here. Take your time: the point is the search, not the finish.</p>
-      <p><a class="button" href="trainer.html#p=520004007013000800000506000000060000050000000900402500300600070000027060004008030">Play it on the trainer</a></p>
+      <p>Copy it onto paper, type the givens into any app, or play it on this site. Take your time: the point is the search, not the finish.</p>
+      <p><a class="button" href="trainer.html#p=520004007013000800000506000000060000050000000900402500300600070000027060004008030">Play it here</a></p>
       <h3>When you get stuck, work down this list</h3>
       <ol class="order">
         <li>No more singles? Go box by box, looking for a digit that&rsquo;s stuck in one row or column.</li>
@@ -564,7 +564,7 @@
         <li>Still nothing? Pick one digit and count its spots in every row and column. Look for a skyscraper.</li>
         <li>Still nothing? Go back to the squares with two marks, and look for an XY-Wing.</li>
       </ol>
-      <p>If you&rsquo;d rather be told which pattern is next, the coach beside the trainer&rsquo;s board gives hints a level at a time.</p>
+      <p>If you&rsquo;d rather be told which pattern is next, the coach beside the board gives hints a level at a time.</p>
     </div>
   </div>
   <footer class="viewfoot"><nav class="steps2" aria-label="Previous and next"><a class="step prev" href="#triage"><span>Previous</span> What to try</a><a class="step next" href="#after"><span>Next</span> After the nine</a></nav></footer>
@@ -595,7 +595,7 @@
     <p>It isn&rsquo;t one of the nine because it relies on something you can&rsquo;t see on the board: that the puzzle has a single answer. The nine only use what&rsquo;s in front of you, so if you&rsquo;ve made a mistake they usually run into it and you notice. This one carries on and gives you another wrong digit. <a href="master.html#unique-rectangle">The Master tier has the full lesson</a>.</p>
   </div>
 </div>
-  <footer class="viewfoot"><ul class="onward"><li><a href="master.html"><b>Master tier</b> <span>Nine more patterns, seven of them built from the strong link.</span></a></li><li><a href="gallery.html"><b>Practise</b> <span>Each pattern on nine boards, three of them fakes.</span></a></li><li><a href="trainer.html"><b>Train</b> <span>A live board that tells you which patterns are in it.</span></a></li></ul><nav class="steps2" aria-label="Previous and next"><a class="step prev" href="#practice"><span>Previous</span> Practice grid</a></nav></footer>
+  <footer class="viewfoot"><ul class="onward"><li><a href="master.html"><b>Master tier</b> <span>Nine more patterns, seven of them built from the strong link.</span></a></li><li><a href="gallery.html"><b>Practise</b> <span>Each pattern on nine boards, three of them fakes.</span></a></li><li><a href="trainer.html"><b>Play</b> <span>A new puzzle whenever you want one, with a coach for when you&rsquo;re stuck.</span></a></li></ul><nav class="steps2" aria-label="Previous and next"><a class="step prev" href="#practice"><span>Previous</span> Practice grid</a></nav></footer>
 </section>
 
 </main>

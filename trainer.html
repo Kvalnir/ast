@@ -5,8 +5,8 @@
 <!-- This site's own files and nothing else: see the README, "What a page may load". -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pattern trainer — Advanced Sudoku Techniques</title>
-<meta name="description" content="A sudoku board that behaves like Apple News+ and names the techniques available in your position, one hint level at a time.">
+<title>Play — Advanced Sudoku Techniques</title>
+<meta name="description" content="A new sudoku whenever you want one, at five difficulties, with a coach that names the techniques in your position one hint at a time.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
@@ -30,7 +30,7 @@
     <nav aria-label="Site">
       <a data-page="patterns" href="index.html">Learn</a>
       <a data-page="gallery" href="gallery.html">Practise</a>
-      <a data-page="trainer" aria-current="page" href="trainer.html">Train</a>
+      <a data-page="trainer" aria-current="page" href="trainer.html">Play</a>
       <a data-page="check" href="check.html">Check</a>
     </nav>
   </header>
@@ -39,12 +39,13 @@
   <main>
 
   <header class="thead">
-    <h1 class="sr-only" id="bar-ready">Pattern trainer</h1>
+    <h1 class="sr-only" id="bar-ready">Play sudoku</h1>
     <div class="tmeta" id="tmeta">
       <span class="badge lvl" id="mLevel">—</span>
-      <span class="badge" id="mGivens" title="Givens: the digits the puzzle starts with">—</span>
-      <span class="badge" id="mNeeds">—</span>
+      <span class="badge" id="mNote" hidden></span>
+      <button class="badge clock" id="bPause" type="button" title="Pause, and cover the board (P)"><span id="mClock">0:00</span><svg viewBox="0 0 10 10" aria-hidden="true"><path id="mClockIcon" d="M3 2v6M7 2v6"/></svg></button>
       <span class="tprog" title="Squares filled"><span class="tprog-bar"><span id="mProgBar"></span></span><span class="tprog-n" id="mProg">— / 81</span></span>
+      <button class="tbtn go" id="bNew" type="button" aria-haspopup="dialog">New game</button>
     </div>
     <!-- What Check it has to say, in the status line's place while a puzzle is
          being typed in: the Import panel is a long scroll from the board. -->
@@ -66,7 +67,18 @@
       <svg class="grid2" id="gridlines" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"></svg>
     </div>
     <svg class="geo2" id="geo" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <!-- Over the board while the clock is stopped, so that a pause is not a
+         free look at it. -->
+    <div class="cover" id="cover" hidden>
+      <p class="bigtime"><span>Paused</span><b id="cTime">0:00</b></p>
+      <button class="tbtn go" id="bResume" type="button">Carry on</button>
+    </div>
   </div>
+
+  <!-- The pads, and what stands in their place once there is nothing left for
+       them to do. One takes the room of the other, so nothing moves. -->
+  <div class="deck" id="deck">
+  <div class="pads">
 
   <!-- Tools beside the pad rather than above it. The row they used to sit in
        was vertical space the board pays for directly — see .tplay's width in
@@ -124,6 +136,22 @@
     </div>
   </div>
   <p class="padlabel" id="padHint"></p>
+  </div>
+
+  <section class="finish" id="finish" aria-label="Solved" hidden>
+    <p class="bigtime"><span id="fHead">Solved</span><b id="fTime"></b></p>
+    <div class="fin">
+      <p id="fHow"></p>
+      <p id="fSay"></p>
+      <p id="fNeeds"></p>
+    </div>
+    <div class="coachrow">
+      <button class="tbtn go" id="bAnother" type="button">New game</button>
+      <button class="tbtn" id="bChoose" type="button" aria-haspopup="dialog">Choose a game</button>
+      <button class="tbtn" id="bShelf2" type="button" hidden>Back to my puzzle</button>
+    </div>
+  </section>
+  </div><!-- /.deck -->
 
   </div><!-- /.tplay -->
   <div class="tside">
@@ -149,30 +177,20 @@
     </div>
     <div class="ladder" id="ladder" aria-live="polite"><span class="step">Ready</span>Make a move, or press Show me more for a nudge.</div>
     <p class="note" id="cNote" role="status"></p>
-    <div class="setrow">
-      <label><input type="checkbox" id="sAutocheck" checked> Autocheck</label>
-      <label><input type="checkbox" id="sAutoRemove" checked> Clear notes on entry</label>
-      <label><input type="checkbox" id="sHighlightPeers" checked> Highlight row, column and box</label>
-      <label>Coach
-        <select id="sCoach">
-          <option value="off">Off</option>
-          <option value="names">Names only</option>
-          <option value="full" selected>Names + counts</option>
-        </select>
-      </label>
-    </div>
   </section>
 
-  <section class="coach">
-    <div class="coachhead"><h2>Puzzle</h2></div>
-    <!-- Out only while a drill or a link has the board and a puzzle of yours
-         is waiting. -->
+  <section class="coach" id="puzzle">
+    <div class="coachhead"><h2>This puzzle</h2></div>
+    <!-- Out only while something else has the board and a puzzle of yours is
+         waiting. The rest of them are in the New game list. -->
     <button class="tbtn cta" id="bShelf" type="button" hidden>Back to my puzzle</button>
+    <!-- What it needs is a hint, so it is behind a press. -->
+    <p class="note facts"><span id="pFacts"></span> <button class="again" id="bNeeds" type="button" hidden>What does it need?</button></p>
     <div class="coachrow">
-      <button class="tbtn" id="bNew">New puzzle</button>
-      <button class="tbtn" id="bRestart">Restart this one</button>
+      <button class="tbtn" id="bRestart" title="Clear the board back to the digits it started with. Undo puts it back.">Restart</button>
       <button class="tbtn" id="bCheckNotes" title="The one thing News+ can’t check">Check my notes</button>
       <button class="tbtn" id="bClearBase" title="Play out every single, pointing pair, claiming move, pair and triple, and stop at the first advanced pattern">Clear the basics</button>
+      <button class="tbtn" id="bLink" title="The puzzle is stored in the link itself, so it opens on any device">Copy link</button>
     </div>
     <button class="tbtn cta" id="bTypeIn" type="button">Type in the puzzle you’re stuck on</button>
     <!-- The quick way in: the printed grid as one run of characters. The box
@@ -190,22 +208,39 @@
         <button class="tbtn" id="bOnBoard">Tap on the board instead</button>
       </div>
     </div>
-    <!-- Named for what the puzzle asks of you rather than for how it feels:
-         Easy needs nothing but singles, Normal adds pointing pairs and subsets,
-         and the two hard tiers are split by how many advanced patterns you have
-         to find. Changing it deals a new puzzle, which is what a difficulty
-         selector is for — the button above deals another at the same setting. -->
+  </section>
+
+  <details class="coach" id="record">
+    <summary class="coachhead"><h2>Your record</h2><span class="badge" id="rCount" hidden></span></summary>
+    <p class="note" id="rNone">Nothing yet. Every puzzle you finish is counted here, on this device only.</p>
+    <div id="rSome" hidden>
+      <table class="rec">
+        <thead><tr><th scope="col"><span class="sr-only">Difficulty</span></th><th scope="col">Solved</th><th scope="col">No hints</th><th scope="col">Average</th><th scope="col">Best</th></tr></thead>
+        <tbody id="rRows"></tbody>
+      </table>
+      <p class="note" id="rDaily"></p>
+      <h3 class="reclabel">Lately</h3>
+      <div class="games small" id="rRecent"></div>
+      <div class="coachrow"><button class="tbtn" id="bClearRecord" type="button">Clear the record</button></div>
+    </div>
+  </details>
+
+  <details class="coach" id="settings">
+    <summary class="coachhead"><h2>Settings</h2></summary>
     <div class="setrow">
-      <label>Difficulty
-        <select id="sTier">
-          <option value="easy">Easy &mdash; singles only</option>
-          <option value="normal">Normal &mdash; pointing and pairs</option>
-          <option value="challenging" selected>Challenging &mdash; one advanced pattern</option>
-          <option value="extra">Extra &mdash; two or more</option>
+      <label>Coach
+        <select id="sCoach">
+          <option value="off">Off</option>
+          <option value="names">Names only</option>
+          <option value="full" selected>Names + counts</option>
         </select>
       </label>
+      <label><input type="checkbox" id="sAutocheck" checked> Autocheck</label>
+      <label><input type="checkbox" id="sAutoRemove" checked> Clear notes on entry</label>
+      <label><input type="checkbox" id="sHighlightPeers" checked> Highlight row, column and box</label>
+      <label><input type="checkbox" id="sClock" checked> Show the clock</label>
     </div>
-  </section>
+  </details>
 
   <!-- Read the board. The coach hands its answer down a ladder, one rung per
        press; this asks the opposite way round — you point at the squares and it
@@ -225,9 +260,9 @@
     <div class="report" id="nReport" aria-live="polite" hidden></div>
   </details>
 
-  <!-- Import. The puzzle you are actually stuck on is never one of the
-       thirty-two in the bank, and everything a bank entry carries — solution, technique
-       tags, level — is derivable from the printed digits alone. So this asks
+  <!-- Import. The puzzle you are actually stuck on is on another screen, and
+       everything the site knows about one of its own (solution, technique tags,
+       difficulty) can be worked out from the printed digits alone. So this asks
        for those and nothing else. See assets/js/import.js. -->
   <details class="coach" id="importer">
     <summary class="coachhead">
@@ -243,8 +278,6 @@
 
     <div class="coachrow" id="iAfter" hidden>
       <button class="tbtn" id="bCatchUp" title="Play every forced move from the printed digits and stop at the first advanced pattern">Catch me up</button>
-      <button class="tbtn" id="bCopyLink">Copy link</button>
-      <button class="tbtn" id="bFresh" title="Back to a built-in puzzle; yours stays in the saved list below">New puzzle</button>
     </div>
 
     <p class="note" id="iResult" role="status"></p>
@@ -264,25 +297,33 @@
     </div>
   </details>
 
-  <!-- Make. The bank is thirty-two puzzles and a drill is cut from the same
-       ones, so past a point every board is one you have seen. This makes a new
-       one to order — press the patterns it must need, or none for one at the
-       difficulty above — in a worker, so the board stays live while it looks.
-       See assets/js/gen.js. -->
-  <details class="coach" id="maker">
-    <summary class="coachhead"><h2>Make a puzzle</h2></summary>
-    <p class="note" id="kNote">A new puzzle, made here, that needs every pattern you pick, plus whatever else it takes to solve. Pick none to get one at the difficulty set above, under Puzzle.</p>
-    <div class="chips" id="needs"></div>
-    <div class="coachrow">
-      <button class="tbtn" id="bMake">Make one</button>
-      <button class="tbtn" id="bMakeLink" hidden title="A puzzle made here only exists on this device and in the link">Copy link</button>
-    </div>
-    <p class="note" id="kResult" role="status" aria-live="polite"></p>
-  </details>
-
   </div><!-- /.tside -->
   </div><!-- /.tgrid -->
   </main>
+
+  <!-- New game: everything there is to play, in one place. Filled in by
+       trainer.js each time it opens. -->
+  <dialog class="sheet" id="sheet" aria-labelledby="sheetH">
+    <div class="sheethead">
+      <h2 id="sheetH">New game</h2>
+      <button class="sheetx" id="bSheetX" type="button" aria-label="Close">&times;</button>
+    </div>
+    <div class="games" id="pToday"></div>
+    <h3 class="reclabel">A new puzzle</h3>
+    <div class="games" id="pLevels"></div>
+    <label class="sheetset"><input type="checkbox" id="sFill" checked> <span>Start with the notes filled in</span></label>
+    <div id="pShelfBox" hidden>
+      <h3 class="reclabel">Unfinished</h3>
+      <div class="games" id="pShelf"></div>
+    </div>
+    <details class="sheetmore" id="maker">
+      <summary>Pick the patterns it needs</summary>
+      <p class="note" id="kNote">You&rsquo;ll get a new puzzle that needs every pattern you pick, plus whatever else it takes to solve.</p>
+      <div class="chips" id="needs"></div>
+      <div class="coachrow"><button class="tbtn" id="bMake" type="button">Make one</button></div>
+      <p class="note" id="kResult" role="status"></p>
+    </details>
+  </dialog>
 
 </div>
 
@@ -292,6 +333,7 @@
 <script src="assets/js/bank.js"></script>
 <script src="assets/js/import.js"></script>
 <script src="assets/js/gen.js"></script>
+<script src="assets/js/game.js"></script>
 <script src="assets/js/trainer.js"></script>
 <i id="board-ready" hidden></i>
 <script src="assets/js/pwa.js" defer></script>

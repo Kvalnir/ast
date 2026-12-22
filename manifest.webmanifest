@@ -1,7 +1,7 @@
 {
   "name": "Advanced Sudoku Techniques",
   "short_name": "AST",
-  "description": "Nine sudoku techniques on real positions, plus a live board that behaves like Apple News+ and names the techniques available in your position.",
+  "description": "A new sudoku whenever you want one, with a coach that names the techniques in your position, and a lesson on each of them.",
   "id": "ast-sudoku-patterns",
   "start_url": "./trainer.html",
   "scope": "./",
@@ -18,10 +18,17 @@
   ],
   "shortcuts": [
     {
-      "name": "Pattern trainer",
-      "short_name": "Trainer",
-      "description": "A live board that names the techniques available in your position",
-      "url": "./trainer.html",
+      "name": "New game",
+      "short_name": "New game",
+      "description": "Pick a difficulty and play a puzzle nobody has seen before",
+      "url": "./trainer.html#new",
+      "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Today's puzzle",
+      "short_name": "Today",
+      "description": "One a day, the same for everybody, harder through the week",
+      "url": "./trainer.html#daily",
       "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
