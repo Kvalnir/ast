@@ -411,6 +411,16 @@ the pad:
 | **Highlight** | Marks a note in violet, changing nothing about the position | Writes the digit |
 | **Erase** | Removes the note outright | Takes back a digit you wrote and gives the square its notes again |
 
+**The pads show what the selected squares have.** Select one square or several and only the numbers noted
+in them stay lit, on both pads; the rest lose their key and step back, in the same places, because where
+a number is on the pad is how a thumb finds it. A crossed-off note stays on the left pad, where it can
+be put back, and goes out on the right one. A filled square lights its own digit alone, and in Erase the
+right pad lights the digits you can take back. It goes by what is written, never by the answer, so a
+note you removed by mistake goes out too, and a pen key that is out still writes. Nothing goes out where
+there is nothing to go by: an empty square with no notes, or a digit marked wrong, which is there to be
+written over. When you are writing your own notes the left pad stays lit, since every number is one you
+could write.
+
 One press decides its direction from the whole selection: if every selected square already carries
 the mark it comes off, otherwise it goes on. That is what makes a second press clear a highlight,
 and it stops a mixed selection flickering half on and half off.

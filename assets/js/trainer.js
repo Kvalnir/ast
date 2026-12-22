@@ -225,6 +225,19 @@
     enter(d, keep);
   }
 
+  /* The numbers the selected squares show, which are the ones the pads keep lit:
+     their notes or, where every one of them is filled, their digits. Null where
+     there is nothing to go by: no notes there yet, or a wrong digit, which is
+     there to be written over. `notes` is what counts as a note, since one you
+     have crossed off is still on the board to be put back but not to be written. */
+  function showing(notes) {
+    if (S.capture || !S.sel.length) return null;
+    const open = S.sel.filter(i => !S.grid[i]), out = new Set();
+    if (open.length) open.forEach(i => notes(i).forEach(d => out.add(d)));
+    else if (!S.sel.some(i => S.wrong[i])) S.sel.forEach(i => out.add(S.grid[i]));
+    return out.size ? out : null;
+  }
+
   /* What the coach sees. A crossed-off note is still on the board — that is the
      whole point of crossing rather than deleting — but it is not a candidate,
      so every reader of the position goes through here. */
@@ -1821,18 +1834,23 @@
        dims when the selection holds none — the same readback the left pad
        gives, rather than nine live keys that all answer with a refusal. */
     const erasing = S.pencil === 'erase' && !focusing && !S.capture;
-    const canErase = erasing && S.sel.some(i => !S.given[i] && S.grid[i]);
+    const mine = erasing ? S.sel.filter(i => !S.given[i]).map(i => S.grid[i]).filter(Boolean) : [];
+    /* With squares selected, the numbers that aren't in them go out, on both
+       pads. On this one they still work: a digit you rubbed out by mistake has
+       to be one you can write. */
+    const inSel = erasing ? new Set(mine) : showing(live);
     padPen.classList.toggle('focusmode', focusing);
     [...padPen.children].forEach((b, k) => {
       const d = k + 1;
       const placed = S.grid.filter(v => v === d).length;
-      b.classList.toggle('done', erasing ? !canErase : placed >= 9);
+      b.classList.toggle('done', focusing && placed >= 9);
+      b.classList.toggle('out', !focusing && (placed >= 9 || (!!inSel && !inSel.has(d))));
       b.classList.toggle('focused', focusing && S.focus === d);
       b.querySelector('.left').textContent = placed >= 9 ? '' : (9 - placed);
     });
     /* The marking pad reads back the selection: a key is lit when every
        selected square that has that note already carries the mark, which is
-       also exactly when pressing it would take the mark off. Dimmed when no
+       also exactly when pressing it would take the mark off. Out when no
        selected square has the note at all, because the press would do nothing. */
     const jots = S.own && !S.capture, markSet = S.pencil === 'hi' ? S.hi : S.off;
     padMark.classList.toggle('jotmode', jots && S.pencil === 'off');
@@ -1847,7 +1865,9 @@
          toggling a mark, so there is no state to read back. */
       b.classList.toggle('noted', S.pencil !== 'erase' &&
         cells.length > 0 && cells.every(i => (writes ? S.notes : markSet)[i].has(d)));
-      b.classList.toggle('done', !cells.length);
+      b.classList.toggle('done', focusing);
+      b.classList.toggle('out', !focusing && !cells.length);
+      b.setAttribute('aria-disabled', !focusing && !cells.length);
     });
     /* On a board that started without notes the third mode writes them instead,
        Autofill takes the room Autoclear leaves, and Autoclear has nothing to

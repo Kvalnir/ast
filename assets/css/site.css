@@ -96,6 +96,7 @@
   --key-ink:#17191C;
   --key-line:#D5D2CA;
   --key-count:var(--mist);
+  --key-out:#716F69;
   --key-lit-bg:#8FD48A;
   --key-lit-line:#2E7D32;
   --key-lit-ink:#123D17;
@@ -192,6 +193,7 @@
   --key-sunk:var(--panel);
   --key-ink:var(--text);
   --key-line:#2A3D45;
+  --key-out:#6E7F87;
   --key-lit-bg:#2E5A32;
   --key-lit-line:#8FD48A;
   --key-lit-ink:#DFF3DC;
@@ -1263,7 +1265,7 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--focus);o
   border:1px solid var(--line-ctl);background:transparent;color:var(--mist);
 }
 .chip:hover{border-color:var(--amber-ink);color:var(--accent-text)}
-.chip .n{opacity:.65;margin-left:5px}
+.chip .n{opacity:.85;margin-left:5px}  /* .65 was 3.5:1 on the dark panel */
 .chip.adv{border-color:var(--chip-adv-line);color:var(--accent-text)}
 .chip[aria-pressed="true"],
 .chip.adv[aria-pressed="true"]{background:var(--sel-bg);color:var(--sel-ink);border-color:var(--sel-line);font-weight:500}
@@ -2244,6 +2246,16 @@ body[data-tier="master"] .viewswitch a[aria-current="page"]{background:var(--mas
 /* The idle notes pad. It is idle whenever nothing is selected, which is most of
    the time, so it is set back but still there to be read. */
 #padMark .key.done{opacity:.65}
+/* Not a number the selected squares have. The key goes and the digit steps back,
+   in both pads and every mode, so what is left standing is what you can use.
+   Colour rather than opacity, as everywhere: a faded black key is still a dark
+   key. And size, on the pen pad, whose digits are big enough to stand up on
+   their own: those keys still work, so they can be small but not illegible.
+   The place is kept, because where a number is on the pad is how a thumb
+   finds it. */
+.pad .key.out,.pad.rubmode .key.out{background:transparent;border-color:transparent;color:var(--key-out)}
+.pad .key.out .left{visibility:hidden}
+.pad.padpen .key.out{font-size:14px}
 
 /* ---------------- the theme button ----------------
    An icon with a native select laid over it, built by theme.js. */
