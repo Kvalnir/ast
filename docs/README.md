@@ -433,12 +433,12 @@ Automatic removal still deletes, because that is the board keeping itself rather
 of yours, and a grid wearing three dozen automatic cross-offs would bury the handful you made by
 hand.
 
-**A highlight is a solid violet chip, and nothing fades it.** It was violet ink with no chip, so that a
-filled square would only ever mean the lit digit, and on a phone nobody could find it. Deep violet under
-white against pale green under black is far enough apart that the greens still scan. Where the note is
-also the lit digit, or one the coach is pointing at, that chip stays and yours is a violet ring round
-it. A lit digit or Two-mark fades the squares it rules out, but not your highlights in them, and not the
-squares you have selected: those are the ones you are reading.
+**A chip means the lit digit, and only that.** A highlight is bold violet ink. It has been a solid violet
+chip, and that made two things to scan the board for instead of one. What had made highlights hard to
+find was that a lit digit faded them with the rest of the square, so now nothing fades one. Where the
+note is also the lit digit, or one the coach is pointing at, its chip stays and the highlight is a
+violet ring round it. A lit digit or Two-mark doesn't fade the squares you have selected either: those
+are the ones you are reading.
 
 **Autoclear**, on by default, fills any square whose notes have come down to one — inside the box
 you just changed, and nowhere else. It runs again for whatever that forces in the same box, so one

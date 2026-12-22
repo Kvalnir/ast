@@ -26,8 +26,8 @@
      second is for a mark set back on purpose: one that is crossed off, or a
      spot in a small figure the pattern does not use. Setting it back by opacity
      is what took it under. */
-  --pencil:#474E59;
-  --pencil-2:#59616D;
+  --pencil:#363C45;
+  --pencil-2:#4F5763;
   --given:#17191C;
   --amber:#F0B429;
   --amber-ink:#7A5200;
@@ -130,7 +130,7 @@
   --b-unit:#DAE7FA;
   --b-given-unit:#CBDCF4;
   --b-hit:#D9F2CF;
-  --b-hi:#6435C9;  /* a note you highlighted, and its key on the pad */
+  --b-hi:#7520DE;  /* a note you highlighted, and its key on the pad */
   --b-hi-ink:#FFFFFF;
   --b-pat:#FBE3A6;
   --link-plain:#7A818D;  /* a line that says nothing by its colour */
@@ -226,7 +226,7 @@
   --b-unit:#C7D7E6;
   --b-given-unit:#BFD1DE;
   --b-hit:#CFEAC2;
-  --b-hi:#7446DA;
+  --b-hi:#6D28D9;
   --b-hi-ink:#FFFFFF;
   --b-pat:#F5DFA4;
   --link-plain:#6B7F88;
@@ -834,7 +834,9 @@ body > div > footer p{max-width:100ch;margin:0}
 
    .last keeps the old green square for exactly one of them: the pen writes
    into a single square, so the one it would write into has to be obvious. */
-.sq.sel{box-shadow:inset 0 0 0 3px var(--b-sel);z-index:1}
+/* 3px on a desktop, 2 on a phone: at 3 it ran through the top and bottom notes of
+   a 40px square, and a violet 1 against it was gone. */
+.sq.sel{box-shadow:inset 0 0 0 clamp(2px,.55cqw,3px) var(--b-sel);z-index:1}
 .sq.sel.last{background:var(--b-sel-last)}
 .sq.sel.last.given{background:var(--b-sel-last-given)}
 
@@ -865,7 +867,9 @@ body > div > footer p{max-width:100ch;margin:0}
   width:100%;height:100%;min-height:0;overflow:hidden;place-items:center;
   font-family:var(--mono);font-size:clamp(6px,2vw,11px);line-height:1;color:var(--pencil);
 }
-.notes{font-size:clamp(6px,2.1cqw,11px)}
+/* The padding keeps the outer notes off the selection ring. In every square, not
+   only a selected one, or they would move as you select. */
+.notes{font-size:clamp(6px,2.1cqw,11px);padding:max(1px,.3cqw)}
 .nt{opacity:0;position:relative}
 .nt.on{opacity:1}
 .nt.lit{
@@ -902,21 +906,17 @@ body > div > footer p{max-width:100ch;margin:0}
    colour on this board is already the coach talking: green is the focus digit,
    amber the pattern, red what dies, blue the unit. This one is yours.
 
-   A solid chip, and the same one its key wears on the pad. It was violet ink on
-   its own once, so that a filled square would only ever mean the focus digit,
-   and at 8px on a phone nobody could find it. Deep violet under white is as far
-   from the focus digit's pale green under black as two chips can be, in
-   lightness as well as hue, so the greens still scan.
+   Bold ink and no chip. A chip means one thing, "this is the digit you have lit",
+   and it has to stay scannable across eighty-one squares; a second colour of it
+   behind every highlight made two things to scan for. What had made highlights
+   hard to find was the fade, which took them down with the rest of the square,
+   and a duller violet: nothing fades one now.
 
-   Where the note is already somebody else's, the focus digit or one the coach is
-   pointing at, their chip and ink stay and yours is the ring round it: the chip
-   answers WHICH DIGIT and must not change colour under you. */
-.nt.hi{
-  opacity:1;font-weight:600;border-radius:2px;padding:0 2px;margin:-1px -1px;
-  box-shadow:0 0 0 1px var(--b-hi);
-}
-.nt.hi:not(.lit):not(.patd):not(.dead):not(.miss){color:var(--b-hi-ink);background:var(--b-hi)}
-.nt.hi.lit{box-shadow:0 0 0 1.5px var(--b-hi)}
+   Where the note has a chip already, because it is the lit digit or one the coach
+   is pointing at, the chip and its ink stay and yours is the ring round it. */
+.nt.hi{opacity:1;font-weight:700}
+.nt.hi:not(.lit):not(.patd):not(.dead):not(.miss){color:var(--b-hi)}
+.nt.hi.lit,.nt.hi.patd,.nt.hi.dead{box-shadow:0 0 0 1.5px var(--b-hi)}
 /* Crossed off. A real elimination — the coach reads notes minus these — but
    drawn rather than deleted, so it can be taken back by crossing it again.
    Pencil-dark and struck, not red: red is what the coach is proposing to kill,
@@ -983,6 +983,9 @@ body > div > footer p{max-width:100ch;margin:0}
    you have selected keep their full strength, since those are the ones you are
    reading, and a note you highlighted keeps it wherever it is. */
 .board.seek:not(.solo) .sq.cold:not(.sel) .nt.on:not(.patd):not(.dead):not(.miss):not(.hi){opacity:.26}
+/* On white the same fade is a paler one, and a note's strokes are thinner than a
+   digit's: at .26 you could not read the notes you were looking past. */
+:where(html:not([data-theme="dark"])) .board.seek:not(.solo) .sq.cold:not(.sel) .nt.on:not(.patd):not(.dead):not(.miss):not(.hi){opacity:.33}
 .geo2{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
 /* Every connector runs through the centres of the squares it joins — which is
    the middle row of the pencil marks, where 4, 5 and 6 live. At .05 of a cell
