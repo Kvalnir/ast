@@ -117,3 +117,7 @@ desktop.ini
 .zshrc
 .mcp.json
 .claude/
+
+
+# ── Tests ───────────────────────────────────────────────────────────────────
+node_modules/

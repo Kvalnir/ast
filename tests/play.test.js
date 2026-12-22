@@ -1,0 +1,115 @@
+/* A game, from the first digit to the record. */
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { start, visit, PHONE, PUZZLE, ANSWER, digits, stored, write, solve } = require('./helper');
+start();
+const GAME = 'trainer.html#p=' + PUZZLE;
+const label = (page, i) => page.getAttribute('#sq' + i, 'aria-label');
+
+test('write a digit, take it back, and put it in again', async t => {
+  const page = await visit(t, GAME);
+  assert.equal(await digits(page), PUZZLE);
+  await write(page, 2, 4);
+  assert.equal((await digits(page))[2], '4');
+  await page.click('#bUndo');
+  assert.equal(await digits(page), PUZZLE, 'Undo');
+  await page.click('#bRedo');
+  assert.equal((await digits(page))[2], '4', 'Redo');
+});
+
+test('cross a note off, and undo it', async t => {
+  const page = await visit(t, GAME);
+  const before = await label(page, 2);
+  await page.click('#sq2');
+  await page.click('#padMark .key:nth-child(1)');
+  assert.notEqual(await label(page, 2), before);
+  assert.deepEqual((await stored(page, 'ast:position')).off[2], [1]);
+  await page.click('#bUndo');
+  assert.equal(await label(page, 2), before);
+});
+
+test('the coach finds a move, explains it and plays it', async t => {
+  const page = await visit(t, GAME);
+  assert.ok(await page.locator('#chips .chip').count() > 0);
+  while (await page.isEnabled('#bMore') && await page.isDisabled('#bApply')) await page.click('#bMore');
+  await page.click('#bApply');
+  const now = await digits(page), at = [...now].findIndex((v, i) => v !== PUZZLE[i]);
+  if (at >= 0) assert.equal(now[at], ANSWER[at]);
+  assert.equal((await stored(page, 'ast:position')).tally.applied, 1);
+});
+
+test('closing the page keeps the game', async t => {
+  const page = await visit(t, GAME);
+  await write(page, 2, 4);
+  await page.goto('about:blank');
+  await page.goBack();
+  assert.equal((await digits(page))[2], '4');
+});
+
+test('finishing one counts it, and it can be looked back over', async t => {
+  const page = await visit(t, GAME);
+  await solve(page);
+  await page.waitForSelector('#finish:not([hidden])');
+  const record = await page.evaluate(() => SudokuGame.record());
+  assert.equal(Object.values(record.levels).reduce((n, l) => n + l.n, 0), 1);
+  assert.equal(record.recent[0].p.replace(/\./g, '0'), PUZZLE);
+  await page.click('#bLookBack');
+  await page.waitForSelector('#replay:not([hidden])');
+  assert.equal(await digits(page), PUZZLE, 'it starts from the start');
+  await page.keyboard.press('ArrowRight');
+  assert.notEqual(await digits(page), PUZZLE);
+  await page.keyboard.press('Escape');
+  assert.ok(await page.isHidden('#replay'));
+});
+
+test('a new game puts the old one aside', async t => {
+  const page = await visit(t, GAME);
+  await write(page, 2, 4);
+  await page.click('#bNew');
+  await page.click('#sheet .game[data-key="easy"]');
+  await page.waitForFunction(() => !document.getElementById('sheet').open);
+  assert.notEqual(await digits(page), PUZZLE);
+  const shelf = await stored(page, 'ast:shelf');
+  assert.equal(shelf.length, 1);
+  assert.equal(shelf[0].puzzle.p.replace(/\./g, '0'), PUZZLE);
+});
+
+test('a saved copy comes back in another browser, once', async t => {
+  const page = await visit(t, GAME);
+  await write(page, 2, 4);
+  await page.evaluate(() => { document.getElementById('record').open = true; });
+  const [file] = await Promise.all([page.waitForEvent('download'), page.click('#bSaveCopy')]);
+  const other = await visit(t, 'trainer.html');
+  await other.setInputFiles('#fCopy', await file.path());
+  await other.waitForFunction(() => /Added/.test(document.getElementById('rKeep').textContent));
+  assert.equal((await stored(other, 'ast:shelf')).length, 1);
+  await other.setInputFiles('#fCopy', await file.path());
+  await other.waitForFunction(() => /here already/.test(document.getElementById('rKeep').textContent));
+});
+
+/* A mouse has no scrolling to get in the way, so this is real touch input. */
+test('drag a finger to pick squares, on both boards', async t => {
+  for (const where of [GAME, 'check.html']) {
+    const page = await visit(t, where, PHONE), cdp = await page.context().newCDPSession(page);
+    const middle = i => page.$eval('#sq' + i, q => { const r = q.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    const touch = (type, at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [at] : [] });
+    const drag = async (from, to) => {
+      const a = typeof from === 'number' ? await middle(from) : from, z = to === undefined ? a : await middle(to);
+      await touch('touchStart', a);
+      for (let k = 1; k <= 8 && to !== undefined; k++) await touch('touchMove', { x: a.x + (z.x - a.x) * k / 8, y: a.y + (z.y - a.y) * k / 8 });
+      await touch('touchEnd');
+      await page.waitForTimeout(60);
+    };
+    const picked = () => page.$$eval('.sq.sel', all => all.map(q => Number(q.dataset.i)));
+    await drag(29, 33);
+    assert.deepEqual(await picked(), [29, 30, 31, 32, 33], where);
+    await drag(31);
+    assert.deepEqual(await picked(), [29, 30, 32, 33], 'a tap takes one off');
+    await drag({ x: 3, y: 300 });
+    assert.deepEqual(await picked(), [], 'a tap anywhere else clears');
+    await drag(11, 56);
+    assert.deepEqual(await picked(), [11, 20, 29, 38, 47, 56], 'down a column');
+    assert.equal(await page.evaluate(() => window.scrollY), 0, 'the page stayed put');
+  }
+});

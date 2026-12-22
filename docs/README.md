@@ -155,6 +155,7 @@ assets/js/pwa.js        service worker registration, update and install prompts
 assets/icons/*.png      app icons (generated — see tools/icons.py)
 assets/icons/icon.svg   the same mark as vector, for the tab favicon (hand-written)
 sync/                   the server sync.js talks to, and how to set it up
+tests/                  what is checked on every push (Node and a browser; nothing the site needs)
 tools/                  Python generators (only needed to rebuild content)
 CLAUDE.md               the rules that bite if skipped, for an assistant working in the repo
 ```
@@ -1017,6 +1018,29 @@ The same snippet runs in a browser console on any page of the site, where `Sudok
 bank from `SUDOKU_BANK`. Useful when the machine in front of you has no node, which is the usual
 case here: the last full pass over this file was run that way, from `trainer.html`, and produced
 the figures above.
+
+### The tests
+
+`tests/` runs on GitHub after every push (`.github/workflows/test.yml`), in under a minute, and by hand:
+
+```bash
+cd tests
+npm ci && npx playwright install chromium     # once
+npm test
+BASE=origin/main npm test                     # what to compare sw.js with; this is what it takes anyway
+```
+
+| | |
+|---|---|
+| `files.test.js` | `VERSION` went up if a kept file changed; the precache list is complete; every page has the same policy and nothing it blocks; no name used twice in a script; the colours are in both themes; the six generated pages match their generators |
+| `engine.test.js` | the bank, solved by the coach with every step checked; the lessons' boards; merging two copies |
+| `play.test.js` | a game from first digit to the record: Undo, notes, the coach, coming back, looking back, copies, and picking squares by touch |
+| `shot.test.js` | boards read out of pictures, drawn by the test in three styles, and this site's own |
+| `sync.test.js` | two browsers and the real server |
+| `layout.test.js` | the measured sizes, nothing wider than the screen, and every page with no network |
+
+A push is live before the tests have run, because Pages publishes `main` as it is. So they tell you what to
+put right, by mail, and don't stop anything. Run them first if you have Node.
 
 ### Checks that need no engine
 

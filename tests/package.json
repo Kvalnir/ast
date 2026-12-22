@@ -1,0 +1,11 @@
+{
+  "name": "ast-tests",
+  "private": true,
+  "description": "Checks for the site. Nothing here is served or needed to run it.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
