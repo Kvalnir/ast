@@ -174,44 +174,136 @@
      A time counts only if it was yours: your first go at the puzzle, with no
      move played for you. Hints are fine, since pressing for one costs you the
      time it takes to read it. */
-  const RECORD = 'ast:record', RECENT = 20, DAYS = 800;
+  const RECORD = 'ast:record', RECENT = 20, DAYS = 800, DEVICE = 'ast:device', DEVICES = 60;
   const count = v => (Number.isFinite(v) && v > 0 ? v : 0);
-  function record() {
-    const v = read(RECORD) || {}, out = { levels: {}, days: [], recent: [] };
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const LETTERS = '0123456789abcdefghijklmnopqrstuvwxyz';
+  const random = n => [...root.crypto.getRandomValues(new Uint8Array(n))].map(b => LETTERS[b % 36]).join('');
+  /* This browser's own name, which means nothing to anybody. */
+  function device() {
+    const d = read(DEVICE);
+    if (typeof d === 'string' && /^[a-z0-9]{10}$/.test(d)) return d;
+    const made = random(10);
+    write(DEVICE, made);
+    return made;
+  }
+
+  /* How it is kept, which is not how it is read. Every browser has a part with
+     its own name on it and only ever adds to that one, so two copies of the
+     record can be put together in any order, any number of times, and no game is
+     counted twice: a part is the larger of its two copies, and the total is the
+     parts added up. `since` is when it was last cleared, and beats anything from
+     before then. A record from before there were parts becomes this browser's. */
+  const HELP = ['asked', 'missed', 'alone'];
+  const isTech = id => /^[a-z][a-z0-9_]{2,24}$/.test(id);
+  function tidyPart(v) {
+    const out = { levels: {}, help: {} }, lv = (v && v.levels) || {}, hp = (v && v.help) || {};
     LEVELS.forEach(l => {
-      const x = (v.levels || {})[l.id] || {};
+      const x = lv[l.id] || {};
       out.levels[l.id] = { n: count(x.n), clean: count(x.clean), timed: count(x.timed), ms: count(x.ms), best: count(x.best) };
     });
-    if (Array.isArray(v.days)) out.days = v.days.filter(k => /^\d{4}-\d\d-\d\d$/.test(k));
+    Object.keys(hp).filter(isTech).slice(0, 60).forEach(id => {
+      const x = hp[id] || {};
+      out.help[id] = { asked: count(x.asked), missed: count(x.missed), alone: count(x.alone) };
+    });
+    return out;
+  }
+  function tidyRecord(v) {
+    v = v || {};
+    const out = { v: 2, since: count(v.since), parts: {}, days: [], recent: [] };
+    const parts = v.parts && typeof v.parts === 'object' ? v.parts : v.levels ? { [device()]: v } : {};
+    Object.keys(parts).filter(k => /^[a-z0-9]{10}$/.test(k)).slice(0, DEVICES).forEach(k => { out.parts[k] = tidyPart(parts[k]); });
+    if (Array.isArray(v.days)) out.days = [...new Set(v.days.filter(k => /^\d{4}-\d\d-\d\d$/.test(k)))].sort().slice(-DAYS);
     if (Array.isArray(v.recent)) {
       out.recent = v.recent.filter(g => g && /^[0-9.]{81}$/.test(g.p) && nameOf(g.level)).map(g => ({
         p: g.p, level: g.level, ms: count(g.ms), hints: count(g.hints), applied: count(g.applied),
-        slips: count(g.slips), at: count(g.at), daily: typeof g.daily === 'string' ? g.daily : ''
-      }));
+        slips: count(g.slips), at: count(g.at), daily: typeof g.daily === 'string' ? g.daily : '',
+        log: Array.isArray(g.log) ? g.log : null
+      })).slice(0, RECENT);
     }
     return out;
   }
-  /* A game just finished: { p, level, ms, hints, applied, slips, again, daily }.
-     The answer is what the finish has to say about it. */
+  const kept = () => tidyRecord(read(RECORD));
+  const least = (a, b) => (a && b ? Math.min(a, b) : a || b);
+  /* `best` is the only one that gets smaller. */
+  function join(a, b, how) {
+    const out = tidyPart(a), y = tidyPart(b);
+    LEVELS.forEach(l => {
+      const to = out.levels[l.id], from = y.levels[l.id];
+      ['n', 'clean', 'timed', 'ms'].forEach(k => { to[k] = how(to[k], from[k]); });
+      to.best = least(to.best, from.best);
+    });
+    Object.keys(y.help).forEach(id => {
+      const to = own(out.help, id) ? out.help[id] : (out.help[id] = { asked: 0, missed: 0, alone: 0 });
+      HELP.forEach(k => { to[k] = how(to[k], y.help[id][k]); });
+    });
+    return out;
+  }
+  function mergeRecord(a, b) {
+    a = tidyRecord(a); b = tidyRecord(b);
+    if (a.since !== b.since) return a.since > b.since ? a : b;
+    const out = tidyRecord(a);
+    Object.keys(b.parts).forEach(k => {
+      if (own(out.parts, k)) out.parts[k] = join(out.parts[k], b.parts[k], Math.max);
+      else if (Object.keys(out.parts).length < DEVICES) out.parts[k] = b.parts[k];
+    });
+    out.days = [...new Set(a.days.concat(b.days))].sort().slice(-DAYS);
+    const by = new Map();
+    a.recent.concat(b.recent).forEach(g => {
+      const had = by.get(g.p);
+      if (!had || g.at > had.at) by.set(g.p, g);
+    });
+    out.recent = [...by.values()].sort((x, y) => y.at - x.at).slice(0, RECENT);
+    return out;
+  }
+
+  /* The record as it is read: every part added up. */
+  function record() {
+    const v = kept();
+    const all = Object.keys(v.parts).reduce((t, k) => join(t, v.parts[k], (x, y) => x + y), tidyPart(null));
+    return { levels: all.levels, help: all.help, days: v.days, recent: v.recent };
+  }
+  const mine = v => (v.parts[device()] = v.parts[device()] || tidyPart(null));
+
+  /* A game just finished: { p, level, ms, hints, applied, slips, again, daily,
+     log }. The answer is what the finish has to say about it. */
   function add(game) {
-    const r = record(), l = r.levels[game.level];
-    const again = game.again || r.recent.some(g => g.p === game.p);
+    const v = kept(), before = record().levels[game.level], l = mine(v).levels[game.level];
+    const again = game.again || v.recent.some(g => g.p === game.p);
     const fair = !again && !game.applied;
-    const before = Object.assign({}, l);
     l.n++;
     if (!again && !game.hints && !game.applied) l.clean++;
-    if (fair) {
-      l.timed++; l.ms += game.ms;
-      if (!l.best || game.ms < l.best) l.best = game.ms;
-    }
-    if (game.daily && !r.days.includes(game.daily)) r.days = r.days.concat(game.daily).sort().slice(-DAYS);
-    r.recent = [{ p: game.p, level: game.level, ms: game.ms, hints: game.hints, applied: game.applied,
-                  slips: game.slips, at: Date.now(), daily: game.daily || '' }]
-      .concat(r.recent.filter(g => g.p !== game.p)).slice(0, RECENT);
-    write(RECORD, r);
-    return { game, again, fair, before, level: l, best: fair && (!before.best || game.ms < before.best), run: run(r) };
+    if (fair) { l.timed++; l.ms += game.ms; l.best = least(l.best, game.ms); }
+    if (game.daily && !v.days.includes(game.daily)) v.days = v.days.concat(game.daily).sort().slice(-DAYS);
+    v.recent = [{ p: game.p, level: game.level, ms: game.ms, hints: game.hints, applied: game.applied,
+                  slips: game.slips, at: Date.now(), daily: game.daily || '', log: game.log || null }]
+      .concat(v.recent.filter(g => g.p !== game.p)).slice(0, RECENT);
+    write(RECORD, v);
+    const r = record();
+    return { game, again, fair, before, level: r.levels[game.level],
+             best: fair && (!before.best || game.ms < before.best), run: run(r) };
   }
-  function clear() { write(RECORD, null); }
+
+  /* What you have needed help with, technique by technique: `asked` is a puzzle
+     in which the coach named it for you, `missed` is a round of Name it you got
+     wrong, and `alone` is a puzzle that needed it, or a round, done without. */
+  function helped(kind, ids) {
+    if (!HELP.includes(kind) || !ids.length) return;
+    const v = kept(), h = mine(v).help;
+    ids.filter(isTech).forEach(id => {
+      const x = own(h, id) ? h[id] : (h[id] = { asked: 0, missed: 0, alone: 0 });
+      x[kind]++;
+    });
+    write(RECORD, v);
+  }
+  /* The ones that have come up, the most helped first. */
+  function weak(r) {
+    const h = (r || record()).help;
+    return Object.keys(h).map(id => ({ id, help: h[id].asked + h[id].missed, alone: h[id].alone }))
+      .filter(x => x.help).sort((a, b) => b.help - a.help || a.alone - b.alone);
+  }
+  /* Not simply gone: another copy would bring it straight back. */
+  function clear() { write(RECORD, { v: 2, since: Date.now() }); }
   /* Days in a row, up to today, or up to yesterday while today's is still to
      do. And the longest there has been. */
   function run(r) {
@@ -231,6 +323,6 @@
 
   root.SudokuGame = {
     LEVELS, nameOf, read, write, make, take, fill, hold, today, makeToday, dateOf, keyOf, dayBefore,
-    record, add, clear, run, clock
+    record, add, clear, run, clock, helped, weak, kept, mergeRecord, tidyRecord, count, own, random, RECORD
   };
 })(typeof window !== 'undefined' ? window : globalThis);

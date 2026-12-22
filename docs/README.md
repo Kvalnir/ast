@@ -138,6 +138,8 @@ assets/js/gen.js        make a puzzle: a worker that deals until the walk needed
                         or from a seed
 assets/js/game.js       what there is to play and how you have done: the five levels, the puzzle in hand
                         for each, today's, and the record
+assets/js/replay.js     a game as it was played: writing the moves down, and playing them back
+assets/js/keep.js       everything this browser remembers, as one parcel: copies of it, and merging two
 assets/js/trainer.js    board UI, News+ behaviours, the clock, New game, hint ladder, the two pads
 assets/js/check.js      the scratch board: marks in, conditions out
 assets/js/master.js     the master tier's nine detectors, plus its audits
@@ -321,9 +323,35 @@ your best and your average, what the puzzle needed, and another at the same leve
 own room so the page doesn't jump, and can grow past it on a phone when there is a lot to say.
 
 **Your record** counts what you solved at each level, how many without a hint, your average and best, the
-days in a row you did today's puzzle, and the last few you finished. It is `ast:record` in this browser and goes
-nowhere. A time counts only the first time you solve a puzzle and only if the coach played none of it:
+days in a row you did today's puzzle, and the last few you finished. It is `ast:record` in this browser.
+A time counts only the first time you solve a puzzle and only if the coach played none of it:
 a restart is a puzzle you know, and a time with moves played for you isn't yours.
+
+**The record is kept so that two of them can be put together.** Each browser has a part of its own, under a
+random name (`ast:device`), and only ever adds to that one. Merging takes the larger of two copies of a
+part and adds the different parts up, so it comes out the same whichever way round it is done and
+however often, and no game is counted twice. `since` is when it was last cleared, and beats anything
+older; without it, another copy would bring a cleared record straight back. The same goes for a puzzle
+you finished or threw away, which is remembered in `ast:gone`.
+
+**A copy is one file with everything in it**: the record, the unfinished puzzles, the ones you brought in,
+which lesson you had open. *Save a copy* sends it to the share sheet on a phone and downloads it anywhere
+else, and *Bring one back* merges it with what is there. Settings come back only where there were none.
+Safari clears what a site has stored after a week without a visit, unless the site is on the Home
+Screen, which is the reason to have one. `keep.js` does all of it.
+
+**Look back** plays a finished game again a move at a time, from the finished card or from *Lately*, with
+the coach reading each board as it was. It picks out the three places you stopped longest (twenty seconds
+or more) and says what was there to find at the time, or that a wrong digit or a lost note was the
+reason. The moves are written down by comparing the board with the last one (`replay.js`), so nothing that
+makes a move knows about it, and a whole game is two or three kilobytes. Undo goes back to the shorter
+list, so what you see is the way you got there and not the wrong turns, though the time they took still
+counts. It borrows the board as typing a puzzle in does and gives it back afterwards.
+
+**What you've needed help with** is counted by technique: a puzzle in which the coach named it, or a round
+of Name it you got wrong, against the puzzles that needed it and rounds you got right with no help. Each
+has its lesson and either a new puzzle made to need it or, for the pairs and pointing, a drill. One
+puzzle counts once, however many rungs you climb.
 
 **What a puzzle needs is not shown until you ask.** It used to sit in the status line, which gave away
 the thing you were there to find. **What does it need?** in *This puzzle* says, and the finished card

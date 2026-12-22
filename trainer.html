@@ -152,7 +152,30 @@
     <div class="coachrow">
       <button class="tbtn go" id="bAnother" type="button">New game</button>
       <button class="tbtn" id="bChoose" type="button" aria-haspopup="dialog">Choose a game</button>
+      <button class="tbtn" id="bLookBack" type="button" hidden>Look back</button>
       <button class="tbtn" id="bShelf2" type="button" hidden>Back to my puzzle</button>
+    </div>
+  </section>
+
+  <!-- A finished game, move by move. Where the pads were, like the finish. -->
+  <section class="replay" id="replay" aria-label="Looking back" hidden>
+    <div class="rsay">
+      <p class="bigtime"><span id="rWhich"></span><b id="rTime"></b></p>
+      <p id="rWhat" aria-live="polite"></p>
+    </div>
+    <div class="rbar">
+      <input type="range" id="rMove" min="0" max="1" value="0" step="1" aria-label="Move">
+      <span class="rticks" id="rTicks" aria-hidden="true"></span>
+    </div>
+    <div class="coachrow">
+      <button class="tbtn" id="bPrev" type="button">Back</button>
+      <button class="tbtn" id="bPlay" type="button">Play</button>
+      <button class="tbtn" id="bNext" type="button">Next</button>
+      <button class="tbtn go" id="bReplayDone" type="button">Done</button>
+    </div>
+    <div class="rstops" id="rStopsBox" hidden>
+      <h3 class="reclabel">Where you stopped longest</h3>
+      <div class="games small" id="rStops"></div>
     </div>
   </section>
   </div><!-- /.deck -->
@@ -216,7 +239,7 @@
 
   <details class="coach" id="record">
     <summary class="coachhead"><h2>Your record</h2><span class="badge" id="rCount" hidden></span></summary>
-    <p class="note" id="rNone">Nothing yet. Every puzzle you finish is counted here, on this device only.</p>
+    <p class="note" id="rNone">Nothing yet. Every puzzle you finish is counted here.</p>
     <div id="rSome" hidden>
       <table class="rec">
         <thead><tr><th scope="col"><span class="sr-only">Difficulty</span></th><th scope="col">Solved</th><th scope="col">No hints</th><th scope="col">Average</th><th scope="col">Best</th></tr></thead>
@@ -225,7 +248,18 @@
       <p class="note" id="rDaily"></p>
       <h3 class="reclabel">Lately</h3>
       <div class="games small" id="rRecent"></div>
-      <div class="coachrow"><button class="tbtn" id="bClearRecord" type="button">Clear the record</button></div>
+    </div>
+    <div id="rHelpBox" hidden>
+      <h3 class="reclabel">You&rsquo;ve needed help with</h3>
+      <div class="games small" id="rHelp"></div>
+    </div>
+    <h3 class="reclabel">Keep it safe</h3>
+    <p class="note" id="rKeep" role="status">It&rsquo;s all kept in this browser and nowhere else. A copy has your record and your unfinished puzzles in it, and adds to what&rsquo;s here when you bring it back.</p>
+    <div class="coachrow">
+      <button class="tbtn" id="bSaveCopy" type="button">Save a copy</button>
+      <button class="tbtn" id="bRestoreCopy" type="button">Bring one back</button>
+      <button class="tbtn" id="bClearRecord" type="button">Clear the record</button>
+      <input type="file" id="fCopy" accept=".json,application/json" aria-label="A copy to bring back" hidden>
     </div>
   </details>
 
@@ -339,6 +373,8 @@
 <script src="assets/js/import.js"></script>
 <script src="assets/js/gen.js"></script>
 <script src="assets/js/game.js"></script>
+<script src="assets/js/replay.js"></script>
+<script src="assets/js/keep.js"></script>
 <script src="assets/js/trainer.js"></script>
 <i id="board-ready" hidden></i>
 <script src="assets/js/pwa.js" defer></script>

@@ -5,7 +5,7 @@
   'use strict';
   const C = window.SudokuCore, T = window.SudokuTech, BANK = window.SUDOKU_BANK,
         I = window.SudokuImport, M = window.SudokuMaster, TIER = window.SudokuTier,
-        Mo = window.SudokuMotion, Ga = window.SudokuGame;
+        Mo = window.SudokuMotion, Ga = window.SudokuGame, Re = window.SudokuReplay, Ke = window.SudokuKeep;
   /* The tier decides which detectors the coach is allowed to run, and nothing
      else: the board, the pads, the ladder and the inspector are the same
      surface either way. See assets/js/tier.js. */
@@ -60,6 +60,15 @@
     /* What game.js made of the finish, and whether you have asked what the
        puzzle needs. */
     result: null, told: false,
+    /* The game as it is being played, for looking back at: the moves so far, the
+       board as of the last of them, and whether the coach made the one about to
+       be written down. See replay.js. null when there is no whole game to keep.
+       `moved` is when you last changed anything, which is how two copies of one
+       puzzle are told apart, and `helped` is what the coach has named for you in
+       this one. */
+    log: null, seen: null, by: 0, moved: 0, helped: [],
+    /* Looking back at a finished one. See the replay section. */
+    replay: null,
     /* Name it: ten drill positions in a row, the technique withheld and the
        coach's chips replaced by the answers. null when not playing. */
     quiz: null,
@@ -268,7 +277,7 @@
     grid: S.grid.slice(), wrong: S.wrong.slice(),
     /* `given` never moves during play, but it is what capture mode is
        editing, so undo has to carry it. */
-    given: S.given.slice(), own: S.own,
+    given: S.given.slice(), own: S.own, log: S.log, seen: S.seen,
     notes: S.notes.map(s => [...s]),
     off: S.off.map(s => [...s]),
     hi: S.hi.map(s => [...s])
@@ -279,6 +288,7 @@
     S.history.push(layers());
     if (S.history.length > 200) S.history.shift();
     S.future = [];
+    S.moved = Date.now();
   }
   /* The two are one step in opposite directions: what is on the board goes on
      the far pile, and the top of the near one comes back. */
@@ -286,6 +296,7 @@
     const h = from.pop(); if (!h) return;
     to.push(layers());
     S.grid = h.grid; S.wrong = h.wrong; S.given = h.given; S.own = h.own;
+    S.log = h.log; S.seen = h.seen; S.moved = Date.now();
     S.notes = h.notes.map(a => new Set(a));
     S.off = h.off.map(a => new Set(a));
     S.hi = h.hi.map(a => new Set(a));
@@ -564,8 +575,21 @@
     return findings;
   }
 
+  /* What has changed since the last time, onto the end of the log. */
+  function writeDown() {
+    if (!S.seen) return;
+    settle();
+    const now = Re.look(S.grid, S.notes, S.off), m = Re.move(S.seen, now, S.ms / 1000, S.by, S.trail);
+    S.by = 0;
+    if (!m) return;
+    S.seen = now;
+    if (S.log) S.log = S.log.length > Re.LONGEST ? null : S.log.concat([m]);
+  }
+
   function recompute() {
     if (S.capture) { captureRefresh(); return; }
+    if (S.replay) { showMove(S.replay.at); return; }
+    writeDown();
     /* A move after round ten is somebody playing the board on. */
     if (S.quiz && S.quiz.done) S.quiz = null;
     if (S.paused) pause(false);
@@ -658,6 +682,15 @@
     return EXPLAIN[id] ? '<span class="def">' + EXPLAIN[id] + '</span>' : '';
   }
 
+  /* The coach has just named one for you. Once a puzzle, however many rungs you
+     climb, and not in Name it, which keeps its own score. */
+  function coached(f) {
+    if (!f || S.quiz || S.replay || !lessonHref(f.id) || S.helped.includes(f.id)) return;
+    S.helped = S.helped.concat(f.id);
+    Ga.helped('asked', [f.id]);
+    renderRecord();
+  }
+
   function more() {
     if (!S.findings.length || (S.quiz && !S.quiz.answered)) return;
     /* After round ten the board is an ordinary one again, and the coach's. */
@@ -665,14 +698,15 @@
     const was = S.level;
     if (!S.pick) { S.pick = chooseDefault(); S.level = 1; }
     else S.level = Math.min(5, S.level + 1);
-    if (S.level !== was) S.tally.hints++;
+    if (S.level !== was && !S.replay) S.tally.hints++;
+    coached(S.pick);
     if (S.pick && S.level >= 3 && S.pick.soloDigit) S.focus = S.pick.soloDigit;
     render();
     savePosition();
   }
 
   function applyPick() {
-    const f = S.pick; if (!f) return;
+    const f = S.pick; if (!f || S.replay) return;
     let amiss = '';
     snapshot();
     if (f.placement) {
@@ -706,6 +740,7 @@
     }
     S.pick = null; S.level = 0; S.noteCheck = null;
     S.tally.applied++;
+    S.by = 1;
     recompute();
     if (amiss) flash(amiss, f.placement ? 'warn' : '');
   }
@@ -832,6 +867,7 @@
     S.sel = []; S.pick = null; S.level = 0; S.noteCheck = null;
     S.report = null;
     S.tally.applied += moves(w);
+    S.by = 1;
     recompute();
     const played = w.played.map(x => x[1] + ' \u00d7 ' + NAMES[x[0]]).join(', ');
     const filled = ' ' + w.filled + ' of 81 squares filled.';
@@ -873,6 +909,11 @@
     naked_pair: 'naked_2', hidden_pair: 'hidden_2',
     naked_triple: 'naked_3', hidden_triple: 'hidden_3'
   };
+  /* Every technique a puzzle needs that has a lesson, by the names used here. */
+  const FROM_TAG = {};
+  Object.keys(BANK_TAG).forEach(id => { FROM_TAG[BANK_TAG[id]] = id; });
+  const techs = p => [...new Set((p.t || []).concat(p.adv || [], p.mst || []))]
+    .map(t => FROM_TAG[t] || t).filter(id => lessonHref(id));
   /* The bank is chosen for the first nine, and nothing in it ever comes down to
      either of these two, so they bring puzzles of their own. Made with gen.js,
      each with one solution and finished by the two tiers between them; the
@@ -969,12 +1010,14 @@
     S.solved = false; S.noteCheck = null; S.mark = []; S.report = null;
     S.tally = { hints: 0, applied: 0, slips: 0 };
     S.drill = true; S.own = false; S.result = null; S.ms = 0;
+    S.replay = null; S.log = S.seen = null; S.moved = 0; S.helped = [];
     recompute();
   }
 
   const KEPT = 'The puzzle you were on is kept: press Back to my puzzle, or find it under New game.';
   let lastDrill = null;
   function startDrill(id) {
+    stopReplay();
     if (S.quiz) stopQuiz();
     const aside = setAside(standing());
     importPanel('start');
@@ -1017,6 +1060,7 @@
   const ROUNDS = 10;
   function quizPool() { return DRILLS.concat(onMaster() ? MASTER : []); }
   function startQuiz() {
+    stopReplay();
     importPanel('start');
     I.clearHash();
     setAside(standing());
@@ -1044,6 +1088,8 @@
     q.answered = id;
     q.ok = present.has(id);
     if (q.ok) q.score++; else q.misses.push(q.target);
+    Ga.helped(q.ok ? 'alone' : 'missed', [q.ok ? id : q.target]);
+    renderRecord();
     /* Draw what was there — the one you named if it was, otherwise the target. */
     S.pick = S.findings.find(f => f.id === (q.ok ? id : q.target)) || null;
     S.level = S.pick ? 3 : 0;
@@ -1111,63 +1157,36 @@
      keep is not a reason to take the board down — same handling as pwa.js
      and import.js, and the same prefix. */
   const POS_KEY = 'ast:position';
-  const SHELF_KEY = 'ast:shelf';
   /* What is on the board, as it is kept, or nothing when it is not a puzzle
      you are part of the way through. Not snapshot(), which is Undo's: under one
      name the later of the two won, and Undo had nothing to go back to. */
   function standing() {
-    if (S.capture || !S.puzzle || S.quiz || S.solved) return null;
+    if (S.capture || !S.puzzle || S.quiz || S.solved || S.replay) return null;
     return {
       puzzle: S.puzzle, grid: S.grid.slice(),
       notes: S.notes.map(x => [...x]), off: S.off.map(x => [...x]), hi: S.hi.map(x => [...x]),
-      tally: S.tally, drill: !!S.drill, ms: Math.round(S.ms), own: S.own, at: Date.now()
+      tally: S.tally, drill: !!S.drill, ms: Math.round(S.ms), own: S.own, at: S.moved,
+      helped: S.helped, log: S.log
     };
   }
   function savePosition() {
-    if (S.capture || !S.puzzle || S.quiz) return;
+    if (S.capture || !S.puzzle || S.quiz || S.replay) return;
     try {
       const v = standing();
       if (v) window.localStorage.setItem(POS_KEY, JSON.stringify(v));
       else window.localStorage.removeItem(POS_KEY);
     } catch (e) { /* no memory available; the position lasts as long as the tab */ }
   }
-  /* One of those as it comes back out of storage, or nothing if it isn't one. */
-  function revive(v) {
-    try {
-      const puzzle = v && I.tidy(v.puzzle), is81 = a => Array.isArray(a) && a.length === 81;
-      if (!puzzle || !is81(v.grid) || !is81(v.notes)) return null;
-      const digit = d => d >= 1 && d <= 9;
-      const layer = a => (is81(a) ? a.map(x => (Array.isArray(x) ? x.filter(digit) : [])) : blank());
-      const given = C.parse(puzzle.p), t = v.tally || {}, count = n => (n > 0 ? Math.floor(n) : 0);
-      return {
-        puzzle, grid: v.grid.map((x, i) => given[i] || (digit(x) ? x : 0)),
-        notes: layer(v.notes), off: layer(v.off), hi: layer(v.hi), drill: v.drill === true,
-        tally: { hints: count(t.hints), applied: count(t.applied), slips: count(t.slips) },
-        ms: count(v.ms), own: v.own === true
-      };
-    } catch (e) { return null; }
-  }
-  const savedPosition = () => revive(Ga.read(POS_KEY));
+  const savedPosition = () => Ke.revive(Ga.read(POS_KEY));
 
   /* The puzzles put to one side, newest first, under a key of its own. A new
      game, a drill or a link takes the board, and a lesson has a drill at the
      foot of it, so the puzzle you had spent twenty minutes on was one press from
-     gone. Only one you had done something to is worth keeping: not a drill, and
-     not a puzzle as dealt. */
-  const SHELF = 6;
-  function started(v) {
-    if (!v || v.drill) return false;
-    const given = C.parse(v.puzzle.p), base = v.own ? null : C.baseCandidates(given);
-    return v.grid.some((x, i) => x !== given[i]) || v.off.some(x => x.length) || v.hi.some(x => x.length) ||
-      v.notes.some((x, i) => !given[i] && x.length !== (base ? base[i].size : 0));
-  }
-  function shelf() {
-    /* It held one, not a list, until there was a New game button to press. */
-    const v = Ga.read(SHELF_KEY);
-    return (Array.isArray(v) ? v : [v]).map(revive).filter(Boolean);
-  }
+     gone. Only one you had done something to is worth keeping. keep.js decides
+     that, and what one looks like coming back out of storage. */
+  const { started, shelf } = Ke;
   function shelve(list) {
-    const ok = Ga.write(SHELF_KEY, list.length ? list.slice(0, SHELF) : null);
+    const ok = Ga.write(Ke.SHELF, list.length ? list.slice(0, Ke.ROOM) : null);
     showShelf();
     return ok;
   }
@@ -1183,6 +1202,7 @@
     return true;
   }
   function takeBack(p) {
+    stopReplay();
     if (S.quiz) stopQuiz();
     if (S.capture) cancelCapture();
     const v = p ? shelf().find(x => x.puzzle.p === p) : shelf()[0];
@@ -1203,6 +1223,10 @@
     S.off = v.off.map(a => new Set(a));
     S.hi = v.hi.map(a => new Set(a));
     S.tally = v.tally; S.ms = v.ms; S.own = v.own;
+    S.helped = v.helped; S.moved = v.at;
+    /* One from before games were written down has no start to look back to. */
+    S.log = v.log || (started(v) ? null : [[v.own ? 1 : 0]]);
+    S.seen = Re.look(S.grid, S.notes, S.off);
     S.drill = v.drill;
     painted = null;   // where you left it, not something that just happened
     recompute();
@@ -1231,6 +1255,8 @@
     S.solved = false; S.noteCheck = null; S.mark = []; S.report = null;
     S.tally = { hints: 0, applied: 0, slips: 0 };
     S.ms = 0; S.result = null; S.told = !!p.imported;
+    S.replay = null; S.helped = []; S.moved = 0;
+    S.log = [[S.own ? 1 : 0]]; S.seen = Re.start(p.p, S.own);
     recompute();
     flash('');
   }
@@ -1242,7 +1268,7 @@
     if (S.solved || S.drill) { load(S.puzzle); wake(); return; }
     if (!started(standing())) { flash('This is how it started.'); return; }
     snapshot();
-    const keep = { history: S.history, tally: S.tally, ms: S.ms, told: S.told };
+    const keep = { history: S.history, tally: S.tally, ms: S.ms, told: S.told, helped: S.helped, moved: S.moved };
     load(S.puzzle);
     Object.assign(S, keep);
     recompute();
@@ -1254,6 +1280,7 @@
      never costs you a puzzle. */
   function begin(p) {
     closeSheet();
+    stopReplay();
     if (S.capture) cancelCapture();
     if (S.quiz) stopQuiz();
     const aside = setAside(standing());
@@ -1312,7 +1339,7 @@
     if (p) { stopLooking(); begin(p); return; }
     look(level, on => Ga.make({ tier: level }, on), begin, () => begin(fromBank(level)));
   }
-  const upNow = p => !!p && !!S.puzzle && S.puzzle.p === p.p && !S.solved && !S.drill && !S.quiz && !S.capture;
+  const upNow = p => !!p && !!S.puzzle && S.puzzle.p === p.p && !S.solved && !S.replay && !S.drill && !S.quiz && !S.capture;
   function playToday() {
     const day = Ga.today();
     if (upNow(day.puzzle)) { closeSheet(); wake(); return; }
@@ -1396,7 +1423,7 @@
      a laptop that slept in between is not charged for the night. */
   const IDLE = 5 * 60000;
   const CK = { at: Date.now(), touched: 0, still: true, woke: 0, saved: 0 };
-  const onClock = () => !!S.puzzle && !S.drill && !S.quiz && !S.capture;
+  const onClock = () => !!S.puzzle && !S.drill && !S.quiz && !S.capture && !S.replay;
   const going = () => onClock() && !S.solved && !S.paused && !CK.still && !document.hidden && !$('sheet').open;
   /* Bring the count up to now. Called before anything that starts or stops it. */
   function settle() {
@@ -1468,8 +1495,16 @@
     S.history = []; S.future = []; S.sel = []; S.focus = null; S.told = true;
     S.result = onClock() ? Ga.add({
       p: S.puzzle.p, level: tierOf(S.puzzle), ms: Math.round(S.ms), daily: S.puzzle.daily,
-      hints: S.tally.hints, applied: S.tally.applied, slips: S.tally.slips
+      hints: S.tally.hints, applied: S.tally.applied, slips: S.tally.slips, log: S.log
     }) : null;
+    if (S.result) {
+      Ke.drop('g', S.puzzle.p);
+      /* Installed, it is worth asking the browser to hold on to all this. In a
+         tab the question can come up as a prompt, so there it waits until you
+         save a copy yourself. */
+      if (window.matchMedia('(display-mode: standalone)').matches) Ke.hold();
+      if (!S.result.again && !S.tally.applied) Ga.helped('alone', techs(S.puzzle).filter(id => !S.helped.includes(id)));
+    }
     /* An import keeps its address while it is being played. Kept past the end,
        a reload would start it over. */
     I.clearHash();
@@ -1482,8 +1517,8 @@
             t.slips ? plural(t.slips, 'mistake') : 'no mistakes'].filter(Boolean).join(', ');
   }
   function renderFinish() {
-    const on = S.solved && !S.capture, r = S.result;
-    $('deck').classList.toggle('done', on);
+    const on = S.solved && !S.capture && !S.replay, r = S.result;
+    $('deck').classList.toggle('done', on || !!S.replay);
     if ($('finish').hidden !== on) return;     // drawn once, when it comes in
     $('finish').hidden = !on;
     if (!on) return;
@@ -1506,12 +1541,222 @@
     $('fNeeds').innerHTML = 'It needed ' +
       (more ? listed(all.slice(-3).reverse().concat(more + ' more')) : needsLine(S.puzzle, true)) + '.';
     $('fNeeds').hidden = !r;
+    $('bLookBack').hidden = !r || !r.game.log;
     renderPlay();
     flash('');
     Mo.play($('finish'), 'in');
     /* The coach can play the last move, and on a phone it is a scroll away. */
     const at = $('finish').getBoundingClientRect();
     if (at.top < 48 || at.top > window.innerHeight - 80) Mo.toTop();
+  }
+
+  /* ---------------- looking back ----------------
+     A game you have finished, one move at a time, with the coach reading each
+     board as it was. It borrows the board the way typing a puzzle in does, and
+     gives it back the same way, so a puzzle you were part of the way through is
+     still there afterwards. Nothing on it can be changed: the pads are covered,
+     and the keyboard steps through the moves.
+
+     The places worth looking at are where you stopped longest, so those are
+     picked out, with what was there to be found at the time. */
+  const STOPS = 3, STOP = 20;               // how many, and how long counts, in seconds
+  function lookBack(g) {
+    const log = Re.tidy(g.log), p = known(g.p, g.level === 'master' ? M : null);
+    if (!log || !p || S.capture) return;
+    stopReplay();
+    settle();
+    pause(false);
+    stopLooking();
+    savePosition();
+    const before = {};
+    POSITION.forEach(k => { before[k] = S[k]; });
+    const r = S.replay = { game: g, log, boards: Re.boards(g.p, log), at: 0, stop: null, stops: [], timer: null, before };
+    S.puzzle = p;
+    if (g.daily) p.daily = g.daily;
+    S.given = C.parse(p.p).map(v => v > 0);
+    S.sol = C.parse(p.s);
+    S.quiz = null; S.drill = false; S.result = null; S.told = true;
+    S.history = []; S.future = []; S.focus = null; S.sel = []; S.mark = [];
+    S.tally = { hints: g.hints, applied: g.applied, slips: g.slips };
+    S.log = S.seen = null;
+    S.inspect = false; S.report = null;
+    r.stops = longest(r);
+    const el = $('replay');
+    el.hidden = false;
+    $('rMove').max = log.length - 1;
+    $('rTicks').innerHTML = r.stops.map(x => '<i style="left:' + (x.at / Math.max(1, log.length - 1) * 100).toFixed(1) + '%"></i>').join('');
+    $('rStopsBox').hidden = !r.stops.length;
+    $('rStops').replaceChildren(...r.stops.map(x => pick(x.name, x.about, Ga.clock(x.secs * 1000), () => { play(false); showMove(x.at, x); })));
+    flash('');
+    painted = null;
+    showMove(0);
+    Mo.play(el, 'in');
+    Mo.toTop();
+    $('rMove').focus({ preventScroll: true });
+  }
+  function stopReplay() {
+    const r = S.replay;
+    if (!r) return;
+    clearTimeout(r.timer);
+    S.replay = null;
+    $('replay').hidden = true;
+    POSITION.forEach(k => { S[k] = r.before[k]; });
+    S.sel = [];
+    painted = null;   // put back, not played
+    recompute();
+  }
+
+  /* The board as the coach would have read it, `k` moves in. Notes you wrote
+     yourself it left alone, so it does here too, until Autofill took them over. */
+  function boardAt(r, k) {
+    const b = r.boards[k], sets = a => a.map((m, i) => new Set(b.grid[i] ? [] : Re.digits(m)));
+    const own = r.log[0][0] === 1 && b.grid.some((v, i) => !v && !b.notes[i]);
+    return { grid: b.grid, notes: sets(b.notes), off: sets(b.off), own };
+  }
+  function longest(r) {
+    const took = r.log.slice(1).map((m, k) => ({ at: k, secs: m[0] - (k ? r.log[k][0] : 0) })).filter(x => x.secs >= STOP);
+    return took.sort((a, b) => b.secs - a.secs).slice(0, STOPS).sort((a, b) => a.at - b.at).map(x => {
+      const b = boardAt(r, x.at), when = 'At ' + Ga.clock((x.at ? r.log[x.at][0] : 0) * 1000);
+      const live = b.notes.map((s, i) => new Set([...s].filter(d => !b.off[i].has(d))));
+      const wrong = b.grid.findIndex((v, i) => v && v !== S.sol[i]);
+      if (wrong >= 0) return Object.assign(x, { name: 'A wrong digit', about: when + ', ' + b.grid[wrong] + ' was in ' + C.cellName(wrong), say: 'There was a wrong digit on the board: ' + b.grid[wrong] + ' in ' + C.cellName(wrong) + '.' });
+      const lost = b.own ? -1 : b.grid.findIndex((v, i) => !v && live[i].size && !live[i].has(S.sol[i]));
+      if (lost >= 0) return Object.assign(x, { name: 'A lost note', about: when + ', in ' + C.cellName(lost), say: 'The true digit had been taken off ' + C.cellName(lost) + '.' });
+      const f = allFindings(b.grid, b.own ? null : live, onMaster() || r.game.level === 'master')[0];
+      return Object.assign(x, f
+        ? { find: f, name: NAMES[f.id], about: when + ', in ' + f.region, say: 'There was ' + article(NAMES[f.id]) + NAMES[f.id] + ' to find, in ' + f.region + '.' }
+        : { name: 'Nothing simple', about: when, say: 'The coach had nothing for this board either.' });
+    });
+  }
+
+  function showMove(k, stop) {
+    const r = S.replay, b = boardAt(r, k);
+    r.at = k; r.stop = stop || null;
+    S.grid = b.grid.slice(); S.notes = b.notes; S.off = b.off; S.hi = blank(); S.own = b.own;
+    S.wrong = S.grid.map((v, i) => v > 0 && v !== S.sol[i]);
+    S.noteCheck = null; S.focus = null;
+    S.trail = k ? r.log[k].slice(2).map(Re.read).filter(x => x.kind === Re.WRITE).map(x => x.i) : [];
+    S.solved = S.grid.every((v, i) => v && v === S.sol[i]);
+    S.findings = allFindings(S.grid, reading(), onMaster() || r.game.level === 'master');
+    const f = stop && stop.find;
+    S.pick = f ? S.findings.find(x => x.id === f.id && x.cells.join() === f.cells.join() && x.digits.join() === f.digits.join()) || null : null;
+    S.level = S.pick ? 4 : 0;
+    if (S.pick && S.pick.soloDigit) S.focus = S.pick.soloDigit;
+    computeReport();
+    render();
+    renderReplay();
+  }
+  function renderReplay() {
+    const r = S.replay, end = r.log.length - 1, say = r.stop ? 'You stopped here for ' + Ga.clock(r.stop.secs * 1000) + '. ' + r.stop.say : whatMoved(r);
+    $('rTime').textContent = Ga.clock((r.at ? r.log[r.at][0] : 0) * 1000);
+    $('rWhich').textContent = r.at ? 'Move ' + r.at + ' of ' + end : 'The start';
+    $('rWhat').textContent = say;
+    const bar = $('rMove');
+    bar.value = r.at;
+    bar.style.setProperty('--at', (end ? r.at / end * 100 : 0).toFixed(1) + '%');
+    bar.setAttribute('aria-valuetext', $('rWhich').textContent + '. ' + say);
+    /* Not disabled under the finger that got it there: that loses the focus. */
+    $('bPrev').setAttribute('aria-disabled', r.at === 0);
+    $('bNext').setAttribute('aria-disabled', r.at === end);
+    $('bPlay').textContent = r.timer ? 'Stop' : 'Play';
+    [...$('rStops').children].forEach((b, k) => { if (r.stops[k] === r.stop) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  }
+
+  /* What a move was, in a sentence. A digit going in takes notes and sometimes
+     other squares with it, and those are not worth a sentence each. */
+  function whatMoved(r) {
+    if (!r.at) return 'The puzzle as it was dealt.';
+    const m = r.log[r.at], did = m.slice(2).map(Re.read), of = k => did.filter(x => x.kind === k);
+    const who = m[1] ? 'The coach' : 'You';
+    const spots = (a, many) => {
+      const same = a.every(x => x.d === a[0].d);
+      return a.length > 4 || !same ? null : many(a[0].d, listed(a.map(x => C.cellName(x.i))));
+    };
+    const wrote = of(Re.WRITE), cross = of(Re.CROSS), back = of(Re.UNCROSS), rub = of(Re.RUB), note = of(Re.NOTE), drop = of(Re.DROP);
+    if (wrote.length > 1 && m[1]) return who + ' filled ' + wrote.length + ' squares.';
+    if (wrote.length) {
+      const x = wrote[0], n = wrote.length - 1;
+      return who + ' wrote ' + x.d + ' in ' + C.cellName(x.i) + (x.d !== S.sol[x.i] ? ', and it was wrong' : '') +
+        (n ? ', which filled ' + n + ' more.' : '.');
+    }
+    if (rub.length) return spots(rub, (d, at) => who + ' took ' + d + ' back out of ' + at + '.') || who + ' took ' + rub.length + ' digits back out.';
+    if (cross.length) return spots(cross, (d, at) => who + ' crossed ' + d + ' off ' + at + '.') || who + ' crossed off ' + cross.length + ' notes.';
+    if (back.length) return spots(back, (d, at) => who + ' put ' + d + ' back in ' + at + '.') || who + ' put ' + back.length + ' notes back.';
+    if (note.length) return spots(note, (d, at) => who + ' noted ' + d + ' in ' + at + '.') || 'The notes were filled in.';
+    return spots(drop, (d, at) => who + ' rubbed ' + d + ' out of ' + at + '.') || who + ' rubbed out ' + drop.length + ' notes.';
+  }
+  const go = by => {
+    const r = S.replay, to = r.at + by;
+    if (to >= 0 && to < r.log.length) showMove(to);
+  };
+  function play(on) {
+    const r = S.replay;
+    clearTimeout(r.timer); r.timer = null;
+    if (on) {
+      const next = () => {
+        if (S.replay !== r) return;
+        if (r.at >= r.log.length - 1) { r.timer = null; renderReplay(); return; }
+        r.timer = setTimeout(next, 650);
+        showMove(r.at + 1);
+      };
+      if (r.at >= r.log.length - 1) showMove(0);
+      r.timer = setTimeout(next, 300);
+    }
+    renderReplay();
+  }
+  function replayKey(e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key], bar = e.target === $('rMove');
+    if (e.key === 'Escape') { stopReplay(); e.preventDefault(); }
+    else if (e.key === 'h' || e.key === 'H') more();
+    else if (by && !bar) { play(false); go(by); e.preventDefault(); }
+  }
+
+  /* ---------------- a copy of it all ----------------
+     Everything this browser keeps, as a file. On a phone it goes to the share
+     sheet, where Files and AirDrop are; anywhere else it is a download. */
+  function saveCopy() {
+    settle();
+    savePosition();
+    Ke.hold();
+    const name = 'sudoku-' + Ga.today().key + '.json', type = 'application/json';
+    const file = new File([Ke.toFile()], name, { type });
+    const down = () => {
+      const a = document.createElement('a'), url = URL.createObjectURL(file);
+      a.href = url; a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      keepSay('Saved as ' + name + '.', 'good');
+    };
+    if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file] }).then(() => keepSay('Saved.', 'good'), e => { if (e.name !== 'AbortError') down(); });
+    } else down();
+  }
+  function restoreCopy(file) {
+    file.text().then(text => {
+      settle();
+      savePosition();
+      const got = Ke.fromFile(text);
+      if (!got) { keepSay('That isn’t a copy saved from here.', 'warn'); return; }
+      const bits = [got.solved ? plural(got.solved, 'finished game') : '',
+        got.games ? plural(got.games, 'unfinished puzzle') : ''].filter(Boolean);
+      tookIn(got);
+      keepSay(bits.length ? 'Added ' + listed(bits) + '.' : 'Everything in that copy was here already.', 'good');
+    }, () => keepSay('That file couldn’t be read.', 'warn'));
+  }
+  /* Whatever has just been laid out from somewhere else, shown. */
+  function tookIn(got) {
+    loadSettings();
+    showShelf();
+    renderSaved();
+    renderRecord();
+    renderPlay();
+    if (got.here && !S.capture && !S.replay && !S.quiz) resume(got.here);
+  }
+  function keepSay(msg, kind) {
+    const el = $('rKeep');
+    el.textContent = msg;
+    el.className = 'note' + (kind ? ' ' + kind : '');
   }
 
   /* ---------------- the record ---------------- */
@@ -1530,8 +1775,42 @@
     b.addEventListener('click', go);
     return b;
   }
+  /* What the coach has named for you most, each with its lesson and a way to
+     practise it: a puzzle made to need it, or where that can't be asked for, a
+     drill. */
+  function renderHelp(r) {
+    const list = Ga.weak(r).filter(x => lessonHref(x.id) && (onMaster() || !MASTER.includes(x.id))).slice(0, 5);
+    $('rHelpBox').hidden = !list.length;
+    $('rHelp').replaceChildren(...list.map(x => {
+      const row = document.createElement('div'), a = document.createElement('a'), b = document.createElement('button');
+      row.className = 'gamerow';
+      a.className = 'game';
+      a.href = lessonHref(x.id);
+      a.innerHTML = '<b>' + NAMES[x.id] + '</b><span>' + plural(x.help, 'time') + ' with help, ' + (x.alone || 'none') + ' without</span><em>Lesson</em>';
+      const made = WANT_IDS().includes(x.id);
+      b.type = 'button';
+      b.className = 'rowdo';
+      b.textContent = made ? 'Play one' : 'Drill';
+      b.setAttribute('aria-label', (made ? 'Play a puzzle that needs ' : 'Drill ') + article(NAMES[x.id]) + NAMES[x.id]);
+      b.addEventListener('click', () => { if (made) makeFor(x.id); else startDrill(x.id); });
+      row.append(a, b);
+      return row;
+    }));
+  }
+  function makeFor(id) {
+    if (S.capture) return;
+    want.clear();
+    want.add(id);
+    openSheet();
+    $('maker').open = true;
+    makeOne();
+    $('kResult').scrollIntoView({ block: 'nearest' });
+  }
+
   function renderRecord() {
     const r = Ga.record(), n = Ga.LEVELS.reduce((t, l) => t + r.levels[l.id].n, 0);
+    renderHelp(r);
+    $('bClearRecord').hidden = !n && !Ga.weak(r).length;
     $('rCount').hidden = $('rSome').hidden = !n;
     $('rNone').hidden = !!n;
     if (!n) return;
@@ -1546,15 +1825,26 @@
       ? 'Today’s puzzle: ' + plural(r.days.length, 'day') + ' done, ' +
         (run.now ? run.now + ' in a row now' : 'none in a row now') + ', ' + run.best + ' at best.'
       : 'Times count for a first go with no move played by the coach.';
-    $('rRecent').replaceChildren(...r.recent.slice(0, 8).map(g => pick(
-      Ga.nameOf(g.level), [shortDay(g.at), g.hints ? plural(g.hints, 'hint') : '',
-        g.applied ? g.applied + ' played for you' : ''].filter(Boolean).join(', '),
-      Ga.clock(g.ms), () => {
+    $('rRecent').replaceChildren(...r.recent.slice(0, 8).map(g => {
+      const row = pick(Ga.nameOf(g.level), [shortDay(g.at), g.hints ? plural(g.hints, 'hint') : '',
+        g.applied ? g.applied + ' played for you' : ''].filter(Boolean).join(', '), Ga.clock(g.ms), () => {
         const p = known(g.p, g.level === 'master' ? M : null);
         if (!p) return;
         if (g.daily) p.daily = g.daily;
         begin(p);
-      })));
+      });
+      row.title = 'Play it again';
+      if (!g.log) return row;
+      const wrap = document.createElement('div'), b = document.createElement('button');
+      wrap.className = 'gamerow';
+      b.type = 'button';
+      b.className = 'rowdo';
+      b.textContent = 'Look back';
+      b.setAttribute('aria-label', 'Look back at this ' + Ga.nameOf(g.level) + ' game, ' + shortDay(g.at) + ', ' + Ga.clock(g.ms));
+      b.addEventListener('click', () => lookBack(g));
+      wrap.append(row, b);
+      return wrap;
+    }));
   }
   /* Twice, because there is no getting it back. */
   let sure = null;
@@ -1617,7 +1907,7 @@
       const x = document.createElement('button');
       x.type = 'button'; x.className = 'sheetx'; x.textContent = '×';
       x.setAttribute('aria-label', 'Throw away ' + name + ', ' + at);
-      x.addEventListener('click', () => { shelve(others(v.puzzle.p)); renderPlay(); $('bSheetX').focus(); });
+      x.addEventListener('click', () => { Ke.drop('g', v.puzzle.p); shelve(others(v.puzzle.p)); renderPlay(); $('bSheetX').focus(); });
       wrap.append(row('s' + v.puzzle.p, pick(name, at, 'Carry on', () => { closeSheet(); takeBack(v.puzzle.p); }, { off: !!wait })), x);
       return wrap;
     }));
@@ -1938,16 +2228,17 @@
     $('bTwos').setAttribute('aria-pressed', S.twos);
     $('bUndo').disabled = !S.history.length;
     $('bRedo').disabled = !S.future.length;
-    $('bApply').disabled = !S.pick;
+    $('bApply').disabled = !S.pick || !!S.replay;
     /* Capture mode borrows the board, so everything that acts on a position
        rather than builds one steps out of the way for the duration. Undo,
        Erase and the pen pad stay: those are the transcription controls. The
        marking pad goes with the rest — there are no notes to mark yet. */
     ['bAutofill', 'bAutoclear', 'bHi', 'bOff', 'bErase', 'bMore', 'bCheckNotes', 'bNew',
-     'bRestart', 'bCatchUp', 'bLink', 'bClearBase', 'bQuiz', 'bTypeIn', 'bClearRecord']
+     'bRestart', 'bCatchUp', 'bLink', 'bClearBase', 'bQuiz', 'bTypeIn', 'bClearRecord', 'bSaveCopy', 'bRestoreCopy']
       .forEach(id => { $(id).disabled = S.capture; });
     /* Nothing left for these to work on. */
     if (S.solved) ['bMore', 'bCheckNotes', 'bClearBase'].forEach(id => { $(id).disabled = true; });
+    if (S.replay) ['bRestart', 'bCheckNotes', 'bClearBase', 'bCatchUp'].forEach(id => { $(id).disabled = true; });
     /* The tool column swaps over for capture; Undo is the one both share. */
     ['bErase', 'bHi', 'bOff', 'bAutofill'].forEach(id => { $(id).hidden = S.capture; });
     ['bCapDone', 'bCapClear', 'bCapCancel'].forEach(id => { $(id).hidden = !S.capture; });
@@ -1961,7 +2252,7 @@
     /* meta */
     const q = S.quiz, tag = S.capture ? S.grid.filter(v => v).length + ' entered'
       : q ? (q.done ? q.score + ' of ' + ROUNDS : q.n + ' of ' + ROUNDS) : '';
-    $('mLevel').textContent = S.capture ? 'Importing' : q ? 'Name it' : S.drill ? 'Drill'
+    $('mLevel').textContent = S.capture ? 'Importing' : S.replay ? 'Looking back' : q ? 'Name it' : S.drill ? 'Drill'
       : Ga.nameOf(tierOf(S.puzzle));
     $('mNote').textContent = tag;
     $('mNote').hidden = !tag;
@@ -2085,7 +2376,7 @@
         '</b>' + (q.score === ROUNDS ? '. Every one.' :
           missed.length ? '. Missed: <em>' + missed.map(x => NAMES[x]).join('</em>, <em>') +
           '</em>. The gallery has practice for exactly those.' : '.') +
-        ' Press <b>Name it</b> again for another ten, or <b>New puzzle</b> to play on.');
+        ' Press <b>Name it</b> again for another ten, or <b>New game</b> to play on.');
       return;
     }
     if (q && !q.answered) {
@@ -2126,7 +2417,8 @@
             S.level = S.inspect ? Math.max(3, S.level) : Math.max(1, S.level);
             if (S.level >= 3 && S.pick.soloDigit) S.focus = S.pick.soloDigit;
             /* Naming a technique is a hint, whichever way the chip was reached. */
-            S.tally.hints++;
+            if (!S.replay) S.tally.hints++;
+            coached(S.pick);
             render();
             savePosition();
           }
@@ -2279,9 +2571,10 @@
      than writing into it. */
   const POSITION = ['puzzle', 'given', 'grid', 'sol', 'notes', 'off', 'hi', 'wrong', 'history', 'future',
                     'solved', 'noteCheck', 'tally', 'drill', 'quiz', 'pick', 'level', 'focus',
-                    'ms', 'own', 'result', 'told'];
+                    'ms', 'own', 'result', 'told', 'log', 'seen', 'moved', 'helped'];
 
   function startCapture(seed) {
+    stopReplay();
     if (!S.capture) {
       settle();
       pause(false);
@@ -2294,6 +2587,7 @@
       POSITION.forEach(k => { S.before[k] = S[k]; });
     }
     S.quiz = null; S.own = false; S.result = null;
+    S.log = S.seen = null; S.helped = []; S.moved = 0;
     S.capture = true;
     S.puzzle = null;
     S.grid = seed ? C.parse(seed) : new Array(81).fill(0);
@@ -2358,6 +2652,7 @@
   }
 
   function acceptImport(res) {
+    stopReplay();
     const p = res.puzzle;
     $('iText').value = '';
     held = 0;
@@ -2467,6 +2762,7 @@
     S.history = []; S.future = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0;
     S.solved = false; S.noteCheck = null; S.mark = [];
     S.own = false; S.result = null; S.tally.applied += moves(w);
+    S.by = 1; S.moved = Date.now();
     recompute();
     const played = w.played.map(x => x[1] + ' × ' + NAMES[x[0]]).join(', ') || 'nothing';
     if (w.stopped) {
@@ -2520,7 +2816,7 @@
       x.textContent = '×';
       x.title = 'Forget this one';
       x.setAttribute('aria-label', 'Forget the import from ' + label);
-      x.addEventListener('click', () => { I.forget(p.p); renderSaved(); });
+      x.addEventListener('click', () => { Ke.drop('i', p.p); I.forget(p.p); renderSaved(); });
       wrap.appendChild(b); wrap.appendChild(x);
       el.appendChild(wrap);
     });
@@ -2567,6 +2863,20 @@
   $('bNew').addEventListener('click', openSheet);
   $('bChoose').addEventListener('click', openSheet);
   $('bAnother').addEventListener('click', () => deal(S.tier));
+  $('bLookBack').addEventListener('click', () => { if (S.result) lookBack(S.result.game); });
+  /* Read before play(), which draws the bar where it was. */
+  $('rMove').addEventListener('input', e => { const to = +e.target.value; play(false); showMove(to); });
+  $('bPrev').addEventListener('click', () => { play(false); go(-1); });
+  $('bNext').addEventListener('click', () => { play(false); go(1); });
+  $('bPlay').addEventListener('click', () => play(!S.replay.timer));
+  $('bReplayDone').addEventListener('click', stopReplay);
+  $('bSaveCopy').addEventListener('click', saveCopy);
+  $('bRestoreCopy').addEventListener('click', () => $('fCopy').click());
+  $('fCopy').addEventListener('change', e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (f) restoreCopy(f);
+  });
   ['bShelf', 'bShelf2'].forEach(id => $(id).addEventListener('click', () => takeBack()));
   /* The press that starts a clock that was waiting has started it already. */
   $('bPause').addEventListener('click', () => { if (Date.now() - CK.woke > 700) pause(!S.paused); });
@@ -2661,6 +2971,7 @@
     if (isTyping(e.target) || $('sheet').open) return;
     if ((e.key === 'p' || e.key === 'P') && !e.metaKey && !e.ctrlKey && !S.capture) { pause(!S.paused); return; }
     if (S.paused) return;
+    if (S.replay) { replayKey(e); return; }
     if (e.metaKey || e.ctrlKey) {
       /* Lower-cased: with Caps Lock on it arrives as 'Z'. */
       const k = String(e.key).toLowerCase();
@@ -2790,7 +3101,7 @@
     if (shortcut()) { takeShortcut(shortcut()); return; }
     const res = readLink();
     if (!res || (res.ok && S.puzzle && S.puzzle.p === res.puzzle.p)) return;
-    if (res.ok) { if (S.quiz) stopQuiz(); setAside(standing()); acceptImport(res); return; }
+    if (res.ok) { stopReplay(); if (S.quiz) stopQuiz(); setAside(standing()); acceptImport(res); return; }
     if (S.puzzle && S.puzzle.imported) I.setHash(S.puzzle.p); else I.clearHash();
     badLink(res, 'The board is as you left it.');
   });

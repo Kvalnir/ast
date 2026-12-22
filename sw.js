@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v81';  // v81: larger notes, a lit digit greys the squares it can't go in, Redo, the screen stays on
+const VERSION = 'v82';  // v82: look back at a finished game, copies of the record, what you've needed help with
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between
@@ -51,6 +51,8 @@ const PRECACHE = [
   './assets/js/import.js',
   './assets/js/gen.js',
   './assets/js/game.js',
+  './assets/js/replay.js',
+  './assets/js/keep.js',
   './assets/js/trainer.js',
   './assets/js/check.js',
   './assets/js/reveal.js',

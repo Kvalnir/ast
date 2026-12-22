@@ -1029,6 +1029,8 @@ body > div > footer p{max-width:100ch;margin:0}
 .deck.done{display:grid}
 .deck.done > *{grid-area:1/1}
 .deck.done .pads{visibility:hidden}
+/* In a grid the last margin no longer runs out through the foot of the deck. */
+.deck.done .padlabel{margin-bottom:0}
 .finish{display:grid;align-content:start;justify-items:start;gap:14px;padding-top:12px}
 .finish .bigtime span{color:var(--good)}
 .fin{display:grid;gap:5px;font-size:14.5px;line-height:1.45}
@@ -1042,6 +1044,45 @@ body > div > footer p{max-width:100ch;margin:0}
 @media (min-width:486px){
   .finish{grid-template-columns:auto minmax(0,1fr);align-content:center;align-items:center;gap:12px 26px;padding:0 4px}
   .finish .coachrow{grid-column:1 / -1}
+}
+
+/* ---- looking back ----
+   The same place and the same rule about its size: the time and what the move
+   was, the bar to drag, the buttons, and where you stopped longest. */
+.replay{display:grid;align-content:start;gap:9px;padding-top:1px}
+.rsay{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;gap:0 18px;min-height:48px}
+.rsay .bigtime b{font-size:30px}
+.rsay > p:last-child{margin:0 0 3px;font-size:14.5px;line-height:1.35;color:var(--head)}
+.rbar{position:relative;display:grid;height:28px}
+.rbar input{
+  -webkit-appearance:none;appearance:none;width:100%;height:28px;margin:0;background:none;cursor:pointer;
+  --track:linear-gradient(to right,var(--check) var(--at,0%),var(--line-ctl) var(--at,0%));
+}
+.rbar input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--track)}
+.rbar input::-moz-range-track{height:4px;border-radius:2px;background:var(--track)}
+.rbar input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;border:2px solid var(--panel);background:var(--check);box-shadow:0 0 0 1px var(--line-ctl)}
+.rbar input::-moz-range-thumb{box-sizing:border-box;width:20px;height:20px;border-radius:50%;border:2px solid var(--panel);background:var(--check);box-shadow:0 0 0 1px var(--line-ctl)}
+.rbar input:focus-visible{outline:2px solid var(--focus);outline-offset:0;border-radius:6px}
+/* Where the long stops are, along the bar. Inset by half the thumb, which is
+   how far in from each end the browser keeps it. */
+.rticks{position:absolute;left:10px;right:10px;bottom:0;height:5px;pointer-events:none}
+.rticks i{position:absolute;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--accent-text)}
+.replay .coachrow{margin:0}
+.replay .tbtn[aria-disabled="true"]{opacity:.45;cursor:default}
+.rstops .reclabel{margin:4px 0 6px}
+@media (min-width:486px){
+  .replay{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px 22px;grid-template-rows:auto auto 1fr;padding-top:0}
+  .rsay{grid-column:1 / -1;min-height:44px}
+  .rbar{align-self:end}
+  .rstops{grid-column:2;grid-row:2 / 4}
+  .rstops .reclabel{margin:0 0 3px}
+  .replay .rstops .games .game{padding-block:3px}
+  .replay:has(> .rstops[hidden]) :is(.rbar,.coachrow){grid-column:1 / -1}
+  .replay .coachrow{align-items:start;flex-wrap:nowrap}
+  .replay .tbtn{flex:1 1 0;padding-inline:4px}
+}
+@media (max-width:485px){
+  .replay .coachrow{display:grid;grid-template-columns:repeat(4,1fr)}
 }
 
 /* controls */
@@ -1367,6 +1408,14 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--focus);o
 /* One that can be thrown away: the row, and beside it the button that does it. */
 .gamerow{display:grid;grid-template-columns:minmax(0,1fr) auto}
 .gamerow .sheetx{align-self:stretch;height:auto;border-radius:0}
+a.game{text-decoration:none}
+/* The other thing a row can do, where it isn't throwing it away. */
+.rowdo{
+  min-width:84px;padding:0 12px;background:none;border:none;border-left:1px solid var(--line);
+  font:inherit;font-size:13px;color:var(--accent-text);cursor:pointer;
+}
+.rowdo:hover:not(:disabled){background:var(--panel2)}
+.rowdo:focus-visible{outline:2px solid var(--focus);outline-offset:-3px;border-radius:12px}
 .games.small .game{padding:6px 12px}
 .games.small .game b{font-size:13.5px}
 .games.small .game span{font-size:12px}

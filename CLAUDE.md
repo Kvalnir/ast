@@ -46,6 +46,11 @@ only at the end, so a killed run leaves `bank.json` intact.
   are the same rule twice. Change both. (The trainer and the maker's worker both read the JS one.)
 - **The difficulties, today's puzzle and the record**: `assets/js/game.js` (`SudokuGame`). `LEVELS` is
   the five levels and what each asks; `WEEK` is which one each day gets. It touches nothing on the page.
+- **What is kept, and how two copies of it merge**: `assets/js/keep.js`, with the record's own half in
+  `game.js` (`mergeRecord`). Counts live in a part per device and are only ever added to there. Anything new
+  that should survive a restore or reach another device goes through `gather()`, `tidy()` and `merge()`.
+- **What a game was, move by move**: `assets/js/replay.js`. `writeDown()` in `trainer.js` compares boards; a
+  move the coach makes sets `S.by = 1` before `recompute()`.
 - **How a puzzle is dealt**: `assets/js/gen.js`. The day's puzzle is a seed through it, so any change to
   how it deals changes today's puzzle for everybody. Not a reason not to, but do it knowingly.
 - **How squares are selected**, on both boards: `picking()` in `assets/js/core.js`. Test a change to it with
