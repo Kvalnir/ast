@@ -917,7 +917,7 @@
   let lastDrill = null;
   function startDrill(id) {
     if (S.quiz) stopQuiz();
-    const aside = setAside(snapshot());
+    const aside = setAside(standing());
     importPanel('start');
     I.clearHash();
     const d = buildDrill(id, lastDrill);
@@ -960,7 +960,7 @@
   function startQuiz() {
     importPanel('start');
     I.clearHash();
-    setAside(snapshot());
+    setAside(standing());
     S.quiz = { n: 0, score: 0, target: null, answered: null, ok: false, misses: [], last: null };
     S.inspect = false; S.report = null;
     quizRound();
@@ -1050,8 +1050,9 @@
   const POS_KEY = 'ast:position';
   const SHELF_KEY = 'ast:shelf';
   /* What is on the board, as it is kept, or nothing when it is not a puzzle
-     you are part of the way through. */
-  function snapshot() {
+     you are part of the way through. Not snapshot(), which is Undo's: under one
+     name the later of the two won, and Undo had nothing to go back to. */
+  function standing() {
     if (S.capture || !S.puzzle || S.quiz || S.solved) return null;
     return {
       puzzle: S.puzzle, grid: S.grid.slice(),
@@ -1062,7 +1063,7 @@
   function savePosition() {
     if (S.capture || !S.puzzle || S.quiz) return;
     try {
-      const v = snapshot();
+      const v = standing();
       if (v) window.localStorage.setItem(POS_KEY, JSON.stringify(v));
       else window.localStorage.removeItem(POS_KEY);
     } catch (e) { /* no memory available; the position lasts as long as the tab */ }
@@ -1106,7 +1107,7 @@
     const v = savedPosition(SHELF_KEY);
     if (!v) { showShelf(); return; }
     /* The two change places if the one on the board is a puzzle as well. */
-    if (!setAside(snapshot())) {
+    if (!setAside(standing())) {
       try { window.localStorage.removeItem(SHELF_KEY); } catch (e) { /* it was read a moment ago */ }
     }
     importPanel('start');
@@ -2379,7 +2380,7 @@
     if (drill) { drillFromLink(drill); return; }
     const res = readLink();
     if (!res || (res.ok && S.puzzle && S.puzzle.p === res.puzzle.p)) return;
-    if (res.ok) { if (S.quiz) stopQuiz(); setAside(snapshot()); acceptImport(res); return; }
+    if (res.ok) { if (S.quiz) stopQuiz(); setAside(standing()); acceptImport(res); return; }
     if (S.puzzle && (S.puzzle.imported || S.puzzle.generated)) I.setHash(S.puzzle.p); else I.clearHash();
     badLink(res, 'The board is as you left it.');
   });
