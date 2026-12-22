@@ -5,7 +5,8 @@
 
      [seconds on the clock, who, change, change, ...]
 
-   where who is 0 for you and 1 for the coach, and a change is one number: what
+   where who is 0 for you, 1 for the coach and 2 for a board that came in part
+   way through, out of a screenshot. A change is one number: what
    happened, to which digit, in which square. What follows from a move is not
    written down. A digit going in takes that digit off the notes of every square
    that can see it, so only what differs from that is listed, and a whole game is
@@ -54,7 +55,7 @@
   /* What one move did, or null if nothing did. `first` is the squares it filled,
      in the order they were filled. */
   function move(was, now, secs, who, first) {
-    const out = [Math.max(0, Math.round(secs)), who ? 1 : 0], wrote = [];
+    const out = [Math.max(0, Math.round(secs)), who || 0], wrote = [];
     for (let i = 0; i < 81; i++) {
       if (now.grid[i] === was.grid[i]) continue;
       if (now.grid[i]) wrote.push(i); else out.push(code(RUB, i, was.grid[i]));
@@ -77,7 +78,7 @@
     if (!Array.isArray(log) || !log.length || log.length > LONGEST + 1) return null;
     const whole = a => Array.isArray(a) && a.length && a.length < 1500 && a.every(n => Number.isInteger(n) && n >= 0);
     if (!log.every(whole)) return null;
-    return log.slice(1).every(m => m.length > 2 && m[1] < 2 && m.slice(2).every(n => n < SIZE * 6)) ? log : null;
+    return log.slice(1).every(m => m.length > 2 && m[1] < 3 && m.slice(2).every(n => n < SIZE * 6)) ? log : null;
   }
 
   /* Every board of a game, the first and the one after each move. */

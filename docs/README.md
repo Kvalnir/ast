@@ -140,6 +140,8 @@ assets/js/game.js       what there is to play and how you have done: the five le
                         for each, today's, and the record
 assets/js/replay.js     a game as it was played: writing the moves down, and playing them back
 assets/js/keep.js       everything this browser remembers, as one parcel: copies of it, and merging two
+assets/js/scan.js       a board out of a screenshot: the grid, the digits, the notes
+assets/js/digits.js     which digit a small picture is (generated — see tools/digits.py)
 assets/js/trainer.js    board UI, News+ behaviours, the clock, New game, hint ladder, the two pads
 assets/js/check.js      the scratch board: marks in, conditions out
 assets/js/master.js     the master tier's nine detectors, plus its audits
@@ -615,7 +617,30 @@ notes, so an elimination you made in error is invisible until the grid dies twen
 
 **Importing the puzzle you are stuck on** is the point of the whole thing: everything the
 site deals is for playing, and the one beating you is on another screen.
-Press **Type in the puzzle you're stuck on** under *This puzzle*, directly below the coach, and type or paste the grid as one run, 0 for each blank: the box lays it out nine to a line,
+
+**Bring in a screenshot**, under *This puzzle*, takes the board as it stands: the printed digits, the ones you
+have put in, your notes, and the notes you have crossed off. Pick one, paste it, or drop it anywhere on the
+page. `scan.js` reads it in the browser, in about a tenth of a second, and the picture goes nowhere.
+
+- **The grid** is found by its edges, where the colour changes in a straight line for a long way, rather
+  than by its lines, because some apps draw only the heavy ones and tell squares apart by tint. The
+  likeliest place is read first, and the next only if what is there makes no sense as a Sudoku.
+- **Digits** are read by a network of 256, 40 and 10 (`digits.js`, 15 KB), trained by `tools/digits.py` on about
+  ninety typefaces. **Notes** go by where they sit in the square, unless the app packs them together,
+  and then by what they say. A pale one, or one with a red stroke through it, is crossed off.
+- **Printed or yours** goes by colour: the squares with no digit show what an open one looks like, so a
+  digit on that colour is yours. Where every square is the same it goes by the ink.
+- **Then the rules check it.** The printed digits have to have one answer. If they don't, the least certain
+  are tried as their second likeliest reading; if that fails too, what could be read goes on the board to
+  be put right by hand, with the doubtful squares marked. A wrong digit of *yours* is left as it is and said,
+  because finding that is half of what anyone brings a board here for.
+
+It was tried on real screenshots of two apps, both exact, and on some hundreds of boards drawn in six styles
+and ninety typefaces, dark, tinted, compressed and small on a desktop page: 98 in 100 or better came in
+exactly. It wants a screenshot, not a photo of paper. A game that arrives part done is counted when you
+finish it, but not timed.
+
+Or press **Type it in**, beside it, and type or paste the grid as one run, 0 for each blank: the box lays it out nine to a line,
 counts to 81, and <kbd>Enter</kbd> loads it. The other way in is **Tap them on the board**, where
 the board becomes the entry surface — tap a square, tap the printed digit; **Check it**, **Clear
 grid** and **Cancel** take the tools' places beside the keypad while you do. A grid that is not a
@@ -815,6 +840,8 @@ python3 harvest_wings.py  # only to change the twelve XY-Wing boards: several mi
                        # writes wing-examples.json for gallery.py to draw
 python3 harvest_triples.py  # the same for the twelve hidden-triple boards: triple-examples.json,
                        # which gallery.py draws and lesson_data.py takes one of for the lesson
+python3 digits.py FONTS   # only to retrain the screenshot reader: needs numpy, Pillow, fontTools and a
+                          # folder of fonts, writes ../assets/js/digits.js
 python3 census.py      # writes nothing: prints where each pattern sits when it is the move,
                        # walked in the trainer's order. The lessons' tips quote it. Ten minutes
 

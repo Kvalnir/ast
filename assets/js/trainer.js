@@ -5,7 +5,8 @@
   'use strict';
   const C = window.SudokuCore, T = window.SudokuTech, BANK = window.SUDOKU_BANK,
         I = window.SudokuImport, M = window.SudokuMaster, TIER = window.SudokuTier,
-        Mo = window.SudokuMotion, Ga = window.SudokuGame, Re = window.SudokuReplay, Ke = window.SudokuKeep;
+        Mo = window.SudokuMotion, Ga = window.SudokuGame, Re = window.SudokuReplay, Ke = window.SudokuKeep,
+        Sc = window.SudokuScan;
   /* The tier decides which detectors the coach is allowed to run, and nothing
      else: the board, the pads, the ladder and the inspector are the same
      surface either way. See assets/js/tier.js. */
@@ -1495,7 +1496,7 @@
     S.history = []; S.future = []; S.sel = []; S.focus = null; S.told = true;
     S.result = onClock() ? Ga.add({
       p: S.puzzle.p, level: tierOf(S.puzzle), ms: Math.round(S.ms), daily: S.puzzle.daily,
-      hints: S.tally.hints, applied: S.tally.applied, slips: S.tally.slips, log: S.log
+      hints: S.tally.hints, applied: S.tally.applied, slips: S.tally.slips, begun: S.tally.begun, log: S.log
     }) : null;
     if (S.result) {
       Ke.drop('g', S.puzzle.p);
@@ -1529,6 +1530,7 @@
     if (r) {
       const l = r.level, avg = Ga.clock(l.ms / l.timed);
       say = r.again ? 'You’ve finished this one before, so the time doesn’t count.'
+        : r.game.begun ? 'It was part done when you brought it in, so the time doesn’t count.'
         : !r.fair ? 'The coach played some of it, so the time doesn’t count.'
         : l.timed === 1 ? 'That’s your first ' + level + ' time to beat.'
         : r.best ? 'Your best ' + level + ' yet. It was ' + Ga.clock(r.before.best) + '.'
@@ -1673,6 +1675,7 @@
       return a.length > 4 || !same ? null : many(a[0].d, listed(a.map(x => C.cellName(x.i))));
     };
     const wrote = of(Re.WRITE), cross = of(Re.CROSS), back = of(Re.UNCROSS), rub = of(Re.RUB), note = of(Re.NOTE), drop = of(Re.DROP);
+    if (m[1] === 2) return 'As it was in your screenshot.';
     if (wrote.length > 1 && m[1]) return who + ' filled ' + wrote.length + ' squares.';
     if (wrote.length) {
       const x = wrote[0], n = wrote.length - 1;
@@ -2234,7 +2237,7 @@
        Erase and the pen pad stay: those are the transcription controls. The
        marking pad goes with the rest — there are no notes to mark yet. */
     ['bAutofill', 'bAutoclear', 'bHi', 'bOff', 'bErase', 'bMore', 'bCheckNotes', 'bNew',
-     'bRestart', 'bCatchUp', 'bLink', 'bClearBase', 'bQuiz', 'bTypeIn', 'bClearRecord', 'bSaveCopy', 'bRestoreCopy']
+     'bRestart', 'bCatchUp', 'bLink', 'bClearBase', 'bQuiz', 'bTypeIn', 'bShot', 'bClearRecord', 'bSaveCopy', 'bRestoreCopy']
       .forEach(id => { $(id).disabled = S.capture; });
     /* Nothing left for these to work on. */
     if (S.solved) ['bMore', 'bCheckNotes', 'bClearBase'].forEach(id => { $(id).disabled = true; });
@@ -2552,7 +2555,7 @@
     if (state !== 'start' && state !== 'paste') $('importer').open = true;
     $('iStart').hidden = state !== 'start';
     $('iPasteBox').hidden = state !== 'paste';
-    $('bTypeIn').hidden = state === 'paste';
+    $('bTypeIn').parentElement.hidden = $('pStuck').hidden = state === 'paste';
     $('iAfter').hidden = state !== 'after';
     $('iCount').hidden = state !== 'capture';
     $('iNote').hidden = state !== 'start';
@@ -2671,6 +2674,74 @@
     else flash('Your puzzle is on the board: play it as you would any other. If you’re already ' +
           'well into it, press Catch me up to skip the moves you’ve made.');
   }
+
+  /* ---------------- a screenshot ----------------
+     The board as it stands in another app: what was printed, what you have put
+     in, your notes, and the ones you have crossed off. scan.js reads it. */
+  let scanning = false;
+  function shotSay(msg, kind) {
+    const el = $('pStuck');
+    el.textContent = msg;
+    el.className = 'note' + (kind ? ' ' + kind : '');
+  }
+  function readShot(file) {
+    if (!file || scanning) return;
+    scanning = true;
+    shotSay('Reading it\u2026');
+    iSay('Reading it\u2026');
+    const done = (msg, kind) => { scanning = false; shotSay(msg || 'Stuck on one in another app?', kind); iSay(msg || '', kind); };
+    Sc.pixels(file).then(img => new Promise(go => setTimeout(() => go(Sc.board(img)), 30))).then(r => {
+      if (!r) { done('There’s no Sudoku grid to be found in that. It has to be a screenshot with the whole grid showing, not a photo of one.', 'warn'); return; }
+      const q = r.puzzle, res = q.ok ? I.analyze(q.p.join(''), NAMES, onMaster() ? M : null) : null;
+      done('');
+      if (res && res.ok) { acceptShot(r, res); return; }
+      /* What could be read, on the board, to be put right by hand. */
+      const seed = q.grid.map((v, i) => (r.given[i] === false ? 0 : v)).join('');
+      stopReplay();
+      if (S.capture) cancelCapture();
+      refuse({ cells: q.doubt, message: 'Those are the ' + plural(seed.replace(/0/g, '').length, 'digit') + ' that could be read, and they don’t make a Sudoku with one answer. ' +
+        'Check them against your screenshot' + (q.doubt.length ? ', the red squares first.' : '.') }, seed);
+    }).catch(() => done('That isn’t a picture this browser can open.', 'warn'));
+  }
+  function acceptShot(r, res) {
+    const p = res.puzzle, q = r.puzzle;
+    stopReplay();
+    if (S.capture) cancelCapture();
+    if (S.quiz) stopQuiz();
+    setAside(standing());
+    shelve(others(p.p));                    // this is where you have got to with it
+    load(p);
+    const empty = q.grid.filter(v => !v).length, noted = q.notes.filter((m, i) => m && !q.grid[i]).length;
+    const all = noted >= empty * 0.6, base = C.baseCandidates(q.grid);
+    S.grid = q.grid.slice();
+    S.own = !S.fill && !all;
+    S.notes = S.grid.map((v, i) => (v ? new Set() : (all || S.own) && (q.notes[i] || S.own) ? new Set(Re.digits(q.notes[i])) : base[i]));
+    S.off = S.grid.map((v, i) => new Set(v || !all ? [] : Re.digits(q.off[i])));
+    S.tally.begun = S.grid.filter((v, i) => v && !S.given[i]).length;
+    S.log = [[S.own ? 1 : 0]];
+    S.seen = Re.start(p.p, S.own);
+    S.by = 2;
+    S.moved = Date.now();
+    judge();
+    painted = null;
+    recompute();
+    I.save(p);
+    I.setHash(p.p);
+    renderSaved();
+    importPanel('after');
+    wake();
+    Mo.toTop();
+    const wrong = S.grid.filter((v, i) => v && v !== S.sol[i]).length;
+    const lost = S.own ? 0 : S.notes.filter((s, i) => !S.grid[i] && !live(i).has(S.sol[i])).length;
+    const hard = q.fixed.map(i => C.cellName(i) + ' as ' + S.grid[i]);
+    flash('Read ' + plural(r.count, 'digit') + (all ? ' and your notes.' : noted && !S.own ? '. Only some squares had notes, so they’ve all been filled in.' : '.') +
+      (hard.length ? ' ' + listed(hard) + (hard.length > 1 ? ' were' : ' was') + ' hard to read, so check ' + (hard.length > 1 ? 'those.' : 'that one.') : '') +
+      (wrong ? S.autocheck ? ' ' + (wrong > 1 ? wrong + ' of the digits you put in are wrong, and struck' : 'One of the digits you put in is wrong, and struck') + ' through.'
+        : ' One of the digits you put in is wrong: turn on Autocheck, in Settings, to see which.' : '') +
+      (lost ? ' A note has gone that shouldn’t have. Press Check my notes to see where.' : '') +
+      (!wrong && !lost ? ' The coach is ready when you are.' : ''), wrong || lost ? 'warn' : 'good');
+  }
+  const pictureIn = list => [...(list || [])].find(f => /^image\//.test(f.type));
 
   /* Checking is up to a few hundred solver runs when the grid turns out to be
      wrong — under a second, but it blocks, so the panel says what it is doing
@@ -2921,6 +2992,24 @@
 
   $('bCapture').addEventListener('click', () => { startCapture(null); iSay(''); });
   $('bTypeIn').addEventListener('click', openPaste);
+  ['bShot', 'bShot2'].forEach(id => $(id).addEventListener('click', () => $('fShot').click()));
+  $('fShot').addEventListener('change', e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    readShot(f);
+  });
+  /* Pasted, or dropped anywhere on the page. */
+  document.addEventListener('paste', e => {
+    const f = e.clipboardData && pictureIn(e.clipboardData.files);
+    if (f) { e.preventDefault(); readShot(f); }
+  });
+  const files = e => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  document.addEventListener('dragover', e => { if (files(e)) e.preventDefault(); });
+  document.addEventListener('drop', e => {
+    if (!files(e)) return;
+    e.preventDefault();
+    readShot(pictureIn(e.dataTransfer.files));
+  });
   $('bPaste').addEventListener('click', openPaste);
   $('bOnBoard').addEventListener('click', () => $('bCapture').click());
   $('iText').addEventListener('input', relayout);

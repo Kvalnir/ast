@@ -51,6 +51,8 @@ only at the end, so a killed run leaves `bank.json` intact.
   that should survive a restore or reach another device goes through `gather()`, `tidy()` and `merge()`.
 - **What a game was, move by move**: `assets/js/replay.js`. `writeDown()` in `trainer.js` compares boards; a
   move the coach makes sets `S.by = 1` before `recompute()`.
+- **Reading a screenshot**: `assets/js/scan.js`, which touches nothing on the page; `readShot()` in `trainer.js`
+  puts the answer on the board. Other apps' screenshots are never committed, here or as test pictures.
 - **How a puzzle is dealt**: `assets/js/gen.js`. The day's puzzle is a seed through it, so any change to
   how it deals changes today's puzzle for everybody. Not a reason not to, but do it knowingly.
 - **How squares are selected**, on both boards: `picking()` in `assets/js/core.js`. Test a change to it with

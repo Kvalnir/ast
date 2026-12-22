@@ -1185,6 +1185,10 @@ body > div > footer p{max-width:100ch;margin:0}
 .tbtn:disabled{opacity:.35;cursor:default}
 .tbtn.cta{display:block;width:100%;margin-top:10px;padding:12px;border-style:dashed;border-color:var(--amber-ink);color:var(--accent-text)}
 .tbtn.cta:hover{border-color:var(--accent-line)}
+/* Two ways to bring in a puzzle from somewhere else, under a line that asks. */
+.ctas{display:grid;grid-template-columns:1.5fr 1fr;gap:8px}
+#pStuck{margin:16px 0 0}
+.ctas .cta{margin-top:8px;padding-inline:6px}
 
 /* Three by three, the shape News+ uses, and not an arbitrary one: the notes
    inside a square are laid out on the same 3x3 with the same digit order, so

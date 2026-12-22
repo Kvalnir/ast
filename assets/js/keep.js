@@ -32,7 +32,7 @@
       return {
         puzzle, grid: v.grid.map((x, i) => given[i] || (digit(x) ? x : 0)),
         notes: layer(v.notes), off: layer(v.off), hi: layer(v.hi), drill: v.drill === true,
-        tally: { hints: whole(t.hints), applied: whole(t.applied), slips: whole(t.slips) },
+        tally: { hints: whole(t.hints), applied: whole(t.applied), slips: whole(t.slips), begun: whole(t.begun) },
         helped: Array.isArray(v.helped) ? v.helped.filter(x => typeof x === 'string').slice(0, 40) : [],
         log: Re.tidy(v.log), ms: count(v.ms), own: v.own === true, at: count(v.at)
       };

@@ -171,8 +171,8 @@
      A count for each difficulty, the days whose puzzle you finished, and the
      last few games in enough detail to play one again.
 
-     A time counts only if it was yours: your first go at the puzzle, with no
-     move played for you. Hints are fine, since pressing for one costs you the
+     A time counts only if it was yours: your first go at the puzzle, from the
+     start of it, with no move played for you. Hints are fine, since pressing for one costs you the
      time it takes to read it. */
   const RECORD = 'ast:record', RECENT = 20, DAYS = 800, DEVICE = 'ast:device', DEVICES = 60;
   const count = v => (Number.isFinite(v) && v > 0 ? v : 0);
@@ -265,14 +265,14 @@
   }
   const mine = v => (v.parts[device()] = v.parts[device()] || tidyPart(null));
 
-  /* A game just finished: { p, level, ms, hints, applied, slips, again, daily,
-     log }. The answer is what the finish has to say about it. */
+  /* A game just finished: { p, level, ms, hints, applied, slips, again, begun,
+     daily, log }. `begun` is how many digits were in already when it arrived. The answer is what the finish has to say about it. */
   function add(game) {
     const v = kept(), before = record().levels[game.level], l = mine(v).levels[game.level];
     const again = game.again || v.recent.some(g => g.p === game.p);
-    const fair = !again && !game.applied;
+    const fair = !again && !game.applied && !game.begun;
     l.n++;
-    if (!again && !game.hints && !game.applied) l.clean++;
+    if (fair && !game.hints) l.clean++;
     if (fair) { l.timed++; l.ms += game.ms; l.best = least(l.best, game.ms); }
     if (game.daily && !v.days.includes(game.daily)) v.days = v.days.concat(game.daily).sort().slice(-DAYS);
     v.recent = [{ p: game.p, level: game.level, ms: game.ms, hints: game.hints, applied: game.applied,
