@@ -124,8 +124,8 @@
   --b-given-wash:#E6E5DF;
   --b-unit-wash:#F1F1F1;
   --b-tint:#ECEDED;
-  --b-peer:#EDF1F7;
-  --b-given-peer:#E0E4EB;
+  --b-peer:#DEE0E9;
+  --b-given-peer:#CDD0DB;
   --b-unit:#DAE7FA;
   --b-given-unit:#CBDCF4;
   --b-hit:#D9F2CF;
@@ -217,8 +217,8 @@
   --b-given-wash:#D8E0D8;
   --b-unit-wash:#D8DEDA;
   --b-tint:#CDD4D0;
-  --b-peer:#DDE4DD;
-  --b-given-peer:#D3DCD3;
+  --b-peer:#CAD2D3;
+  --b-given-peer:#BDC6C8;
   --b-unit:#C7D7E6;
   --b-given-unit:#BFD1DE;
   --b-hit:#CFEAC2;
@@ -788,8 +788,13 @@ body > div > footer p{max-width:100ch;margin:0}
   background:var(--paper);
 }
 .sq.given{background:var(--b-given)}
+/* The row, column and box of the square you are on. A slate, so that it is
+   neither the warm grey of a printed digit nor the coach's blue: on the dark
+   theme's board it used to be the printed digits' own colour, near enough, and
+   nobody could see it. */
 .sq.peer{background:var(--b-peer)}
 .sq.given.peer{background:var(--b-given-peer)}
+.sq.over{box-shadow:inset 0 0 0 2px var(--pencil-2)}
 .sq.hit{background:var(--b-hit)}
 /* Level 2's tint — "look at this row" — and the one colour on the board a
    person has to FIND rather than merely read. It used to be a grey at .10 over

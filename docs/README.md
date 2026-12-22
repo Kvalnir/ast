@@ -359,6 +359,14 @@ draws each digit in its own slot of the key, where that note sits inside a squar
 With nothing selected, the right pad lights that digit across the board instead. That is the one
 place the old rule survives, and it is what the focus square on a note means everywhere else.
 
+**The row, column and box of the square you're on are tinted**: the one you have selected or, with
+nothing selected, the one the mouse is over. The mouse's goes quiet while the coach has a picture on
+the board and once the puzzle is solved, and two squares selected tint nothing, because between them
+they see most of the board. *Highlight row, column and box* in Settings turns it off. The colour is
+`--b-peer`, and it has to stay apart from two others: the printed digits' tint and the coach's blue
+row. In the dark theme it was once a colour difference of 0.6 from the first, where 1 is about the
+least anyone can see, so the highlight was on and nobody knew. It is over 5 from both now.
+
 **Two-mark**, beside the right pad's caption, is the same seek asked about a shape rather than a
 digit: every square not down to exactly two live notes steps back, the way a square that cannot
 hold the lit digit does. It exists for the XY-Wing, the one Advanced pattern the digit highlight

@@ -193,6 +193,33 @@
     if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; }
   }, true);
 
+  /* ---------------- row, column and box ----------------
+     The twenty squares a square can see, tinted for the one you have selected
+     or, with nothing selected, the one a mouse is over. A finger has no over:
+     it scrolls or it taps, and a tap selects. */
+  let over = -1;
+  function lookingAt() {
+    if (!S.peers) return -1;
+    /* Only for a single square. Peers of four squares is most of the board. */
+    if (S.sel.length) return S.sel.length === 1 ? S.sel[0] : -1;
+    /* The coach's picture is the thing to look at while it is up, and a tint
+       that follows the mouse across it would be a second one. */
+    return S.solved || (S.pick && S.level >= 2) ? -1 : over;
+  }
+  function tintHouses() {
+    const at = lookingAt(), sees = at < 0 ? null : C.PEERS[at];
+    cells.forEach((c, i) => {
+      c.el.classList.toggle('peer', !!sees && sees.has(i));
+      c.el.classList.toggle('over', i === at && !S.sel.length);
+    });
+  }
+  const moveOver = i => { if (i !== over) { over = i; tintHouses(); } };
+  boardEl.addEventListener('pointerover', e => {
+    const sq = e.pointerType === 'mouse' && e.target.closest('.sq');
+    if (sq) moveOver(+sq.dataset.i);
+  });
+  boardEl.addEventListener('pointerleave', () => moveOver(-1));
+
   const padPen = $('padPen'), padMark = $('padMark');
   for (let d = 1; d <= 9; d++) {
     const pen = document.createElement('button');
@@ -1741,9 +1768,6 @@
        square — the given you skipped — and a slash through nothing is nothing. */
     S.mark.forEach(i => tgtSet.add(i));
 
-    const peerSet = new Set();
-    /* Only for a single square. Peers of four squares is most of the board. */
-    if (S.peers && S.sel.length === 1) C.PEERS[S.sel[0]].forEach(i => peerSet.add(i));
     const selSet = new Set(S.sel);
     const last = lastSel();
     const noteBad = new Set(S.noteCheck || []);
@@ -1766,7 +1790,6 @@
       const c = cells[i], el = c.el, v = S.grid[i];
       el.className = 'sq' +
         (S.given[i] ? ' given' : (v ? ' user' : '')) +
-        (peerSet.has(i) ? ' peer' : '') +
         (unitSet.has(i) ? ' unit' : '') +
         (patSet.has(i) ? ' pat' : '') +
         (tgtSet.has(i) ? ' tgt' : '') +
@@ -1810,6 +1833,8 @@
           (flagged ? ' miss' : '');
       });
     }
+
+    tintHouses();
 
     /* Which square a screen reader is on while the board has the focus. */
     const cur = last !== null ? last : S.at;

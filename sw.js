@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v75';  // v75: the trainer is a game: endless new puzzles, one a day, a clock and a record. The page is called Play
+const VERSION = 'v76';  // v76: the row, column and box of a square are tinted so you can see it, and under the mouse too
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between
