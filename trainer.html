@@ -105,7 +105,11 @@
          typing is beside the keys you are typing with. -->
     <div class="tools">
       <button class="tbtn" id="bCapDone" hidden>Check it</button>
-      <button class="tbtn" id="bUndo" title="Undo (also restores notes an entry removed)">Undo</button>
+      <!-- One slot between them: Redo is only ever wanted straight after an Undo. -->
+      <div class="undos">
+        <button class="tbtn" id="bUndo" title="Undo (also restores notes an entry removed)">Undo</button>
+        <button class="tbtn" id="bRedo" aria-label="Redo" title="Redo: put back what Undo just took away" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 6.5H6.2a3.7 3.7 0 0 0 0 7.4h2.3M10 3.2l3.3 3.3L10 9.8"/></svg></button>
+      </div>
       <button class="tbtn" id="bErase" aria-pressed="false" title="Erase — the left pad removes a note, the right pad takes back a digit you wrote. Press again to go back to marking.">Erase</button>
       <!-- What the marking pad does when Erase is off. Six plain buttons on one
            grid rather than a joined pair among singles: the pair used to be
@@ -239,6 +243,7 @@
       <label><input type="checkbox" id="sAutoRemove" checked> Clear notes on entry</label>
       <label><input type="checkbox" id="sHighlightPeers" checked> Highlight row, column and box</label>
       <label><input type="checkbox" id="sClock" checked> Show the clock</label>
+      <label><input type="checkbox" id="sAwake" checked> Keep the screen on while you play</label>
     </div>
   </details>
 

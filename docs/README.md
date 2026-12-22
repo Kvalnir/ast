@@ -372,7 +372,7 @@ digit: every square not down to exactly two live notes steps back, the way a squ
 hold the lit digit does. It exists for the XY-Wing, the one Advanced pattern the digit highlight
 cannot find — its hinge and both wings are two-mark squares, and scanning for those is the first
 step of the hunt. Both at once is the second step: with a digit lit as well, only the two-mark
-squares still holding it stay bright, and those are the only squares a wing can be. It stays on
+squares still holding it stay white, and those are the only squares a wing can be. It stays on
 across puzzles, because you switch it on for a hunt and a drill is several hunts in a row.
 
 **A selection is a set.** Drag across the board, with a finger or a mouse, and every square you cross is
@@ -433,12 +433,21 @@ Automatic removal still deletes, because that is the board keeping itself rather
 of yours, and a grid wearing three dozen automatic cross-offs would bury the handful you made by
 hand.
 
+**A lit digit sorts the squares by colour, not by fading the ink.** Its own squares and its chips among
+the notes are one strong green, the squares it can't go in turn grey, and the ones it can still go in stay
+white. The two apps this was compared with each do half of that: News+ has the one green and leaves
+everything else alone, and Good Sudoku shades the squares that are ruled out. This used to fade the
+ruled-out squares' notes to a quarter, and you couldn't read the ones you were looking past, which are
+half of any pattern. They only step back a little now, and the squares you have selected not at all.
+
 **A chip means the lit digit, and only that.** A highlight is bold violet ink. It has been a solid violet
-chip, and that made two things to scan the board for instead of one. What had made highlights hard to
-find was that a lit digit faded them with the rest of the square, so now nothing fades one. Where the
-note is also the lit digit, or one the coach is pointing at, its chip stays and the highlight is a
-violet ring round it. A lit digit or Two-mark doesn't fade the squares you have selected either: those
-are the ones you are reading.
+chip, and that made two things to scan the board for instead of one. Where the note is also the lit
+digit, or one the coach is pointing at, its chip stays and the highlight is a violet ring round it.
+A crossed-off note is pale grey under a soft red stroke: out of the way of the ones still in, and not
+the coach's hard red on a red square.
+
+**Notes are as large as three to a square can be**: 10.7px on a phone, near enough what News+ prints.
+They were 8 until December 2026, and no change of colour made up for it.
 
 **Autoclear**, on by default, fills any square whose notes have come down to one — inside the box
 you just changed, and nowhere else. It runs again for whatever that forces in the same box, so one
@@ -473,6 +482,7 @@ notes of the square you are on.
 | <kbd>H</kbd> | Show me more — the next rung of the hint ladder |
 | <kbd>P</kbd> | Pause the clock, or carry on |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Z</kbd> | Undo, notes and marks included |
+| <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>, or <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Redo what Undo took away. A new move drops it |
 
 <kbd>Shift</kbd> is read off `event.code` rather than `event.key`, because shift+5 arrives as `%`.
 
@@ -616,6 +626,9 @@ visit, so closing the app on a train and reopening it lands you where you were. 
 the current one, with the clock; a solved board is not kept, so the next visit deals fresh. A link that carries a
 puzzle still wins over the saved position, unless it is the same puzzle, in which case the
 position is what the link should open on. Restart still exists for getting back to the start.
+**The screen stays on while you play**, by the clock's rule: until you pause, solve it, put the page away
+or go five minutes without a touch. A phone dims after about thirty seconds, which is less than it takes
+to find an X-Wing. It is the browser's Screen Wake Lock, so where there isn't one the switch isn't shown.
 The switches under *Settings* and the level you last played are remembered the same way, under `ast:settings`.
 Everything read back from storage goes through `tidy()` in `import.js` first, as a link does.
 

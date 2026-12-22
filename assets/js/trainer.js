@@ -31,7 +31,8 @@
        XY-Wing is made of. Not reset with the puzzle, unlike focus — you switch
        it on for a hunt, and a drill is several of those in a row. */
     twos: false,
-    history: [], findings: [], pick: null, level: 0,
+    /* What Undo goes back to, and what Redo goes forward to again. */
+    history: [], future: [], findings: [], pick: null, level: 0,
     autocheck: true, autoRemove: true, peers: true, coach: 'full', autoclear: true,
     tier: 'challenging',
     solved: false, noteCheck: null,
@@ -51,7 +52,7 @@
     tally: { hints: 0, applied: 0, slips: 0 },
     /* The time spent on it, and whether the clock is stopped with the board
        covered. See the clock section. */
-    ms: 0, paused: false, clock: true,
+    ms: 0, paused: false, clock: true, awake: true,
     /* Whether a new puzzle comes with its notes filled in, and whether this one
        didn't: then the notes are the ones you write, and the coach reads the
        digits alone until you press Autofill. */
@@ -263,20 +264,27 @@
   const blank = () => { const a = []; for (let i = 0; i < 81; i++) a.push(new Set()); return a; };
 
   /* ---------------- history ---------------- */
+  const layers = () => ({
+    grid: S.grid.slice(), wrong: S.wrong.slice(),
+    /* `given` never moves during play, but it is what capture mode is
+       editing, so undo has to carry it. */
+    given: S.given.slice(), own: S.own,
+    notes: S.notes.map(s => [...s]),
+    off: S.off.map(s => [...s]),
+    hi: S.hi.map(s => [...s])
+  });
+  /* Before every move. A new one is a new way forward, so whatever Redo was
+     holding goes. */
   function snapshot() {
-    S.history.push({
-      grid: S.grid.slice(), wrong: S.wrong.slice(),
-      /* `given` never moves during play, but it is what capture mode is
-         editing, so undo has to carry it. */
-      given: S.given.slice(), own: S.own,
-      notes: S.notes.map(s => [...s]),
-      off: S.off.map(s => [...s]),
-      hi: S.hi.map(s => [...s])
-    });
+    S.history.push(layers());
     if (S.history.length > 200) S.history.shift();
+    S.future = [];
   }
-  function undo() {
-    const h = S.history.pop(); if (!h) return;
+  /* The two are one step in opposite directions: what is on the board goes on
+     the far pile, and the top of the near one comes back. */
+  function step(from, to) {
+    const h = from.pop(); if (!h) return;
+    to.push(layers());
     S.grid = h.grid; S.wrong = h.wrong; S.given = h.given; S.own = h.own;
     S.notes = h.notes.map(a => new Set(a));
     S.off = h.off.map(a => new Set(a));
@@ -286,6 +294,7 @@
     judge();   // Autocheck may have been switched since that step was taken
     recompute();
   }
+  const undo = () => step(S.history, S.future), redo = () => step(S.future, S.history);
 
   /* ---------------- moves ---------------- */
   /* Clicking the selected square again drops the selection. The focus goes with
@@ -956,7 +965,7 @@
     S.notes = d.notes.map(s => new Set(s));
     S.off = blank(); S.hi = blank();
     S.wrong = new Array(81).fill(false);
-    S.history = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0;
+    S.history = []; S.future = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0;
     S.solved = false; S.noteCheck = null; S.mark = []; S.report = null;
     S.tally = { hints: 0, applied: 0, slips: 0 };
     S.drill = true; S.own = false; S.result = null; S.ms = 0;
@@ -1061,7 +1070,7 @@
   const SETTINGS = {
     autocheck: v => typeof v === 'boolean', autoRemove: v => typeof v === 'boolean',
     peers: v => typeof v === 'boolean', autoclear: v => typeof v === 'boolean',
-    clock: v => typeof v === 'boolean', fill: v => typeof v === 'boolean',
+    clock: v => typeof v === 'boolean', fill: v => typeof v === 'boolean', awake: v => typeof v === 'boolean',
     coach: v => [...$('sCoach').options].some(o => o.value === v),
     tier: v => !!Ga.nameOf(v)
   };
@@ -1083,6 +1092,8 @@
     $('sCoach').value = S.coach;
     $('sClock').checked = S.clock;
     $('sFill').checked = S.fill;
+    $('sAwake').checked = S.awake;
+    $('sAwake').parentElement.hidden = !navigator.wakeLock;
   }
 
   /* ---------------- resume ----------------
@@ -1216,7 +1227,7 @@
     S.notes = []; for (let i = 0; i < 81; i++) S.notes.push(g[i] || S.own ? new Set() : base[i]);
     S.off = blank(); S.hi = blank();
     S.wrong = new Array(81).fill(false);
-    S.history = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0;
+    S.history = []; S.future = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0;
     S.solved = false; S.noteCheck = null; S.mark = []; S.report = null;
     S.tally = { hints: 0, applied: 0, slips: 0 };
     S.ms = 0; S.result = null; S.told = !!p.imported;
@@ -1409,9 +1420,31 @@
     C.relabel(b, t + '. ' + (runs ? 'Pause' : S.paused ? 'Carry on' : 'Start'));
     $('mClockIcon').setAttribute('d', runs ? 'M3 2v6M7 2v6' : 'M3 1.6v6.8L8.4 5z');
   }
+  /* ---------------- the screen ----------------
+     A phone dims after thirty seconds without a touch, which is about how long
+     it takes to look for an X-Wing. So the screen is kept on while there is a
+     board to look at, by the same rule as the clock: until you pause, solve it,
+     put the page away, or go five minutes without touching anything, after which
+     the phone is left to go to sleep as it normally would. The lock is the
+     browser's own; it drops it whenever the page is hidden. */
+  let lock = null, locking = false;
+  function stayAwake() {
+    const want = S.awake && !!navigator.wakeLock && !document.hidden && !S.paused && !S.solved &&
+      CK.touched > 0 && Date.now() - CK.touched < IDLE;
+    if (!want) { if (lock) { lock.release().catch(() => {}); lock = null; } return; }
+    if (lock || locking) return;
+    locking = true;
+    navigator.wakeLock.request('screen').then(l => {
+      lock = l;
+      l.addEventListener('release', () => { if (lock === l) lock = null; });
+    }, () => { /* low battery, or not allowed here: the screen dims as it always did */ })
+      .then(() => { locking = false; });
+  }
+
   function beat() {
     settle();
     paintClock();
+    stayAwake();
     if (going() && S.ms - CK.saved > 10000) { CK.saved = S.ms; savePosition(); }
     setTimeout(beat, going() ? 1000 - S.ms % 1000 : 1000);
   }
@@ -1432,7 +1465,7 @@
      drill does not. There is nothing left to undo. */
   function finish() {
     settle();
-    S.history = []; S.sel = []; S.focus = null; S.told = true;
+    S.history = []; S.future = []; S.sel = []; S.focus = null; S.told = true;
     S.result = onClock() ? Ga.add({
       p: S.puzzle.p, level: tierOf(S.puzzle), ms: Math.round(S.ms), daily: S.puzzle.daily,
       hints: S.tally.hints, applied: S.tally.applied, slips: S.tally.slips
@@ -1904,6 +1937,7 @@
     $('bMulti').setAttribute('aria-pressed', S.multi);
     $('bTwos').setAttribute('aria-pressed', S.twos);
     $('bUndo').disabled = !S.history.length;
+    $('bRedo').disabled = !S.future.length;
     $('bApply').disabled = !S.pick;
     /* Capture mode borrows the board, so everything that acts on a position
        rather than builds one steps out of the way for the duration. Undo,
@@ -2243,7 +2277,7 @@
   /* Everything that is on the board, so Cancel puts back the position and not
      just the puzzle. By reference: capture replaces every one of these rather
      than writing into it. */
-  const POSITION = ['puzzle', 'given', 'grid', 'sol', 'notes', 'off', 'hi', 'wrong', 'history',
+  const POSITION = ['puzzle', 'given', 'grid', 'sol', 'notes', 'off', 'hi', 'wrong', 'history', 'future',
                     'solved', 'noteCheck', 'tally', 'drill', 'quiz', 'pick', 'level', 'focus',
                     'ms', 'own', 'result', 'told'];
 
@@ -2266,7 +2300,7 @@
     S.given = S.grid.map(v => v > 0);
     S.sol = new Array(81).fill(0);
     S.notes = blank(); S.off = blank(); S.hi = blank();
-    S.history = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0;
+    S.history = []; S.future = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0;
     S.solved = false; S.noteCheck = null; S.mark = [];
     /* Capture wants the board as a typing surface and the inspector wants it as
        a question. Only one of them can have it. */
@@ -2430,7 +2464,7 @@
     S.off = blank(); S.hi = blank();
     S.given = given.map(v => v > 0);
     S.wrong = new Array(81).fill(false);
-    S.history = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0;
+    S.history = []; S.future = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0;
     S.solved = false; S.noteCheck = null; S.mark = [];
     S.own = false; S.result = null; S.tally.applied += moves(w);
     recompute();
@@ -2506,6 +2540,7 @@
 
   /* ---------------- wiring ---------------- */
   $('bUndo').addEventListener('click', undo);
+  $('bRedo').addEventListener('click', redo);
   const setPencil = p => { if (p !== 'erase') S.wasPencil = p; S.pencil = p; render(); };
   $('bHi').addEventListener('click', () => setPencil('hi'));
   $('bOff').addEventListener('click', () => setPencil('off'));
@@ -2572,6 +2607,7 @@
   $('sCoach').addEventListener('change', e => { S.coach = e.target.value; saveSettings(); render(); });
   $('sClock').addEventListener('change', e => { S.clock = e.target.checked; saveSettings(); paintClock(); });
   $('sFill').addEventListener('change', e => { S.fill = e.target.checked; saveSettings(); });
+  $('sAwake').addEventListener('change', e => { S.awake = e.target.checked; saveSettings(); stayAwake(); });
 
   $('bCapture').addEventListener('click', () => { startCapture(null); iSay(''); });
   $('bTypeIn').addEventListener('click', openPaste);
@@ -2627,7 +2663,9 @@
     if (S.paused) return;
     if (e.metaKey || e.ctrlKey) {
       /* Lower-cased: with Caps Lock on it arrives as 'Z'. */
-      if (String(e.key).toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+      const k = String(e.key).toLowerCase();
+      if (k === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
+      else if (k === 'y') { e.preventDefault(); redo(); }
       return;
     }
     /* e.code, not e.key: shift+5 arrives as '%'. Shift is the marking pad, so

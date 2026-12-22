@@ -57,7 +57,7 @@ only at the end, so a killed run leaves `bank.json` intact.
   `:root[data-theme="dark"]` is dark. A new colour goes in both; a literal in a rule shows in only
   one theme. Amber text is `--accent-text`, never `--amber`. The board's tints are `--paper`,
   `--rule*` and `--b-*`, and the `--b-*` ones are solid, never `rgba`. Notes are `--pencil`; one set
-  back is `--pencil-2`, never opacity. A rule about how the light theme *looks* is prefixed
+  back is `--pencil-2`, never opacity, and one crossed off is `--b-off`. A rule about how the light theme *looks* is prefixed
   `:where(html:not([data-theme="dark"]))`. `assets/js/theme.js` picks the theme and repeats the bar
   colour for `theme-color` and the iOS status-bar style; each page head loads it before the
   stylesheet, after both metas.

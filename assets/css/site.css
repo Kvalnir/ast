@@ -129,7 +129,11 @@
   --b-given-peer:#CDD0DB;
   --b-unit:#DAE7FA;
   --b-given-unit:#CBDCF4;
-  --b-hit:#D9F2CF;
+  --b-hit:#8FD48A;  /* the lit digit: its squares, and its chip among the notes */
+  --b-cold:#EFEDE8;  /* a square the lit digit can't go in, and a printed one */
+  --b-given-cold:#E0DED7;
+  --b-off:#7C848F;  /* a note you crossed off, and the stroke through it */
+  --b-off-line:#D08277;
   --b-hi:#7520DE;  /* a note you highlighted, and its key on the pad */
   --b-hi-ink:#FFFFFF;
   --b-pat:#FBE3A6;
@@ -225,7 +229,11 @@
   --b-given-peer:#BDC6C8;
   --b-unit:#C7D7E6;
   --b-given-unit:#BFD1DE;
-  --b-hit:#CFEAC2;
+  --b-hit:#8FD48A;
+  --b-cold:#D6DED8;
+  --b-given-cold:#C6CFC8;
+  --b-off:#6C7A81;
+  --b-off-line:#B9695E;
   --b-hi:#6D28D9;
   --b-hi-ink:#FFFFFF;
   --b-pat:#F5DFA4;
@@ -799,10 +807,15 @@ body > div > footer p{max-width:100ch;margin:0}
   background:var(--paper);
 }
 .sq.given{background:var(--b-given)}
+/* A digit lit, or Two-mark on: the squares it rules out go grey and the ones it
+   can still go in stay white. That is most of the answer to "where can this go"
+   before a single note is read. */
 /* The row, column and box of the square you are on. A slate, so that it is
    neither the warm grey of a printed digit nor the coach's blue: on the dark
    theme's board it used to be the printed digits' own colour, near enough, and
    nobody could see it. */
+.sq.cold{background:var(--b-cold)}
+.sq.given.cold{background:var(--b-given-cold)}
 .sq.peer{background:var(--b-peer)}
 .sq.given.peer{background:var(--b-given-peer)}
 .sq.over{box-shadow:inset 0 0 0 2px var(--pencil-2)}
@@ -839,6 +852,7 @@ body > div > footer p{max-width:100ch;margin:0}
 .sq.sel{box-shadow:inset 0 0 0 clamp(2px,.55cqw,3px) var(--b-sel);z-index:1}
 .sq.sel.last{background:var(--b-sel-last)}
 .sq.sel.last.given{background:var(--b-sel-last-given)}
+.sq.sel.last.hit{background:var(--b-hit)}
 
 /* The digit and the notes share one grid cell. Without this they are two grid
    items, so .sq lays them out as two rows — the digit centred in the taller
@@ -865,16 +879,18 @@ body > div > footer p{max-width:100ch;margin:0}
 .notes{
   display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
   width:100%;height:100%;min-height:0;overflow:hidden;place-items:center;
-  font-family:var(--mono);font-size:clamp(6px,2vw,11px);line-height:1;color:var(--pencil);
+  font-family:var(--mono);font-size:clamp(8px,2.7vw,16px);line-height:1;color:var(--pencil);
 }
-/* The padding keeps the outer notes off the selection ring. In every square, not
+/* As large as three to a square can be and still be told apart: 10.7px on a
+   phone, near enough what News+ prints. They were 8, and no colour made up for it.
+   The padding keeps the outer ones off the selection ring. In every square, not
    only a selected one, or they would move as you select. */
-.notes{font-size:clamp(6px,2.1cqw,11px);padding:max(1px,.3cqw)}
+.notes{font-size:clamp(8px,2.9cqw,16px);padding:max(1px,.3cqw)}
 .nt{opacity:0;position:relative}
 .nt.on{opacity:1}
 .nt.lit{
-  opacity:1;color:#14532D;font-weight:500;background:#8FD48A;
-  border-radius:2px;padding:0 2px;margin:-1px -1px;
+  opacity:1;color:#14532D;font-weight:500;background:var(--b-hit);
+  border-radius:.22em;padding:1px .26em;margin:-1px -.1em;
 }
 .nt.patd{color:var(--amber-ink);font-weight:500;opacity:1}
 /* The one note the coach is telling you to rub out, so it has to survive being
@@ -919,14 +935,14 @@ body > div > footer p{max-width:100ch;margin:0}
 .nt.hi.lit,.nt.hi.patd,.nt.hi.dead{box-shadow:0 0 0 1.5px var(--b-hi)}
 /* Crossed off. A real elimination — the coach reads notes minus these — but
    drawn rather than deleted, so it can be taken back by crossing it again.
-   Pencil-dark and struck, not red: red is what the coach is proposing to kill,
-   and this is what you have already decided. */
-/* Set back, but not so far back that you cannot tell which digit you struck —
-   the mark is only useful if you can read what it is a mark on. */
-.nt.xoff{opacity:1;color:var(--pencil-2);font-weight:400}
+
+   Well back. It is out of the game until you change your mind, and it is the
+   notes still in that you are reading. Grey under a soft red stroke: the coach's
+   own strike is a hard red on a red square, so the two are not mistaken. */
+.nt.xoff{opacity:1;color:var(--b-off);font-weight:400}
 .nt.xoff::after{
   content:"";position:absolute;left:-2px;right:-2px;top:50%;
-  height:max(1.25px,.13em);background:var(--pencil-2);border-radius:1px;
+  height:max(1.25px,.13em);background:var(--b-off-line);border-radius:1px;
   transform:translateY(-50%) rotate(-38deg);
 }
 .nt.miss{color:var(--red-ink);font-weight:700;opacity:1}
@@ -964,28 +980,21 @@ body > div > footer p{max-width:100ch;margin:0}
 .board.solo .nt.on:not(.solo):not(.hi){opacity:.13}
 /* Seeking one digit. .board.solo above is the coach's version and works on
    notes: it fades every note that is not the finding's digit, wherever it sits.
-   This one is yours and works a level up — a square that cannot hold the focus
-   digit at all goes quiet whole, placed digit and notes together — so "where
-   are the 1s" is answered by nine square-sized reads across a row instead of
-   thirty glyph-sized ones. A chip you have to find is a chip you can miss.
+   This one is yours and works a level up, on squares: .sq.cold, near the top of
+   this section, greys the ones the digit cannot go in. So "where are the 1s" is
+   answered by nine square-sized reads across a row instead of thirty
+   glyph-sized ones.
 
-   The opacity goes on the contents, never on .sq: the square's own fill is the
-   coach talking (blue unit, amber pattern, red kill) and that has to survive
-   you looking at a digit. Dimmed, not hidden — the givens are how you keep
-   your place on the board, and this still reads as a digit at arm's length. */
-.board.seek .sq.cold:not(.sel) > .val{opacity:.3}
-/* Two exceptions, both about not stepping on something that outranks you.
-   :not(.solo) leaves the coach's harder dim above in charge wherever it
-   applies. patd, dead and miss are the coach pointing at one specific note,
-   and they stay lit even in a square you have looked past — there are two or
-   three of them on the whole board, and being able to act on a hint is the
-   reason you asked for it. Nor does it step on what you are doing: the squares
-   you have selected keep their full strength, since those are the ones you are
-   reading, and a note you highlighted keeps it wherever it is. */
-.board.seek:not(.solo) .sq.cold:not(.sel) .nt.on:not(.patd):not(.dead):not(.miss):not(.hi){opacity:.26}
-/* On white the same fade is a paler one, and a note's strokes are thinner than a
-   digit's: at .26 you could not read the notes you were looking past. */
-:where(html:not([data-theme="dark"])) .board.seek:not(.solo) .sq.cold:not(.sel) .nt.on:not(.patd):not(.dead):not(.miss):not(.hi){opacity:.33}
+   What is in a grey square only steps back a little. It used to go down to a
+   third and a quarter, and you could not read the notes you were looking past,
+   which are half of any pattern. The grey does the sorting now, so the ink does
+   not have to. The opacity goes on the contents, never on .sq: the square's own
+   fill is the coach talking. */
+.board.seek .sq.cold:not(.sel) > .val{opacity:.8}
+/* Not on what outranks it: the coach's harder dim (.solo), a note the coach is
+   pointing at (patd, dead, miss), one you highlighted, one already crossed off,
+   and anything in the squares you have selected. */
+.board.seek:not(.solo) .sq.cold:not(.sel) .nt.on:not(.patd):not(.dead):not(.miss):not(.hi):not(.xoff){opacity:.85}
 .geo2{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
 /* Every connector runs through the centres of the squares it joins — which is
    the middle row of the pencil marks, where 4, 5 and 6 live. At .05 of a cell
@@ -1106,6 +1115,9 @@ body > div > footer p{max-width:100ch;margin:0}
 }
 
 .tools .tbtn{padding:8px 3px;text-align:center;font-size:11px;letter-spacing:0}
+.undos{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;min-width:0}
+.undos #bRedo{padding-inline:0;width:27px;display:grid;place-items:center}
+.undos svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 /* Capture's own three, in the column while a puzzle is being typed in. Check it
    is the way forward, so it is filled and takes a whole row. */
 .tools #bCapDone{
@@ -1762,7 +1774,9 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--focus);o
   /* Three to a row, all one width. Content-sized buttons in a wrapped bar are
      conventional enough, but the whole point of the grid above is that these
      six are interchangeable in weight, and six different widths says otherwise. */
-  .tools .tbtn{padding:9px 4px;font-size:12px;flex:1 1 calc((100% - 12px) / 3);min-width:0}
+  .tools .tbtn,.tools .undos{flex:1 1 calc((100% - 12px) / 3);min-width:0}
+  .tools .tbtn{padding:9px 4px;font-size:12px}
+  .undos #bRedo{width:40px}
 }
 
 

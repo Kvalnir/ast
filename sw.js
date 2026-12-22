@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v80';  // v80: highlights are bold violet, chips only for the lit digit; darker notes in light mode
+const VERSION = 'v81';  // v81: larger notes, a lit digit greys the squares it can't go in, Redo, the screen stays on
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between
