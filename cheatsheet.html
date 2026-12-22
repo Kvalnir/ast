@@ -5,8 +5,8 @@
 <!-- This site's own files and nothing else: see the README, "What a page may load". -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cheat sheet — Advanced Sudoku Techniques</title>
-<meta name="description" content="The nine patterns on one page: what to look for, what each one lets you delete, and where it goes wrong.">
+<title>Cheat sheet &mdash; Advanced Sudoku Techniques</title>
+<meta name="description" content="The nine patterns on one sheet: what to look for, what each one lets you delete, and where it goes wrong.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
@@ -17,7 +17,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AST">
 <script src="assets/js/theme.js"></script>
-<script src="assets/js/motion.js"></script>
+<script src="assets/js/motion.js" data-wait="page-ready"></script>
+<script src="assets/js/views.js"></script>
 <link rel="stylesheet" href="assets/css/fonts.css">
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="expect" href="#bar-ready" blocking="render">
@@ -28,225 +29,195 @@
   <header class="sitebar">
     <span class="mark"><span class="mark-long">Advanced Sudoku <em>Techniques</em></span><span class="mark-short">AST</span></span>
     <nav aria-label="Site">
-      <a data-page="trainer" href="trainer.html">Train</a>
       <a data-page="patterns" aria-current="page" href="index.html">Learn</a>
       <a data-page="gallery" href="gallery.html">Practise</a>
+      <a data-page="trainer" href="trainer.html">Train</a>
       <a data-page="check" href="check.html">Check</a>
     </nav>
   </header>
+  <script src="assets/js/tier.js"></script>
 <main>
 
-  <header class="cribhead">
-  <div class="viewswitch" role="group" aria-label="Learn: the lesson or the cheat sheet">
-    <a data-page="patterns" href="index.html">Lesson</a>
-    <a data-page="cheatsheet" href="cheatsheet.html" aria-current="page">Cheat sheet</a>
-  </div>
-  <script src="assets/js/tier.js"></script>
-    <p class="kicker" id="bar-ready">Advanced Sudoku Techniques · crib notes</p>
-    <h1>Nine patterns, <em>one page</em>.</h1>
-    <p class="lede">Every technique boiled down to what to look for and what it lets you delete. <a href="index.html">The lesson</a> explains them; this is the page to keep open while you play. Each name links back to its full write-up.</p>
-    <div class="legend cribleg">
-      <p><span class="swatch b"></span> Amber cells are the pattern doing the work</p>
-      <p><span class="swatch l"></span> Lines connect the pattern: one colour per pair, and a dashed line takes the colours of both pairs it joins</p>
-      <p><span class="swatch p"></span> Ringed cells are the loose ends of a chain</p>
-      <p><span class="swatch k"></span> Struck red digits are the candidates it removes</p>
-      <p><span class="swatch n"></span> Grey digits are other spots for the same digit, and a dot is any unsolved cell</p>
-    </div>
-    <p class="galnote">Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. Words like <i>spot</i> and <i>unit</i> are explained in the <a href="#glossary">glossary</a> at the bottom.</p>
+  <header class="cribhead" id="bar-ready">
+    <div class="viewswitch" role="group" aria-label="Learn: the lesson or the cheat sheet">
+        <a data-page="patterns" href="index.html">Lesson</a>
+        <a data-page="cheatsheet" href="cheatsheet.html" aria-current="page">Cheat sheet</a>
+      </div>
+    <h1>Nine patterns, <em>one sheet</em></h1>
+    <nav class="tabs" aria-label="On this sheet" data-views><a href="#cards">Patterns</a><a href="#triggers">What you see</a><a href="#loop">When you&rsquo;re stuck</a><a href="#glossary">Words</a></nav>
   </header>
 
-  <div class="cards">
+  <section class="view" id="cards" data-home data-title="Cheat sheet &mdash; Advanced Sudoku Techniques">
+    <h2 class="sr-only">The nine patterns</h2>
+    <nav class="jump" aria-label="Patterns"><a href="#pointing">Pointing pair</a><a href="#claiming">Claiming</a><a href="#naked-pair">Naked pair</a><a href="#naked-triple">Naked triple</a><a href="#hidden-pair">Hidden pair</a><a href="#x-wing">X-Wing</a><a href="#swordfish">Swordfish</a><a href="#skyscraper">Skyscraper</a><a href="#xy-wing">XY-Wing</a></nav>
+    <div class="cards">
   <article class="card" id="pointing">
     <div class="cardhead">
-      <span class="eyebrow"><i>02</i> Box and line</span>
+      <span class="eyebrow"><i>1</i> Box and line</span>
       <h2><a href="index.html#pointing">Pointing pair</a></h2>
     </div>
     <div class="cardfig">
       <div class="miniwrap"><div class="mini" style="--n:1" role="img" aria-label="box 7&rsquo;s 5s are stuck in row 9"><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class="d"><span class="lab">·</span></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="d"><span class="lab">·</span></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class="d"><span class="lab">·</span></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt tint"></i><i class="bt tint"></i><i class="bt tint"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="tint"></i><i class="tint"></i><i class="tint"></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="tint b"><span class="lab">5</span></i><i class="tint"></i><i class="tint b"><span class="lab">5</span></i><i class="bl x"><span class="lab">5</span></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="lead c0" style="--i:0" pathLength="1" x1="0.50" y1="8.50" x2="2.50" y2="8.50"/></svg></div>
       <p class="figcap">box 7&rsquo;s 5s are stuck in row 9</p>
     </div>
-    <div class="cardbody">
-      <p class="what">Inside one box, every place a digit can go is in the same row or column.</p>
-      <dl class="kv">
-        <dt>Look for</dt><dd>A box with two or three spots for a digit, all on one line.</dd>
-        <dt>Then delete</dt><dd>That digit, from the rest of the line, outside the box.</dd>
-      </dl>
-      <p class="guard"><span>Where it goes wrong</span>Usually there&rsquo;s nothing to delete. Check the digit still appears further along the line <b>before</b> you spend time on the pattern.</p>
-    </div>
+    <dl class="kv">
+      <div class="look4"><dt>Look for</dt><dd>A box with two or three spots for a digit, all on one line.</dd></div>
+      <div class="kill4"><dt>Then delete</dt><dd>That digit, from the rest of the line, outside the box.</dd></div>
+    </dl>
+    <p class="guard"><span>Where it goes wrong</span>Usually there&rsquo;s nothing to delete. Check the digit still appears further along the line <b>before</b> you spend time on the pattern.</p>
   </article>
   <article class="card" id="claiming">
     <div class="cardhead">
-      <span class="eyebrow"><i>03</i> Box and line</span>
+      <span class="eyebrow"><i>2</i> Box and line</span>
       <h2><a href="index.html#claiming">Claiming</a></h2>
     </div>
     <div class="cardfig">
       <div class="miniwrap"><div class="mini" style="--n:1" role="img" aria-label="row 8&rsquo;s 1s are stuck in box 7"><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class="d"><span class="lab">·</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt d"><span class="lab">·</span></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="tint b"><span class="lab">1</span></i><i class="tint b"><span class="lab">1</span></i><i class="tint"></i><i class="bl tint"></i><i class="tint"></i><i class="tint"></i><i class="bl tint"></i><i class="tint"></i><i class="tint"></i><i class="x"><span class="lab">1</span></i><i class=""></i><i class="x"><span class="lab">1</span></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="lead c0" style="--i:0" pathLength="1" x1="0.50" y1="7.50" x2="1.50" y2="7.50"/></svg></div>
       <p class="figcap">row 8&rsquo;s 1s are stuck in box 7</p>
     </div>
-    <div class="cardbody">
-      <p class="what">In one row or column, every place a digit can go is inside the same box.</p>
-      <dl class="kv">
-        <dt>Look for</dt><dd>A line with two or three spots for a digit, all inside one box.</dd>
-        <dt>Then delete</dt><dd>That digit, from the rest of the box.</dd>
-      </dl>
-      <p class="guard"><span>Where it goes wrong</span>Easy to get backwards. The box&rsquo;s 1 is in row 8, so the rest of the row is safe and the rest of the <b>box</b> isn&rsquo;t.</p>
-    </div>
+    <dl class="kv">
+      <div class="look4"><dt>Look for</dt><dd>A line with two or three spots for a digit, all inside one box.</dd></div>
+      <div class="kill4"><dt>Then delete</dt><dd>That digit, from the rest of the box.</dd></div>
+    </dl>
+    <p class="guard"><span>Where it goes wrong</span>Easy to get backwards. The box&rsquo;s 1 is in row 8, so the rest of the row is safe and the rest of the <b>box</b> isn&rsquo;t.</p>
   </article>
   <article class="card" id="naked-pair">
     <div class="cardhead">
-      <span class="eyebrow"><i>04</i> Pairs and triples</span>
+      <span class="eyebrow"><i>3</i> Pairs and triples</span>
       <h2><a href="index.html#naked-pair">Naked pair</a></h2>
     </div>
     <div class="cardfig">
       <div class="miniwrap"><div class="mini" style="--n:2" role="img" aria-label="r5c3 and r5c7 are both 3/8"><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="tint x"><span class="lab">3</span></i><i class="tint"></i><i class="tint b"><span class="lab">38</span></i><i class="bl tint"></i><i class="tint x"><span class="lab">8</span></i><i class="tint"></i><i class="bl tint b"><span class="lab">38</span></i><i class="tint"></i><i class="tint x"><span class="lab">3</span></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="lead c0" style="--i:0" pathLength="1" x1="2.50" y1="4.50" x2="6.50" y2="4.50"/></svg></div>
       <p class="figcap">r5c3 and r5c7 are both 3/8</p>
     </div>
-    <div class="cardbody">
-      <p class="what">Two cells in one unit hold the same two candidates and nothing else.</p>
-      <dl class="kv">
-        <dt>Look for</dt><dd>Two cells in a unit with exactly the same two marks.</dd>
-        <dt>Then delete</dt><dd>Both digits, from every other cell in that unit.</dd>
-      </dl>
-      <p class="guard"><span>Where it goes wrong</span>Both cells must hold <b>nothing but</b> those two digits. A 3/8/9 cell next to a 3/8 cell isn&rsquo;t half a pair; it&rsquo;s a cell a real pair would trim.</p>
-    </div>
+    <dl class="kv">
+      <div class="look4"><dt>Look for</dt><dd>Two cells in a unit with exactly the same two marks.</dd></div>
+      <div class="kill4"><dt>Then delete</dt><dd>Both digits, from every other cell in that unit.</dd></div>
+    </dl>
+    <p class="guard"><span>Where it goes wrong</span>Both cells must hold <b>nothing but</b> those two digits. A 3/8/9 cell next to a 3/8 cell isn&rsquo;t half a pair; it&rsquo;s a cell a real pair would trim.</p>
   </article>
   <article class="card" id="naked-triple">
     <div class="cardhead">
-      <span class="eyebrow"><i>05</i> Pairs and triples</span>
+      <span class="eyebrow"><i>4</i> Pairs and triples</span>
       <h2><a href="index.html#naked-triple">Naked triple</a></h2>
     </div>
     <div class="cardfig">
       <div class="miniwrap"><div class="mini" style="--n:3" role="img" aria-label="139 / 13 / 39 across three cells of row 5"><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="tint b"><span class="lab">139</span></i><i class="tint x"><span class="lab">9</span></i><i class="tint x"><span class="lab">13</span></i><i class="bl tint"></i><i class="tint"></i><i class="tint x"><span class="lab">39</span></i><i class="bl tint"></i><i class="tint b"><span class="lab">13</span></i><i class="tint b"><span class="lab">39</span></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="lead c0" style="--i:0" pathLength="1" x1="0.50" y1="4.50" x2="8.50" y2="4.50"/></svg></div>
       <p class="figcap">139 / 13 / 39 across three cells of row 5</p>
     </div>
-    <div class="cardbody">
-      <p class="what">Three cells hold only three candidates between them. No single cell needs all three.</p>
-      <dl class="kv">
-        <dt>Look for</dt><dd>Three cells in a unit whose marks add up to just three digits.</dd>
-        <dt>Then delete</dt><dd>All three digits, from every other cell in that unit.</dd>
-      </dl>
-      <p class="guard"><span>Where it goes wrong</span>A cell with four or more marks can <b>never</b> be part of a triple. Ignore those first and half the unit drops out.</p>
-    </div>
+    <dl class="kv">
+      <div class="look4"><dt>Look for</dt><dd>Three cells in a unit whose marks add up to just three digits.</dd></div>
+      <div class="kill4"><dt>Then delete</dt><dd>All three digits, from every other cell in that unit.</dd></div>
+    </dl>
+    <p class="guard"><span>Where it goes wrong</span>A cell with four or more marks can <b>never</b> be part of a triple. Ignore those first and half the unit drops out.</p>
   </article>
   <article class="card" id="hidden-pair">
     <div class="cardhead">
-      <span class="eyebrow"><i>06</i> Pairs and triples</span>
+      <span class="eyebrow"><i>5</i> Pairs and triples</span>
       <h2><a href="index.html#hidden-pair">Hidden pair</a></h2>
     </div>
     <div class="cardfig">
       <div class="miniwrap"><div class="mini" style="--n:3" role="img" aria-label="3 and 5 only fit r2c1 and r2c4, so r2c4 loses its 7"><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="tint b"><span class="lab">35</span></i><i class="tint"></i><i class="tint"></i><i class="bl tint b"><span class="lab">35<s>7</s></span></i><i class="tint"></i><i class="tint d"><span class="lab">·</span></i><i class="bl tint"></i><i class="tint d"><span class="lab">·</span></i><i class="tint d"><span class="lab">·</span></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="lead c0" style="--i:0" pathLength="1" x1="0.50" y1="1.50" x2="3.50" y2="1.50"/></svg></div>
       <p class="figcap">3 and 5 only fit r2c1 and r2c4, so r2c4 loses its 7</p>
     </div>
-    <div class="cardbody">
-      <p class="what">In one unit, two digits can only go in the same two cells, hidden among other candidates.</p>
-      <dl class="kv">
-        <dt>Look for</dt><dd>Two digits that can only go in the same two cells of a unit.</dd>
-        <dt>Then delete</dt><dd>Every <em>other</em> candidate, from those two cells.</dd>
-      </dl>
-      <p class="guard"><span>Where it goes wrong</span>Only worth it if one of the cells has other marks too. Two cells that already show just 3/5 are a naked pair with <b>nothing left to delete</b>.</p>
-    </div>
+    <dl class="kv">
+      <div class="look4"><dt>Look for</dt><dd>Two digits that can only go in the same two cells of a unit.</dd></div>
+      <div class="kill4"><dt>Then delete</dt><dd>Every <em>other</em> candidate, from those two cells.</dd></div>
+    </dl>
+    <p class="guard"><span>Where it goes wrong</span>Only worth it if one of the cells has other marks too. Two cells that already show just 3/5 are a naked pair with <b>nothing left to delete</b>.</p>
   </article>
   <article class="card" id="x-wing">
     <div class="cardhead">
-      <span class="eyebrow"><i>07</i> Single digit</span>
+      <span class="eyebrow"><i>6</i> Single digit</span>
       <h2><a href="index.html#x-wing">X-Wing</a></h2>
     </div>
     <div class="cardfig">
       <div class="miniwrap"><div class="mini" style="--n:1" role="img" aria-label="cols 2 and 7, both with their 6s in rows 6 and 7"><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class="d"><span class="lab">6</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt d"><span class="lab">6</span></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class="b"><span class="lab">6</span></i><i class=""></i><i class="bl x"><span class="lab">6</span></i><i class=""></i><i class=""></i><i class="bl b"><span class="lab">6</span></i><i class="x"><span class="lab">6</span></i><i class=""></i><i class="bt"></i><i class="bt b"><span class="lab">6</span></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt b"><span class="lab">6</span></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="lead c0" style="--i:0" pathLength="1" x1="1.50" y1="5.50" x2="1.50" y2="6.50"/><line class="lead c1" style="--i:5" pathLength="1" x1="6.50" y1="5.50" x2="6.50" y2="6.50"/><line class="cross c0" style="--i:10" x1="1.50" y1="5.50" x2="4.00" y2="5.50"/><line class="cross c1" style="--i:10" x1="6.50" y1="5.50" x2="4.00" y2="5.50"/><line class="cross c0" style="--i:15" x1="1.50" y1="6.50" x2="4.00" y2="6.50"/><line class="cross c1" style="--i:15" x1="6.50" y1="6.50" x2="4.00" y2="6.50"/></svg></div>
       <p class="figcap">cols 2 and 7, both with their 6s in rows 6 and 7</p>
     </div>
-    <div class="cardbody">
-      <p class="what">Two rows where a digit has exactly two spots each, lined up in the same two columns (or the same with rows and columns swapped).</p>
-      <dl class="kv">
-        <dt>Look for</dt><dd>Two lines whose two spots line up at <em>both</em> ends, making a rectangle.</dd>
-        <dt>Then delete</dt><dd>The digit, from the rest of the two crossing lines.</dd>
-      </dl>
-      <p class="guard"><span>Where it goes wrong</span><b>Exactly</b> two spots per line. A line with three, even if two are in your columns, proves nothing, and it&rsquo;s the most common mistake there is.</p>
-    </div>
+    <dl class="kv">
+      <div class="look4"><dt>Look for</dt><dd>Two lines whose two spots line up at <em>both</em> ends, making a rectangle.</dd></div>
+      <div class="kill4"><dt>Then delete</dt><dd>The digit, from the rest of the two crossing lines.</dd></div>
+    </dl>
+    <p class="guard"><span>Where it goes wrong</span><b>Exactly</b> two spots per line. A line with three, even if two are in your columns, proves nothing, and it&rsquo;s the most common mistake there is.</p>
   </article>
   <article class="card" id="swordfish">
     <div class="cardhead">
-      <span class="eyebrow"><i>08</i> Single digit</span>
+      <span class="eyebrow"><i>7</i> Single digit</span>
       <h2><a href="index.html#swordfish">Swordfish</a></h2>
     </div>
     <div class="cardfig">
       <div class="miniwrap"><div class="mini" style="--n:1" role="img" aria-label="rows 4, 5, 8 to cols 3, 6, 7"><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt b"><span class="lab">5</span></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt b"><span class="lab">5</span></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class="b"><span class="lab">5</span></i><i class="bl b"><span class="lab">5</span></i><i class=""></i><i class=""></i><i class=""></i><i class="d"><span class="lab">5</span></i><i class=""></i><i class="bl d"><span class="lab">5</span></i><i class=""></i><i class=""></i><i class="bl x"><span class="lab">5</span></i><i class=""></i><i class="d"><span class="lab">5</span></i><i class="bt"></i><i class="bt d"><span class="lab">5</span></i><i class="bt x"><span class="lab">5</span></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt d"><span class="lab">5</span></i><i class=""></i><i class=""></i><i class="b"><span class="lab">5</span></i><i class="bl"></i><i class=""></i><i class="b"><span class="lab">5</span></i><i class="bl b"><span class="lab">5</span></i><i class=""></i><i class=""></i><i class=""></i><i class="d"><span class="lab">5</span></i><i class="x"><span class="lab">5</span></i><i class="bl d"><span class="lab">5</span></i><i class=""></i><i class="x"><span class="lab">5</span></i><i class="bl"></i><i class=""></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="lead c0" style="--i:0" pathLength="1" x1="2.50" y1="3.50" x2="6.50" y2="3.50"/><line class="lead c1" style="--i:5" pathLength="1" x1="5.50" y1="4.50" x2="6.50" y2="4.50"/><line class="lead c2" style="--i:10" pathLength="1" x1="2.50" y1="7.50" x2="6.50" y2="7.50"/><line class="cross c0" style="--i:15" x1="2.50" y1="3.50" x2="2.50" y2="5.50"/><line class="cross c2" style="--i:15" x1="2.50" y1="7.50" x2="2.50" y2="5.50"/><line class="cross c1" style="--i:20" x1="5.50" y1="4.50" x2="5.50" y2="7.50"/><line class="cross c0" style="--i:25" x1="6.50" y1="3.50" x2="6.50" y2="5.50"/><line class="cross c2" style="--i:25" x1="6.50" y1="7.50" x2="6.50" y2="5.50"/></svg></div>
       <p class="figcap">rows 4, 5, 8 &rarr; cols 3, 6, 7</p>
     </div>
-    <div class="cardbody">
-      <p class="what">An X-Wing with an extra line: three rows where a digit has two or three spots each, all in the same three columns.</p>
-      <dl class="kv">
-        <dt>Look for</dt><dd>Three lines whose spots for one digit fall in just three crossing lines. Skip a digit that&rsquo;s been placed four or more times.</dd>
-        <dt>Then delete</dt><dd>The digit, from the rest of those three crossing lines.</dd>
-      </dl>
-      <p class="guard"><span>Where it goes wrong</span>Rarely the real answer at this level. Run the quicker scans again first: most apparent swordfish are a <b>pointing pair you missed</b>.</p>
-    </div>
+    <dl class="kv">
+      <div class="look4"><dt>Look for</dt><dd>Three lines whose spots for one digit fall in just three crossing lines. Skip a digit that&rsquo;s been placed four or more times.</dd></div>
+      <div class="kill4"><dt>Then delete</dt><dd>The digit, from the rest of those three crossing lines.</dd></div>
+    </dl>
+    <p class="guard"><span>Where it goes wrong</span>Rarely the real answer at this level. Run the quicker scans again first: most apparent swordfish are a <b>pointing pair you missed</b>.</p>
   </article>
   <article class="card" id="skyscraper">
     <div class="cardhead">
-      <span class="eyebrow"><i>09</i> Single digit</span>
+      <span class="eyebrow"><i>8</i> Single digit</span>
       <h2><a href="index.html#skyscraper">Skyscraper</a></h2>
     </div>
     <div class="cardfig">
       <div class="miniwrap"><div class="mini" style="--n:1.16" role="img" aria-label="rows 3 and 9 share column 4; the loose ends do the work"><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class="x"><span class="lab">4</span></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl b"><span class="lab">4</span></i><i class=""></i><i class=""></i><i class="bl r"><span class="lab">4</span></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class="d"><span class="lab">4</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class="d"><span class="lab">4</span></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt x"><span class="lab">4</span></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl b"><span class="lab">4</span></i><i class=""></i><i class=""></i><i class="bl"></i><i class="r"><span class="lab">4</span></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="lead c0" style="--i:0" pathLength="1" x1="3.50" y1="2.50" x2="6.50" y2="2.50"/><line class="lead c1" style="--i:5" pathLength="1" x1="3.50" y1="8.50" x2="7.50" y2="8.50"/><line class="cross c0" style="--i:10" x1="3.50" y1="2.50" x2="3.50" y2="5.50"/><line class="cross c1" style="--i:10" x1="3.50" y1="8.50" x2="3.50" y2="5.50"/></svg></div>
       <p class="figcap">rows 3 and 9 share column 4; the loose ends do the work</p>
     </div>
-    <div class="cardbody">
-      <p class="what">Two rows where a digit has two spots each, lined up in one column but not the other. One of the two loose ends must be the digit.</p>
-      <dl class="kv">
-        <dt>Look for</dt><dd>Two rows, two spots each, lined up in one column and not at the other end.</dd>
-        <dt>Then delete</dt><dd>The digit, from any cell that sees <em>both</em> loose ends.</dd>
-      </dl>
-      <p class="guard"><span>Where it goes wrong</span>Check the loose ends. If they line up in a column too, it&rsquo;s an <b>X-Wing</b>; if they share a box, it&rsquo;s a <b>pointing pair</b>. The skyscraper is the near miss, where the ends don&rsquo;t see each other at all.</p>
-    </div>
+    <dl class="kv">
+      <div class="look4"><dt>Look for</dt><dd>Two rows, two spots each, lined up in one column and not at the other end.</dd></div>
+      <div class="kill4"><dt>Then delete</dt><dd>The digit, from any cell that sees <em>both</em> loose ends.</dd></div>
+    </dl>
+    <p class="guard"><span>Where it goes wrong</span>Check the loose ends. If they line up in a column too, it&rsquo;s an <b>X-Wing</b>; if they share a box, it&rsquo;s a <b>pointing pair</b>. The skyscraper is the near miss, where the ends don&rsquo;t see each other at all.</p>
   </article>
   <article class="card" id="xy-wing">
     <div class="cardhead">
-      <span class="eyebrow"><i>10</i> Chain</span>
+      <span class="eyebrow"><i>9</i> Chain</span>
       <h2><a href="index.html#xy-wing">XY-Wing</a></h2>
     </div>
     <div class="cardfig">
       <div class="miniwrap"><div class="mini" style="--n:2.32" role="img" aria-label="hinge 1/5 to wings 1/9 and 5/9, so r7c8 loses its 9"><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class="d"><span class="lab">·</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl b"><span class="lab">15</span></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class="r"><span class="lab">59</span></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt r"><span class="lab">19</span></i><i class="bt x"><span class="lab">9</span></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl d"><span class="lab">·</span></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="lead c0" style="--i:0" pathLength="1" x1="6.50" y1="4.50" x2="6.50" y2="6.50"/><line class="lead c1" style="--i:5" pathLength="1" x1="6.50" y1="4.50" x2="7.50" y2="5.50"/></svg></div>
       <p class="figcap">hinge 1/5 &rarr; wings 1/9 and 5/9, so r7c8 loses its 9</p>
     </div>
-    <div class="cardbody">
-      <p class="what">Three cells with two candidates each. The <i>hinge</i>, XY, sees the other two, the <i>wings</i>: one XZ and one YZ.</p>
-      <dl class="kv">
-        <dt>Look for</dt><dd>Two bi-value cells that see each other and share one digit. They tell you the third: 1/5 and 1/9 need a <b>5/9</b> that sees just one of them, and the one it sees is the hinge.</dd>
-        <dt>Then delete</dt><dd>The digit the hinge doesn&rsquo;t hold, from any cell that sees both wings.</dd>
-      </dl>
-      <p class="guard"><span>Where it goes wrong</span>The hinge must see both wings. The wings never see each other (that would be a naked triple), so don&rsquo;t look for three cells huddled together.</p>
-    </div>
+    <dl class="kv">
+      <div class="look4"><dt>Look for</dt><dd>Two bi-value cells that see each other and share one digit. They tell you the third: 1/5 and 1/9 need a <b>5/9</b> that sees just one of them, and the one it sees is the hinge.</dd></div>
+      <div class="kill4"><dt>Then delete</dt><dd>The digit the hinge doesn&rsquo;t hold, from any cell that sees both wings.</dd></div>
+    </dl>
+    <p class="guard"><span>Where it goes wrong</span>The hinge must see both wings. The wings never see each other (that would be a naked triple), so don&rsquo;t look for three cells huddled together.</p>
   </article>
-  </div>
+    </div>
+    <h3 class="sub">Reading the figures</h3>
+    <div class="legend"><p><span class="swatch b"></span> Amber cells are the pattern doing the work</p><p><span class="swatch l"></span> Lines connect the pattern: one colour per pair, and a dashed line takes the colours of both pairs it joins</p><p><span class="swatch p"></span> Ringed cells are the loose ends of a chain</p><p><span class="swatch k"></span> Struck red digits are the candidates it removes</p><p><span class="swatch n"></span> Grey digits are other spots for the same digit, and a dot is any unsolved cell</p></div>
+    <p class="galnote">Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. Each pattern&rsquo;s name opens its full lesson.</p>
+  </section>
 
-  <section class="block cribblock" id="loop">
-    <span class="eyebrow"><i>A</i> Routine</span>
+  <section class="view cribblock" id="triggers" data-title="What you see, what to try">
+    <h2>What you see, what to try</h2>
+    <p>These are prompts, not proofs: you notice something on the board, and it tells you what to try. They&rsquo;re listed roughly from the quickest move to the slowest.</p>
+    <ol class="triage"><li><span class="see">A box&rsquo;s spots for one digit are all on one line</span><span class="try">&rarr; <a href="#pointing">Pointing pair</a>. Clear it from the rest of the line, outside the box.</span></li><li><span class="see">A line&rsquo;s spots for one digit are all in one box</span><span class="try">&rarr; <a href="#claiming">Claiming</a>. Clear it from the rest of the box.</span></li><li><span class="see">Two cells in a unit show the same two marks</span><span class="try">&rarr; <a href="#naked-pair">Naked pair</a>. Clear both digits from the rest of the unit.</span></li><li><span class="see">Three cells with only three digits between them</span><span class="try">&rarr; <a href="#naked-triple">Naked triple</a>. Clear all three from the rest of the unit.</span></li><li><span class="see">Two digits that fit only the same two squares, in a unit with six or more empty squares</span><span class="try">&rarr; <a href="#hidden-pair">Hidden pair</a>. Clear everything else from those two cells.</span></li><li><span class="see">Three digits that fit only the same three squares, in a unit with seven or more empty squares</span><span class="try">&rarr; <a href="index.html#hidden-triple">Hidden triple</a>. Clear everything else from those three cells.</span></li><li><span class="see">Two lines, two spots each, lined up at both ends</span><span class="try">&rarr; <a href="#x-wing">X-Wing</a>. Clear the digit from the rest of both crossing lines.</span></li><li><span class="see">Two lines, two spots each, lined up at one end only</span><span class="try">&rarr; <a href="#skyscraper">Skyscraper</a>. Clear it from cells that see both loose ends.</span></li><li><span class="see">Three lines, two or three spots each, in just three crossing lines</span><span class="try">&rarr; <a href="#swordfish">Swordfish</a>. Clear it from the rest of those three crossing lines.</span></li><li><span class="see">Two bi-value cells that see each other and share one digit</span><span class="try">&rarr; <a href="#xy-wing">XY-Wing</a>. Find the third cell they point to, then clear the wings&rsquo; shared digit from cells that see both.</span></li></ol>
+    <p class="hint">If nothing works, you missed something in the scan or crossed out a note by mistake. Pick three digits and make sure each one can still go somewhere in every row, column and box. A digit with nowhere to go means a mistake several moves back, and no technique will fix it.</p>
+  </section>
+
+  <section class="view cribblock" id="loop" data-title="When you&rsquo;re stuck">
     <h2>When you get stuck, in seven steps</h2>
-    <p>Go back to the top whenever you make progress: one placement usually opens up the quick techniques again.</p>
+    <p>Go back to the top whenever you make progress: one placement usually opens up the quick techniques again. The steps are written for News+; in another app, <i>highlight</i> means whatever shows you every place one digit can go.</p>
     <ol class="order"><li>Fill in every single you can see. Then Autofill Notes, <b>once</b>.</li><li>Highlight each digit in turn. Check the boxes for a digit stuck on one line, then the lines for a digit stuck in one box.</li><li>Highlight off. Look at the squares with only two marks, then three, for pairs and triples.</li><li>In units with six or more empty squares, highlight each digit and count where it can go. Two digits sharing two squares are a hidden pair; with seven or more empty squares, three sharing three are a hidden triple.</li><li>Highlight each digit again and count its spots in each row and column. Lines with exactly two are what X-Wings and skyscrapers are made of.</li><li>One strip of three boxes at a time: two squares with two marks that see each other and share a digit tell you what an XY-Wing&rsquo;s third square must be.</li><li>Make the changes by hand in Notes mode, and never Autofill again.</li></ol>
   </section>
 
-  <section class="block cribblock" id="triggers">
-    <span class="eyebrow"><i>B</i> Diagnosis</span>
-    <h2>What you see, what to try</h2>
-    <p>These are prompts, not proofs: you notice something on the board, and it tells you what to try. They&rsquo;re listed roughly from the quickest move to the slowest.</p>
-    <ol class="triage"><li><span class="see">A box&rsquo;s spots for one digit are all on one line</span><span class="try">&rarr; <a href="#pointing">Pointing pair &mdash; clear it from the rest of the line, outside the box</a></span></li><li><span class="see">A line&rsquo;s spots for one digit are all in one box</span><span class="try">&rarr; <a href="#claiming">Claiming &mdash; clear it from the rest of the box</a></span></li><li><span class="see">Two cells in a unit show the same two marks</span><span class="try">&rarr; <a href="#naked-pair">Naked pair &mdash; clear both digits from the rest of the unit</a></span></li><li><span class="see">Three cells with only three digits between them</span><span class="try">&rarr; <a href="#naked-triple">Naked triple &mdash; clear all three from the rest of the unit</a></span></li><li><span class="see">Two digits that fit only the same two squares, in a unit with six or more empty squares</span><span class="try">&rarr; <a href="#hidden-pair">Hidden pair &mdash; clear everything else from those two cells</a></span></li><li><span class="see">Three digits that fit only the same three squares, in a unit with seven or more empty squares</span><span class="try">&rarr; <a href="index.html#hidden-triple">Hidden triple &mdash; clear everything else from those three cells</a></span></li><li><span class="see">Two lines, two spots each, lined up at both ends</span><span class="try">&rarr; <a href="#x-wing">X-Wing &mdash; clear the digit from the rest of both crossing lines</a></span></li><li><span class="see">Two lines, two spots each, lined up at one end only</span><span class="try">&rarr; <a href="#skyscraper">Skyscraper &mdash; clear it from cells that see both loose ends</a></span></li><li><span class="see">Three lines, two or three spots each, in just three crossing lines</span><span class="try">&rarr; <a href="#swordfish">Swordfish &mdash; clear it from the rest of those three crossing lines</a></span></li><li><span class="see">Two bi-value cells that see each other and share one digit</span><span class="try">&rarr; <a href="#xy-wing">XY-Wing &mdash; find the third cell they point to, then clear the wings&rsquo; shared digit from cells that see both</a></span></li></ol>
-    <p class="hint">If nothing works, you missed something in the scan or crossed out a note by mistake.<br>Pick three digits and make sure each one can still go somewhere in every row, column and box.<br>A digit with nowhere to go means a mistake several moves back, and no technique will fix it.</p>
-  </section>
-
-  <section class="block cribblock" id="glossary">
-    <span class="eyebrow"><i>C</i> Vocabulary</span>
-    <h2>Glossary</h2>
-    <dl class="gloss"><div><dt>Unit</dt><dd>Any row, column or box: nine cells that must hold 1&ndash;9 once each.</dd></div><div><dt>Line</dt><dd>A row or a column, when it doesn&rsquo;t matter which.</dd></div><div><dt>Candidate</dt><dd>A digit that can still go in a cell. Your pencil marks.</dd></div><div><dt>Spot</dt><dd>A cell where a particular digit is still a candidate. &ldquo;Two spots&rdquo; means two places it could go in that unit.</dd></div><div><dt>Single</dt><dd>A cell with only one candidate left (a naked single), or a digit with only one spot left in a unit (a hidden single). Fill these in before anything else.</dd></div><div><dt>Sees</dt><dd>Two cells see each other if they share a row, column or box. They can&rsquo;t both hold the same digit.</dd></div><div><dt>Strong link</dt><dd>A unit with exactly two spots for a digit, so one of them must be right.</dd></div><div><dt>Loose end</dt><dd>In a skyscraper, the spot on each line that isn&rsquo;t in the shared column (or row).</dd></div><div><dt>Bi-value cell</dt><dd>A cell with exactly two candidates. What pairs, wings and chains are built from.</dd></div><div><dt>Locked candidates</dt><dd>The general name for pointing pairs and claiming.</dd></div><div><dt>Crossing lines</dt><dd>In an X-Wing or swordfish, the lines the spots line up in: the columns, if you counted spots in rows. The digit comes out of the rest of them.</dd></div><div><dt>Hinge</dt><dd>In an XY-Wing, the middle cell that sees both wings.</dd></div><div><dt>Wing</dt><dd>In an XY-Wing, each of the two cells the hinge sees. Each shares one digit with the hinge, and the two wings share the digit that gets removed.</dd></div><div><dt>Deadly pattern</dt><dd>Four cells at the corners of a rectangle in two boxes, all holding the same two candidates. A puzzle with one solution can&rsquo;t contain one. <a href="index.html#uniqueness">The note at the end of the lesson</a> explains why it&rsquo;s a footnote here rather than a tenth card.</dd></div></dl>
+  <section class="view cribblock" id="glossary" data-title="Words">
+    <h2>The words</h2>
+    <dl class="gloss"><div><dt>Unit</dt><dd>Any row, column or box: nine cells that must hold 1&ndash;9 once each.</dd></div><div><dt>Line</dt><dd>A row or a column, when it doesn&rsquo;t matter which.</dd></div><div><dt>Candidate</dt><dd>A digit that can still go in a cell. Your pencil marks.</dd></div><div><dt>Spot</dt><dd>A cell where a particular digit is still a candidate. &ldquo;Two spots&rdquo; means two places it could go in that unit.</dd></div><div><dt>Single</dt><dd>A cell with only one candidate left (a naked single), or a digit with only one spot left in a unit (a hidden single). Fill these in before anything else.</dd></div><div><dt>Sees</dt><dd>Two cells see each other if they share a row, column or box. They can&rsquo;t both hold the same digit.</dd></div><div><dt>Strong link</dt><dd>A unit with exactly two spots for a digit, so one of them must be right.</dd></div><div><dt>Loose end</dt><dd>In a skyscraper, the spot on each line that isn&rsquo;t in the shared column (or row).</dd></div><div><dt>Bi-value cell</dt><dd>A cell with exactly two candidates. What pairs, wings and chains are built from.</dd></div><div><dt>Locked candidates</dt><dd>The general name for pointing pairs and claiming.</dd></div><div><dt>Crossing lines</dt><dd>In an X-Wing or swordfish, the lines the spots line up in: the columns, if you counted spots in rows. The digit comes out of the rest of them.</dd></div><div><dt>Hinge</dt><dd>In an XY-Wing, the middle cell that sees both wings.</dd></div><div><dt>Wing</dt><dd>In an XY-Wing, each of the two cells the hinge sees. Each shares one digit with the hinge, and the two wings share the digit that gets removed.</dd></div><div><dt>Deadly pattern</dt><dd>Four cells at the corners of a rectangle in two boxes, all holding the same two candidates. A puzzle with one solution can&rsquo;t contain one. <a href="index.html#uniqueness">The last lesson</a> explains why it&rsquo;s a footnote here rather than a tenth card.</dd></div></dl>
   </section>
 
 </main>
-  <footer>
-    <p>These figures use the same positions that <a href="index.html">the lesson</a> works through in full, and every elimination shown is checked against the puzzle&rsquo;s solution. To practise the patterns on a live board, open the <a href="trainer.html">trainer</a>.</p>
-  </footer>
+<footer>
+  <p>These figures use the same positions that <a href="index.html">the lessons</a> work through in full, and every elimination shown is checked against the puzzle&rsquo;s solution. To practise the patterns on a live board, open the <a href="trainer.html">trainer</a>.</p>
+</footer>
 
 </div>
+<script src="assets/js/reveal.js"></script>
+<i id="page-ready" hidden></i>
 <script src="assets/js/pwa.js" defer></script>
 </body>
 </html>

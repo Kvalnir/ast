@@ -23,7 +23,8 @@ Static site, no build step, served from `main` at kvalnir.github.io/ast/. The RE
 
 `index.html`, `cheatsheet.html`, `gallery.html`, `master.html`, `master-cheatsheet.html` and
 `master-gallery.html` are **outputs of `tools/*.py`**. Edit the generator (or `tools/template.html`,
-`tools/master_data.py`) and regenerate — a hand edit to the page is reverted the next time
+`tools/master_data.py`, or `tools/shell.py` for the head, bar, contents and foot all six share) and
+regenerate — a hand edit to the page is reverted the next time
 anyone runs the script. All six are seeded and deterministic; the whole set rebuilds in under
 ten seconds from `tools/`. Check that the committed page matches its generator before and
 after: regenerate into a scratch copy and `diff`.
@@ -73,10 +74,14 @@ to stay stuck to the end. Change the bar's height, the page's bottom padding or 
 check the board's top after scrolling to the end of the page (it should be 62px at a 900px
 window).
 
-`--nav` (87px) is the lesson's technique bar at two rows, and every section's anchor offset uses
-it. Its second row is 678px of the 684px it has, so a chip added or lengthened there wraps the bar
-to three rows and each heading lands under it. The arithmetic is in the comment on `NAV` in
-`build.py`; count the rows in a browser after touching it.
+The six generated pages show **one view at a time**: `<section class="view" id data-title>`, chosen
+by the hash, by `assets/js/views.js`. A new lesson is a section and a line in its generator's
+`CONTENTS`; the previous and next links and the phone's strip follow from that. `--strip` (45px, only
+under 1000px) is that strip's height, and landing offsets use `--bar` and `--strip`. The contents
+column has to fit a 900px window without scrolling. README, *How the reading pages work*.
+
+A class on those pages can also be one the trainer or the check board uses (`.look` and `.step` both
+were). After adding a rule, measure the two boards again.
 
 The trainer has no entry text, just the status line (badges and progress); the check board's
 entry text is one sentence on purpose. Every line of prose above the board is a line taken from

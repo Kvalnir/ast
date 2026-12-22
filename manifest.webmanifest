@@ -25,16 +25,16 @@
       "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Pattern reference",
-      "short_name": "Patterns",
-      "description": "The nine patterns, each on a real position",
+      "name": "Lessons",
+      "short_name": "Lessons",
+      "description": "The nine patterns, a lesson each, on real positions",
       "url": "./index.html",
       "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Cheat sheet",
       "short_name": "Cheat sheet",
-      "description": "All nine on one page: the trigger, the deletion, the trap",
+      "description": "All nine on one sheet: what to look for, what to delete, where it goes wrong",
       "url": "./cheatsheet.html",
       "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }

@@ -19,6 +19,7 @@ import json
 from master_data import TECH, ORDER
 from masterfig import figure, killed
 from mini import mini
+import shell
 
 EX = json.load(open("./master-examples.json"))
 
@@ -39,23 +40,24 @@ def card(t):
         fig = '%s\n      <p class="figcap">%s</p>' % (
             mini(figure(inst, True)),
             ("<b>%s.</b> %s" % (region, kills)) if region else kills)
+    # The argument is the longest thing on the card and the one you need least
+    # often, so it folds. It is on the sheet at all because a chain you cannot
+    # rebuild is one you will not trust.
     return '''
   <article class="card mcard" id="%(id)s">
     <div class="cardhead">
       <span class="eyebrow"><i>%(n)s</i> %(family)s</span>
       <h2><a href="master.html#%(id)s">%(title)s</a></h2>
+      <p class="what">%(what)s</p>
     </div>
     <div class="cardfig">%(fig)s
     </div>
-    <div class="cardbody">
-      <p class="what">%(what)s</p>
-      <dl class="kv">
-        <dt>Look for</dt><dd>%(find)s</dd>
-        <dt>Then delete</dt><dd>%(kill)s</dd>
-        <dt>Because</dt><dd>%(why)s</dd>
-      </dl>
-      <p class="guard"><span>Where it goes wrong</span>%(guard)s</p>
-    </div>
+    <dl class="kv">
+      <div class="look4"><dt>Look for</dt><dd>%(find)s</dd></div>
+      <div class="kill4"><dt>Then delete</dt><dd>%(kill)s</dd></div>
+    </dl>
+    <p class="guard"><span>Where it goes wrong</span>%(guard)s</p>
+    <details class="because"><summary>Why it works</summary><p>%(why)s</p></details>
   </article>''' % dict(t, fig=fig)
 
 
@@ -107,109 +109,72 @@ GLOSSARY = [
     ("Fails safely", "What a technique does on a grid with a mistake in it: finds nothing, rather than finding something wrong. Every technique here does, except the two that rely on the puzzle having one solution."),
 ]
 
-TRIG = "".join(
-    '<li><span class="see">%s</span><span class="try">&rarr; <a href="#%s">%s</a></span></li>' % (see, aid, then)
-    for see, aid, then in TRIGGERS)
+TRIG = shell.triggers(TRIGGERS)
 LOOPLIS = "".join("<li>%s</li>" % s for s in LOOP)
 GLOSS = "".join("<div><dt>%s</dt><dd>%s</dd></div>" % (t, d) for t, d in GLOSSARY)
 
-HTML = f'''<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<!-- This site's own files and nothing else: see the README, "What a page may load". -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Master cheat sheet — Advanced Sudoku Techniques</title>
-<meta name="description" content="The master tier on one page: what to look for, what each technique lets you delete, why it works, and where it goes wrong.">
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#FFFFFF">
-<link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
-<link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="AST">
-<script src="assets/js/theme.js"></script>
-<script src="assets/js/motion.js"></script>
-<link rel="stylesheet" href="assets/css/fonts.css">
-<link rel="stylesheet" href="assets/css/site.css">
-<link rel="expect" href="#bar-ready" blocking="render">
-</head>
+LEGEND = shell.legend([
+    ("b", "Amber cells are the pattern doing the work"),
+    ("l", "Lines connect the pattern: one colour per pair, and a dashed line takes the colours of both pairs it joins"),
+    ("p", "Ringed cells are ends, fins and wings"),
+    ("k", "Struck red digits are the candidates it removes"),
+    ("n", "Grey is the rest of the position; a dot is a cell with more marks than fit")])
+
+HTML = shell.head("Master cheat sheet &mdash; Advanced Sudoku Techniques",
+                  "The master tier on one sheet: what to look for, what each technique lets you delete, why it works, and where it goes wrong.") + f"""
 <body data-page="cheatsheet" data-tier="master">
 <div class="crib">
 
-  <header class="sitebar">
-    <span class="mark"><span class="mark-long">Advanced Sudoku <em>Techniques</em></span><span class="mark-short">AST</span></span>
-    <nav aria-label="Site">
-      <a data-page="trainer" href="trainer.html">Train</a>
-      <a data-page="patterns" aria-current="page" href="master.html">Learn</a>
-      <a data-page="gallery" href="master-gallery.html">Practise</a>
-      <a data-page="check" href="check.html">Check</a>
-    </nav>
-  </header>
+  {shell.bar("patterns", "master")}
+  <script src="assets/js/tier.js"></script>
 <main>
 
-  <header class="cribhead">
-  <div class="viewswitch" role="group" aria-label="Learn: the lesson or the cheat sheet">
-    <a data-page="patterns" href="master.html">Lesson</a>
-    <a data-page="cheatsheet" href="master-cheatsheet.html" aria-current="page">Cheat sheet</a>
-  </div>
-  <script src="assets/js/tier.js"></script>
-    <p class="kicker" id="bar-ready">Master tier · crib notes</p>
-    <h1>Nine more, <em>one page</em>.</h1>
-    <p class="lede">The tier above the nine, boiled down to what to look for, what each one lets you delete and, new on this page, <b>why it works</b>. If you can&rsquo;t rebuild the reasoning, you won&rsquo;t trust a chain enough to act on it. <a href="master.html">The lesson</a> is the long version; the <a href="cheatsheet.html">Advanced cheat sheet</a> still comes first, because everything on it still comes first.</p>
-    <div class="legend cribleg">
-      <p><span class="swatch b"></span> Amber cells are the pattern doing the work</p>
-      <p><span class="swatch l"></span> Lines connect the pattern: one colour per pair, and a dashed line takes the colours of both pairs it joins</p>
-      <p><span class="swatch p"></span> Ringed cells are ends, fins and wings</p>
-      <p><span class="swatch k"></span> Struck red digits are the candidates it removes</p>
-      <p><span class="swatch n"></span> Grey is the rest of the position; a dot is a cell with more marks than fit</p>
-    </div>
-    <p class="galnote">Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. Strong links, fins and the other words are explained in the <a href="#glossary">glossary</a> at the bottom.</p>
+  <header class="cribhead" id="bar-ready">
+    {shell.switch("cheatsheet", "master")}
+    <h1>Nine more, <em>one sheet</em></h1>
+    {shell.tabs("On this sheet", [("cards", "Patterns"), ("triggers", "What you see"), ("loop", "Where they go"), ("glossary", "Words"), ("warning", "Caution")])}
   </header>
 
-  <div class="cards">{CARDS}
-  </div>
+  <section class="view" id="cards" data-home data-title="Master cheat sheet &mdash; Advanced Sudoku Techniques">
+    <h2 class="sr-only">The nine master patterns</h2>
+    {shell.jump([TECH[k] for k in ORDER])}
+    <div class="cards">{CARDS}
+    </div>
+    <h3 class="sub">Reading the figures</h3>
+    {LEGEND}
+    <p class="galnote">Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. Each pattern&rsquo;s name opens its full lesson. The <a href="cheatsheet.html">Advanced sheet</a> still comes first, because everything on it still comes first.</p>
+  </section>
 
-  <section class="block cribblock" id="loop">
-    <span class="eyebrow"><i>A</i> Routine</span>
+  <section class="view cribblock" id="triggers" data-title="What you see, what to try">
+    <h2>What you see, what to try</h2>
+    <p>What you&rsquo;re looking at, and which of the nine it points to. Roughly from the quickest to find to the slowest.</p>
+    <ol class="triage">{TRIG}</ol>
+    <p class="hint">If nothing works, the likeliest explanations are still the simple ones: a missed pointing pair, a wrong digit, or an elimination you made by hand that wasn&rsquo;t sound. Check those three before you go looking for a longer chain.</p>
+  </section>
+
+  <section class="view cribblock" id="loop" data-title="Where these go in the order">
     <h2>Where these go in the order</h2>
     <p>Nothing here is worth a minute while there&rsquo;s a pointing pair you haven&rsquo;t played. Go back to the top whenever you make progress: at this level, one deletion often opens up the quick techniques again.</p>
     <ol class="order">{LOOPLIS}</ol>
   </section>
 
-  <section class="block cribblock" id="triggers">
-    <span class="eyebrow"><i>B</i> Diagnosis</span>
-    <h2>What you see, what to try</h2>
-    <p>What you&rsquo;re looking at, and which of the nine it points to. Roughly from the quickest to find to the slowest.</p>
-    <ol class="triage">{TRIG}</ol>
-    <p class="hint">If nothing works, the likeliest explanations are still the simple ones:<br>a missed pointing pair, a wrong digit, or an elimination you made by hand that wasn&rsquo;t sound.<br>Check those three before you go looking for a longer chain.</p>
-  </section>
-
-  <section class="block cribblock" id="glossary">
-    <span class="eyebrow"><i>C</i> Vocabulary</span>
-    <h2>Glossary</h2>
+  <section class="view cribblock" id="glossary" data-title="Words">
+    <h2>The words</h2>
     <dl class="gloss">{GLOSS}</dl>
   </section>
 
-  <section class="block cribblock" id="warning">
-    <span class="eyebrow"><i>D</i> Caution</span>
+  <section class="view cribblock" id="warning" data-title="Two of these trust the puzzle">
     <h2>Two of these trust the puzzle, not your grid</h2>
     <p>The unique rectangle and BUG+1 rely on the puzzle having exactly one solution. Every other technique on both tiers works only from what&rsquo;s in front of it, and finds nothing on a grid with a mistake in it; these two keep working and confidently give you a wrong elimination instead. The trainer won&rsquo;t offer either unless the digits on your board still lead to a single solution. <a href="master.html#uniqueness">The lesson explains more</a>.</p>
   </section>
 
 </main>
-  <footer>
-    <p>Every figure is a real position from a real puzzle, and every elimination shown was checked against that puzzle&rsquo;s solution before the figure was drawn, using the same code the <a href="trainer.html">trainer</a> runs.</p>
-  </footer>
+<footer>
+  <p>Every figure is a real position from a real puzzle, and every elimination shown was checked against that puzzle&rsquo;s solution before the figure was drawn, using the same code the <a href="trainer.html">trainer</a> runs.</p>
+</footer>
 
 </div>
-<script src="assets/js/pwa.js" defer></script>
-</body>
-</html>
-'''
+""" + shell.close()
 
 open("../master-cheatsheet.html", "w").write(HTML)
 print("master-cheatsheet.html", len(HTML))

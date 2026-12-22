@@ -5,8 +5,8 @@
 <!-- This site's own files and nothing else: see the README, "What a page may load". -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Master techniques — Advanced Sudoku Techniques</title>
-<meta name="description" content="The tier above the nine: unique rectangles, BUG+1, finned fish, kites, empty rectangles, colouring, W-Wings, XY-chains and the alternating inference chain that generates them all.">
+<title>Master techniques &mdash; Advanced Sudoku Techniques</title>
+<meta name="description" content="The tier above the nine: unique rectangles, BUG+1, finned fish, kites, empty rectangles, colouring, W-Wings, XY-chains and the alternating inference chain that generates most of them.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
@@ -17,7 +17,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AST">
 <script src="assets/js/theme.js"></script>
-<script src="assets/js/motion.js"></script>
+<script src="assets/js/motion.js" data-wait="page-ready"></script>
+<script src="assets/js/views.js"></script>
 <link rel="stylesheet" href="assets/css/fonts.css">
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="expect" href="#bar-ready" blocking="render">
@@ -25,100 +26,151 @@
 <body data-page="patterns" data-tier="master">
 <div class="wrap">
 
-<header class="sitebar">
+  <header class="sitebar">
     <span class="mark"><span class="mark-long">Advanced Sudoku <em>Techniques</em></span><span class="mark-short">AST</span></span>
     <nav aria-label="Site">
-      <a data-page="trainer" href="trainer.html">Train</a>
       <a data-page="patterns" aria-current="page" href="master.html">Learn</a>
       <a data-page="gallery" href="master-gallery.html">Practise</a>
+      <a data-page="trainer" href="trainer.html">Train</a>
       <a data-page="check" href="check.html">Check</a>
     </nav>
   </header>
-<main>
-
-  <header class="hero">
-  <div class="viewswitch" role="group" aria-label="Learn: the lesson or the cheat sheet">
-    <a data-page="patterns" href="master.html" aria-current="page">Lesson</a>
-    <a data-page="cheatsheet" href="master-cheatsheet.html">Cheat sheet</a>
-  </div>
   <script src="assets/js/tier.js"></script>
-  <p class="kicker" id="bar-ready">Master tier · beyond the News+ challenging grid</p>
-  <h1>Nine more, and really <em>one idea</em>.</h1>
-  <p class="lede">The <a href="index.html" style="color:var(--accent-text)">Advanced nine</a> will get you through every News+ challenging puzzle and most puzzles an app calls expert. Beyond that, a puzzle will now and then reach a point where the only move is one none of them can find. These are those moves: nine more, and seven of them are the same idea laid out in different ways.</p>
-  <p class="lede">The idea is the <b>strong link</b>: a unit where a digit has exactly two possible squares, so one of them must be right. You already use it: a skyscraper is two strong links that share an end. Once you really understand it, the names below stop being nine separate things to remember.</p>
-  <p class="lede" style="margin-bottom:20px">The other two, the <a href="#unique-rectangle" style="color:var(--accent-text)">unique rectangle</a> and <a href="#bug" style="color:var(--accent-text)">BUG+1</a>, rely on the puzzle having only one solution rather than on what&rsquo;s in the grid, so they&rsquo;re the only techniques here that can be confidently wrong once you&rsquo;ve made a mistake. <a href="#uniqueness" style="color:var(--accent-text)">More on that below</a>; the trainer won&rsquo;t offer either unless your board still leads to a single solution.</p>
-  <div class="legend">
-    <p><span class="swatch b"></span> Amber cells are the pattern doing the work</p>
-    <p><span class="swatch l"></span> Lines connect the pattern: one colour per pair, and a dashed line takes the colours of both pairs it joins</p>
-    <p><span class="swatch p"></span> Ringed cells are the ends, fins or wings</p>
-    <p><span class="swatch k"></span> Struck red digits are the candidates it removes</p>
+<div class="paper">
+  <aside class="rail" id="rail">
+    <div class="railbar">
+      <button class="railbtn" type="button" aria-expanded="false" aria-controls="railpanel"><span class="burger" aria-hidden="true"></span><span class="railat">Contents</span></button>
+      <a class="railstep" data-step="prev" hidden><span class="sr-only">Previous</span></a>
+      <a class="railstep" data-step="next" hidden><span class="sr-only">Next</span></a>
+    </div>
+    <div class="railpanel" id="railpanel">
+      <div class="viewswitch" role="group" aria-label="Learn: the lesson or the cheat sheet">
+        <a data-page="patterns" href="master.html" aria-current="page">Lesson</a>
+        <a data-page="cheatsheet" href="master-cheatsheet.html">Cheat sheet</a>
+      </div>
+      <nav class="toc" aria-label="Lessons" data-views><ul><li><a href="#overview">Overview</a></li></ul><p class="tocgroup">Before you start</p><ul><li><a href="#links">Strong and weak links</a></li></ul><p class="tocgroup">Uniqueness</p><ul><li><a href="#unique-rectangle">Unique rectangle</a></li><li><a href="#bug">BUG+1</a></li></ul><p class="tocgroup">Single digit</p><ul><li><a href="#finned-fish">Finned X-Wing</a></li><li><a href="#kite">2-string kite</a></li><li><a href="#empty-rectangle">Empty rectangle</a></li><li><a href="#colouring">Simple colouring</a></li></ul><p class="tocgroup">Chain</p><ul><li><a href="#w-wing">W-Wing</a></li><li><a href="#xy-chain">XY-chain</a></li><li><a href="#aic">AIC</a></li></ul><p class="tocgroup">At the board</p><ul><li><a href="#order">The order to work in</a></li><li><a href="#uniqueness">The two that trust the puzzle</a></li></ul></nav><p class="tocmore"><a href="index.html">&larr; Advanced tier: the first nine</a></p>
+    </div>
+  </aside>
+<main>
+<h1 class="sr-only" id="bar-ready">The nine master patterns, a lesson each</h1>
+
+<section class="view home" id="overview" data-home data-title="Master techniques &mdash; Advanced Sudoku Techniques">
+  <header class="hero">
+    <p class="kicker">Master tier &middot; beyond the News+ challenging grid</p>
+    <h2 class="headline">Nine more, and really <em>one idea</em>.</h2>
+    <p class="lede">The <a href="index.html">first nine</a> will get you through every News+ challenging puzzle. Beyond that, a puzzle will now and then reach a point where none of them can find a move. These can, and seven of them are one idea laid out in different ways: the <b>strong link</b>, a unit where a digit has exactly two possible squares, so one of them must be right.</p>
+    <p class="ways"><a class="button" href="#links">Start with strong links</a> <a class="button quiet" href="master-cheatsheet.html">Open the cheat sheet</a> <a class="button quiet carryon" hidden>Carry on: <b></b></a></p>
+    <p class="waysnote">New to these? Take the lessons in order; each pattern ends with boards to practise it on. Here to refresh one? Pick it below.</p>
+  </header>
+
+  <h3 class="sub">The patterns</h3>
+  <ul class="pcards"><li><a class="pcard" href="#unique-rectangle"><span class="pfig" aria-hidden="true"><div class="miniwrap"><div class="mini" style="--n:3" role="img" aria-label="four corners"><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class="b"><span class="lab">59</span></i><i class="b"><span class="lab">59</span></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class="xk"><span class="lab">1<s>5</s><s>9</s></span></i><i class="b"><span class="lab">59</span></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="lead c0" style="--i:0" pathLength="1" x1="7.50" y1="1.50" x2="8.50" y2="1.50"/><line class="lead c1" style="--i:5" pathLength="1" x1="7.50" y1="4.50" x2="8.50" y2="4.50"/><line class="lead c2" style="--i:10" pathLength="1" x1="7.50" y1="1.50" x2="7.50" y2="4.50"/><line class="lead c3" style="--i:15" pathLength="1" x1="8.50" y1="1.50" x2="8.50" y2="4.50"/></svg></div></span><span class="ptext"><b>Unique rectangle</b> <span>The same pair on four corners, in two boxes.</span></span></a></li><li><a class="pcard" href="#bug"><span class="pfig" aria-hidden="true"><div class="miniwrap"><div class="mini" style="--n:3" role="img" aria-label="one square with three marks"><i class="p">3</i><i class="p">9</i><i class="p">5</i><i class="bl p">1</i><i class="p">4</i><i class="d">·</i><i class="bl p">8</i><i class="p">6</i><i class="d">·</i><i class="p">7</i><i class="p">1</i><i class="p">8</i><i class="bl p">6</i><i class="p">3</i><i class="d">·</i><i class="bl p">5</i><i class="p">4</i><i class="d">·</i><i class="p">4</i><i class="p">2</i><i class="p">6</i><i class="bl p">5</i><i class="d">·</i><i class="p">8</i><i class="bl d">·</i><i class="p">3</i><i class="p">1</i><i class="bt p">6</i><i class="bt p">8</i><i class="bt p">2</i><i class="bl bt p">4</i><i class="bt p">1</i><i class="bt d">·</i><i class="bl bt d">·</i><i class="bt p">5</i><i class="bt b">379</i><i class="p">9</i><i class="p">4</i><i class="d">·</i><i class="bl p">8</i><i class="p">2</i><i class="p">5</i><i class="bl p">6</i><i class="p">1</i><i class="d">·</i><i class="p">1</i><i class="p">5</i><i class="d">·</i><i class="bl d">·</i><i class="d">·</i><i class="p">6</i><i class="bl p">2</i><i class="p">8</i><i class="p">4</i><i class="bt p">5</i><i class="bt p">7</i><i class="bt p">1</i><i class="bl bt d">·</i><i class="bt p">6</i><i class="bt d">·</i><i class="bl bt p">4</i><i class="bt p">2</i><i class="bt p">8</i><i class="p">8</i><i class="p">3</i><i class="p">9</i><i class="bl p">2</i><i class="p">5</i><i class="p">4</i><i class="bl p">1</i><i class="p">7</i><i class="p">6</i><i class="p">2</i><i class="p">6</i><i class="p">4</i><i class="bl p">7</i><i class="p">8</i><i class="p">1</i><i class="bl p">3</i><i class="p">9</i><i class="p">5</i></div></div></span><span class="ptext"><b>BUG+1</b> <span>Every cell is down to two marks but one.</span></span></a></li><li><a class="pcard" href="#finned-fish"><span class="pfig" aria-hidden="true"><div class="miniwrap"><div class="mini" style="--n:1.16" role="img" aria-label="the 1s"><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl p"><span class="lab">1</span></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl b"><span class="lab">1</span></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="d"><span class="lab">1</span></i><i class="bl d"><span class="lab">1</span></i><i class=""></i><i class="d"><span class="lab">1</span></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt d"><span class="lab">1</span></i><i class="bt d"><span class="lab">1</span></i><i class="bt d"><span class="lab">1</span></i><i class="bl bt"></i><i class="bt d"><span class="lab">1</span></i><i class="bt d"><span class="lab">1</span></i><i class=""></i><i class=""></i><i class=""></i><i class="bl d"><span class="lab">1</span></i><i class="d"><span class="lab">1</span></i><i class=""></i><i class="bl"></i><i class="d"><span class="lab">1</span></i><i class="d"><span class="lab">1</span></i><i class="p"><span class="lab">1</span></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt x"><span class="lab">1</span></i><i class="bt d"><span class="lab">1</span></i><i class="bl bt"></i><i class="bt d"><span class="lab">1</span></i><i class="bt d"><span class="lab">1</span></i><i class=""></i><i class=""></i><i class=""></i><i class="bl b"><span class="lab">1</span></i><i class="b"><span class="lab">1</span></i><i class="r"><span class="lab">1</span></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class="p"><span class="lab">1</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="cross c0" style="--i:0" x1="3.50" y1="1.50" x2="4.50" y2="7.50"/></svg></div></span><span class="ptext"><b>Finned X-Wing</b> <span>An X-Wing with a spot too many, in one box.</span></span></a></li><li><a class="pcard" href="#kite"><span class="pfig" aria-hidden="true"><div class="miniwrap"><div class="mini" style="--n:1.16" role="img" aria-label="the 5s"><i class="b"><span class="lab">5</span></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class="r"><span class="lab">5</span></i><i class=""></i><i class=""></i><i class="b"><span class="lab">5</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class="d"><span class="lab">5</span></i><i class="d"><span class="lab">5</span></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class="p"><span class="lab">5</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt d"><span class="lab">5</span></i><i class="bt"></i><i class="bt"></i><i class="bl bt d"><span class="lab">5</span></i><i class="bt"></i><i class="bt d"><span class="lab">5</span></i><i class="bl bt"></i><i class="bt d"><span class="lab">5</span></i><i class="bt d"><span class="lab">5</span></i><i class=""></i><i class="r"><span class="lab">5</span></i><i class=""></i><i class="bl d"><span class="lab">5</span></i><i class=""></i><i class=""></i><i class="bl"></i><i class="x"><span class="lab">5</span></i><i class="d"><span class="lab">5</span></i><i class=""></i><i class=""></i><i class=""></i><i class="bl d"><span class="lab">5</span></i><i class=""></i><i class="d"><span class="lab">5</span></i><i class="bl"></i><i class="d"><span class="lab">5</span></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt p"><span class="lab">5</span></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class="p"><span class="lab">5</span></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl d"><span class="lab">5</span></i><i class=""></i><i class="d"><span class="lab">5</span></i><i class="bl"></i><i class=""></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="lead c0" style="--i:0" pathLength="1" x1="7.50" y1="0.50" x2="0.50" y2="0.50"/><line class="lead c1" style="--i:5" pathLength="1" x1="1.50" y1="1.50" x2="1.50" y2="4.50"/><line class="cross c0" style="--i:10" x1="0.50" y1="0.50" x2="1.00" y2="1.00"/><line class="cross c1" style="--i:10" x1="1.50" y1="1.50" x2="1.00" y2="1.00"/></svg></div></span><span class="ptext"><b>2-string kite</b> <span>A row and a column that meet in a box.</span></span></a></li><li><a class="pcard" href="#empty-rectangle"><span class="pfig" aria-hidden="true"><div class="miniwrap"><div class="mini" style="--n:1" role="img" aria-label="the 5s"><i class="d"><span class="lab">5</span></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl tint"></i><i class="tint b"><span class="lab">5</span></i><i class="tint"></i><i class=""></i><i class="b"><span class="lab">5</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl tint"></i><i class="tint b"><span class="lab">5</span></i><i class="tint b"><span class="lab">5</span></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class="p"><span class="lab">5</span></i><i class=""></i><i class="bl tint"></i><i class="tint"></i><i class="tint"></i><i class="bt d"><span class="lab">5</span></i><i class="bt"></i><i class="bt"></i><i class="bl bt d"><span class="lab">5</span></i><i class="bt"></i><i class="bt d"><span class="lab">5</span></i><i class="bl bt"></i><i class="bt d"><span class="lab">5</span></i><i class="bt d"><span class="lab">5</span></i><i class=""></i><i class="b"><span class="lab">5</span></i><i class=""></i><i class="bl d"><span class="lab">5</span></i><i class=""></i><i class=""></i><i class="bl"></i><i class="x"><span class="lab">5</span></i><i class="d"><span class="lab">5</span></i><i class=""></i><i class=""></i><i class=""></i><i class="bl d"><span class="lab">5</span></i><i class=""></i><i class="d"><span class="lab">5</span></i><i class="bl"></i><i class="d"><span class="lab">5</span></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt p"><span class="lab">5</span></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class="p"><span class="lab">5</span></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl d"><span class="lab">5</span></i><i class=""></i><i class="d"><span class="lab">5</span></i><i class="bl"></i><i class=""></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="lead c0" style="--i:0" pathLength="1" x1="1.50" y1="1.50" x2="1.50" y2="4.50"/><line class="cross c0" style="--i:5" x1="1.50" y1="4.50" x2="7.50" y2="4.50"/></svg></div></span><span class="ptext"><b>Empty rectangle</b> <span>A box whose spots make an L.</span></span></a></li><li><a class="pcard" href="#colouring"><span class="pfig" aria-hidden="true"><div class="miniwrap"><div class="mini" style="--n:1" role="img" aria-label="the 2s"><i class="b"><span class="lab">2</span></i><i class=""></i><i class=""></i><i class="bl d"><span class="lab">2</span></i><i class="d"><span class="lab">2</span></i><i class="d"><span class="lab">2</span></i><i class="bl"></i><i class=""></i><i class=""></i><i class="b"><span class="lab">2</span></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl b"><span class="lab">2</span></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl d"><span class="lab">2</span></i><i class=""></i><i class="d"><span class="lab">2</span></i><i class="bl b"><span class="lab">2</span></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt p"><span class="lab">2</span></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl d"><span class="lab">2</span></i><i class="d"><span class="lab">2</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class="p"><span class="lab">2</span></i><i class="bt x"><span class="lab">2</span></i><i class="bt"></i><i class="bt d"><span class="lab">2</span></i><i class="bl bt"></i><i class="bt d"><span class="lab">2</span></i><i class="bt d"><span class="lab">2</span></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class="p"><span class="lab">2</span></i><i class=""></i><i class="x"><span class="lab">2</span></i><i class=""></i><i class="d"><span class="lab">2</span></i><i class="bl d"><span class="lab">2</span></i><i class=""></i><i class="d"><span class="lab">2</span></i><i class="bl"></i><i class=""></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="lead c0" style="--i:0" pathLength="1" x1="0.50" y1="1.50" x2="6.50" y2="1.50"/><line class="lead c1" style="--i:5" pathLength="1" x1="6.50" y1="1.50" x2="6.50" y2="2.50"/><line class="lead c2" style="--i:10" pathLength="1" x1="0.50" y1="0.50" x2="0.50" y2="1.50"/></svg></div></span><span class="ptext"><b>Simple colouring</b> <span>One digit&rsquo;s strong links, in two colours.</span></span></a></li><li><a class="pcard" href="#w-wing"><span class="pfig" aria-hidden="true"><div class="miniwrap"><div class="mini" style="--n:4" role="img" aria-label="4 squares and their marks"><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class="b"><span class="lab">58</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class="r"><span class="lab">59</span></i><i class="xk"><span class="lab">5<s>9</s></span></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt xk"><span class="lab">135<s>9</s></span></i><i class="bt"></i><i class=""></i><i class="b"><span class="lab">58</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class="xk"><span class="lab">15<s>9</s></span></i><i class="r"><span class="lab">59</span></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="cross c0" style="--i:0" x1="7.50" y1="1.50" x2="1.50" y2="1.50"/><line class="lead c0" style="--i:5" pathLength="1" x1="1.50" y1="1.50" x2="1.50" y2="4.50"/><line class="cross c0" style="--i:10" x1="1.50" y1="4.50" x2="8.50" y2="4.50"/></svg></div></span><span class="ptext"><b>W-Wing</b> <span>Two matching pairs, joined by a strong link.</span></span></a></li><li><a class="pcard" href="#xy-chain"><span class="pfig" aria-hidden="true"><div class="miniwrap"><div class="mini" style="--n:4" role="img" aria-label="4 squares and their marks"><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class="r"><span class="lab">58</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl xk"><span class="lab">26<s>8</s></span></i><i class="xk"><span class="lab">56<s>8</s>9</span></i><i class=""></i><i class=""></i><i class="b"><span class="lab">48</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class="r"><span class="lab">48</span></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class="b"><span class="lab">58</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="lead c0" style="--i:0" pathLength="1" x1="1.50" y1="1.50" x2="1.50" y2="4.50"/><line class="lead c1" style="--i:5" pathLength="1" x1="1.50" y1="4.50" x2="1.50" y2="2.50"/><line class="lead c2" style="--i:10" pathLength="1" x1="1.50" y1="2.50" x2="7.50" y2="2.50"/></svg></div></span><span class="ptext"><b>XY-chain</b> <span>Two-mark cells in a line, ending where it began.</span></span></a></li><li><a class="pcard" href="#aic"><span class="pfig" aria-hidden="true"><div class="miniwrap"><div class="mini" style="--n:4.64" role="img" aria-label="4 squares and their marks"><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class="r"><span class="lab">358</span></i><i class="b"><span class="lab">1238</span></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class="xk"><span class="lab"><s>3</s>478</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class="r"><span class="lab">3467</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="b"><span class="lab">2367</span></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="lead c0" style="--i:0" pathLength="1" x1="1.50" y1="1.50" x2="2.50" y2="1.50"/><line class="cross c0" style="--i:5" x1="2.50" y1="1.50" x2="2.50" y2="5.00"/><line class="cross c1" style="--i:5" x1="2.50" y1="8.50" x2="2.50" y2="5.00"/><line class="lead c1" style="--i:10" pathLength="1" x1="2.50" y1="8.50" x2="1.50" y2="7.50"/></svg></div></span><span class="ptext"><b>AIC</b> <span>Strong, weak, strong: the one behind the rest.</span></span></a></li></ul>
+
+  <div class="cols three">
+    <div>
+      <h3 class="sub">Before you start</h3>
+      <ul class="onward">
+        <li><a href="#links"><b>Strong and weak links</b> <span>The two ideas this whole tier rests on.</span></a></li>
+        <li><a href="index.html"><b>Advanced tier</b> <span>The first nine, which still come first in every puzzle.</span></a></li>
+      </ul>
+    </div>
+    <div>
+      <h3 class="sub">At the board</h3>
+      <ul class="onward">
+        <li><a href="#order"><b>The order to work in</b> <span>What to look for once the first nine run out.</span></a></li>
+        <li><a href="#uniqueness"><b>The two that trust the puzzle</b> <span>Why the unique rectangle and BUG+1 need care.</span></a></li>
+      </ul>
+    </div>
+    <div>
+      <h3 class="sub">Put it to work</h3>
+      <ul class="onward">
+        <li><a href="master-gallery.html"><b>Practise</b> <span>Each pattern on nine boards, three of them fakes.</span></a></li>
+        <li><a href="trainer.html"><b>Train</b> <span>A live board that tells you which patterns are in it.</span></a></li>
+        <li><a href="check.html"><b>Check</b> <span>Copy in squares from another screen and test them.</span></a></li>
+      </ul>
+    </div>
   </div>
-  <p class="galnote">Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. Strong links are explained just below, and the other words these techniques use, like <i>fin</i> and <i>far end</i>, are collected in <a href="master-cheatsheet.html#glossary">the cheat sheet&rsquo;s glossary</a>.</p>
-</header>
 
-<nav aria-label="Techniques"><a href="#unique-rectangle">Unique rectangle</a><a href="#bug">BUG+1</a><a href="#finned-fish">Finned X-Wing</a><a href="#kite">2-string kite</a><a href="#empty-rectangle">Empty rectangle</a><a href="#colouring">Simple colouring</a><a href="#w-wing">W-Wing</a><a href="#xy-chain">XY-chain</a><a href="#aic">AIC</a></nav>
+  <h3 class="sub">Reading the figures</h3>
+  <div class="legend"><p><span class="swatch b"></span> Amber cells are the pattern doing the work</p><p><span class="swatch l"></span> Lines connect the pattern: one colour per pair, and a dashed line takes the colours of both pairs it joins</p><p><span class="swatch p"></span> Ringed cells are the ends, fins or wings</p><p><span class="swatch k"></span> Struck red digits are the candidates it removes</p></div>
+  <p class="galnote">Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. The words these techniques use, like <i>fin</i> and <i>far end</i>, are collected on <a href="master-cheatsheet.html#glossary">the cheat sheet</a>.</p>
+</section>
 
-<section class="block mblock" id="links">
-  <span class="eyebrow"><i>10</i> Groundwork</span>
-  <h2>Strong links, weak links, and what a chain is</h2>
+<section class="view block" id="links" data-title="Strong and weak links">
+  <header class="viewhead">
+    <span class="eyebrow">Before you start</span>
+    <h2>Strong links, weak links, and what a chain is</h2>
+  </header>
+  <div class="cols">
+    <div>
   <p>This whole tier rests on two ideas, and it&rsquo;s worth being able to state them exactly.</p>
   <ul>
     <li><b>A strong link</b> joins two candidates where <i>at least one is true</i>. There are two kinds: a unit with exactly two places for a digit, and a cell with exactly two candidates. You can count both, and counting them is the whole skill.</li>
     <li><b>A weak link</b> joins two candidates where <i>at most one is true</i>: the same digit in two cells of a unit, or two digits in one cell. These are everywhere; they&rsquo;re just the rules of sudoku.</li>
   </ul>
-  <p>Alternate them, starting and ending with a strong link, and you have a chain that proves <b>at least one of its two ends is true</b>. That one sentence is the whole of the <a href="#aic">alternating inference chain</a>, or AIC, and all but two of the named patterns below (the unique rectangle and BUG+1) are particular short chains that come up often enough to have been given names. You don&rsquo;t have to think of them that way to use them, but when none of the nine works, thinking of them that way is what lets you build a chain of your own.</p>
-  <h3>What this changes about scanning</h3>
-  <p>On the Advanced tier, the question you scan with is <i>where can this digit go?</i> Up here it&rsquo;s <i>which lines have exactly two spots?</i> It&rsquo;s a different question about the same board, and you can answer it while you&rsquo;re already counting for X-Wings. Write the two-spot lines down as you find them. Half the techniques below are just two entries from that list compared side by side.</p>
+  <p>Alternate them, starting and ending with a strong link, and you have a chain that proves <b>at least one of its two ends is true</b>. That one sentence is the whole of the <a href="#aic">alternating inference chain</a>, or AIC, and all but two of the named patterns (the unique rectangle and BUG+1) are particular short chains that come up often enough to have been given names. You don&rsquo;t have to think of them that way to use them, but when none of the nine works, thinking of them that way is what lets you build a chain of your own.</p>
+    </div>
+    <div>
+  <h3 class="top">What this changes about scanning</h3>
+  <p>On the Advanced tier, the question you scan with is <i>where can this digit go?</i> Up here it&rsquo;s <i>which lines have exactly two spots?</i> It&rsquo;s a different question about the same board, and you can answer it while you&rsquo;re already counting for X-Wings. Write the two-spot lines down as you find them. Half the techniques here are just two entries from that list compared side by side.</p>
+    </div>
+  </div>
+  <footer class="viewfoot"><nav class="steps2" aria-label="Previous and next"><a class="step prev" href="#overview"><span>Previous</span> Overview</a><a class="step next" href="#unique-rectangle"><span>Next</span> Unique rectangle</a></nav></footer>
 </section>
 
-<section class="block mblock" id="unique-rectangle">
-  <span class="eyebrow"><i>11</i> Uniqueness</span>
-  <h2>Unique rectangle</h2>
-  <p class="mwhat">Four cells at the corners of a rectangle, in exactly two boxes, all four able to hold the same two digits.</p>
-  <div class="mrow">
+<section class="view case" id="unique-rectangle" data-title="Unique rectangle">
+  <header class="viewhead">
+    <span class="eyebrow"><i>10</i> Uniqueness</span>
+    <h2>Unique rectangle</h2>
+    <p class="look">Four cells at the corners of a rectangle, in exactly two boxes, all four able to hold the same two digits.</p>
+  </header>
+  <div class="pair">
       <figure class="mfig">
         <div class="miniwrap"><div class="mini" style="--n:3" role="img" aria-label="four corners"><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class="b"><span class="lab">59</span></i><i class="b"><span class="lab">59</span></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class="xk"><span class="lab">1<s>5</s><s>9</s></span></i><i class="b"><span class="lab">59</span></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="lead c0" style="--i:0" pathLength="1" x1="7.50" y1="1.50" x2="8.50" y2="1.50"/><line class="lead c1" style="--i:5" pathLength="1" x1="7.50" y1="4.50" x2="8.50" y2="4.50"/><line class="lead c2" style="--i:10" pathLength="1" x1="7.50" y1="1.50" x2="7.50" y2="4.50"/><line class="lead c3" style="--i:15" pathLength="1" x1="8.50" y1="1.50" x2="8.50" y2="4.50"/></svg></div>
         <figcaption class="figcap"><b>rows 2 and 5, columns 8 and 9.</b> r5c8 loses its 5 and 9.</figcaption>
       </figure>
-    <div class="mbody">
+    <div class="say">
+      <h3 class="sub">Why it works</h3>
       <p class="mwhy">If all four corners held nothing but <b>A</b> and <b>B</b>, you could fill them in
              two different ways: swap A and B in all four corners and every row, column and box
              still works. That would give the puzzle two solutions, and a published puzzle only
              has one. So the position in front of you can&rsquo;t end up like that: whatever
              stops the swap has to be true.</p>
-      <p class="mcase"><span>On the board beside this</span>r2c8, r2c9 and r5c9 are all 5/9 on a rectangle in two boxes. If r5c8 were 5 or 9 as well, the four could swap and the puzzle would have two solutions, so it must be one of its other candidates.</p>
-      <dl class="kv">
-        <dt>Find it</dt><dd>Every time you write a bi-value pair, glance along its row and column for the
+      <p class="mcase"><span>On this board</span>r2c8, r2c9 and r5c9 are all 5/9 on a rectangle in two boxes. If r5c8 were 5 or 9 as well, the four could swap and the puzzle would have two solutions, so it must be one of its other candidates.</p>
+      <div class="scan"><span>How to find it</span><p>Every time you write a bi-value pair, glance along its row and column for the
              same pair again. Two matching pairs on one line is your cue; then look at the two
-             cells that would complete the rectangle, and count the boxes.</dd>
-        <dt>Then delete</dt><dd><b>Type 1</b>: three corners hold just the pair and the fourth has extra
+             cells that would complete the rectangle, and count the boxes.</p>
+        <span>Then delete</span><p><b>Type 1</b>: three corners hold just the pair and the fourth has extra
              candidates. The fourth loses both pair digits, which usually solves it outright.
              <b>Type 2</b>: all four hold the pair, but two of them have the same single extra
              candidate. One of those two must be that extra digit, so every cell that sees both
-             loses it.</dd>
-      </dl>
-      <p class="guard"><span>Where it goes wrong</span><b>Two boxes, not four.</b> Across four boxes, the swap would leave a box
+             loses it.</p></div>
+    </div>
+    <p class="watch"><span>Where it goes wrong</span><b>Two boxes, not four.</b> Across four boxes, the swap would leave a box
              missing a digit, so there&rsquo;s nothing to rule out and no argument at all. Four
              corners with the same pair across four boxes is the most common mistake at this
              level, and it looks just as convincing as the real thing.</p>
-      <p class="mcost">One of only two techniques on the site that rely on the puzzle having one
+  </div>
+  <div class="auto long"><span>Is it worth looking for?</span><p>One of only two techniques on the site that rely on the puzzle having one
              solution rather than on what&rsquo;s in the grid. On a grid where you&rsquo;ve
              already made a mistake, they keep working and confidently give you a wrong answer,
              so the trainer won&rsquo;t offer either unless the digits on the board still lead to
-             exactly one solution.</p>
-    </div>
-  </div>
+             exactly one solution.</p></div>
+  <footer class="viewfoot"><ul class="onward"><li><a href="master-gallery.html#unique-rectangle"><b>Spot it</b> <span>Nine figures, and three of them are fakes.</span></a></li><li><a href="trainer.html#drill=unique-rectangle"><b>Play it</b> <span>A live board where it&rsquo;s the next move.</span></a></li></ul><nav class="steps2" aria-label="Previous and next"><a class="step prev" href="#links"><span>Previous</span> Strong and weak links</a><a class="step next" href="#bug"><span>Next</span> BUG+1</a></nav></footer>
 </section>
-<section class="block mblock" id="bug">
-  <span class="eyebrow"><i>12</i> Uniqueness</span>
-  <h2>BUG+1</h2>
-  <p class="mwhat">Every unsolved cell is down to two candidates except one, which has three.</p>
-  <div class="mrow">
+<section class="view case" id="bug" data-title="BUG+1">
+  <header class="viewhead">
+    <span class="eyebrow"><i>11</i> Uniqueness</span>
+    <h2>BUG+1</h2>
+    <p class="look">Every unsolved cell is down to two candidates except one, which has three.</p>
+  </header>
+  <div class="pair">
       <figure class="mfig">
         <div class="miniwrap"><div class="mini" style="--n:3" role="img" aria-label="one square with three marks"><i class="p">3</i><i class="p">9</i><i class="p">5</i><i class="bl p">1</i><i class="p">4</i><i class="d">·</i><i class="bl p">8</i><i class="p">6</i><i class="d">·</i><i class="p">7</i><i class="p">1</i><i class="p">8</i><i class="bl p">6</i><i class="p">3</i><i class="d">·</i><i class="bl p">5</i><i class="p">4</i><i class="d">·</i><i class="p">4</i><i class="p">2</i><i class="p">6</i><i class="bl p">5</i><i class="d">·</i><i class="p">8</i><i class="bl d">·</i><i class="p">3</i><i class="p">1</i><i class="bt p">6</i><i class="bt p">8</i><i class="bt p">2</i><i class="bl bt p">4</i><i class="bt p">1</i><i class="bt d">·</i><i class="bl bt d">·</i><i class="bt p">5</i><i class="bt b">379</i><i class="p">9</i><i class="p">4</i><i class="d">·</i><i class="bl p">8</i><i class="p">2</i><i class="p">5</i><i class="bl p">6</i><i class="p">1</i><i class="d">·</i><i class="p">1</i><i class="p">5</i><i class="d">·</i><i class="bl d">·</i><i class="d">·</i><i class="p">6</i><i class="bl p">2</i><i class="p">8</i><i class="p">4</i><i class="bt p">5</i><i class="bt p">7</i><i class="bt p">1</i><i class="bl bt d">·</i><i class="bt p">6</i><i class="bt d">·</i><i class="bl bt p">4</i><i class="bt p">2</i><i class="bt p">8</i><i class="p">8</i><i class="p">3</i><i class="p">9</i><i class="bl p">2</i><i class="p">5</i><i class="p">4</i><i class="bl p">1</i><i class="p">7</i><i class="p">6</i><i class="p">2</i><i class="p">6</i><i class="p">4</i><i class="bl p">7</i><i class="p">8</i><i class="p">1</i><i class="bl p">3</i><i class="p">9</i><i class="p">5</i></div></div>
         <figcaption class="figcap"><b>BUG+1.</b> r4c9 is the 7.</figcaption>
       </figure>
-    <div class="mbody">
+    <div class="say">
+      <h3 class="sub">Why it works</h3>
       <p class="mwhy">Picture a grid where every unsolved cell has two candidates and every digit has
              exactly two places to go in every unit. That&rsquo;s called a <i>bivalue universal
              grave</i>, or BUG (bivalue just means two candidates), and its solutions come in
@@ -127,281 +179,286 @@
              position from that grave. Take the extra candidate away and the
              puzzle would have an even number of solutions. It has exactly one, so the extra
              candidate must be the answer in that cell.</p>
-      <p class="mcase"><span>On the board beside this</span>Every unsolved square has two candidates except r4c9, which has three. If you took the 7 out of it, every digit would have exactly two places in every unit, and a grid like that can’t have just one solution. So r4c9 is the 7.</p>
-      <dl class="kv">
-        <dt>Find it</dt><dd>You don&rsquo;t look for this one; you notice it. Late in a hard puzzle, when
+      <p class="mcase"><span>On this board</span>Every unsolved square has two candidates except r4c9, which has three. If you took the 7 out of it, every digit would have exactly two places in every unit, and a grid like that can’t have just one solution. So r4c9 is the 7.</p>
+      <div class="scan"><span>How to find it</span><p>You don&rsquo;t look for this one; you notice it. Late in a hard puzzle, when
              the marks have thinned out to pairs everywhere, look for the one cell that still has
-             three.</dd>
-        <dt>Then delete</dt><dd>A digit placed outright, which is rare enough at this level to be worth checking for.</dd>
-      </dl>
-      <p class="guard"><span>Where it goes wrong</span>Three candidates in one cell isn&rsquo;t enough on its own. <b>Every other
+             three.</p>
+        <span>Then delete</span><p>A digit placed outright, which is rare enough at this level to be worth checking for.</p></div>
+    </div>
+    <p class="watch"><span>Where it goes wrong</span>Three candidates in one cell isn&rsquo;t enough on its own. <b>Every other
              unsolved cell must hold exactly two</b>, and taking the digit out must leave every
              digit with exactly two places in every unit. A unit where the counts read one, three,
              two has a hidden single in it and is nothing like a grave. The trainer checks the
              whole board before it offers this, and so should you.</p>
-      <p class="mcost">An endgame move, and you won&rsquo;t see it twice in one puzzle. It&rsquo;s
+  </div>
+  <div class="auto"><span>Is it worth looking for?</span><p>An endgame move, and you won&rsquo;t see it twice in one puzzle. It&rsquo;s
              worth knowing because when it does come up it&rsquo;s instant, and because it&rsquo;s
              the clearest small proof in sudoku that knowing there&rsquo;s only one solution
-             tells you something.</p>
-    </div>
-  </div>
+             tells you something.</p></div>
+  <footer class="viewfoot"><ul class="onward"><li><a href="trainer.html#drill=bug"><b>Play it</b> <span>A live board where it&rsquo;s the next move.</span></a></li></ul><nav class="steps2" aria-label="Previous and next"><a class="step prev" href="#unique-rectangle"><span>Previous</span> Unique rectangle</a><a class="step next" href="#finned-fish"><span>Next</span> Finned X-Wing</a></nav></footer>
 </section>
-<section class="block mblock" id="finned-fish">
-  <span class="eyebrow"><i>13</i> Single digit</span>
-  <h2>Finned X-Wing</h2>
-  <p class="mwhat">An X-Wing with one or two extra spots in one of its lines, all inside a single box.</p>
-  <div class="mrow">
+<section class="view case" id="finned-fish" data-title="Finned X-Wing">
+  <header class="viewhead">
+    <span class="eyebrow"><i>12</i> Single digit</span>
+    <h2>Finned X-Wing</h2>
+    <p class="look">An X-Wing with one or two extra spots in one of its lines, all inside a single box.</p>
+  </header>
+  <div class="pair">
       <figure class="mfig">
         <div class="miniwrap"><div class="mini" style="--n:1.16" role="img" aria-label="the 1s"><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl p"><span class="lab">1</span></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl b"><span class="lab">1</span></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="d"><span class="lab">1</span></i><i class="bl d"><span class="lab">1</span></i><i class=""></i><i class="d"><span class="lab">1</span></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt d"><span class="lab">1</span></i><i class="bt d"><span class="lab">1</span></i><i class="bt d"><span class="lab">1</span></i><i class="bl bt"></i><i class="bt d"><span class="lab">1</span></i><i class="bt d"><span class="lab">1</span></i><i class=""></i><i class=""></i><i class=""></i><i class="bl d"><span class="lab">1</span></i><i class="d"><span class="lab">1</span></i><i class=""></i><i class="bl"></i><i class="d"><span class="lab">1</span></i><i class="d"><span class="lab">1</span></i><i class="p"><span class="lab">1</span></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt x"><span class="lab">1</span></i><i class="bt d"><span class="lab">1</span></i><i class="bl bt"></i><i class="bt d"><span class="lab">1</span></i><i class="bt d"><span class="lab">1</span></i><i class=""></i><i class=""></i><i class=""></i><i class="bl b"><span class="lab">1</span></i><i class="b"><span class="lab">1</span></i><i class="r"><span class="lab">1</span></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class="p"><span class="lab">1</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="cross c0" style="--i:0" x1="3.50" y1="1.50" x2="4.50" y2="7.50"/></svg></div>
         <figcaption class="figcap"><b>rows 2 and 8.</b> r7c5 loses its 1.</figcaption>
       </figure>
-    <div class="mbody">
+    <div class="say">
+      <h3 class="sub">Why it works</h3>
       <p class="mwhy">Either the extra spots (the fins) are all wrong, in which case what&rsquo;s left
              is a plain X-Wing and its eliminations hold, or one of the fins is the digit. A cell
              that&rsquo;s in one of the X-Wing&rsquo;s <i>crossing lines</i> (the two columns its
              spots line up in, if its lines are rows) <i>and</i> sees every fin loses the digit
              either way. Since the fins share a box, seeing all of them means being in
              that box.</p>
-      <p class="mcase"><span>On the board beside this</span>The 1s in rows 2 and 8 would be an X-Wing on columns 4 and 5 if it weren’t for r8c6, in box 8. So either the X-Wing is real or the 1 is on a fin, and any square in that box and those columns loses it either way.</p>
-      <dl class="kv">
-        <dt>Find it</dt><dd>This is the pattern you&rsquo;ve already half found and thrown away. Whenever a
+      <p class="mcase"><span>On this board</span>The 1s in rows 2 and 8 would be an X-Wing on columns 4 and 5 if it weren’t for r8c6, in box 8. So either the X-Wing is real or the 1 is on a fin, and any square in that box and those columns loses it either way.</p>
+      <div class="scan"><span>How to find it</span><p>This is the pattern you&rsquo;ve already half found and thrown away. Whenever a
              line has three spots instead of two, don&rsquo;t give up on the X-Wing: check
              whether the third spot is in the same box as one of the corners. If it is, you have
-             a move.</dd>
-        <dt>Then delete</dt><dd>The digit, from the crossing lines, but only inside the fin&rsquo;s box.
+             a move.</p>
+        <span>Then delete</span><p>The digit, from the crossing lines, but only inside the fin&rsquo;s box.
              That&rsquo;s usually one or two cells, and they&rsquo;re cells the plain X-Wing
-             would have cleared anyway.</dd>
-      </dl>
-      <p class="guard"><span>Where it goes wrong</span><b>All the fins in one box.</b> If the extra spots are in different boxes, no
+             would have cleared anyway.</p></div>
+    </div>
+    <p class="watch"><span>Where it goes wrong</span><b>All the fins in one box.</b> If the extra spots are in different boxes, no
              cell sees all of them, so nothing survives the second case. Also check you have the
              right box: the eliminations are where the crossing lines pass through the fin&rsquo;s
              box, not the whole crossing line.</p>
-      <p class="mcost">The best value at this level. It costs nothing extra to look for, since
-             you&rsquo;re already counting spots per line for the X-Wing, and it turns a scan
-             that usually fails into one that often pays off.</p>
-    </div>
   </div>
+  <div class="auto"><span>Is it worth looking for?</span><p>The best value at this level. It costs nothing extra to look for, since
+             you&rsquo;re already counting spots per line for the X-Wing, and it turns a scan
+             that usually fails into one that often pays off.</p></div>
+  <footer class="viewfoot"><ul class="onward"><li><a href="master-gallery.html#finned-fish"><b>Spot it</b> <span>Nine figures, and three of them are fakes.</span></a></li><li><a href="trainer.html#drill=finned-fish"><b>Play it</b> <span>A live board where it&rsquo;s the next move.</span></a></li></ul><nav class="steps2" aria-label="Previous and next"><a class="step prev" href="#bug"><span>Previous</span> BUG+1</a><a class="step next" href="#kite"><span>Next</span> 2-string kite</a></nav></footer>
 </section>
-<section class="block mblock" id="kite">
-  <span class="eyebrow"><i>14</i> Single digit</span>
-  <h2>2-string kite</h2>
-  <p class="mwhat">A row and a column with exactly two spots each for one digit, where one spot from each is in the same box.</p>
-  <div class="mrow">
+<section class="view case" id="kite" data-title="2-string kite">
+  <header class="viewhead">
+    <span class="eyebrow"><i>13</i> Single digit</span>
+    <h2>2-string kite</h2>
+    <p class="look">A row and a column with exactly two spots each for one digit, where one spot from each is in the same box.</p>
+  </header>
+  <div class="pair">
       <figure class="mfig">
         <div class="miniwrap"><div class="mini" style="--n:1.16" role="img" aria-label="the 5s"><i class="b"><span class="lab">5</span></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class="r"><span class="lab">5</span></i><i class=""></i><i class=""></i><i class="b"><span class="lab">5</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class="d"><span class="lab">5</span></i><i class="d"><span class="lab">5</span></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class="p"><span class="lab">5</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt d"><span class="lab">5</span></i><i class="bt"></i><i class="bt"></i><i class="bl bt d"><span class="lab">5</span></i><i class="bt"></i><i class="bt d"><span class="lab">5</span></i><i class="bl bt"></i><i class="bt d"><span class="lab">5</span></i><i class="bt d"><span class="lab">5</span></i><i class=""></i><i class="r"><span class="lab">5</span></i><i class=""></i><i class="bl d"><span class="lab">5</span></i><i class=""></i><i class=""></i><i class="bl"></i><i class="x"><span class="lab">5</span></i><i class="d"><span class="lab">5</span></i><i class=""></i><i class=""></i><i class=""></i><i class="bl d"><span class="lab">5</span></i><i class=""></i><i class="d"><span class="lab">5</span></i><i class="bl"></i><i class="d"><span class="lab">5</span></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt p"><span class="lab">5</span></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class="p"><span class="lab">5</span></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl d"><span class="lab">5</span></i><i class=""></i><i class="d"><span class="lab">5</span></i><i class="bl"></i><i class=""></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="lead c0" style="--i:0" pathLength="1" x1="7.50" y1="0.50" x2="0.50" y2="0.50"/><line class="lead c1" style="--i:5" pathLength="1" x1="1.50" y1="1.50" x2="1.50" y2="4.50"/><line class="cross c0" style="--i:10" x1="0.50" y1="0.50" x2="1.00" y2="1.00"/><line class="cross c1" style="--i:10" x1="1.50" y1="1.50" x2="1.00" y2="1.00"/></svg></div>
         <figcaption class="figcap"><b>row 1 and column 2.</b> r5c8 loses its 5.</figcaption>
       </figure>
-    <div class="mbody">
+    <div class="say">
+      <h3 class="sub">Why it works</h3>
       <p class="mwhy">Each line is a strong link: one of its two spots is the digit. One spot from each
              line sits in the shared box; call those two the <i>near ends</i>, and the other two
              the <i>far ends</i>. The near ends see each other, so they can&rsquo;t both be it. At least one of them
              isn&rsquo;t, and whichever it is, the other end of its line must be the digit. So
              <b>one of the two far ends is the digit</b>, and anything that sees both far ends
              can&rsquo;t be.</p>
-      <p class="mcase"><span>On the board beside this</span>Row 1 and column 2 have two 5s each, and their near ends, r1c1 and r2c2, share box 1, so they can’t both be the 5. That means r1c8 or r5c2 is, and any square that sees both loses it.</p>
-      <dl class="kv">
-        <dt>Find it</dt><dd>Highlight one digit and write down every line with exactly two spots. Then look
+      <p class="mcase"><span>On this board</span>Row 1 and column 2 have two 5s each, and their near ends, r1c1 and r2c2, share box 1, so they can’t both be the 5. That means r1c8 or r5c2 is, and any square that sees both loses it.</p>
+      <div class="scan"><span>How to find it</span><p>Highlight one digit and write down every line with exactly two spots. Then look
              for a row and a column from that list that each have a spot in the same box. The far
              ends are the ones that do the work, and they&rsquo;re usually nowhere near each
-             other.</dd>
-        <dt>Then delete</dt><dd>The digit, from every cell that sees both far ends. Often that&rsquo;s just one cell.</dd>
-      </dl>
-      <p class="guard"><span>Where it goes wrong</span>If the near ends share a <i>line</i> rather than a box, it&rsquo;s the
+             other.</p>
+        <span>Then delete</span><p>The digit, from every cell that sees both far ends. Often that&rsquo;s just one cell.</p></div>
+    </div>
+    <p class="watch"><span>Where it goes wrong</span>If the near ends share a <i>line</i> rather than a box, it&rsquo;s the
              skyscraper you already know. If the far ends also line up, it&rsquo;s an X-Wing. And
              if the near ends have nothing in common, there&rsquo;s no pattern here: two strong
              links that never meet prove nothing.</p>
-      <p class="mcost">The same scan as the skyscraper, with one more box check. Learn them as one
-             habit: two strong links, and the only question is where their ends meet.</p>
-    </div>
   </div>
+  <div class="auto"><span>Is it worth looking for?</span><p>The same scan as the skyscraper, with one more box check. Learn them as one
+             habit: two strong links, and the only question is where their ends meet.</p></div>
+  <footer class="viewfoot"><ul class="onward"><li><a href="master-gallery.html#kite"><b>Spot it</b> <span>Nine figures, and three of them are fakes.</span></a></li><li><a href="trainer.html#drill=kite"><b>Play it</b> <span>A live board where it&rsquo;s the next move.</span></a></li></ul><nav class="steps2" aria-label="Previous and next"><a class="step prev" href="#finned-fish"><span>Previous</span> Finned X-Wing</a><a class="step next" href="#empty-rectangle"><span>Next</span> Empty rectangle</a></nav></footer>
 </section>
-<section class="block mblock" id="empty-rectangle">
-  <span class="eyebrow"><i>15</i> Single digit</span>
-  <h2>Empty rectangle</h2>
-  <p class="mwhat">A box where every spot for one digit lies on one row and one column of it, plus a strong link elsewhere on the board.</p>
-  <div class="mrow">
+<section class="view case" id="empty-rectangle" data-title="Empty rectangle">
+  <header class="viewhead">
+    <span class="eyebrow"><i>14</i> Single digit</span>
+    <h2>Empty rectangle</h2>
+    <p class="look">A box where every spot for one digit lies on one row and one column of it, plus a strong link elsewhere on the board.</p>
+  </header>
+  <div class="pair">
       <figure class="mfig">
         <div class="miniwrap"><div class="mini" style="--n:1" role="img" aria-label="the 5s"><i class="d"><span class="lab">5</span></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl tint"></i><i class="tint b"><span class="lab">5</span></i><i class="tint"></i><i class=""></i><i class="b"><span class="lab">5</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl tint"></i><i class="tint b"><span class="lab">5</span></i><i class="tint b"><span class="lab">5</span></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class="p"><span class="lab">5</span></i><i class=""></i><i class="bl tint"></i><i class="tint"></i><i class="tint"></i><i class="bt d"><span class="lab">5</span></i><i class="bt"></i><i class="bt"></i><i class="bl bt d"><span class="lab">5</span></i><i class="bt"></i><i class="bt d"><span class="lab">5</span></i><i class="bl bt"></i><i class="bt d"><span class="lab">5</span></i><i class="bt d"><span class="lab">5</span></i><i class=""></i><i class="b"><span class="lab">5</span></i><i class=""></i><i class="bl d"><span class="lab">5</span></i><i class=""></i><i class=""></i><i class="bl"></i><i class="x"><span class="lab">5</span></i><i class="d"><span class="lab">5</span></i><i class=""></i><i class=""></i><i class=""></i><i class="bl d"><span class="lab">5</span></i><i class=""></i><i class="d"><span class="lab">5</span></i><i class="bl"></i><i class="d"><span class="lab">5</span></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt p"><span class="lab">5</span></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class="p"><span class="lab">5</span></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl d"><span class="lab">5</span></i><i class=""></i><i class="d"><span class="lab">5</span></i><i class="bl"></i><i class=""></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="lead c0" style="--i:0" pathLength="1" x1="1.50" y1="1.50" x2="1.50" y2="4.50"/><line class="cross c0" style="--i:5" x1="1.50" y1="4.50" x2="7.50" y2="4.50"/></svg></div>
         <figcaption class="figcap"><b>box 3, row 2 and column 8.</b> r5c8 loses its 5.</figcaption>
       </figure>
-    <div class="mbody">
+    <div class="say">
+      <h3 class="sub">Why it works</h3>
       <p class="mwhy">The box has to have the digit somewhere, and every place it could go is on that
              row or that column, so <b>the box&rsquo;s digit is on one line or the other</b>. Now
              take a strong link on the same digit with one end on the box&rsquo;s row. If that
              end is the digit, the box can&rsquo;t use its row, so it must use its column. If it
              isn&rsquo;t, the link&rsquo;s other end is the digit. Either way, the cell where the
              far end&rsquo;s line crosses the box&rsquo;s column can&rsquo;t be the digit.</p>
-      <p class="mcase"><span>On the board beside this</span>In box 3, the 5s are all in row 2 or column 8, so the box’s 5 is on one of those two lines. r2c2 and r5c2 are a strong link: if r2c2 is the 5, the box’s 5 must be in the column, and if it isn’t, r5c2 is. Either way, r5c8 loses the 5.</p>
-      <dl class="kv">
-        <dt>Find it</dt><dd>Highlight a digit and look at each box that has three or four spots left. Check
+      <p class="mcase"><span>On this board</span>In box 3, the 5s are all in row 2 or column 8, so the box’s 5 is on one of those two lines. r2c2 and r5c2 are a strong link: if r2c2 is the 5, the box’s 5 must be in the column, and if it isn’t, r5c2 is. Either way, r5c8 loses the 5.</p>
+      <div class="scan"><span>How to find it</span><p>Highlight a digit and look at each box that has three or four spots left. Check
              whether they fit an L: one row plus one column, leaving a 2&times;2 block of the box
              empty. That empty block is where the name comes from. Then look along the row and
-             the column for a line with exactly two spots.</dd>
-        <dt>Then delete</dt><dd>One cell, almost always. It&rsquo;s a precise move rather than a broad one.</dd>
-      </dl>
-      <p class="guard"><span>Where it goes wrong</span>The box&rsquo;s spots must really need both lines. If they&rsquo;re all on one
+             the column for a line with exactly two spots.</p>
+        <span>Then delete</span><p>One cell, almost always. It&rsquo;s a precise move rather than a broad one.</p></div>
+    </div>
+    <p class="watch"><span>Where it goes wrong</span>The box&rsquo;s spots must really need both lines. If they&rsquo;re all on one
              line, it&rsquo;s a pointing pair, which is simpler and which you should have found
              already. And the strong link has to reach the box&rsquo;s row or column with its
              <i>near</i> end, outside the box itself.</p>
-      <p class="mcost">Fiddlier to see than the kite, but worth it: empty rectangles are common, and
-             this is the one master technique that reads a box rather than a line.</p>
-    </div>
   </div>
+  <div class="auto"><span>Is it worth looking for?</span><p>Fiddlier to see than the kite, but worth it: empty rectangles are common, and
+             this is the one master technique that reads a box rather than a line.</p></div>
+  <footer class="viewfoot"><ul class="onward"><li><a href="master-gallery.html#empty-rectangle"><b>Spot it</b> <span>Nine figures, and three of them are fakes.</span></a></li><li><a href="trainer.html#drill=empty-rectangle"><b>Play it</b> <span>A live board where it&rsquo;s the next move.</span></a></li></ul><nav class="steps2" aria-label="Previous and next"><a class="step prev" href="#kite"><span>Previous</span> 2-string kite</a><a class="step next" href="#colouring"><span>Next</span> Simple colouring</a></nav></footer>
 </section>
-<section class="block mblock" id="colouring">
-  <span class="eyebrow"><i>16</i> Single digit</span>
-  <h2>Simple colouring</h2>
-  <p class="mwhat">Every strong link for one digit, followed together, with the spots coloured in two alternating colours.</p>
-  <div class="mrow">
+<section class="view case" id="colouring" data-title="Simple colouring">
+  <header class="viewhead">
+    <span class="eyebrow"><i>15</i> Single digit</span>
+    <h2>Simple colouring</h2>
+    <p class="look">Every strong link for one digit, followed together, with the spots coloured in two alternating colours.</p>
+  </header>
+  <div class="pair">
       <figure class="mfig">
         <div class="miniwrap"><div class="mini" style="--n:1" role="img" aria-label="the 2s"><i class="b"><span class="lab">2</span></i><i class=""></i><i class=""></i><i class="bl d"><span class="lab">2</span></i><i class="d"><span class="lab">2</span></i><i class="d"><span class="lab">2</span></i><i class="bl"></i><i class=""></i><i class=""></i><i class="b"><span class="lab">2</span></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl b"><span class="lab">2</span></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl d"><span class="lab">2</span></i><i class=""></i><i class="d"><span class="lab">2</span></i><i class="bl b"><span class="lab">2</span></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt p"><span class="lab">2</span></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl d"><span class="lab">2</span></i><i class="d"><span class="lab">2</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class="p"><span class="lab">2</span></i><i class="bt x"><span class="lab">2</span></i><i class="bt"></i><i class="bt d"><span class="lab">2</span></i><i class="bl bt"></i><i class="bt d"><span class="lab">2</span></i><i class="bt d"><span class="lab">2</span></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class="p"><span class="lab">2</span></i><i class=""></i><i class="x"><span class="lab">2</span></i><i class=""></i><i class="d"><span class="lab">2</span></i><i class="bl d"><span class="lab">2</span></i><i class=""></i><i class="d"><span class="lab">2</span></i><i class="bl"></i><i class=""></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="lead c0" style="--i:0" pathLength="1" x1="0.50" y1="1.50" x2="6.50" y2="1.50"/><line class="lead c1" style="--i:5" pathLength="1" x1="6.50" y1="1.50" x2="6.50" y2="2.50"/><line class="lead c2" style="--i:10" pathLength="1" x1="0.50" y1="0.50" x2="0.50" y2="1.50"/></svg></div>
         <figcaption class="figcap"><b>4 linked squares on the 2.</b> r7c1 and r9c1 lose the 2.</figcaption>
       </figure>
-    <div class="mbody">
+    <div class="say">
+      <h3 class="sub">Why it works</h3>
       <p class="mwhy">Along a strong link, exactly one end is the digit, so a chain of them alternates:
              true, false, true, false. Colour the spots alternately and one colour is all true and
              the other all false; you just don&rsquo;t know which. Two things follow. <b>If two
              cells of the same colour share a unit</b>, that colour can&rsquo;t be the true one,
              so every cell of that colour loses the digit. <b>If a cell outside the chain sees
              both colours</b>, it loses the digit whichever colour turns out to be true.</p>
-      <p class="mcase"><span>On the board beside this</span>The 2’s strong links join 4 squares in a chain, coloured alternately. One colour is true, and r7c1 and r9c1 see both colours, so whichever colour is true, they lose the 2.</p>
-      <dl class="kv">
-        <dt>Find it</dt><dd>Pick a digit, find any row, column or box with exactly two spots, and start
+      <p class="mcase"><span>On this board</span>The 2’s strong links join 4 squares in a chain, coloured alternately. One colour is true, and r7c1 and r9c1 see both colours, so whichever colour is true, they lose the 2.</p>
+      <div class="scan"><span>How to find it</span><p>Pick a digit, find any row, column or box with exactly two spots, and start
              following: from each end, look for another unit with two spots that runs through it.
              Mark the cells alternately as you go (on paper, circles and crosses). Four or five
-             cells in, you usually have your answer.</dd>
-        <dt>Then delete</dt><dd>Either a whole colour, which can be half a dozen candidates at once, or every
-             cell that sees both colours. This is the furthest-reaching move at this level.</dd>
-      </dl>
-      <p class="guard"><span>Where it goes wrong</span>Only ever follow <b>strong</b> links: units with exactly two spots. A unit with
+             cells in, you usually have your answer.</p>
+        <span>Then delete</span><p>Either a whole colour, which can be half a dozen candidates at once, or every
+             cell that sees both colours. This is the furthest-reaching move at this level.</p></div>
+    </div>
+    <p class="watch"><span>Where it goes wrong</span>Only ever follow <b>strong</b> links: units with exactly two spots. A unit with
              three isn&rsquo;t a link and will colour your grid into nonsense. If following the
              links round gives one cell both colours, stop: the position already contradicts
              itself, which means an earlier elimination was wrong.</p>
-      <p class="mcost">If you only learn one, learn this. The skyscraper, the kite and many X-Wings are
-             special cases of it, and all it needs is a pencil, not a new idea.</p>
-    </div>
   </div>
+  <div class="auto"><span>Is it worth looking for?</span><p>If you only learn one, learn this. The skyscraper, the kite and many X-Wings are
+             special cases of it, and all it needs is a pencil, not a new idea.</p></div>
+  <footer class="viewfoot"><ul class="onward"><li><a href="master-gallery.html#colouring"><b>Spot it</b> <span>Nine figures, and three of them are fakes.</span></a></li><li><a href="trainer.html#drill=colouring"><b>Play it</b> <span>A live board where it&rsquo;s the next move.</span></a></li></ul><nav class="steps2" aria-label="Previous and next"><a class="step prev" href="#empty-rectangle"><span>Previous</span> Empty rectangle</a><a class="step next" href="#w-wing"><span>Next</span> W-Wing</a></nav></footer>
 </section>
-<section class="block mblock" id="w-wing">
-  <span class="eyebrow"><i>17</i> Chain</span>
-  <h2>W-Wing</h2>
-  <p class="mwhat">Two cells holding the same two candidates, connected by a strong link on one of those digits.</p>
-  <div class="mrow">
+<section class="view case" id="w-wing" data-title="W-Wing">
+  <header class="viewhead">
+    <span class="eyebrow"><i>16</i> Chain</span>
+    <h2>W-Wing</h2>
+    <p class="look">Two cells holding the same two candidates, connected by a strong link on one of those digits.</p>
+  </header>
+  <div class="pair">
       <figure class="mfig">
         <div class="miniwrap"><div class="mini" style="--n:4" role="img" aria-label="4 squares and their marks"><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class="b"><span class="lab">58</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class="r"><span class="lab">59</span></i><i class="xk"><span class="lab">5<s>9</s></span></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt xk"><span class="lab">135<s>9</s></span></i><i class="bt"></i><i class=""></i><i class="b"><span class="lab">58</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class="xk"><span class="lab">15<s>9</s></span></i><i class="r"><span class="lab">59</span></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="cross c0" style="--i:0" x1="7.50" y1="1.50" x2="1.50" y2="1.50"/><line class="lead c0" style="--i:5" pathLength="1" x1="1.50" y1="1.50" x2="1.50" y2="4.50"/><line class="cross c0" style="--i:10" x1="1.50" y1="4.50" x2="8.50" y2="4.50"/></svg></div>
         <figcaption class="figcap"><b>r2c8 and r5c9, linked on the 5.</b> r2c9, r4c8 and r5c8 lose the 9.</figcaption>
       </figure>
-    <div class="mbody">
+    <div class="say">
+      <h3 class="sub">Why it works</h3>
       <p class="mwhy">Call the pair <b>A</b>/<b>B</b>, and say the strong link is on B, with one end
              seeing the first cell and the other end seeing the second. One of those two ends is
              a B. If it&rsquo;s the end next to the first cell, that cell can&rsquo;t be B, so
              it&rsquo;s A. If it&rsquo;s the other end, the second cell is A. <b>Either way, one
              of the pair is an A</b>, so anything that sees both of them can&rsquo;t be.</p>
-      <p class="mcase"><span>On the board beside this</span>r2c8 and r5c9 are both 5/9, and r2c2 and r5c2 are the only 5s in column 2. One of those two is the 5, which rules out the 5 in r2c8 or r5c9, so one of the pair must be the 9, and any square that sees both loses it.</p>
-      <dl class="kv">
-        <dt>Find it</dt><dd>Your bi-value cells are already circled. Look for the same pair twice, in cells
+      <p class="mcase"><span>On this board</span>r2c8 and r5c9 are both 5/9, and r2c2 and r5c2 are the only 5s in column 2. One of those two is the 5, which rules out the 5 in r2c8 or r5c9, so one of the pair must be the 9, and any square that sees both loses it.</p>
+      <div class="scan"><span>How to find it</span><p>Your bi-value cells are already circled. Look for the same pair twice, in cells
              that <i>don&rsquo;t</i> see each other. Then check whether some unit has exactly two
-             spots for one of the two digits, placed so that each end sees one of the cells.</dd>
-        <dt>Then delete</dt><dd>The other digit, from every cell that sees both cells of the pair.</dd>
-      </dl>
-      <p class="guard"><span>Where it goes wrong</span>The two cells must hold <b>exactly</b> the same two digits and must not see
+             spots for one of the two digits, placed so that each end sees one of the cells.</p>
+        <span>Then delete</span><p>The other digit, from every cell that sees both cells of the pair.</p></div>
+    </div>
+    <p class="watch"><span>Where it goes wrong</span>The two cells must hold <b>exactly</b> the same two digits and must not see
              each other. If they do see each other, you have a naked pair and should have used it
              already. And the link must be a real strong link on one of the pair&rsquo;s own
              digits.</p>
-      <p class="mcost">Quick once your bi-value cells are circled, and it reaches across the board in a
-             way the XY-Wing can&rsquo;t: the two cells don&rsquo;t need to see each other at
-             all.</p>
-    </div>
   </div>
+  <div class="auto"><span>Is it worth looking for?</span><p>Quick once your bi-value cells are circled, and it reaches across the board in a
+             way the XY-Wing can&rsquo;t: the two cells don&rsquo;t need to see each other at
+             all.</p></div>
+  <footer class="viewfoot"><ul class="onward"><li><a href="master-gallery.html#w-wing"><b>Spot it</b> <span>Nine figures, and three of them are fakes.</span></a></li><li><a href="trainer.html#drill=w-wing"><b>Play it</b> <span>A live board where it&rsquo;s the next move.</span></a></li></ul><nav class="steps2" aria-label="Previous and next"><a class="step prev" href="#colouring"><span>Previous</span> Simple colouring</a><a class="step next" href="#xy-chain"><span>Next</span> XY-chain</a></nav></footer>
 </section>
-<section class="block mblock" id="xy-chain">
-  <span class="eyebrow"><i>18</i> Chain</span>
-  <h2>XY-chain</h2>
-  <p class="mwhat">A line of two-candidate cells, each seeing the next and sharing a digit with it, that starts and ends on the same digit.</p>
-  <div class="mrow">
+<section class="view case" id="xy-chain" data-title="XY-chain">
+  <header class="viewhead">
+    <span class="eyebrow"><i>17</i> Chain</span>
+    <h2>XY-chain</h2>
+    <p class="look">A line of two-candidate cells, each seeing the next and sharing a digit with it, that starts and ends on the same digit.</p>
+  </header>
+  <div class="pair">
       <figure class="mfig">
         <div class="miniwrap"><div class="mini" style="--n:4" role="img" aria-label="4 squares and their marks"><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class="r"><span class="lab">58</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl xk"><span class="lab">26<s>8</s></span></i><i class="xk"><span class="lab">56<s>8</s>9</span></i><i class=""></i><i class=""></i><i class="b"><span class="lab">48</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class="r"><span class="lab">48</span></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class="b"><span class="lab">58</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="lead c0" style="--i:0" pathLength="1" x1="1.50" y1="1.50" x2="1.50" y2="4.50"/><line class="lead c1" style="--i:5" pathLength="1" x1="1.50" y1="4.50" x2="1.50" y2="2.50"/><line class="lead c2" style="--i:10" pathLength="1" x1="1.50" y1="2.50" x2="7.50" y2="2.50"/></svg></div>
         <figcaption class="figcap"><b>4 two-mark squares, r2c2 to r3c8.</b> r2c7 and r2c8 lose the 8.</figcaption>
       </figure>
-    <div class="mbody">
+    <div class="say">
+      <h3 class="sub">Why it works</h3>
       <p class="mwhy">Suppose the first cell isn&rsquo;t <b>Z</b>. Then it&rsquo;s its other digit.
              The next cell sees it and shares that digit, so it must be its own other digit, and
              so on down the chain. Follow it to the end and the last cell has to be Z. So
              <b>either the first cell is Z or the last one is</b>, and anything that sees both
              ends loses Z.</p>
-      <p class="mcase"><span>On the board beside this</span>Follow the chain r2c2 → r5c2 → r3c2 → r3c8: each square shares a digit with the next, and both ends can be 8. If r2c2 isn’t the 8, every square along the chain is forced in turn, and r3c8 ends up as the 8. So one of them is, and any square that sees both loses the 8.</p>
-      <dl class="kv">
-        <dt>Find it</dt><dd>Start from a bi-value cell and pick one of its digits as the one you&rsquo;re
+      <p class="mcase"><span>On this board</span>Follow the chain r2c2 → r5c2 → r3c2 → r3c8: each square shares a digit with the next, and both ends can be 8. If r2c2 isn’t the 8, every square along the chain is forced in turn, and r3c8 ends up as the 8. So one of them is, and any square that sees both loses the 8.</p>
+      <div class="scan"><span>How to find it</span><p>Start from a bi-value cell and pick one of its digits as the one you&rsquo;re
              chasing. Step to a neighbour that shares its other digit, and keep stepping. Four
              links is a normal length; if you haven&rsquo;t come back to your starting digit by
-             six, start somewhere else.</dd>
-        <dt>Then delete</dt><dd>The chased digit, from every cell that sees both ends of the chain.</dd>
-      </dl>
-      <p class="guard"><span>Where it goes wrong</span>Every cell in the chain must have <b>exactly two</b> candidates. A cell with
+             six, start somewhere else.</p>
+        <span>Then delete</span><p>The chased digit, from every cell that sees both ends of the chain.</p></div>
+    </div>
+    <p class="watch"><span>Where it goes wrong</span>Every cell in the chain must have <b>exactly two</b> candidates. A cell with
              three breaks the chain, because ruling out one digit no longer forces the other. And
              the chain has to end on the digit it started on: ending on a different one proves
              nothing.</p>
-      <p class="mcost">The XY-Wing with more links, found with the same scan. It&rsquo;s also the
-             easiest chain to check afterwards, which makes it the right one to trust first.</p>
-    </div>
   </div>
+  <div class="auto"><span>Is it worth looking for?</span><p>The XY-Wing with more links, found with the same scan. It&rsquo;s also the
+             easiest chain to check afterwards, which makes it the right one to trust first.</p></div>
+  <footer class="viewfoot"><ul class="onward"><li><a href="master-gallery.html#xy-chain"><b>Spot it</b> <span>Nine figures, and three of them are fakes.</span></a></li><li><a href="trainer.html#drill=xy-chain"><b>Play it</b> <span>A live board where it&rsquo;s the next move.</span></a></li></ul><nav class="steps2" aria-label="Previous and next"><a class="step prev" href="#w-wing"><span>Previous</span> W-Wing</a><a class="step next" href="#aic"><span>Next</span> AIC</a></nav></footer>
 </section>
-<section class="block mblock" id="aic">
-  <span class="eyebrow"><i>19</i> Chain</span>
-  <h2>AIC</h2>
-  <p class="mwhat">Short for alternating inference chain: a chain that alternates strong and weak links, and starts and ends with a strong one.</p>
-  <div class="mrow">
+<section class="view case" id="aic" data-title="AIC">
+  <header class="viewhead">
+    <span class="eyebrow"><i>18</i> Chain</span>
+    <h2>AIC</h2>
+    <p class="look">Short for alternating inference chain: a chain that alternates strong and weak links, and starts and ends with a strong one.</p>
+  </header>
+  <div class="pair">
       <figure class="mfig">
         <div class="miniwrap"><div class="mini" style="--n:4.64" role="img" aria-label="4 squares and their marks"><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class="r"><span class="lab">358</span></i><i class="b"><span class="lab">1238</span></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class="xk"><span class="lab"><s>3</s>478</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class="bl bt"></i><i class="bt"></i><i class="bt"></i><i class=""></i><i class="r"><span class="lab">3467</span></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="b"><span class="lab">2367</span></i><i class="bl"></i><i class=""></i><i class=""></i><i class="bl"></i><i class=""></i><i class=""></i></div><svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"><line class="lead c0" style="--i:0" pathLength="1" x1="1.50" y1="1.50" x2="2.50" y2="1.50"/><line class="cross c0" style="--i:5" x1="2.50" y1="1.50" x2="2.50" y2="5.00"/><line class="cross c1" style="--i:5" x1="2.50" y1="8.50" x2="2.50" y2="5.00"/><line class="lead c1" style="--i:10" pathLength="1" x1="2.50" y1="8.50" x2="1.50" y2="7.50"/></svg></div>
         <figcaption class="figcap"><b>3 links, r2c2 to r8c2.</b> r3c2 loses its 3.</figcaption>
       </figure>
-    <div class="mbody">
+    <div class="say">
+      <h3 class="sub">Why it works</h3>
       <p class="mwhy">A <b>strong</b> link says at least one of two things is true; a <b>weak</b> link
              says at most one of them is. Alternate them, starting and ending with a strong link,
              and the chain proves that <b>at least one of its two ends is true</b>. That&rsquo;s
-             all there is to it, and it&rsquo;s why six of the eight techniques above are
+             all there is to it, and it&rsquo;s why six of the
+             other eight techniques here are
              variations rather than separate facts: all but the unique rectangle and BUG+1 are
              short AICs that come up often enough to have been given names. What you can remove depends on the two ends. If they&rsquo;re
              the same digit, everything that sees both loses it. If they&rsquo;re different
              digits in cells that see each other, neither end can hold the other&rsquo;s digit.
              If they&rsquo;re two digits in the same cell, every other candidate in that cell
              goes.</p>
-      <p class="mcase"><span>On the board beside this</span>The chain 3 in r2c2 = 3 in r2c3 − 3 in r9c3 = 3 in r8c2 alternates strong links (=) and weak ones (−), so at least one of its two ends is true. Both ends are the 3, so any square that sees both loses it.</p>
-      <dl class="kv">
-        <dt>Find it</dt><dd>Not by scanning, but by starting somewhere promising and following links. Take a
+      <p class="mcase"><span>On this board</span>The chain 3 in r2c2 = 3 in r2c3 − 3 in r9c3 = 3 in r8c2 alternates strong links (=) and weak ones (−), so at least one of its two ends is true. Both ends are the 3, so any square that sees both loses it.</p>
+      <div class="scan"><span>How to find it</span><p>Not by scanning, but by starting somewhere promising and following links. Take a
              candidate that&rsquo;s part of a strong link, follow the link, then leave the cell
              you land on by a weak link, and repeat. Keep the chain short enough to check: three
-             links is a normal find, and five is a long one.</dd>
-        <dt>Then delete</dt><dd>Whatever the two ends allow, which is why the ends are the only part worth writing down.</dd>
-      </dl>
-      <p class="guard"><span>Where it goes wrong</span>The links must really alternate, and the chain must start and end with a strong
+             links is a normal find, and five is a long one.</p>
+        <span>Then delete</span><p>Whatever the two ends allow, which is why the ends are the only part worth writing down.</p></div>
+    </div>
+    <p class="watch"><span>Where it goes wrong</span>The links must really alternate, and the chain must start and end with a strong
              link. A chain that ends on a weak link proves nothing, whatever it looks like. A
              strong link is a unit with <b>exactly two</b> spots for the digit, or a cell with
              exactly two candidates; anything looser is a weak link in disguise.</p>
-      <p class="mcost">The general case, and the last thing to try. The trainer only looks for one when
-             there&rsquo;s nothing simpler on the board, because an AIC that does the same job as
-             a pointing pair tells you nothing new.</p>
-    </div>
   </div>
+  <div class="auto"><span>Is it worth looking for?</span><p>The general case, and the last thing to try. The trainer only looks for one when
+             there&rsquo;s nothing simpler on the board, because an AIC that does the same job as
+             a pointing pair tells you nothing new.</p></div>
+  <footer class="viewfoot"><ul class="onward"><li><a href="master-gallery.html#aic"><b>Spot it</b> <span>Nine figures, and three of them are fakes.</span></a></li><li><a href="trainer.html#drill=aic"><b>Play it</b> <span>A live board where it&rsquo;s the next move.</span></a></li></ul><nav class="steps2" aria-label="Previous and next"><a class="step prev" href="#xy-chain"><span>Previous</span> XY-chain</a><a class="step next" href="#order"><span>Next</span> The order to work in</a></nav></footer>
 </section>
 
-<section class="block mblock" id="uniqueness">
-  <span class="eyebrow"><i>20</i> Caution</span>
-  <h2>The two that trust the puzzle</h2>
-  <p>Every other technique on this site, on both tiers, works only from the grid in front of you. Give one a position with a wrong digit or a mistaken elimination in it, and it either finds nothing or finds something that contradicts something else, and you discover the mistake. That&rsquo;s worth spelling out: when something&rsquo;s wrong, they <b>fail safely</b>.</p>
-  <p>The unique rectangle and BUG+1 don&rsquo;t. They rely on the puzzle having exactly one solution, which is a fact about the puzzle rather than your marks, and it stays true however badly you&rsquo;ve messed up the grid. So they keep working after you&rsquo;ve made a mistake, and what they give you is a confident, specific, wrong elimination, in exactly the situation this site spends so much time warning about.</p>
-  <p>Two things follow, and they&rsquo;re why these two are included here, when the Advanced tier leaves them out:</p>
-  <ul>
-    <li><b>The trainer holds them back.</b> It won&rsquo;t offer either unless the digits on your board still lead to exactly one solution. That catches a wrong digit straight away. It can&rsquo;t catch a candidate you crossed out by mistake, because nothing can: your notes are your own claim about the position.</li>
-    <li><b>Use them where the puzzle is guaranteed.</b> A puzzle from an app has one solution by design, and an app that checks your entries as you go removes the rest of the risk. On a printed puzzle from who knows where, or one you&rsquo;ve been fighting for an hour, make them the last thing you try, not the first.</li>
-  </ul>
-  <p>The <a href="index.html#uniqueness">note at the end of the Advanced lesson</a> makes the same point from the other side, and explains why the deadly pattern is a footnote there but a technique here.</p>
-</section>
-
-<section class="block mblock" id="order">
-  <span class="eyebrow"><i>21</i> Method</span>
-  <h2>The order to work in, master edition</h2>
-  <p>The Advanced routine still comes first, all of it, every time. Nothing here is worth a minute of your time while there&rsquo;s a pointing pair you haven&rsquo;t played, and even at this level, when you&rsquo;re stuck, the likeliest reason by far is still a quick move you missed or a wrong digit several steps back.</p>
+<section class="view block" id="order" data-title="The order to work in">
+  <header class="viewhead">
+    <span class="eyebrow">At the board</span>
+    <h2>The order to work in, master edition</h2>
+    <p>The Advanced routine still comes first, all of it, every time. Nothing here is worth a minute of your time while there&rsquo;s a pointing pair you haven&rsquo;t played, and even at this level, when you&rsquo;re stuck, the likeliest reason by far is still a quick move you missed or a wrong digit several steps back.</p>
+  </header>
+  <div class="cols">
+    <div>
   <ol class="order">
     <li>Work through the <a href="index.html#order">Advanced order</a> to the end: singles, locked candidates, pairs and triples, X-Wing, skyscraper, swordfish, XY-Wing.</li>
     <li><b>Unique rectangle.</b> Easy to spot if your bi-value cells are circled: you&rsquo;re looking for the same pair twice on one line.</li>
@@ -412,17 +469,47 @@
     <li><b>AIC</b>, built by hand from wherever the position looks most constrained. If you&rsquo;ve got this far, expect a chain of three links, or five at the most.</li>
     <li><b>BUG+1</b> isn&rsquo;t on this list because you don&rsquo;t look for it. You notice it late in the puzzle, when every square is down to two.</li>
   </ol>
-  <h3>What comes after these</h3>
+    </div>
+    <div>
+  <h3 class="top">What comes after these</h3>
   <p>Almost nothing you&rsquo;ll need. The next level up is about <b>sets</b> rather than chains (almost locked sets, Sue de Coq, death blossom), and after that about searching: forcing chains, Nishio, and eventually just trying a digit and seeing what breaks. They&rsquo;re left out on purpose, for the same reason the Advanced lesson stops where it does: once a technique is rarer than the mistakes you&rsquo;d make looking for it, it costs you more than it gives back.</p>
   <p>If a puzzle beats every technique on both tiers, the realistic explanations, most likely first, are: a quick move you missed, a wrong digit, an elimination you made by hand that wasn&rsquo;t sound, or a puzzle that really does need a search. The first three cover almost every case.</p>
+    </div>
+  </div>
+  <footer class="viewfoot"><nav class="steps2" aria-label="Previous and next"><a class="step prev" href="#aic"><span>Previous</span> AIC</a><a class="step next" href="#uniqueness"><span>Next</span> The two that trust the puzzle</a></nav></footer>
+</section>
+
+<section class="view block" id="uniqueness" data-title="The two that trust the puzzle">
+  <header class="viewhead">
+    <span class="eyebrow">At the board</span>
+    <h2>The two that trust the puzzle</h2>
+  </header>
+  <div class="cols">
+    <div>
+  <p>Every other technique on this site, on both tiers, works only from the grid in front of you. Give one a position with a wrong digit or a mistaken elimination in it, and it either finds nothing or finds something that contradicts something else, and you discover the mistake. That&rsquo;s worth spelling out: when something&rsquo;s wrong, they <b>fail safely</b>.</p>
+  <p>The unique rectangle and BUG+1 don&rsquo;t. They rely on the puzzle having exactly one solution, which is a fact about the puzzle rather than your marks, and it stays true however badly you&rsquo;ve messed up the grid. So they keep working after you&rsquo;ve made a mistake, and what they give you is a confident, specific, wrong elimination, in exactly the situation this site spends so much time warning about.</p>
+    </div>
+    <div>
+  <p>Two things follow, and they&rsquo;re why these two are included here, when the Advanced tier leaves them out:</p>
+  <ul>
+    <li><b>The trainer holds them back.</b> It won&rsquo;t offer either unless the digits on your board still lead to exactly one solution. That catches a wrong digit straight away. It can&rsquo;t catch a candidate you crossed out by mistake, because nothing can: your notes are your own claim about the position.</li>
+    <li><b>Use them where the puzzle is guaranteed.</b> A puzzle from an app has one solution by design, and an app that checks your entries as you go removes the rest of the risk. On a printed puzzle from who knows where, or one you&rsquo;ve been fighting for an hour, make them the last thing you try, not the first.</li>
+  </ul>
+  <p>The <a href="index.html#uniqueness">last lesson on the Advanced tier</a> makes the same point from the other side, and explains why the deadly pattern is a footnote there but a technique here.</p>
+    </div>
+  </div>
+  <footer class="viewfoot"><nav class="steps2" aria-label="Previous and next"><a class="step prev" href="#order"><span>Previous</span> The order to work in</a></nav></footer>
 </section>
 
 </main>
+</div>
 <footer>
-  <p>Every position on this page is a real point in a real puzzle with one solution, and every elimination shown has been checked against that solution, using the same code the <a href="trainer.html">trainer</a> runs. The trainer is the place to practise these. The nine that come before these are on the <a href="index.html">Advanced tier</a>.</p>
+  <p>Every position in these lessons is a real point in a real puzzle with one solution, and every elimination shown has been checked against that solution, using the same code the <a href="trainer.html">trainer</a> runs.</p>
 </footer>
 
 </div>
+<script src="assets/js/reveal.js"></script>
+<i id="page-ready" hidden></i>
 <script src="assets/js/pwa.js" defer></script>
 </body>
 </html>

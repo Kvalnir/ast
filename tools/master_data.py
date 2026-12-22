@@ -22,7 +22,7 @@ ORDER = ["unique-rectangle", "bug", "finned-fish", "kite", "empty-rectangle",
 
 TECH = {
     "unique-rectangle": dict(
-        id="unique-rectangle", key="unique_rect", n="11", family="Uniqueness",
+        id="unique-rectangle", key="unique_rect", n="10", family="Uniqueness",
         title="Unique rectangle",
         what="Four cells at the corners of a rectangle, in exactly two boxes, all four able to hold the same two digits.",
         why="""If all four corners held nothing but <b>A</b> and <b>B</b>, you could fill them in
@@ -49,7 +49,7 @@ TECH = {
              exactly one solution."""),
 
     "bug": dict(
-        id="bug", key="bug", n="12", family="Uniqueness", title="BUG+1",
+        id="bug", key="bug", n="11", family="Uniqueness", title="BUG+1",
         what="Every unsolved cell is down to two candidates except one, which has three.",
         why="""Picture a grid where every unsolved cell has two candidates and every digit has
              exactly two places to go in every unit. That&rsquo;s called a <i>bivalue universal
@@ -74,7 +74,7 @@ TECH = {
              tells you something."""),
 
     "finned-fish": dict(
-        id="finned-fish", key="finned", n="13", family="Single digit",
+        id="finned-fish", key="finned", n="12", family="Single digit",
         title="Finned X-Wing",
         what="An X-Wing with one or two extra spots in one of its lines, all inside a single box.",
         why="""Either the extra spots (the fins) are all wrong, in which case what&rsquo;s left
@@ -99,7 +99,7 @@ TECH = {
              that usually fails into one that often pays off."""),
 
     "kite": dict(
-        id="kite", key="kite", n="14", family="Single digit", title="2-string kite",
+        id="kite", key="kite", n="13", family="Single digit", title="2-string kite",
         what="A row and a column with exactly two spots each for one digit, where one spot from each is in the same box.",
         why="""Each line is a strong link: one of its two spots is the digit. One spot from each
              line sits in the shared box; call those two the <i>near ends</i>, and the other two
@@ -120,7 +120,7 @@ TECH = {
              habit: two strong links, and the only question is where their ends meet."""),
 
     "empty-rectangle": dict(
-        id="empty-rectangle", key="empty_rect", n="15", family="Single digit",
+        id="empty-rectangle", key="empty_rect", n="14", family="Single digit",
         title="Empty rectangle",
         what="A box where every spot for one digit lies on one row and one column of it, plus a strong link elsewhere on the board.",
         why="""The box has to have the digit somewhere, and every place it could go is on that
@@ -142,7 +142,7 @@ TECH = {
              this is the one master technique that reads a box rather than a line."""),
 
     "colouring": dict(
-        id="colouring", key="colouring", n="16", family="Single digit",
+        id="colouring", key="colouring", n="15", family="Single digit",
         title="Simple colouring",
         what="Every strong link for one digit, followed together, with the spots coloured in two alternating colours.",
         why="""Along a strong link, exactly one end is the digit, so a chain of them alternates:
@@ -165,7 +165,7 @@ TECH = {
              special cases of it, and all it needs is a pencil, not a new idea."""),
 
     "w-wing": dict(
-        id="w-wing", key="w_wing", n="17", family="Chain", title="W-Wing",
+        id="w-wing", key="w_wing", n="16", family="Chain", title="W-Wing",
         what="Two cells holding the same two candidates, connected by a strong link on one of those digits.",
         why="""Call the pair <b>A</b>/<b>B</b>, and say the strong link is on B, with one end
              seeing the first cell and the other end seeing the second. One of those two ends is
@@ -185,7 +185,7 @@ TECH = {
              all."""),
 
     "xy-chain": dict(
-        id="xy-chain", key="xy_chain", n="18", family="Chain", title="XY-chain",
+        id="xy-chain", key="xy_chain", n="17", family="Chain", title="XY-chain",
         what="A line of two-candidate cells, each seeing the next and sharing a digit with it, that starts and ends on the same digit.",
         why="""Suppose the first cell isn&rsquo;t <b>Z</b>. Then it&rsquo;s its other digit.
              The next cell sees it and shares that digit, so it must be its own other digit, and
@@ -205,12 +205,13 @@ TECH = {
              easiest chain to check afterwards, which makes it the right one to trust first."""),
 
     "aic": dict(
-        id="aic", key="aic", n="19", family="Chain", title="AIC",
+        id="aic", key="aic", n="18", family="Chain", title="AIC",
         what="Short for alternating inference chain: a chain that alternates strong and weak links, and starts and ends with a strong one.",
         why="""A <b>strong</b> link says at least one of two things is true; a <b>weak</b> link
              says at most one of them is. Alternate them, starting and ending with a strong link,
              and the chain proves that <b>at least one of its two ends is true</b>. That&rsquo;s
-             all there is to it, and it&rsquo;s why six of the eight techniques above are
+             all there is to it, and it&rsquo;s why six of the
+             other eight techniques here are
              variations rather than separate facts: all but the unique rectangle and BUG+1 are
              short AICs that come up often enough to have been given names. What you can remove depends on the two ends. If they&rsquo;re
              the same digit, everything that sees both loses it. If they&rsquo;re different

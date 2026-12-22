@@ -1,69 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<!-- This site's own files and nothing else: see the README, "What a page may load". -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Advanced Sudoku Techniques — cracking the News+ Challenging tier</title>
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#FFFFFF">
-<link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
-<link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="AST">
-<script src="assets/js/theme.js"></script>
-<script src="assets/js/motion.js"></script>
-<link rel="stylesheet" href="assets/css/fonts.css">
-<link rel="stylesheet" href="assets/css/site.css">
-<link rel="expect" href="#bar-ready" blocking="render">
-</head>
-<body data-page="patterns" data-tier="advanced">
-<div class="wrap">
+<!--TOP-->
 
-<header class="sitebar">
-    <span class="mark"><span class="mark-long">Advanced Sudoku <em>Techniques</em></span><span class="mark-short">AST</span></span>
-    <nav aria-label="Site">
-      <a data-page="trainer" href="trainer.html">Train</a>
-      <a data-page="patterns" aria-current="page" href="index.html">Learn</a>
-      <a data-page="gallery" href="gallery.html">Practise</a>
-      <a data-page="check" href="check.html">Check</a>
-    </nav>
+<section class="view block" id="marks" data-title="Pencil marks">
+  <header class="viewhead">
+    <span class="eyebrow">Before you start</span>
+    <h2>Pencil marks are not optional</h2>
   </header>
-<main>
-
-  <header class="hero">
-  <div class="viewswitch" role="group" aria-label="Learn: the lesson or the cheat sheet">
-    <a data-page="patterns" href="index.html" aria-current="page">Lesson</a>
-    <a data-page="cheatsheet" href="cheatsheet.html">Cheat sheet</a>
-  </div>
-  <script src="assets/js/tier.js"></script>
-  <p class="kicker" id="bar-ready">Apple News+ Sudoku · the Challenging tier</p>
-  <h1>You&rsquo;re not missing a number. You&rsquo;re missing a <em>pattern</em>.</h1>
-  <p class="lede">You can solve easy puzzles just by scanning. Hard ones are built so that at some point no square can be filled in directly: the only way forward is to prove that a digit <i>can&rsquo;t</i> go somewhere, and that proof is always a pattern. Here are nine of them, each shown on a real position with real pencil marks and each with a routine for finding it, plus how to do it in the News app, where notes don&rsquo;t update themselves and there&rsquo;s no colouring to help.</p>
-  <ul class="goto">
-    <li><a href="trainer.html">Trainer &rarr;</a> a live board that tells you which patterns are in your position</li>
-    <li><a href="cheatsheet.html">Cheat sheet &rarr;</a> all nine on one screen, to keep open beside the puzzle</li>
-    <li><a href="gallery.html">Gallery &rarr;</a> each pattern on nine boards, three of them fakes, to train your eye</li>
-    <li><a href="check.html">Check &rarr;</a> copy in a few squares from another screen and check them one condition at a time</li>
-  </ul>
-  <p class="lede" style="margin-bottom:20px">Comfortable with these? The <a href="master.html" style="color:var(--accent-text)">Master tier &rarr;</a>, which you can switch to from the bar at the top of any page, adds nine more for the very hardest puzzles an app can generate: unique rectangles, finned X-Wings, kites, colouring, wings and chains.</p>
-  <div class="legend">
-    <p><span class="swatch b"></span> Amber cells are the pattern doing the work</p>
-    <p><span class="swatch l"></span> Lines connect the pattern: one colour per pair, and a dashed line takes the colours of both pairs it joins</p>
-    <p><span class="swatch k"></span> Struck red digits are the candidates it removes</p>
-  </div>
-</header>
-
-<nav aria-label="Techniques"><!--NAV--></nav>
-
-<section class="block" id="marks">
-  <span class="eyebrow"><i>00</i> Groundwork</span>
-  <h2>Pencil marks are not optional</h2>
-  <p>Every technique below works on candidates, not placed digits. If your marks are wrong or incomplete, you&rsquo;ll find patterns that aren&rsquo;t there and waste an hour chasing a contradiction. Four rules:</p>
+  <div class="cols">
+    <div>
+  <p>Every technique works on candidates, not placed digits. If your marks are wrong or incomplete, you&rsquo;ll find patterns that aren&rsquo;t there and waste an hour chasing a contradiction. Four rules:</p>
   <ul>
     <li><b>Do the easy stuff first.</b> Fill in every digit you can place straight away before you write any pencil marks: a square only one digit can go in (a <i>naked single</i>), or a digit with only one place left in a row, column or box (a <i>hidden single</i>). Marking too early just creates clutter you then have to keep up to date.</li>
     <li><b>Then mark everything.</b> Partial marking hides patterns. You can&rsquo;t eliminate a candidate from a cell you never marked, and half the techniques here depend on knowing that a line has <i>exactly</i> two places for a digit, which partial notes can&rsquo;t tell you.</li>
@@ -71,12 +15,14 @@
     <li><b>Circle every cell with two candidates.</b> These bi-value cells are what pairs, wings and chains are built from. Spotting them at a glance is most of the skill, and it&rsquo;s the one bit of bookkeeping worth doing by hand even in an app.</li>
   </ul>
   <h3>Why hard puzzles feel different</h3>
-  <p>An easy puzzle always has a cell you can solve outright. A hard one is built so that at some point there isn&rsquo;t one: no cell can be solved and no digit can be placed, and the only move left is to prove that a digit <i>can&rsquo;t</i> go somewhere. That&rsquo;s what every technique below gives you: not an answer, but a deletion. The deletions add up until some cell runs out of options and the puzzle opens up again.</p>
+  <p>An easy puzzle always has a cell you can solve outright. A hard one is built so that at some point there isn&rsquo;t one: no cell can be solved and no digit can be placed, and the only move left is to prove that a digit <i>can&rsquo;t</i> go somewhere. That&rsquo;s what every technique here gives you: not an answer, but a deletion. The deletions add up until some cell runs out of options and the puzzle opens up again.</p>
   <p>That changes what being stuck means. You aren&rsquo;t failing to see a number; you&rsquo;re failing to see a pattern, and the fix is to scan methodically, not to stare harder.</p>
-  <h3>Words this page uses</h3>
-  <p>A few words come up again and again below:</p>
+    </div>
+    <div>
+  <h3>Words you&rsquo;ll need</h3>
+  <p>These come up again and again in the lessons:</p>
   <ul>
-    <li><b>Square</b> or <b>cell</b>: one of the 81 places a digit goes. This page uses both words for the same thing. Squares are named by row and column, with rows counted down from the top and columns across from the left, so <b>r5c3</b> is row 5, column 3.</li>
+    <li><b>Square</b> or <b>cell</b>: one of the 81 places a digit goes. The lessons use both words for the same thing. Squares are named by row and column, with rows counted down from the top and columns across from the left, so <b>r5c3</b> is row 5, column 3.</li>
     <li><b>Box</b>: one of the nine 3&times;3 blocks. News+ calls them blocks. They&rsquo;re numbered 1 to 9 the way you read a page: 1 to 3 across the top, 4 to 6 through the middle and 7 to 9 along the bottom.</li>
     <li><b>Unit</b>: any row, column or box. Each one has to hold the digits 1 to 9 exactly once. A row or column on its own is a <b>line</b>.</li>
     <li><b>Givens</b>: the digits printed in the puzzle before you start.</li>
@@ -87,14 +33,21 @@
     <li><b>Locked candidates</b>: the name for the first two techniques together, <a href="#pointing">pointing</a> and <a href="#claiming">claiming</a>. In both, a digit is stuck where a box and a line overlap.</li>
   </ul>
   <p>Words that belong to one technique, like <i>hinge</i>, <i>wing</i> and <i>loose end</i>, are explained where that technique comes up, and they&rsquo;re all collected in <a href="cheatsheet.html#glossary" style="color:var(--accent-text)">the cheat sheet&rsquo;s glossary</a>.</p>
+    </div>
+  </div>
+  <!--FOOT:marks-->
 </section>
 
-<section class="block" id="autonotes">
-  <span class="eyebrow"><i>01</i> The app</span>
-  <h2>Setting up in Apple News+</h2>
-  <p>Apple publishes three sudoku puzzles a day, at easy, moderate and challenging, and <b>Challenging is the hardest</b>. There&rsquo;s no Expert level in News+, so once the daily challenging puzzle stops being a challenge, the only way to push yourself further is the clock. Everything below is written for that top level.</p>
-
-  <h3>The controls that matter</h3>
+<section class="view block" id="autonotes" data-title="Apple News+ setup">
+  <header class="viewhead">
+    <span class="eyebrow">Before you start</span>
+    <h2>Setting up in Apple News+</h2>
+    <p>Apple publishes three sudoku puzzles a day, at easy, moderate and challenging, and <b>Challenging is the hardest</b>. There&rsquo;s no Expert level in News+, so once the daily challenging puzzle stops being a challenge, the only way to push yourself further is the clock. Everything here is written for that top level.</p>
+  </header>
+  <div class="folds">
+    <details class="fold" open>
+    <summary><h3>The controls that matter</h3><p>What each button does, and the two that cost you something: a second Autofill, and Reveal.</p></summary>
+    <div class="foldbody">
   <ul>
     <li><b>Pen and Notes tabs.</b> Pen enters answers and Notes enters candidates. On the Mac, the Tab key switches between them and the number keys work in both, which on its own makes the Mac the better place to tackle a challenging puzzle.</li>
     <li><b>Autofill Notes</b> (••• menu). Fills every empty square with the numbers that could go there, based on the squares filled in <i>at that moment</i>. Apple says it doesn&rsquo;t affect your stats or your streak, so there&rsquo;s no need to feel it&rsquo;s cheating.</li>
@@ -105,37 +58,49 @@
     <li><b>Undo</b> takes back one action. <b>Clear Puzzle</b> resets the grid and the timer and wipes the undo history. <b>Reveal</b> stops the puzzle counting towards your stats and streak, and you lose Undo too.</li>
     <li><b>Toolbar shortcuts.</b> The stopwatch and the check-square icon sit next to the ••• button at the top of the puzzle, so the timer and Autocheck are one tap away without opening the menu.</li>
   </ul>
-
-  <h3>Autofill takes a snapshot; it doesn&rsquo;t keep up</h3>
+    </div>
+  </details>
+  <details class="fold">
+    <summary><h3>Autofill takes a snapshot; it doesn&rsquo;t keep up</h3><p>Run it once, after the singles, and never again on the same puzzle.</p></summary>
+    <div class="foldbody">
   <p>This is the most important thing to understand about sudoku in News, and it cuts both ways.</p>
   <ul>
     <li><b>Good: your deductions stick.</b> Nothing recalculates behind your back. If you cross a 6 out of a square because of an X-Wing, it stays crossed out, and an hour later the grid still shows all your reasoning. Apps that keep the candidates updated for you can&rsquo;t do this.</li>
     <li><b>Bad: running Autofill a second time undoes all of it.</b> It rebuilds the notes from the digits on the board, so every candidate you eliminated by logic quietly comes back. Autofill once, after you&rsquo;ve filled in the singles, and never again for the rest of the puzzle.</li>
-    <li><b>Worse: Autofill trusts your answers, right or wrong.</b> Apple says plainly that it works from every filled square, including wrong ones. So a wrong digit doesn&rsquo;t just sit there: it removes correct candidates from its row, column and box, and anything you work out from those notes inherits the mistake. Autocheck flags the digit straight away, but not the notes it has already cost you; see below.</li>
+    <li><b>Worse: Autofill trusts your answers, right or wrong.</b> Apple says plainly that it works from every filled square, including wrong ones. So a wrong digit doesn&rsquo;t just sit there: it removes correct candidates from its row, column and box, and anything you work out from those notes inherits the mistake. Autocheck flags the digit straight away, but not the notes it has already cost you; see <i>Catching mistakes</i>.</li>
   </ul>
-
-  <h3>Catching mistakes</h3>
+    </div>
+  </details>
+  <details class="fold">
+    <summary><h3>Catching mistakes</h3><p>Take a wrong digit back with Undo, not the eraser, and do it straight away.</p></summary>
+    <div class="foldbody">
   <p>News checks each square as you go: enter a wrong digit and it&rsquo;s struck through in red straight away. That has one big benefit and one trap that&rsquo;s easy to miss.</p>
   <p><b>The benefit: every digit on your board is known to be right.</b> Autofill builds its notes from those digits, so a wrong answer can&rsquo;t spoil your notes. The candidates you start from are sound, and if the grid stops making sense later, you know the problem isn&rsquo;t in the answers.</p>
   <p><b>The trap: the red line doesn&rsquo;t undo the damage.</b> Automatically Remove Notes acts the moment you enter a digit, whether it&rsquo;s right or not. Place a wrong 1 and every 1 note in that row, column and box is deleted at once. The digit gets a red line through it, but the notes are gone anyway. Autocheck tells you that you were wrong; it doesn&rsquo;t put the grid back.</p>
   <p><b>So back out with Undo, not the eraser, and do it straight away.</b> Undo reverses the whole action, including the notes it removed; deleting the digit by hand only removes the digit. Every move you make after the mistake is one more step Undo has to go back through. Try this once on your own device (it takes one tap of each), because the difference decides whether a slip costs you three seconds or the whole grid.</p>
   <p><b>Better still, only place a digit when you can say why in one sentence.</b> At this level, a digit that just feels right is usually one you&rsquo;ve half ruled out, and by the time it turns red it has already cost you notes.</p>
-  <p><b>If you notice too late, Autofill is the reset.</b> This is the one time to break the rule above about only using Autofill once. Every digit on the board has been checked, so a second Autofill rebuilds correct notes from correct answers. You lose every elimination you made, which can be an hour&rsquo;s work, but you can carry on from there, which you can&rsquo;t with a broken grid. Use it on purpose, not casually.</p>
-  <p><b>Autocheck checks answers, never notes.</b> Every elimination on this page is an unchecked edit: nothing in the app will tell you that you were wrong to cross the 6 out of r4c7. Once your digits are known to be right, that&rsquo;s the only real way left to go wrong, and it shows up several moves later as a square with no candidates or a digit with nowhere to go. So when a grid stops making sense, don&rsquo;t go looking for a new technique: look back over the notes you crossed out by hand.</p>
+  <p><b>If you notice too late, Autofill is the reset.</b> This is the one time to break the rule about only using Autofill once. Every digit on the board has been checked, so a second Autofill rebuilds correct notes from correct answers. You lose every elimination you made, which can be an hour&rsquo;s work, but you can carry on from there, which you can&rsquo;t with a broken grid. Use it on purpose, not casually.</p>
+  <p><b>Autocheck checks answers, never notes.</b> Every elimination in these lessons is an unchecked edit: nothing in the app will tell you that you were wrong to cross the 6 out of r4c7. Once your digits are known to be right, that&rsquo;s the only real way left to go wrong, and it shows up several moves later as a square with no candidates or a digit with nowhere to go. So when a grid stops making sense, don&rsquo;t go looking for a new technique: look back over the notes you crossed out by hand.</p>
   <p>One honest note: checking each square also lets you guess. You can try a candidate and let the app mark it, and Apple only takes away stats and streaks for Reveal. But every wrong guess quietly deletes notes from its row, column and box before the red line appears. So trial and error doesn&rsquo;t just fail to teach you the patterns; it damages the grid you&rsquo;d need to use them.</p>
-
-  <h3>One digit at a time</h3>
-  <p>News lets you highlight a digit, but only one at a time. You can&rsquo;t light up two at once, and there&rsquo;s no way to colour cells to keep track of a second idea. That limit shapes everything below, and it&rsquo;s the most useful thing to know about scanning in this app:</p>
+    </div>
+  </details>
+  <details class="fold">
+    <summary><h3>One digit at a time</h3><p>The highlight shows every place one digit can go. It&rsquo;s the best tool in the app.</p></summary>
+    <div class="foldbody">
+  <p>News lets you highlight a digit, but only one at a time. You can&rsquo;t light up two at once, and there&rsquo;s no way to colour cells to keep track of a second idea. That limit shapes every scan, and it&rsquo;s the most useful thing to know about scanning in this app:</p>
   <ul>
     <li><b>Single-digit techniques work well.</b> Locked candidates, the X-Wing, the swordfish and the skyscraper all need a map of exactly one digit, which is what the highlight gives you. These scans are no harder in News than anywhere else: light the digit, read the pattern, move on.</li>
     <li><b>Techniques with several digits get no help.</b> Naked pairs and triples and XY-Wings are about two or three digits working together, and the app can only show one. For these, look for <i>sparse</i> squares instead: the ones with two marks, then three, ignoring which digits they are until you&rsquo;ve found a likely group. Then use the highlight to check what you&rsquo;ve found, not to find it. Hidden pairs and triples are the exception: you find them by counting where each digit can go, and that&rsquo;s one digit at a time.</li>
     <li><b>Don&rsquo;t switch digits more than you need to.</b> Each change costs a tap and, worse, makes your eye start over. Finish everything you want to check for one digit (boxes, then lines, then the lines with only two spots) before moving on to the next, rather than flipping back and forth.</li>
   </ul>
-  <p><b>The highlight shows notes, not just answers.</b> Select a digit and every square already holding it turns green, and every note of that digit is highlighted in green too. So the lit board shows every place the digit can still go (the same view the X-Wing, swordfish and skyscraper figures below use), not just where it has been placed. It&rsquo;s the most useful tool in the app for puzzles at this level.</p>
+  <p><b>The highlight shows notes, not just answers.</b> Select a digit and every square already holding it turns green, and every note of that digit is highlighted in green too. So the lit board shows every place the digit can still go (the same view the X-Wing, swordfish and skyscraper lessons use), not just where it has been placed. It&rsquo;s the most useful tool in the app for puzzles at this level.</p>
   <p>Notes also sit in fixed positions inside each square: 1 top left, 5 in the centre, 9 bottom right, with a gap where a candidate has been removed. That helps with the techniques the highlight can&rsquo;t: you can follow two digits at once by watching two note positions along a row. It&rsquo;s the closest News gets to highlighting two digits.</p>
   <p>For anything the highlight can&rsquo;t show, use paper. Two rows and two columns is four characters to write down, and losing track of a pattern halfway through tapping notes off is how a good deduction turns into a wrong grid.</p>
-
-  <h3>When you get stuck in News+</h3>
+    </div>
+  </details>
+  <details class="fold">
+    <summary><h3>When you get stuck in News+</h3><p>Seven steps, quickest first.</p></summary>
+    <div class="foldbody">
   <ol>
     <li>Fill in every single you can see. Then Autofill Notes, once.</li>
     <li>Highlight each digit in turn. For each one, check the boxes for a digit stuck on one line, then the lines for a digit stuck in one box. This alone cracks most challenging puzzles.</li>
@@ -145,46 +110,32 @@
     <li>Take one strip of three boxes at a time and look only at the squares with two marks. Two that see each other and share one digit tell you what the third square of an XY-Wing must hold: look for it inside the strip, then outside it.</li>
     <li>Make the changes by hand in Notes mode, and never Autofill again.</li>
   </ol>
-
-  <h3>Outside the grid</h3>
+    </div>
+  </details>
+  <details class="fold">
+    <summary><h3>Outside the grid</h3><p>Streaks, the timer and the archive.</p></summary>
+    <div class="foldbody">
   <ul>
     <li><b>Protect your streak first.</b> A streak only needs one solved puzzle of any difficulty that day, so do the easy one first and then take your time over the challenging one.</li>
     <li><b>Hide the timer</b> (••• &rarr; Settings) while you&rsquo;re learning these patterns. The Game Center leaderboards are per difficulty, and they&rsquo;ll still be there once you&rsquo;ve got quicker.</li>
     <li><b>Use the archive for practice.</b> The sudoku section keeps every past puzzle, and you can sort and filter them, so you can play challenging puzzles back to back instead of waiting for tomorrow&rsquo;s.</li>
   </ul>
+    </div>
+  </details>
+  </div>
+  <!--FOOT:autonotes-->
 </section>
 
 <!--CASES-->
 
-<section class="block" id="triage">
-  <span class="eyebrow"><i>11</i> Diagnosis</span>
-  <h2>What you see, what to try</h2>
-  <p>Techniques are usually taught as logic, but in play they work as cues: you notice something on the board, and it tells you what to try. Here&rsquo;s the list, roughly from the quickest move to the slowest.</p>
-  <ol class="triage">
-    <li><span class="see">In a box, every spot for one digit is in the same row or column</span><span class="try">&rarr; Pointing pair. Clear that digit from the rest of the line, outside the box.</span></li>
-    <li><span class="see">In a row or column, every spot for one digit is in the same box</span><span class="try">&rarr; Claiming. Clear that digit from the rest of the box.</span></li>
-    <li><span class="see">Two cells in a unit show the same two marks</span><span class="try">&rarr; Naked pair. Clear both digits from the rest of the unit.</span></li>
-    <li><span class="see">A unit has three or four cells with only two or three marks each</span><span class="try">&rarr; Check for a naked triple: do three of them hold only three digits between them?</span></li>
-    <li><span class="see">A row or column has six or more empty squares</span><span class="try">&rarr; Count where each digit can go in it. Two digits that fit only the same two squares are a <a href="#hidden-pair" style="color:var(--accent-text)">hidden pair</a>.</span></li>
-    <li><span class="see">A unit has seven or more empty squares</span><span class="try">&rarr; Count where each digit can go in it. Three digits that fit only the same three squares are a <a href="#hidden-triple" style="color:var(--accent-text)">hidden triple</a>.</span></li>
-    <li><span class="see">Two rows each have exactly two spots for a digit, in the same two columns</span><span class="try">&rarr; X-Wing. Clear the digit from the rest of those columns.</span></li>
-    <li><span class="see">Two rows each have exactly two spots, lined up in one column but not the other</span><span class="try">&rarr; Skyscraper. Clear the digit from cells that see both loose ends.</span></li>
-    <li><span class="see">Three rows each have two or three spots, all in the same three columns</span><span class="try">&rarr; Swordfish. Clear the digit from the rest of those columns.</span></li>
-    <li><span class="see">Two squares with two marks each see each other and share one digit, such as 1/5 and 1/9</span><span class="try">&rarr; XY-Wing, if a 5/9 square sees one of them. The one it sees is the hinge: clear the digit the hinge doesn&rsquo;t hold from cells that see both of the others.</span></li>
-    <li><span class="see">A digit has only two possible cells in a unit, again and again across the board</span><span class="try">&rarr; These are strong links, the starting point for colouring and chains.</span></li>
-  </ol>
-  <p>This list, each technique&rsquo;s figure and a glossary of the terms are all on <a href="cheatsheet.html" style="color:var(--accent-text)">the cheat sheet</a>, on one screen: the page to keep open beside the puzzle once you&rsquo;ve read the write-ups above.</p>
-
-  <h3>If nothing works</h3>
-  <p>There are two possibilities, and they need different responses. Either you missed something in your scan, which is much more likely, or you&rsquo;ve made a mistake and the grid no longer has a solution. A quick check: pick three or four digits and make sure each one can still go somewhere in every row, column and box. If a digit has nowhere to go, there&rsquo;s a mistake several moves back, and no technique will fix it.</p>
-</section>
-
-<!--PRACTICE-->
-
-<section class="block" id="order">
-  <span class="eyebrow"><i>13</i> Method</span>
-  <h2>The order to work in</h2>
-  <p>Each step takes longer than the one before, so go back to the top whenever you make progress: a single placement often opens up the quick techniques again.</p>
+<section class="view block" id="order" data-title="The order to work in">
+  <header class="viewhead">
+    <span class="eyebrow">At the board</span>
+    <h2>The order to work in</h2>
+    <p>Each step takes longer than the one before, so go back to the top whenever you make progress: a single placement often opens up the quick techniques again.</p>
+  </header>
+  <div class="cols">
+    <div>
   <ol class="order">
     <li>Naked singles, then hidden singles, in every row, column and box.</li>
     <li>Locked candidates, both ways: box&nbsp;&rarr;&nbsp;line, then line&nbsp;&rarr;&nbsp;box.</li>
@@ -195,10 +146,11 @@
     <li>XY-Wing, one strip of three boxes at a time: two bi-value cells that see each other and share a digit tell you what the third must be.</li>
     <li>Only now think about guessing, and in News+, think twice. Undo goes back one action at a time, so a guess that goes ten moves deep before it fails is painful to unwind, and Autofill can&rsquo;t help, because running it again wipes out your real deductions. Guess in a square with two notes, and write down the position before you start.</li>
   </ol>
-  <h3>When you&rsquo;re stuck, change how you&rsquo;re looking</h3>
+    </div>
+    <div>
+  <h3 class="top">When you&rsquo;re stuck, change how you&rsquo;re looking</h3>
   <p>Being stuck almost always means you&rsquo;ve been reading the grid the same way for too long. If you&rsquo;ve been looking at cells, look at digits. If you&rsquo;ve been working inside boxes, run your eye down whole columns. If you&rsquo;ve been reading candidates, start counting them instead. The techniques don&rsquo;t fail; the scans do.</p>
   <p>The other thing that reliably gets you moving is to stop looking for a move and start <i>counting</i>. Pick a digit, count its spots in all eighteen rows and columns, and write the numbers down. Writing them down makes you check every line, and checking every line is what finds X-Wings and swordfish.</p>
-
   <h3>How long each stage should take</h3>
   <p>Roughly how long to spend on each stage before you move on, assuming your notes are already filled in. If a stage takes much longer, you&rsquo;re not scanning methodically; you&rsquo;re staring. On an iPhone, add a couple of minutes to each digit-by-digit scan, because the notes are small enough to misread.</p>
   <ul>
@@ -208,23 +160,53 @@
     <li><b>X-Wings, swordfish and skyscrapers:</b> three to four minutes, writing the counts down.</li>
     <li><b>XY-Wings:</b> a minute or two, going through the six strips with the two-mark squares you&rsquo;ve already circled.</li>
   </ul>
+    </div>
+  </div>
+  <!--FOOT:order-->
+</section>
 
-  <h3>What comes after these nine</h3>
-  <p>For News+ challenging puzzles you&rsquo;ll rarely need more than these nine. Most of the time, getting unstuck takes locked candidates or a pair or triple, and the X-Wing, swordfish, skyscraper and XY-Wing are the fallback rather than the main event. If you&rsquo;re sure a puzzle needs something exotic, it&rsquo;s far more likely that you&rsquo;ve missed a pointing pair or placed a wrong digit earlier.</p><p>If you want to go further anyway, everything at the next level is built from one idea: the <b>strong link</b>, a unit where a digit has exactly two possible squares, so one of them must be right. The skyscraper joins two of them together, and that&rsquo;s all there is to it. After that come simple colouring, the 2-string kite, W-Wings and forcing chains. You can learn all of them in an afternoon once you can see strong links, and none of them make sense before that.</p>
+<section class="view block" id="triage" data-title="What to try">
+  <header class="viewhead">
+    <span class="eyebrow">At the board</span>
+    <h2>What you see, what to try</h2>
+    <p>Techniques are usually taught as logic, but in play they work as cues: you notice something on the board, and it tells you what to try. Here&rsquo;s the list, roughly from the quickest move to the slowest. There&rsquo;s a shorter version on <a href="cheatsheet.html#triggers">the cheat sheet</a>, to keep open beside the puzzle.</p>
+  </header>
+  <ol class="triage">
+    <li><span class="see">In a box, every spot for one digit is in the same row or column</span><span class="try">&rarr; <a href="#pointing">Pointing pair</a>. Clear that digit from the rest of the line, outside the box.</span></li>
+    <li><span class="see">In a row or column, every spot for one digit is in the same box</span><span class="try">&rarr; <a href="#claiming">Claiming</a>. Clear that digit from the rest of the box.</span></li>
+    <li><span class="see">Two cells in a unit show the same two marks</span><span class="try">&rarr; <a href="#naked-pair">Naked pair</a>. Clear both digits from the rest of the unit.</span></li>
+    <li><span class="see">A unit has three or four cells with only two or three marks each</span><span class="try">&rarr; Check for a <a href="#naked-triple">naked triple</a>: do three of them hold only three digits between them?</span></li>
+    <li><span class="see">A row or column has six or more empty squares</span><span class="try">&rarr; Count where each digit can go in it. Two digits that fit only the same two squares are a <a href="#hidden-pair">hidden pair</a>.</span></li>
+    <li><span class="see">A unit has seven or more empty squares</span><span class="try">&rarr; Count where each digit can go in it. Three digits that fit only the same three squares are a <a href="#hidden-triple">hidden triple</a>.</span></li>
+    <li><span class="see">Two rows each have exactly two spots for a digit, in the same two columns</span><span class="try">&rarr; <a href="#x-wing">X-Wing</a>. Clear the digit from the rest of those columns.</span></li>
+    <li><span class="see">Two rows each have exactly two spots, lined up in one column but not the other</span><span class="try">&rarr; <a href="#skyscraper">Skyscraper</a>. Clear the digit from cells that see both loose ends.</span></li>
+    <li><span class="see">Three rows each have two or three spots, all in the same three columns</span><span class="try">&rarr; <a href="#swordfish">Swordfish</a>. Clear the digit from the rest of those columns.</span></li>
+    <li><span class="see">Two squares with two marks each see each other and share one digit, such as 1/5 and 1/9</span><span class="try">&rarr; <a href="#xy-wing">XY-Wing</a>, if a 5/9 square sees one of them. The one it sees is the hinge: clear the digit the hinge doesn&rsquo;t hold from cells that see both of the others.</span></li>
+    <li><span class="see">A digit has only two possible cells in a unit, again and again across the board</span><span class="try">&rarr; These are strong links, the starting point for <a href="master.html#colouring">colouring</a> and <a href="master.html#links">chains</a> on the Master tier.</span></li>
+  </ol>
+  <h3>If nothing works</h3>
+  <p>There are two possibilities, and they need different responses. Either you missed something in your scan, which is much more likely, or you&rsquo;ve made a mistake and the grid no longer has a solution. A quick check: pick three or four digits and make sure each one can still go somewhere in every row, column and box. If a digit has nowhere to go, there&rsquo;s a mistake several moves back, and no technique will fix it.</p>
+  <!--FOOT:triage-->
+</section>
 
-  <!--UNIQUE-->
+<!--PRACTICE-->
 
-  <h3>Practise on purpose</h3>
+<section class="view block" id="after" data-title="After the nine">
+  <header class="viewhead">
+    <span class="eyebrow">At the board</span>
+    <h2>After the nine</h2>
+  </header>
+  <div class="cols">
+    <div>
+  <p>For News+ challenging puzzles you&rsquo;ll rarely need more than these nine. Most of the time, getting unstuck takes locked candidates or a pair or triple, and the X-Wing, swordfish, skyscraper and XY-Wing are the fallback rather than the main event. If you&rsquo;re sure a puzzle needs something exotic, it&rsquo;s far more likely that you&rsquo;ve missed a pointing pair or placed a wrong digit earlier.</p>
+  <p>If you want to go further anyway, everything at the next level is built from one idea: the <b>strong link</b>, a unit where a digit has exactly two possible squares, so one of them must be right. The skyscraper joins two of them together, and that&rsquo;s all there is to it. After that come <a href="master.html#colouring">simple colouring</a>, the <a href="master.html#kite">2-string kite</a>, <a href="master.html#w-wing">W-Wings</a> and <a href="master.html#aic">chains</a>, which are what the Master tier teaches. You can learn all of them in an afternoon once you can see strong links, and none of them make sense before that.</p>
+    </div>
+    <div>
+  <h3 class="top">Practise on purpose</h3>
   <p>Pick one technique and look only for that across three or four puzzles from the archive, even when other moves are available. Spotting patterns is a visual skill more than a logical one: you&rsquo;re training your eye to notice <i>two spots in a line</i> before you consciously count. A good drill in News+: open an old challenging puzzle, Autofill, then highlight each of the nine digits in turn and name the patterns you see, without entering anything at all.</p>
-  </section>
-
-</main>
-<footer>
-  <p>Every grid on this page is a real position from a real puzzle with one solution, and every elimination shown has been checked against that solution. What&rsquo;s said here about the app follows Apple&rsquo;s current documentation for News+ sudoku on iPhone, iPad and Mac; if a future update adds cell colouring or lets you highlight more than one digit, the scans will get easier, not different.</p>
-</footer>
-
-</div>
-<script src="assets/js/reveal.js"></script>
-<script src="assets/js/pwa.js" defer></script>
-</body>
-</html>
+    </div>
+  </div>
+  <h3 class="sub">A footnote</h3>
+  <!--UNIQUE-->
+  <!--FOOT:after-->
+</section>

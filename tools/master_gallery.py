@@ -22,6 +22,7 @@ import re
 from master_data import TECH, ORDER
 from masterfig import figure, killed, cold_cap, cellname
 from mini import mini
+import shell
 
 EX = json.load(open("./master-examples.json"))
 SKIP = {"bug"}
@@ -50,41 +51,60 @@ def spot_html(inst, ok):
             % (mini(figure(inst, ok), timed=True), cold, "yes" if ok else "no", warm))
 
 
+# The contents, in the lesson's order. BUG+1 is in it, for what to do instead.
+FAMILIES = []
+for k in ORDER:
+    t = TECH[k]
+    if not FAMILIES or FAMILIES[-1][0] != t["family"]: FAMILIES.append((t["family"], []))
+    FAMILIES[-1][1].append((t["id"], t["title"]))
+CONTENTS = [(None, [("overview", "Overview")])] + FAMILIES
+SEQ = shell.order(CONTENTS)
+
+
+def leads(t):
+    return [("master.html#%s" % t["id"], "Read the lesson", "Why it works, and how to find it."),
+            ("trainer.html#drill=%s" % t["id"], "Play it", "A live board where it&rsquo;s the next move.")]
+
+
 def section_html(t, figs):
     spots = "".join(spot_html(inst, ok) for inst, ok in figs)
-    return '''
-  <section class="galsec" id="%s">
+    return """
+  <section class="view galsec" id="%s" data-title="%s">
     <div class="galintro">
       <span class="eyebrow"><i>%s</i> %s</span>
-      <h2><a href="master.html#%s">%s</a></h2>
+      <h2>%s</h2>
       <p class="what">%s</p>
       <p class="guard"><span>Where it goes wrong</span>%s</p>
+      <p class="task">Six of these nine are real. Look at each one, decide, then tap it.</p>
       <button class="reveal galall" type="button">Show all nine</button>
     </div>
     <div class="spots">%s</div>
-  </section>''' % (t["id"], t["n"], t["family"], t["id"], t["title"], t["what"], t["guard"], spots)
+    %s
+  </section>""" % (t["id"], shell.plain(t["title"]), t["n"], t["family"], t["title"], t["what"], t["guard"], spots,
+                   shell.foot(SEQ, t["id"], leads(t)))
 
 
-BUG_SECTION = '''
-  <section class="galsec" id="bug">
+BUG_SECTION = """
+  <section class="view galsec" id="bug" data-title="BUG+1">
     <div class="galintro">
-      <span class="eyebrow"><i>12</i> Uniqueness</span>
-      <h2><a href="master.html#bug">BUG+1</a></h2>
+      <span class="eyebrow"><i>%s</i> Uniqueness</span>
+      <h2>BUG+1</h2>
       <p class="what">%s</p>
-      <p class="guard"><span>Why there is no drill here</span>BUG+1 isn&rsquo;t a pattern you can point
-        at, and it can&rsquo;t be turned into one. It&rsquo;s about <b>every unsolved square at once</b> (all of them
-        down to two marks except one square with three), so an honest figure of it would be sixty dots
-        and one number, with nothing in it to recognise or get wrong. You&rsquo;ll either notice
-        the position or you won&rsquo;t.</p>
-      <a class="reveal" href="master.html#bug">Read it on the lesson page</a>
     </div>
-    <div class="spots galnone">
-      <p>What to do instead: when a hard puzzle thins out and every square you look at is down to
-      two marks, stop and count. One square with three is all you&rsquo;re looking for. The
-      <a href="trainer.html">trainer</a> checks for it after every move on the Master tier, and
-      won&rsquo;t offer it unless the digits on your board still lead to exactly one solution.</p>
+    <div class="galnone">
+      <h3>Why there&rsquo;s no drill here</h3>
+      <p>BUG+1 isn&rsquo;t a pattern you can point at, and it can&rsquo;t be turned into one. It&rsquo;s about
+      <b>every unsolved square at once</b> (all of them down to two marks except one square with three), so an
+      honest figure of it would be sixty dots and one number, with nothing in it to recognise or get wrong.
+      You&rsquo;ll either notice the position or you won&rsquo;t.</p>
+      <h3>What to do instead</h3>
+      <p>When a hard puzzle thins out and every square you look at is down to two marks, stop and count. One
+      square with three is all you&rsquo;re looking for. The <a href="trainer.html">trainer</a> checks for it
+      after every move on the Master tier, and won&rsquo;t offer it unless the digits on your board still lead
+      to exactly one solution.</p>
     </div>
-  </section>''' % TECH["bug"]["what"]
+    %s
+  </section>""" % (TECH["bug"]["n"], TECH["bug"]["what"], shell.foot(SEQ, "bug", leads(TECH["bug"])))
 
 
 def build(seed=20260909, positives=6, misses=3):
@@ -104,86 +124,76 @@ def build(seed=20260909, positives=6, misses=3):
         rng.shuffle(figs)
         sections.append(section_html(t, figs))
         report.append("  %-13s %d real, %d near" % (t["key"], positives, misses))
-    nav = "".join('<a href="#%s">%s</a>' % (TECH[k]["id"], TECH[k]["title"]) for k in ORDER)
-    out = PAGE % (nav, "".join(sections))
+    out = page("".join(sections))
     open("../master-gallery.html", "w").write(out)
     print("master-gallery.html", len(out), "bytes")
     print("\n".join(report))
 
 
-PAGE = '''<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<!-- This site's own files and nothing else: see the README, "What a page may load". -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Master gallery — Advanced Sudoku Techniques</title>
-<meta name="description" content="Nine positions per master technique — six real, three near misses — with the answer hidden until you ask. Recognition practice for chains, fins, kites and colouring.">
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#FFFFFF">
-<link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
-<link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="AST">
-<script src="assets/js/theme.js"></script>
-<script src="assets/js/motion.js"></script>
-<link rel="stylesheet" href="assets/css/fonts.css">
-<link rel="stylesheet" href="assets/css/site.css">
-<link rel="expect" href="#bar-ready" blocking="render">
+NOSCRIPT = """
 <noscript><style>.spot .warm{display:block}.spot .cold{display:none}.spotbtn{cursor:default}
 .spot .mini i.b{background:var(--b-pat);color:var(--amber-ink)}
 .spot .mini i.x{background:var(--b-xtint);color:var(--red-ink);text-decoration:line-through}
-.spot .geo3{display:block}</style></noscript>
-</head>
+.spot .geo3{display:block}</style></noscript>"""
+
+LEGEND = shell.legend([
+    ("b", "Amber cells are the pattern you were asked about"),
+    ("l", "Lines connect the pattern: one colour per pair, and a dashed line takes the colours of both pairs it joins"),
+    ("p", "Ringed cells are ends, fins and wings"),
+    ("k", "Struck red digits are the candidates it removes"),
+    ("f", "A red ring is the mark that breaks it"),
+    ("n", "Grey is the rest of the position; a dot is a cell with more marks than fit")])
+
+PCARDS = shell.cards([("#" + TECH[k]["id"], mini(figure(EX["yes"][TECH[k]["key"]][0], True)), TECH[k]["title"], "")
+                      for k in SHOWN])
+
+
+def page(sections):
+    return shell.head("Master gallery &mdash; Advanced Sudoku Techniques",
+                      "Nine positions per master technique, six real and three near misses, with the answer hidden until you ask. Recognition practice for chains, fins, kites and colouring.", NOSCRIPT) + f"""
 <body data-page="gallery" data-tier="master">
 <div class="gal">
 
-  <header class="sitebar">
-    <span class="mark"><span class="mark-long">Advanced Sudoku <em>Techniques</em></span><span class="mark-short">AST</span></span>
-    <nav aria-label="Site">
-      <a data-page="trainer" href="trainer.html">Train</a>
-      <a data-page="patterns" href="master.html">Learn</a>
-      <a data-page="gallery" aria-current="page" href="master-gallery.html">Practise</a>
-      <a data-page="check" href="check.html">Check</a>
-    </nav>
-  </header>
+  {shell.bar("gallery", "master")}
   <script src="assets/js/tier.js"></script>
+<div class="paper">
+  {shell.rail("Drills", CONTENTS, "", '<p class="tocmore"><a href="gallery.html">&larr; Advanced tier: the first nine</a></p>')}
 <main>
+<h1 class="sr-only" id="bar-ready">Practise the master patterns</h1>
 
-  <header class="galhero">
-    <p class="kicker" id="bar-ready">Master tier · recognition drill</p>
-    <h1>Nine of each. <em>Three are lying.</em></h1>
-    <p class="lede">The same drill as the <a href="gallery.html">Advanced gallery</a>, one tier up, and harder in one particular way: here the near misses are <b>correct readings of something that isn&rsquo;t the technique</b>, like a rectangle that can&rsquo;t swap, fins in two boxes, or a chain that ends on the wrong digit. Six of each nine are real. Look at the figure, decide, then tap it.</p>
-    <p class="lede">There are two kinds of figure. A single-digit technique (fins, kites, empty rectangles, colouring) shows everywhere one digit can go, the way the News+ highlight does. A chain shows only its own squares and their marks: the question is whether the links hold, not whether you can find them.</p>
-    <div class="legend cribleg">
-      <p><span class="swatch b"></span> Amber cells are the pattern you were asked about</p>
-      <p><span class="swatch l"></span> Lines connect the pattern: one colour per pair, and a dashed line takes the colours of both pairs it joins</p>
-      <p><span class="swatch p"></span> Ringed cells are ends, fins and wings</p>
-      <p><span class="swatch k"></span> Struck red digits are the candidates it removes</p>
-      <p><span class="swatch f"></span> A red ring is the mark that breaks it</p>
-      <p><span class="swatch n"></span> Grey is the rest of the position; a dot is a cell with more marks than fit</p>
+  <section class="view home" id="overview" data-home data-title="Master gallery &mdash; Advanced Sudoku Techniques">
+    <header class="hero">
+      <p class="kicker">Master tier &middot; recognition drill</p>
+      <h2 class="headline">Nine of each. <em>Three are lying.</em></h2>
+      <p class="lede">The same drill as the <a href="gallery.html">Advanced tier</a>, and harder in one particular way: here the near misses are <b>correct readings of something that isn&rsquo;t the technique</b>, like a rectangle that can&rsquo;t swap, fins in two boxes, or a chain that ends on the wrong digit. Pick a pattern, look at a figure, decide, then tap it.</p>
+    </header>
+
+    <h3 class="sub">Is this one?</h3>
+    {PCARDS}
+
+    <div class="cols">
+      <div>
+        <h3 class="sub">About the figures</h3>
+        <p>There are two kinds. A single-digit technique (fins, kites, empty rectangles, colouring) shows everywhere one digit can go, the way the News+ highlight does. A chain shows only its own squares and their marks: the question is whether the links hold, not whether you can find them.</p>
+        <p>There are eight here rather than nine, because <a href="#bug">BUG+1</a> can&rsquo;t be drilled. Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. Strong links, fins and the other words are on <a href="master-cheatsheet.html#glossary">the cheat sheet</a>.</p>
+      </div>
+      <div>
+        <h3 class="sub">Reading the answers</h3>
+        {LEGEND}
+      </div>
     </div>
-    <p class="galnote">The positions are real points in real puzzles, and every elimination was checked against the puzzle&rsquo;s own solution before the figure was drawn, using the code the trainer runs. Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. Strong links, fins and the other words are explained in <a href="master-cheatsheet.html#glossary">the cheat sheet&rsquo;s glossary</a>.</p>
-  </header>
-
-<nav aria-label="Techniques">%s</nav>
-%s
+  </section>
+{sections}
 
 </main>
-  <footer>
-    <p>Cover the captions, do a row of nine, and only then check. When you&rsquo;re unsure about a pattern in a puzzle you&rsquo;re actually playing, the <a href="check.html">pattern check</a> goes through it condition by condition, and at this level most of what it reports is a count only your own grid can settle.</p>
-  </footer>
+</div>
+<footer>
+  <p>Every position is a real one, and every elimination was checked against the puzzle&rsquo;s solution before the figure was drawn, using the code the trainer runs. When you&rsquo;re unsure about a pattern in a puzzle you&rsquo;re actually playing, the <a href="check.html">pattern check</a> goes through it condition by condition, and at this level most of what it reports is a count only your own grid can settle.</p>
+</footer>
 
 </div>
-<script src="assets/js/reveal.js"></script>
-<script src="assets/js/pwa.js" defer></script>
-</body>
-</html>
-'''
+""" + shell.close()
+
 
 if __name__ == "__main__":
     build()

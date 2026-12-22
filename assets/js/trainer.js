@@ -49,7 +49,8 @@
     tally: { hints: 0, applied: 0 },
     /* Name it: ten drill positions in a row, the technique withheld and the
        coach's chips replaced by the answers. null when not playing. */
-    quiz: null
+    quiz: null,
+    drill: false       // the board is a drill's, not a puzzle of yours
   };
 
   /* The detectors' own names, so the coach cannot call a technique something
@@ -816,6 +817,32 @@
     naked_pair: 'naked_2', hidden_pair: 'hidden_2',
     naked_triple: 'naked_3', hidden_triple: 'hidden_3'
   };
+  /* The bank is chosen for the first nine, and nothing in it ever comes down to
+     either of these two, so they bring puzzles of their own. Made with gen.js,
+     each with one solution and finished by the two tiers between them; the
+     walk below checks the position as it does any other. */
+  const RARE = {
+    unique_rect: [
+      '030500000000000760008107052000809400070000020050400008000000004200000310060002000',
+      '104000000020040070000000500030005000708004001000230050890000100000620000006000008',
+      '040000005000400020170000040000053200000000908009010060830020670056008003000000500',
+      '000000001250000800001000064006027040004003005000060000500900007090308000300006080',
+      '300000000040000518000289000450000830000005100076000000503040026000006000020308000',
+      '000500008010000000300180000080000009007625000020900040290000530600003090000060010'
+    ],
+    aic: [
+      '000503000000680040200000600000000003007230050010070098009000000603002010045007000',
+      '000090000000500060852407003700008000000900010091005307008200000200000005000030070',
+      '040000000000008002600010987003000020000401000000700009050090003006000800834000500',
+      '000403000584000010009010600000004030000057900800090000710506000000900500006030200',
+      '060090050007000030580000000001000400004709080000005000895070300000008004070050002',
+      '000703045030002000520000070280400906069000400040100000008090050000800100000000083'
+    ]
+  };
+  const rare = id => (RARE[id] || []).map(p => {
+    const g = C.parse(p), w = I.walk(g, null, 0, M);
+    return I.describe(p, C.solve(g, 1)[0].join(''), w, M);
+  });
   const WANT = 10;
   const drillCache = new Map();
   function drillsFor(id) {
@@ -826,7 +853,9 @@
     const tag = BANK_TAG[id] || id;
     /* tagged puzzles first, but never filter them out entirely — a technique can
        show up in a puzzle that doesn't strictly require it */
-    const order = BANK.filter(p => p.t.includes(tag)).concat(BANK.filter(p => !p.t.includes(tag)));
+    const own = rare(id);
+    const order = own.length ? own
+      : BANK.filter(p => p.t.includes(tag)).concat(BANK.filter(p => !p.t.includes(tag)));
     for (const p of order) {
       if (found.length >= WANT) break;
       const grid = C.parse(p.p), sol = C.parse(p.s);
@@ -881,12 +910,14 @@
     S.history = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0;
     S.solved = false; S.noteCheck = null; S.mark = []; S.report = null;
     S.tally = { hints: 0, applied: 0 };
+    S.drill = true;
     recompute();
   }
 
   let lastDrill = null;
   function startDrill(id) {
     if (S.quiz) stopQuiz();
+    const aside = setAside(snapshot());
     importPanel('start');
     I.clearHash();
     const d = buildDrill(id, lastDrill);
@@ -897,8 +928,24 @@
     flash('No singles left on this board. ' + article(NAMES[id]).replace(/^./, c => c.toUpperCase()) +
       NAMES[id] + ' is there to be found' +
       (also.length ? ', alongside ' + also.map(x => NAMES[x]).join(', ') : '') +
-      '. Look for it before you ask for hints.');
+      '. Look for it before you ask for hints.' +
+      (aside ? ' The puzzle you were on is kept: “Back to my puzzle” is under Puzzle.' : ''));
     Mo.toTop();
+  }
+
+  /* A lesson links to its own drill: trainer.html#drill=x-wing, by the name the
+     lesson has in its own address. A master technique brings its tier with it. */
+  const DRILL_FOR = {};
+  DRILLS.forEach(id => { if (LESSON[id]) DRILL_FOR[LESSON[id]] = id; });
+  if (M) MASTER.forEach(id => { if (M.LESSON[id]) DRILL_FOR[M.LESSON[id]] = id; });
+  function readDrill() {
+    const m = /[#&]drill=([\w-]+)/.exec(window.location.hash);
+    return m && Object.prototype.hasOwnProperty.call(DRILL_FOR, m[1]) ? DRILL_FOR[m[1]] : null;
+  }
+  function drillFromLink(id) {
+    if (S.capture) cancelCapture();
+    if (MASTER.includes(id) && !onMaster() && TIER) TIER.set('master');
+    startDrill(id);
   }
 
   /* ---------------- name it ----------------
@@ -913,6 +960,7 @@
   function startQuiz() {
     importPanel('start');
     I.clearHash();
+    setAside(snapshot());
     S.quiz = { n: 0, score: 0, target: null, answered: null, ok: false, misses: [], last: null };
     S.inspect = false; S.report = null;
     quizRound();
@@ -1000,20 +1048,28 @@
      keep is not a reason to take the board down — same handling as pwa.js
      and import.js, and the same prefix. */
   const POS_KEY = 'ast:position';
+  const SHELF_KEY = 'ast:shelf';
+  /* What is on the board, as it is kept, or nothing when it is not a puzzle
+     you are part of the way through. */
+  function snapshot() {
+    if (S.capture || !S.puzzle || S.quiz || S.solved) return null;
+    return {
+      puzzle: S.puzzle, grid: S.grid.slice(),
+      notes: S.notes.map(x => [...x]), off: S.off.map(x => [...x]), hi: S.hi.map(x => [...x]),
+      tally: S.tally, drill: !!S.drill, at: Date.now()
+    };
+  }
   function savePosition() {
     if (S.capture || !S.puzzle || S.quiz) return;
     try {
-      if (S.solved) { window.localStorage.removeItem(POS_KEY); return; }
-      window.localStorage.setItem(POS_KEY, JSON.stringify({
-        puzzle: S.puzzle, grid: S.grid,
-        notes: S.notes.map(x => [...x]), off: S.off.map(x => [...x]), hi: S.hi.map(x => [...x]),
-        tally: S.tally, at: Date.now()
-      }));
+      const v = snapshot();
+      if (v) window.localStorage.setItem(POS_KEY, JSON.stringify(v));
+      else window.localStorage.removeItem(POS_KEY);
     } catch (e) { /* no memory available; the position lasts as long as the tab */ }
   }
-  function savedPosition() {
+  function savedPosition(key) {
     try {
-      const v = JSON.parse(window.localStorage.getItem(POS_KEY) || 'null');
+      const v = JSON.parse(window.localStorage.getItem(key || POS_KEY) || 'null');
       const puzzle = v && I.tidy(v.puzzle), is81 = a => Array.isArray(a) && a.length === 81;
       if (!puzzle || !is81(v.grid) || !is81(v.notes)) return null;
       const digit = d => d >= 1 && d <= 9;
@@ -1021,9 +1077,43 @@
       const given = C.parse(puzzle.p);
       return {
         puzzle, grid: v.grid.map((x, i) => given[i] || (digit(x) ? x : 0)),
-        notes: layer(v.notes), off: layer(v.off), hi: layer(v.hi), tally: v.tally
+        notes: layer(v.notes), off: layer(v.off), hi: layer(v.hi), tally: v.tally, drill: v.drill === true
       };
     } catch (e) { return null; }
+  }
+
+  /* One puzzle put to one side, under a key of its own. A drill or a link takes
+     the board, and a lesson has a drill at the foot of it, so the puzzle you
+     had spent twenty minutes on was one press from gone. Only one you had done
+     something to is worth keeping: not a drill, and not a puzzle as dealt. */
+  function started(v) {
+    if (!v || v.drill) return false;
+    const given = C.parse(v.puzzle.p), base = C.baseCandidates(given);
+    return v.grid.some((x, i) => x !== given[i]) || v.off.some(x => x.length) || v.hi.some(x => x.length) ||
+      v.notes.some((x, i) => !given[i] && x.length !== base[i].size);
+  }
+  function setAside(v) {
+    if (!started(v)) return false;
+    try { window.localStorage.setItem(SHELF_KEY, JSON.stringify(v)); }
+    catch (e) { return false; }
+    showShelf();
+    return true;
+  }
+  function showShelf() { $('bShelf').hidden = !savedPosition(SHELF_KEY); }
+  function takeBack() {
+    if (S.quiz) stopQuiz();
+    if (S.capture) cancelCapture();
+    const v = savedPosition(SHELF_KEY);
+    if (!v) { showShelf(); return; }
+    /* The two change places if the one on the board is a puzzle as well. */
+    if (!setAside(snapshot())) {
+      try { window.localStorage.removeItem(SHELF_KEY); } catch (e) { /* it was read a moment ago */ }
+    }
+    importPanel('start');
+    I.clearHash();
+    resume(v);
+    showShelf();
+    Mo.toTop();
   }
   function resume(v) {
     load(v.puzzle);
@@ -1033,6 +1123,7 @@
     S.off = v.off.map(a => new Set(a));
     S.hi = v.hi.map(a => new Set(a));
     S.tally = v.tally && typeof v.tally.hints === 'number' ? v.tally : { hints: 0, applied: 0 };
+    S.drill = v.drill;
     painted = null;   // where you left it, not something that just happened
     recompute();
     if (v.puzzle.imported) { I.setHash(v.puzzle.p); importPanel('after'); }
@@ -1042,7 +1133,7 @@
 
   /* ---------------- puzzles ---------------- */
   function load(p) {
-    S.quiz = null;
+    S.quiz = null; S.drill = false;
     S.puzzle = p;
     const g = C.parse(p.p);
     S.given = g.map(v => v > 0);
@@ -1810,7 +1901,7 @@
      just the puzzle. By reference: capture replaces every one of these rather
      than writing into it. */
   const POSITION = ['puzzle', 'given', 'grid', 'sol', 'notes', 'off', 'hi', 'wrong', 'history',
-                    'solved', 'noteCheck', 'tally', 'quiz', 'pick', 'level', 'focus'];
+                    'solved', 'noteCheck', 'tally', 'drill', 'quiz', 'pick', 'level', 'focus'];
 
   function startCapture(seed) {
     if (!S.capture) {
@@ -2087,6 +2178,7 @@
   $('bApply').addEventListener('click', applyPick);
   $('bClearHint').addEventListener('click', () => { S.pick = null; S.level = 0; flash(''); render(); });
   $('bNew').addEventListener('click', newPuzzle);
+  $('bShelf').addEventListener('click', takeBack);
   $('bQuiz').addEventListener('click', () => { if (S.quiz && !S.quiz.done) stopQuiz(); else startQuiz(); });
   $('bQuizNext').addEventListener('click', quizNext);
   $('bRestart').addEventListener('click', () => load(S.puzzle));
@@ -2269,19 +2361,25 @@
     (res.code === 'empty' || res.code === 'length'
       ? 'The link is damaged or was cut short, so ask for it again. '
       : res.message + ' ') + instead, 'warn');
-  const first = readLink(), kept = savedPosition();
-  if (first && first.ok && !(kept && kept.puzzle.p === first.puzzle.p)) acceptImport(first);
+  const first = readLink(), kept = savedPosition(), asked = readDrill();
+  showShelf();
+  if (first && first.ok && !(kept && kept.puzzle.p === first.puzzle.p)) { setAside(kept); acceptImport(first); }
   else {
     if (first && !first.ok) I.clearHash();
     if (kept) resume(kept); else newPuzzle();
     if (first && !first.ok) badLink(first, kept ? 'This is the board you left.' : 'Here’s a new one instead.');
+    /* After your own puzzle is back on the board, so that it is there to be
+       put to one side. */
+    if (asked) drillFromLink(asked);
   }
   /* The same link opened in a tab that already has the trainer in it does not
      load the page again, it only changes the address. */
   window.addEventListener('hashchange', () => {
+    const drill = readDrill();
+    if (drill) { drillFromLink(drill); return; }
     const res = readLink();
     if (!res || (res.ok && S.puzzle && S.puzzle.p === res.puzzle.p)) return;
-    if (res.ok) { if (S.quiz) stopQuiz(); acceptImport(res); return; }
+    if (res.ok) { if (S.quiz) stopQuiz(); setAside(snapshot()); acceptImport(res); return; }
     if (S.puzzle && (S.puzzle.imported || S.puzzle.generated)) I.setHash(S.puzzle.p); else I.clearHash();
     badLink(res, 'The board is as you left it.');
   });

@@ -1,4 +1,6 @@
-import json, engine
+import json, re, engine
+import shell
+from cheatsheet import TECH as CRIB          # the small figures on the first view are the cheat sheet's
 from mini import seg as mseg, trim, mini as minifig, lines as geolines   # build.py has its own seg(); these draw the small figure
 
 ex = json.load(open("./examples.json"))
@@ -19,14 +21,15 @@ MOVES = dict(puzzles="9,600", claim="one claiming move in seven", xw_col="two X-
 # leaves a naked subset of n - 2 on the rest, striking the same marks; the
 # hidden triple's "Where to look" says the same one square on.
 PAIR_WHERE = f"""
-  <h3 class="sub">Where to look</h3>
+  <div class="cols">
   <p>Count the empty squares in the unit. The squares outside a hidden pair can only hold the unit&rsquo;s other missing digits, and there are exactly as many of those digits as there are squares. So with four empty squares, the other two are a <a href="#naked-pair">naked pair</a>, and with five, the other three are a <a href="#naked-triple">naked triple</a>. Either one removes the same marks as the hidden pair, and you&rsquo;ll find it by looking for sparse squares. With six or more empty squares, the rest of the unit is four squares or more, too many to spot, so you have to find the pair digit by digit.</p>
-  <p>In {MOVES["puzzles"]} generated puzzles, a hidden pair was the simplest move left {MOVES["hp"]} times. Of those, {MOVES["hp_six"]} were in a unit with six or more empty squares and the other {MOVES["hp_five"]} in a unit with five. {MOVES["hp_lines"]} were in a row or column rather than a box, so check rows and columns first.</p>"""
+  <p>In {MOVES["puzzles"]} generated puzzles, a hidden pair was the simplest move left {MOVES["hp"]} times. Of those, {MOVES["hp_six"]} were in a unit with six or more empty squares and the other {MOVES["hp_five"]} in a unit with five. {MOVES["hp_lines"]} were in a row or column rather than a box, so check rows and columns first.</p>
+  </div>"""
 
 # ---------------- 02 pointing ----------------
 m = ex["pointing"]["move"]; st = ex["pointing"]["state"]
 CASES.append(dict(
-    id="pointing", family="Box and line", n="02",
+    id="pointing", family="Box and line", n="1",
     title="Pointing pair",
     look="Inside one box, every place a digit can go is in the same row or column.",
     mode="full", key=[m["digit"]], state=st, base=m["base"], elim=m["elim"],
@@ -49,8 +52,8 @@ CASES.append(dict(
 # ---------------- 03 claiming ----------------
 m = ex["claiming"]["move"]; st = ex["claiming"]["state"]
 CASES.append(dict(
-    id="claiming", family="Box and line", n="03",
-    title="Claiming (line to box)", chip="Claiming",
+    id="claiming", family="Box and line", n="2",
+    title="Claiming (line to box)", short="Claiming",
     look="In one row or column, every place a digit can go is inside the same box.",
     mode="full", key=[m["digit"]], state=st, base=m["base"], elim=m["elim"],
     elimdigits=[m["digit"]],
@@ -72,7 +75,7 @@ CASES.append(dict(
 # ---------------- 04 naked pair ----------------
 m = ex["naked_2"]["move"]; st = ex["naked_2"]["state"]
 CASES.append(dict(
-    id="naked-pair", family="Pairs and triples", n="04",
+    id="naked-pair", family="Pairs and triples", n="3",
     title="Naked pair",
     look="Two cells in one unit hold the same two candidates and nothing else.",
     mode="full", key=m["digits"], state=st, base=m["base"], elim=m["elim"],
@@ -95,7 +98,7 @@ CASES.append(dict(
 # ---------------- 05 naked triple ----------------
 m = ex["naked_3"]["move"]; st = ex["naked_3"]["state"]
 CASES.append(dict(
-    id="naked-triple", family="Pairs and triples", n="05",
+    id="naked-triple", family="Pairs and triples", n="4",
     title="Naked triple",
     look="Three cells in one unit hold only three candidates between them. No single cell needs all three.",
     mode="full", key=m["digits"], state=st, base=m["base"], elim=m["elim"],
@@ -118,7 +121,7 @@ CASES.append(dict(
 # ---------------- 06 hidden pair ----------------
 m = ex["hidden_2"]["move"]; st = ex["hidden_2"]["state"]
 CASES.append(dict(
-    id="hidden-pair", family="Pairs and triples", n="06",
+    id="hidden-pair", family="Pairs and triples", n="5",
     title="Hidden pair",
     look="In one unit, two digits can only go in the same two cells, hidden among other candidates.",
     mode="full", key=m["digits"], state=st, base=m["base"], elim=m["elim"],
@@ -142,7 +145,7 @@ CASES.append(dict(
 # ---------------- 07 X-Wing ----------------
 m = ex["xwing"]["move"]; st = ex["xwing"]["state"]
 CASES.append(dict(
-    id="x-wing", family="Single digit", n="07",
+    id="x-wing", family="Single digit", n="6",
     title="X-Wing",
     look="Two rows where a digit has exactly two spots each, lined up in the same two columns. It works with rows and columns swapped, too.",
     mode="single", key=[m["digit"]], state=st, base=m["base"], elim=m["elim"],
@@ -185,7 +188,7 @@ for x in SF_CROSS:
     if len(on) > 1: SF_GEO.append(seg(sf_at(on[0], x), sf_at(on[-1], x), "cross"))
 SF_KILLS = sorted(m["elim"])
 CASES.append(dict(
-    id="swordfish", family="Single digit", n="08",
+    id="swordfish", family="Single digit", n="7",
     title="Swordfish",
     look="An X-Wing with an extra line: three rows where a digit has two or three spots each, all in the same three columns.",
     mode="single", key=[SF_D], state=st, base=m["base"], elim=m["elim"],
@@ -215,7 +218,7 @@ CASES.append(dict(
 # ---------------- 09 Skyscraper ----------------
 m = ex["skyscraper"]["move"]; st = ex["skyscraper"]["state"]
 CASES.append(dict(
-    id="skyscraper", family="Single digit", n="09",
+    id="skyscraper", family="Single digit", n="8",
     title="Skyscraper",
     look="Two rows where a digit has exactly two spots each, lined up in one column but not the other. The two loose ends do the work.",
     mode="single", key=[m["digit"]], state=st, base=m["base"], elim=m["elim"],
@@ -262,8 +265,8 @@ CORNER_FIG = minifig(dict(
     geo=[trim(mseg("2-2", "8-2")), trim(mseg("2-2", "2-8"))],
 ))
 LAYOUTS = """
-  <h3 class="sub">Where to look</h3>
   <p>The two wings never see each other. If they did, all three squares would be in one row, column or box, and you&rsquo;d have a naked triple. So think of an XY-Wing as <b>a naked triple with one square moved out of line</b>: three squares with two marks each, three digits, and each digit appearing twice. There are only two ways to lay that out.</p>
+  <div class="cols">
   <div class="minicase">
     <div class="mcfig">%s<p class="figcap">five squares that could lose the Z</p></div>
     <div>
@@ -278,10 +281,11 @@ LAYOUTS = """
       <span class="mclabel">Around a corner &middot; about one in five</span>
       <p>One wing is along the hinge&rsquo;s row and the other is down its column, and all three are in different boxes. They make three corners of a rectangle, and the <b>fourth corner</b> is the only square that can lose the digit. If that square doesn&rsquo;t have the digit in its marks, there&rsquo;s nothing to gain.</p>
     </div>
+  </div>
   </div>""" % (STRIP_FIG, CORNER_FIG)
 
 CASES.append(dict(
-    id="xy-wing", family="Chain", n="10",
+    id="xy-wing", family="Chain", n="9",
     title="XY-Wing",
     look="Three squares with two candidates each. One of them, the <i>hinge</i>, holds X and Y and sees the other two, the <i>wings</i>: one wing holds X and Z, the other Y and Z.",
     mode="full", key=[m["digit"]], state=st, base=[p, w1, w2], elim=m["elim"],
@@ -299,8 +303,7 @@ CASES.append(dict(
         "Look for it in the strip first. If your two squares are in different boxes, look outside the strip as well, down each one&rsquo;s column (or along its row, if the strip runs down the grid).",
         "Whichever square sees the other two is the hinge. Remove the digit it <i>doesn&rsquo;t</i> hold from every square that sees both wings. If there&rsquo;s no third square, or nothing to remove, try the next pair."],
     auto="The highlight can find the wings if you start from the digit that gets removed. Highlight one digit and ignore every lit square with three or more notes: the four or five that are left are all the possible wings for that digit. Take two that can&rsquo;t see each other, read the other note in each, and look for a square that holds exactly those two notes and sees both of them. That&rsquo;s the hinge. Two warnings that are specific to News. Your eliminations only exist as notes you erased by hand, so running Autofill later undoes the whole thing. And if a chain leads somewhere impossible, the mistake is in your notes, not your digits: Autocheck would have flagged a wrong digit. It&rsquo;s an elimination you made by hand, and the only fix is to rebuild the notes.",
-    watch="The hinge must see both wings, and the wings must <i>not</i> see each other. People look for three squares close together in a neat triangle and miss the usual case, where one wing is out on its own at the far end of the row. And check which digit you&rsquo;re removing: it&rsquo;s the one the hinge doesn&rsquo;t hold, never one of the hinge&rsquo;s own two.",
-    more="<a href=\"gallery.html#xy-wing-boards\">Twelve full boards to practise on &rarr;</a> in the gallery. When you&rsquo;ve done those, <b>Drill one technique</b> on the <a href=\"trainer.html\">trainer</a> gives you more."))
+    watch="The hinge must see both wings, and the wings must <i>not</i> see each other. People look for three squares close together in a neat triangle and miss the usual case, where one wing is out on its own at the far end of the row. And check which digit you&rsquo;re removing: it&rsquo;s the one the hinge doesn&rsquo;t hold, never one of the hinge&rsquo;s own two."))
 
 # ---------------- rendering ----------------
 def render_grid(case):
@@ -346,10 +349,26 @@ def render_grid(case):
     out.append("".join(svg)); out.append('</div>')
     return "".join(out)
 
+# Where each lesson leads. The gallery files each pattern under the same anchor
+# the lesson does, and trainer.html#drill= takes the anchor too. The hidden
+# triple has no drill: no puzzle in the bank needs one.
+BOARDS = {"xy-wing": "xy-wing-boards", "hidden-triple": "hidden-triple-boards"}
+def onward(case):
+    out = []
+    if not case.get("extra_one"):
+        out.append(("gallery.html#%s" % case["id"], "Spot it", "Nine figures, and three of them are fakes."))
+    if case["id"] in BOARDS:
+        out.append(("gallery.html#%s" % BOARDS[case["id"]], "Find it", "Twelve full boards with one hidden on each."))
+    if not case.get("extra_one"):
+        out.append(("trainer.html#drill=%s" % case["id"], "Play it", "A live board where it&rsquo;s the next move."))
+    return out
+
 def render_case(case):
+    """One technique, as a view of its own. The board stands beside the argument
+       on a wide screen, so you can look from one to the other; how to do it in the
+       app goes under the pair of them, and anything longer after that."""
     steps = "".join("<li>%s</li>" % s for s in case["steps"])
     scan = "".join("<li>%s</li>" % s for s in case["scan"])
-    more = '\n  <p class="more">%s</p>' % case["more"] if case.get("more") else ""
     if case["mode"] == "single":
         only = 'Showing only the %ds. Every other pencil mark is hidden so the pattern stands out.' % case["key"][0]
     elif len(case["key"]) == 1:
@@ -357,29 +376,36 @@ def render_case(case):
     else:
         ks = [str(d) + "s" for d in case["key"]]
         only = 'Full pencil marks. The %s and %s are picked out in amber.' % (", ".join(ks[:-1]), ks[-1])
+    num = "<i>%s</i> " % case["n"] if case.get("n") else ""
+    watch = '\n    <p class="watch"><span>Where it goes wrong</span>%s</p>' % case["watch"]
+    auto = '\n  <div class="auto%s"><span>In Apple News+</span><p>%s</p></div>' % (shell.long(case["auto"]), case["auto"])
+    more = ('\n  <div class="where">\n  <h3 class="sub">Where to look</h3>%s\n  </div>' % case["extra"]) if case.get("extra") else ""
     return f'''
-<section class="case" id="{case['id']}">
-  <header class="casehead">
-    <span class="eyebrow"><i>{case['n']}</i> {case['family']}</span>
+<section class="view case" id="{case['id']}" data-title="{shell.plain(case.get('short', case['title']))}">
+  <header class="viewhead">
+    <span class="eyebrow">{num}{case['family']}</span>
     <h2>{case['title']}</h2>
     <p class="look">{case['look']}</p>
   </header>
-  <figure class="fig" data-state="hidden">
-    {render_grid(case)}
-    <p class="only">{only}</p>
-    <button class="reveal" type="button">Show the eliminations</button>
-  </figure>
-  <h3 class="sub">Why it works</h3>
-  <ol class="steps">{steps}</ol>{case.get('extra', '')}
-  <div class="scan"><span>How to find it</span><ol>{scan}</ol></div>
-  <div class="auto"><span>In Apple News+</span><p>{case['auto']}</p></div>
-  <p class="watch"><span>Where it goes wrong</span>{case['watch']}</p>{more}{case.get('after', '')}
+  <div class="pair">
+    <figure class="fig" data-state="hidden">
+      {render_grid(case)}
+      <p class="only">{only}</p>
+      <button class="reveal" type="button">Show the eliminations</button>
+    </figure>
+    <div class="say">
+      <h3 class="sub">Why it works</h3>
+      <ol class="steps">{steps}</ol>
+      <div class="scan"><span>How to find it</span><ol>{scan}</ol></div>
+    </div>{watch}
+  </div>{auto}{more}
+  <!--FOOT:{case['id']}-->
 </section>'''
 
 # ---------------- the hidden triple ----------------
-# Not one of the nine: a part of the hidden pair's section, after the pair's
-# own write-up. It gets a figure, a search and a link to twelve boards because
-# it is the one pattern a density scan walks past, its squares being the
+# Not one of the nine, so it has no number, but a lesson like the others, after
+# the hidden pair's. It gets a figure, a search and a link to twelve boards
+# because it is the one pattern a density scan walks past, its squares being the
 # crowded ones. The figure is board 1 of the gallery's twelve, from
 # triple-examples.json. The census in the prose (CENSUS) comes from
 # harvest_triples.py, which prints it.
@@ -396,6 +422,8 @@ def cname(i): return "r%dc%d" % (i // 9 + 1, i % 9 + 1)
 def homes_of(d): return [i for i in TU if not int(tb["g"][i]) and str(d) in tb["c"][i]]
 
 TRIPLE_CASE = dict(
+    id="hidden-triple", family="Pairs and triples", title="Hidden triple", extra_one=True,
+    look="In one unit, three digits can only go in the same three squares, hidden among other candidates.",
     mode="full", key=tb["digits"], keep=tb["digits"], elimdigits=[],
     state={"g": [int(x) for x in tb["g"]], "c": [[int(d) for d in x] for x in tb["c"]]},
     base=tb["cells"], elim=sorted(TSTRUCK),
@@ -426,21 +454,20 @@ TURN_FIG = minifig(dict(
            "2-6": ("r", "46"), "2-7": ("b", "125"), "2-9": ("r", "34")},
 ))
 
-def triple_html():
-    steps = "".join("<li>%s</li>" % t for t in TRIPLE_STEPS)
-    return f'''
-  <div class="triple" id="hidden-triple">
-    <h3>The hidden triple</h3>
-    <p>Three digits that can only go in the same three squares of a unit. Those squares must hold those three digits, so every other mark in them can go. It&rsquo;s the hidden pair with one more digit, and it hides in the same way: in crowded squares with four or five marks, the ones you skip when you&rsquo;re looking for sparse squares.</p>
-    <p>It&rsquo;s even harder to spot, because no square has to hold all three digits. Half the time, one digit can go in all three squares and the other two in two each. In {CENSUS["rings"]}, each digit has two squares and they overlap in a ring, so no square holds more than two of the three.</p>
-    <figure class="fig" data-state="hidden">
-      {render_grid(TRIPLE_CASE)}
-      <p class="only">Full pencil marks, from the first of the gallery&rsquo;s boards. The {andl(str(d) + "s" for d in tb["digits"])} are picked out in amber.</p>
-      <button class="reveal" type="button">Show the eliminations</button>
-    </figure>
-    <ol class="steps">{steps}</ol>
-    <h3 class="sub">Where to look</h3>
-    <p>Count the empty squares in the unit, as for the pair. The squares outside a hidden triple can only hold the unit&rsquo;s other missing digits, and there are exactly as many of those as there are squares, so they form a naked group. Both groups remove exactly the same marks.</p>
+TRIPLE_CASE["steps"] = TRIPLE_STEPS
+TRIPLE_CASE["scan"] = [
+    "Find the units with seven or more empty squares, and start with the emptiest. A stuck board usually has a handful.",
+    "In one of them, check where each missing digit can go. In News+, highlight the digit and count the lit squares in that unit. Write down any digit with three squares or fewer, like <code>2: c1 c4 c7</code>.",
+    "A digit with four or more squares can&rsquo;t be part of a triple. From the rest, find three digits whose squares, put together, come to just three. Start from a digit with two squares: the other two digits must fit inside those two plus one more.",
+    "Remove every other mark from those three squares. As with the pair, it&rsquo;s the triple&rsquo;s own squares that get cleared, not the rest of the unit."]
+TRIPLE_CASE["watch"] = "It hides in the squares you&rsquo;d skip: the crowded ones, with four or five marks. And no square has to hold all three digits. Half the time, one digit can go in all three squares and the other two in two each. In %s, each digit has two squares and they overlap in a ring, so no square holds more than two of the three." % CENSUS["rings"]
+TRIPLE_CASE["auto"] = "The same scan as the hidden pair, since you&rsquo;re reading one digit at a time and that&rsquo;s what the highlight shows. Pick the emptiest unit, light each of its missing digits in turn, and count the lit squares inside it. Write the short lists down as you go: you need three of them to compare, and News can only show you one."
+TRIPLE_CASE["extra"] = f"""
+  <div class="cols">
+    <div>
+      <p>Count the empty squares in the unit, as for the pair. The squares outside a hidden triple can only hold the unit&rsquo;s other missing digits, and there are exactly as many of those as there are squares, so they form a naked group. Both groups remove exactly the same marks.</p>
+      <p><b>With seven or more, you have to find it as a hidden triple.</b> The rest of the unit would be four or five squares, too many to spot as a naked group. In {CENSUS["puzzles"]} generated puzzles, a hidden triple was the simplest move left {CENSUS["found"]} times: {CENSUS["seven"]} in a unit with seven empty squares, {CENSUS["eight"]} with eight and {CENSUS["nine"]} with nine. In {CENSUS["top"]} of those, no unit on the board had more empty squares, and in all but three, no more than two units did. So start with the emptiest units, the ones you&rsquo;d usually skip because they&rsquo;re so crowded with marks.</p>
+    </div>
     <div class="minicase">
       <div class="mcfig">{TURN_FIG}<p class="figcap">1/2/5 hidden, 3/4/6 naked, and the same two marks go</p></div>
       <div>
@@ -449,17 +476,10 @@ def triple_html():
         <p>On the <a href="trainer.html">trainer</a>, when a unit of six has one, the coach names both, the naked triple first. They&rsquo;re the same move, seen two ways.</p>
       </div>
     </div>
-    <p><b>With seven or more, you have to find it as a hidden triple.</b> The rest of the unit would be four or five squares, too many to spot as a naked group. In {CENSUS["puzzles"]} generated puzzles, a hidden triple was the simplest move left {CENSUS["found"]} times: {CENSUS["seven"]} in a unit with seven empty squares, {CENSUS["eight"]} with eight and {CENSUS["nine"]} with nine. In {CENSUS["top"]} of those, no unit on the board had more empty squares, and in all but three, no more than two units did. So start with the emptiest units, the ones you&rsquo;d usually skip because they&rsquo;re so crowded with marks.</p>
-    <div class="scan"><span>How to find the triple</span><ol>
-      <li>Find the units with seven or more empty squares, and start with the emptiest. A stuck board usually has a handful.</li>
-      <li>In one of them, check where each missing digit can go. In News+, highlight the digit and count the lit squares in that unit. Write down any digit with three squares or fewer, like <code>2: c1 c4 c7</code>.</li>
-      <li>A digit with four or more squares can&rsquo;t be part of a triple. From the rest, find three digits whose squares, put together, come to just three. Start from a digit with two squares: the other two digits must fit inside those two plus one more.</li>
-      <li>Remove every other mark from those three squares. As with the pair, it&rsquo;s the triple&rsquo;s own squares that get cleared, not the rest of the unit.</li>
-    </ol></div>
-    <p class="more"><a href="gallery.html#hidden-triple-boards">Twelve full boards to practise on &rarr;</a> in the gallery.</p>
-  </div>'''
+  </div>"""
 
-next(c for c in CASES if c["id"] == "hidden-pair")["after"] = triple_html()
+k = next(i for i, c in enumerate(CASES) if c["id"] == "hidden-pair")
+CASES.insert(k + 1, TRIPLE_CASE)
 
 
 # ---------------- uniqueness footnote ----------------
@@ -478,12 +498,12 @@ UNIQUE_FIG = minifig(dict(
 ))
 
 UNIQUE = """
-<div class="minicase" id="uniqueness">
+<div class="minicase wide" id="uniqueness">
   <div class="mcfig">%s<p class="figcap">three bare 4/7 corners over two boxes</p></div>
   <div>
     <span class="mclabel">Not one of the nine</span>
-    <p>The one other quick technique you&rsquo;ll come across that isn&rsquo;t a chain is the <b>unique rectangle</b>: four cells at the corners of a rectangle, in exactly two boxes, all holding the same two candidates. If all four held nothing but those two digits, the puzzle would have two solutions (swap the two digits round the rectangle and both grids work), so a puzzle with only one solution can&rsquo;t contain that pattern. Above, three corners are down to just 4/7, so <b>r3c5</b> can&rsquo;t be 4 or 7 either: its 9 is the answer.</p>
-    <p>It&rsquo;s only a footnote here, for two reasons. You never need it at this level: anything it finds, the nine find too, just a bit more slowly. And it&rsquo;s the only argument on this page that relies on something outside the grid. It assumes the puzzle has exactly one solution, which is true of Apple&rsquo;s puzzles but not necessarily of the grid in front of you, once you&rsquo;ve placed a wrong digit or erased a note by mistake. On a grid with a mistake in it, every technique above fails safely: it finds nothing, or it contradicts itself. This one keeps working, and confidently hands you a deletion based on something that&rsquo;s no longer true. It&rsquo;s worth recognising when you see it, but not worth looking for.</p>
+    <p>The one other quick technique you&rsquo;ll come across that isn&rsquo;t a chain is the <b>unique rectangle</b>: four cells at the corners of a rectangle, in exactly two boxes, all holding the same two candidates. If all four held nothing but those two digits, the puzzle would have two solutions (swap the two digits round the rectangle and both grids work), so a puzzle with only one solution can&rsquo;t contain that pattern. In the figure, three corners are down to just 4/7, so <b>r3c5</b> can&rsquo;t be 4 or 7 either: its 9 is the answer.</p>
+    <p>It&rsquo;s only a footnote here, for two reasons. You never need it at this level: anything it finds, the nine find too, just a bit more slowly. And it&rsquo;s the only argument in these lessons that relies on something outside the grid. It assumes the puzzle has exactly one solution, which is true of Apple&rsquo;s puzzles but not necessarily of the grid in front of you, once you&rsquo;ve placed a wrong digit or erased a note by mistake. On a grid with a mistake in it, every one of the nine fails safely: it finds nothing, or it contradicts itself. This one keeps working, and confidently hands you a deletion based on something that&rsquo;s no longer true. It&rsquo;s worth recognising when you see it, but not worth looking for.</p>
   </div>
 </div>""" % UNIQUE_FIG
 
@@ -503,35 +523,154 @@ for i in range(81):
         # In from the top left corner, as a new puzzle is dealt on the trainer.
         pcells.append('<div class="%s"><span class="sol" style="--i:%g">%d</span></div>' % (" ".join(cls), round((r + c) * .8, 1), pr["solution"][i]))
 
+# The same grid as a link the trainer opens: 81 digits, 0 for a blank.
+GIVENS = "".join(str(d) for d in pr["puzzle"])
 PRACTICE = """
-<section class="block" id="practice">
-  <span class="eyebrow"><i>12</i> Practice</span>
-  <h2>One grid, five of the nine</h2>
-  <p>24 givens, at about the level of a News+ challenging puzzle. Singles alone won&rsquo;t finish it: it needs a pointing pair, a claiming move, a naked pair, a skyscraper and an XY-Wing, roughly in that order. Copy it onto paper or type the givens into any app, and take your time. The point is the search, not the finish.</p>
-  <figure class="fig" data-state="hidden">
-    <div class="gridwrap"><div class="grid">%s</div></div>
-    <p class="only">Tap below only when you want to check your work.</p>
-    <button class="reveal" type="button">Show the solution</button>
-  </figure>
-  <p class="hint">When you get stuck, work down this list.<br>No more singles &rarr; check each box for a digit stuck on one line.<br>Still nothing &rarr; circle every two-candidate cell and look for a repeated pair.<br>Still nothing &rarr; pick one digit and count its spots in every row and column.</p>
-</section>""" % "".join(pcells)
+<section class="view block" id="practice" data-title="Practice grid">
+  <header class="viewhead">
+    <span class="eyebrow">At the board</span>
+    <h2>One grid, five of the nine</h2>
+    <p>24 givens, at about the level of a News+ challenging puzzle. Singles alone won&rsquo;t finish it: it needs a pointing pair, a claiming move, a naked pair, a skyscraper and an XY-Wing, roughly in that order.</p>
+  </header>
+  <div class="pair">
+    <figure class="fig" data-state="hidden">
+      <div class="gridwrap"><div class="grid">%s</div></div>
+      <p class="only">Press only when you want to check your work.</p>
+      <button class="reveal" type="button">Show the solution</button>
+    </figure>
+    <div class="say">
+      <p>Copy it onto paper, type the givens into any app, or play it here. Take your time: the point is the search, not the finish.</p>
+      <p><a class="button" href="trainer.html#p=%s">Play it on the trainer</a></p>
+      <h3>When you get stuck, work down this list</h3>
+      <ol class="order">
+        <li>No more singles? Check each box for a digit stuck on one line.</li>
+        <li>Still nothing? Circle every two-candidate cell and look for a repeated pair.</li>
+        <li>Still nothing? Pick one digit and count its spots in every row and column.</li>
+      </ol>
+      <p>If you&rsquo;d rather be told which pattern is next, the coach beside the trainer&rsquo;s board gives hints a level at a time.</p>
+    </div>
+  </div>
+  <!--FOOT:practice-->
+</section>""" % ("".join(pcells), GIVENS)
 
-CASE_HTML = "\n".join(render_case(c) for c in CASES)
-# One chip per write-up, and the hidden triple's too, which is not a case of its
-# own but the end of the hidden pair's. The bar is sized for two rows (--nav in
-# site.css), 684px of chips each at desktop widths, and DM Mono is monospaced,
-# so that is arithmetic: the triple's chip fits because Claiming goes by its
-# short name, as on the gallery, and the triage section by its eyebrow. The
-# second row is 678px; a longer label there and the bar wraps to three.
-NAV = ('<a href="#autonotes">Apple setup</a>'
-       + "".join('<a href="#%s">%s</a>' % (c["id"], c.get("chip", c["title"])) for c in CASES)
-       + '<a href="#triage">Diagnosis</a><a href="#practice">Practice grid</a>')
-NAV = NAV.replace('<a href="#x-wing">', '<a href="#hidden-triple">Hidden triple</a><a href="#x-wing">', 1)
+# ---------------- the first view, and the frame ----------------
+# The contents, in reading order. The patterns are grouped by family, which is
+# how they are numbered too; the hidden triple sits with its pair.
+short = lambda c: c.get("short", c["title"])
+FAMILIES = []
+for c in CASES:
+    if not FAMILIES or FAMILIES[-1][0] != c["family"]: FAMILIES.append((c["family"], []))
+    FAMILIES[-1][1].append((c["id"], short(c)))
+CONTENTS = ([(None, [("overview", "Overview")]),
+             ("Before you start", [("marks", "Pencil marks"), ("autonotes", "Apple News+ setup")])]
+            + FAMILIES
+            + [("At the board", [("order", "The order to work in"), ("triage", "What to try"),
+                                 ("practice", "Practice grid"), ("after", "After the nine")])])
+SEQ = shell.order(CONTENTS)
+
+# The hidden triple's picture: its own board, its three squares and what they
+# lose. The other nine are the cheat sheet's.
+struck = lambda i: "".join("<s>%s</s>" % d if int(d) in TSTRUCK.get(i, []) else d for d in tb["c"][i])
+where = tb["unit"] // 9
+TRIPLE_FIG = dict(cap="", geo=[], tint=(("row", "col")[where], tb["unit"] % 9 + 1) if where < 2 else ("box", tb["unit"] % 9),
+                  cells={"%d-%d" % (i // 9 + 1, i % 9 + 1): ("b", struck(i)) for i in tb["cells"]})
+FIGS = {t["id"]: t for t in CRIB}
+FIGS["hidden-triple"] = TRIPLE_FIG
+GIST = {
+    "pointing": "A box&rsquo;s spots for a digit are all on one line.",
+    "claiming": "A line&rsquo;s spots for a digit are all in one box.",
+    "naked-pair": "Two cells share the same two marks, and only those.",
+    "naked-triple": "Three cells hold three digits between them.",
+    "hidden-pair": "Two digits fit only the same two cells.",
+    "hidden-triple": "Three digits fit only the same three cells.",
+    "x-wing": "Two lines, two spots each, making a rectangle.",
+    "swordfish": "Three lines whose spots fall in three columns.",
+    "skyscraper": "Two lines that match at one end only.",
+    "xy-wing": "A hinge and two wings, two marks each.",
+}
+PCARDS = shell.cards([("#" + c["id"], minifig(FIGS[c["id"]]), short(c), GIST[c["id"]]) for c in CASES])
+
+OVERVIEW = f"""<section class="view home" id="overview" data-home data-title="Advanced Sudoku Techniques &mdash; cracking the News+ Challenging tier">
+  <header class="hero">
+    <p class="kicker">Apple News+ Sudoku &middot; the Challenging tier</p>
+    <h2 class="headline">You&rsquo;re not missing a number. You&rsquo;re missing a <em>pattern</em>.</h2>
+    <p class="lede">Hard puzzles are built so that at some point no square can be filled in directly. The only way forward is to prove that a digit <i>can&rsquo;t</i> go somewhere, and that proof is always a pattern. Here are the nine that matter, each on a real position, with a routine for finding it.</p>
+    <p class="ways"><a class="button" href="#marks">Start with pencil marks</a> <a class="button quiet" href="cheatsheet.html">Open the cheat sheet</a> <a class="button quiet carryon" hidden>Carry on: <b></b></a></p>
+    <p class="waysnote">New to these? Take the lessons in order; each pattern ends with boards to practise it on. Here to refresh one? Pick it below.</p>
+  </header>
+
+  <h3 class="sub">The patterns</h3>
+  {PCARDS}
+
+  <div class="cols three">
+    <div>
+      <h3 class="sub">Before you start</h3>
+      <ul class="onward">
+        <li><a href="#marks"><b>Pencil marks</b> <span>Four rules, and the words the lessons use.</span></a></li>
+        <li><a href="#autonotes"><b>Apple News+ setup</b> <span>What each control does, and what a second Autofill costs you.</span></a></li>
+      </ul>
+    </div>
+    <div>
+      <h3 class="sub">At the board</h3>
+      <ul class="onward">
+        <li><a href="#order"><b>The order to work in</b> <span>Quickest scan first, and how long to give each.</span></a></li>
+        <li><a href="#triage"><b>What to try</b> <span>From what you can see to what it might be.</span></a></li>
+        <li><a href="#practice"><b>Practice grid</b> <span>One puzzle that needs five of the nine.</span></a></li>
+        <li><a href="#after"><b>After the nine</b> <span>What&rsquo;s next, and whether you need it.</span></a></li>
+      </ul>
+    </div>
+    <div>
+      <h3 class="sub">Put it to work</h3>
+      <ul class="onward">
+        <li><a href="gallery.html"><b>Practise</b> <span>Each pattern on nine boards, three of them fakes.</span></a></li>
+        <li><a href="trainer.html"><b>Train</b> <span>A live board that tells you which patterns are in it.</span></a></li>
+        <li><a href="check.html"><b>Check</b> <span>Copy in squares from another screen and test them.</span></a></li>
+        <li><a href="master.html"><b>Master tier</b> <span>Nine more, for the hardest puzzles an app can make.</span></a></li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 class="sub">Reading the figures</h3>
+  {shell.legend([("b", "Amber cells are the pattern doing the work"),
+                 ("l", "Lines connect the pattern: one colour per pair, and a dashed line takes the colours of both pairs it joins"),
+                 ("k", "Struck red digits are the candidates it removes")])}
+</section>"""
+
+TOP = shell.head("Advanced Sudoku Techniques &mdash; cracking the News+ Challenging tier",
+                 "The nine patterns behind hard sudoku, one lesson each: a real position, why it works, how to find it, and where it goes wrong.") + f"""
+<body data-page="patterns" data-tier="advanced">
+<div class="wrap">
+
+  {shell.bar("patterns", "advanced")}
+  <script src="assets/js/tier.js"></script>
+<div class="paper">
+  {shell.rail("Lessons", CONTENTS, shell.switch("patterns", "advanced"),
+              '<p class="tocmore"><a href="master.html">Master tier: nine more &rarr;</a></p>')}
+<main>
+<h1 class="sr-only" id="bar-ready">The nine patterns, a lesson each</h1>
+
+{OVERVIEW}
+"""
+END = f"""
+</main>
+</div>
+<footer>
+  <p>Every grid in these lessons is a real position from a real puzzle with one solution, and every elimination shown has been checked against that solution. What&rsquo;s said here about the app follows Apple&rsquo;s current documentation for News+ sudoku on iPhone, iPad and Mac; if a future update adds cell colouring or lets you highlight more than one digit, the scans will get easier, not different.</p>
+</footer>
+
+</div>
+""" + shell.close()
+
+ONWARD = {c["id"]: onward(c) for c in CASES}
+ONWARD["after"] = [("master.html", "Master tier", "Nine more patterns, seven of them built from the strong link."),
+                   ("gallery.html", "Practise", "Each pattern on nine boards, three of them fakes."),
+                   ("trainer.html", "Train", "A live board that tells you which patterns are in it.")]
 
 HTML = open("./template.html").read()
-HTML = (HTML.replace("<!--CASES-->", CASE_HTML)
-            .replace("<!--NAV-->", NAV)
+HTML = (HTML.replace("<!--TOP-->", TOP)
+            .replace("<!--CASES-->", "\n".join(render_case(c) for c in CASES))
             .replace("<!--PRACTICE-->", PRACTICE)
-            .replace("<!--UNIQUE-->", UNIQUE))
+            .replace("<!--UNIQUE-->", UNIQUE)) + END
+HTML = re.sub(r"<!--FOOT:([\w-]+)-->", lambda m: shell.foot(SEQ, m[1], ONWARD.get(m[1], ())), HTML)
 open("../index.html", "w").write(HTML)
 print("ok", len(HTML))

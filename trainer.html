@@ -28,9 +28,9 @@
   <header class="sitebar">
     <span class="mark"><span class="mark-long">Advanced Sudoku <em>Techniques</em></span><span class="mark-short">AST</span></span>
     <nav aria-label="Site">
-      <a data-page="trainer" aria-current="page" href="trainer.html">Train</a>
       <a data-page="patterns" href="index.html">Learn</a>
       <a data-page="gallery" href="gallery.html">Practise</a>
+      <a data-page="trainer" aria-current="page" href="trainer.html">Train</a>
       <a data-page="check" href="check.html">Check</a>
     </nav>
   </header>
@@ -165,6 +165,9 @@
 
   <section class="coach">
     <div class="coachhead"><h2>Puzzle</h2></div>
+    <!-- Out only while a drill or a link has the board and a puzzle of yours
+         is waiting. -->
+    <button class="tbtn cta" id="bShelf" type="button" hidden>Back to my puzzle</button>
     <div class="coachrow">
       <button class="tbtn" id="bNew">New puzzle</button>
       <button class="tbtn" id="bRestart">Restart this one</button>

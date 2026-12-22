@@ -1,10 +1,12 @@
-/* reveal.js — the buttons that show an answer, on the lessons and the two
-   galleries. A page has whichever of these it has, and the rest find nothing.
+/* reveal.js — what the generated pages do once they are all there: put up the
+   view the address asks for (views.js), then wire the buttons that show an
+   answer. A page has whichever of these it has, and the rest find nothing.
 
    Each only changes an attribute; what that shows, and how it arrives, is the
    stylesheet's. With JS off the galleries show every answer from the start. */
 (function () {
   'use strict';
+  if (window.SudokuViews) window.SudokuViews.start();
   const all = (sel, root) => [...(root || document).querySelectorAll(sel)];
   const shown = el => el.getAttribute('data-state') === 'shown';
   const show = (el, on) => el.setAttribute('data-state', on ? 'shown' : 'hidden');

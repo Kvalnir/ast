@@ -10,15 +10,18 @@ wall above that. It has **two tiers**, switched from the site bar and remembered
   and the alternating inference chain that generates most of the others.
 
 Three pages exist once per tier — the reference, the cheat sheet and the gallery. The trainer and
-the pattern check exist once and change what they detect. The switch carries you to the same place
+the pattern check exist once and change what they detect. The switch carries you to the same page
 in the other tier where there is one, and re-reads the board where there is not.
+
+The bar reads in the order you would use it: **Learn · Practise · Train · Check**. A lesson, a
+drill or a table is **one thing at a time**, with a list of the rest beside it: see *How the
+reading pages work*.
 
 - **`index.html`** — the pattern reference. Nine patterns, each on a real position with real
   pencil marks, each with a scan routine, News+-specific guidance, and the common false positives.
-  The hidden pair, the hidden triple and the XY-Wing also say *where to look*: what the unit or the
-  board looks like where one is the move, with the census behind it. The hidden triple is not one
-  of the nine; its write-up closes the hidden pair's section, and the bar of section buttons at the
-  top has a **Hidden triple** button of its own.
+  Each ends with the way to practise it. The hidden pair, the hidden triple and the XY-Wing also say
+  *where to look*: what the unit or the board looks like where one is the move, with the census
+  behind it. The hidden triple is not one of the nine, so it has a lesson and no number.
 - **`trainer.html`** — a live board that keeps the News+ reflexes and names the patterns available
   in your position, one hint level at a time. Thirty-two verified puzzles across four difficulties
   are built in, it can **make a fresh one to order** — press the patterns it must need, on either
@@ -61,7 +64,7 @@ Both tiers are finished and in service — nothing here is a sketch or a stub.
   quiz you check something further: a figure captioned *no* is checked to contain no genuine
   instance of the technique it is filed under, and on the gallery a figure captioned *yes* is
   checked to be one you would need, with no cheaper technique on the board striking the same marks.
-- **Offline:** 35 files precached, both tiers, the fonts included, no lazy loading.
+- **Offline:** 36 files precached, both tiers, the fonts included, no lazy loading.
 
 What is deliberately absent is a short list, and it is in *Notes on scope*: sets (almost locked
 sets, Sue de Coq, death blossom), grouped and finned chains, and search. Each is rarer than the
@@ -135,6 +138,7 @@ assets/js/master.js     the master tier's nine detectors, plus its audits
 assets/js/tier.js       the Advanced/Master switch, and which page is which
 assets/js/theme.js      System, Light or Dark, set before the first paint
 assets/js/motion.js     when things move: pages, moves on the board, hints — see "Motion"
+assets/js/views.js      one lesson at a time on the six generated pages, by the address
 assets/js/reveal.js     the buttons that show an answer, on the lessons and the galleries
 assets/js/pwa.js        service worker registration, update and install prompts
 assets/icons/*.png      app icons (generated — see tools/icons.py)
@@ -164,14 +168,38 @@ are the only places a technique is spelled out, and the trainer, the check board
 all read from them. The Python side has its own titles in `build.py`, `cheatsheet.py` and
 `master_data.py`, which is the one remaining place a rename has to be made twice.
 
-**The lesson's bar of section buttons** is built by `NAV` in `build.py`: one per write-up, plus
-the hidden triple's, which is part of the hidden pair's section rather than a section of its own.
-It is sticky, and sized for two rows: `--nav` in `site.css` is 87px, and every section's anchor
-offset is computed from it. DM Mono is monospaced, so whether the buttons fit is arithmetic — at
-desktop widths each row has 684px, and the second row is 678px. Adding the hidden triple's button
-needed two short labels to keep it there: **Claiming** for "Claiming (line to box)", as on the
-gallery, and **Diagnosis**, the triage section's eyebrow, for "What to try". Lengthen a label on
-the second row and the bar wraps to three, and every heading you jump to lands under it.
+## How the reading pages work
+
+The lesson used to be one column 32,000 pixels long, 35 screens on a laptop and 48 on a phone, with
+the first pattern six screens down. Everything a reader wanted was in it, and nothing said where
+they were or how to get to the next thing. So the six generated pages are now lists of views with
+one on screen.
+
+- **A view is a `<section class="view" id="…">`**, and the address says which one shows:
+  `index.html#x-wing` is the X-Wing, and `index.html` is the one marked `data-home`. An address can
+  also name something inside a view, like a card on the cheat sheet or the unique rectangle's note.
+  Every link made before the pages were split still works, because the anchors are the same ones.
+- **`views.js` does it, from the head**, so that a page never paints all of itself first. It also
+  keeps the back button honest (each entry in the history remembers how far down it was), moves the
+  focus to the new heading, and remembers the last lesson you had open, per tier, for the *Carry
+  on* button. With no scripts the views simply follow one another.
+- **Hidden views are `hidden="until-found"`** where a browser has it, so searching the page for a
+  word still finds it in another lesson and opens that lesson.
+- **`shell.py` is the frame**: the head, the site bar, the contents, the foot of a view, the picture
+  cards. Contents are given once, as a list in each generator, and the reading order, the previous
+  and next links and the strip all come from it. The numbers run 1 to 9 and then 10 to 18.
+- **The contents are a column on a wide screen** and, under 1,000px, a strip below the site bar with
+  the lesson's name, an arrow each way and the rest behind a press. The strip's height is `--strip`
+  in `site.css`. `--bar` and `--strip` are what every landing offset is computed from. The column has
+  to fit a laptop without scrolling: at a 900px window the Advanced one has about 70px to spare.
+- **A lesson is a board and its argument side by side** (`.pair`), because a paragraph that says r6c2
+  is no use with r6c2 off the top of the screen. The way it goes wrong sits under the board, in the
+  room the longer column leaves.
+- **Every lesson ends in the same place**: *Spot it* (nine figures), *Find it* (full boards, where
+  there are any), *Play it* (a drill on the trainer), then previous and next.
+
+A new lesson is a section with the class and an id, a line in the generator's `CONTENTS`, and
+nothing else.
 
 ## Installing it as an app
 
@@ -184,7 +212,7 @@ the network off.
 Two things worth knowing:
 
 - **Everything is precached on the first visit** — all eight pages, the two stylesheets, the four
-  font files, all thirteen scripts, the manifest and the seven icons: 35 files. Both tiers work
+  font files, all fourteen scripts, the manifest and the seven icons: 36 files. Both tiers work
   offline; there is no lazy loading to go wrong later.
 - **A visit is one version from end to end.** Pages come out of that cache like everything else,
   not off the network. They used to be fetched fresh while the scripts and styles came from the
@@ -208,8 +236,8 @@ way a mistake in reading one stays a mistake. Three consequences when you edit:
   goes in a file, and the file in the precache list. Inline *styles* are allowed, because the
   figures carry their timing in `style` attributes.
 - **The fonts are in `assets/fonts`**, not on Google's servers.
-- **The policy is in eight heads**: `trainer.html`, `check.html`, `template.html` and the five page
-  generators. Change one and change them all.
+- **The policy is in three heads**: `trainer.html`, `check.html` and `tools/shell.py`, which writes
+  the six generated ones. Change one and change them all.
 
 Service workers need a secure context: `https`, or `localhost`. Opening the files with `file://`
 gives you the plain site with no offline support, which is a fine way to work on everything else.
@@ -375,9 +403,20 @@ pattern in isolation without solving forty squares first. Each technique has up 
 positions, from different puzzles, dealt at random and never the same one twice running; the
 walk that finds them is cached per technique, so the first press on a master technique costs
 about a second and the rest are free. On the Master tier a drill walks with both tiers'
-detectors. Two master techniques have no drill on this bank, and honestly so: every bank puzzle
-solves with the nine, so a unique rectangle never turns up as the cheapest move, and the AIC
-search only runs when nothing else fires at all.
+detectors. Two master techniques never come up on the bank, because every bank puzzle solves with
+the nine: a unique rectangle is never the cheapest move there, and the AIC search only runs when
+nothing else fires at all. Those two bring six puzzles each of their own, `RARE` in `trainer.js`.
+
+**A lesson links to its own drill**: `trainer.html#drill=x-wing`, by the lesson's own anchor. A
+master one switches the tier. The address is cleared once it has been read, so a reload is a reload.
+
+**Your puzzle is kept.** A drill, a Name it round or a link with a puzzle in it takes the board, and
+now that every lesson has a drill at its foot that is one press away from anywhere. So a puzzle you
+had done something to is put to one side first, under `ast:shelf`, and **Back to my puzzle** appears
+at the top of the Puzzle panel. If the board holds another puzzle of yours by then, the two change
+places. One place on the shelf: the last puzzle put there. A drill is never kept, and nor is a
+puzzle as dealt. New puzzle and typing one in replace what is there, as they always did, because
+that is what those buttons are for.
 
 **Make a puzzle** is the bank made infinite. Press the patterns the next puzzle must need — the
 four advanced ones and the hidden triple, and on the Master tier its nine as well — and a worker deals random minimal
@@ -469,9 +508,13 @@ Everything read back from storage goes through `tidy()` in `import.js` first, as
 
 **It is a page of its own, not a section of the lesson.** It is the thing you keep open beside the
 puzzle: the lesson is what you read once, this is what you glance at. In the site bar it lives under
-**Learn**, one press from the lesson by the **Lesson | Cheat sheet** switch at the top of both. The
-lesson links to it from the hero and from the triage table, and every card title links back to its
-own write-up.
+**Learn**, one press from the lesson by the **Lesson | Cheat sheet** switch at the top of both (on a
+phone the lesson's is in its contents). The lesson links to it from the first view and from the
+triage table, and every card title links back to its own write-up.
+
+**It has tabs, not a scroll**: the cards, what you see and what to try, the routine for when you are
+stuck, and the words. The nine cards are under two screens on a laptop. On a phone the names are a
+row of buttons over them, since the ninth is nearly four screens down.
 
 **The figures are the same positions the lesson works through**, drawn small: same paper ground,
 same amber pattern cells, same struck-red eliminations, same connecting lines from the same
@@ -482,11 +525,11 @@ straight off `examples.json` by `_swordfish()`, cells, lines and caption, becaus
 chosen by `census.py` and may be chosen again; the other cards are copied from their positions by
 hand.
 
-**Below the cards** sit the three things worth having on the same screen as them: the routine for
-when you get stuck, in seven steps, the trigger table read feature-first rather than name-first, and a glossary. There is no
-JavaScript of its own on the page.
+**A card says what to look for, what to delete and where it goes wrong**, and nothing else. A line
+defining the pattern used to sit above those and said the first of them twice. The master cards keep
+theirs, because their names tell you less, and fold away the argument for why each one is true.
 
-**Uniqueness is a footnote, not a card** — see the note at the foot of the lesson, linked from the
+**Uniqueness is a footnote, not a card** — see the note in the last lesson, linked from the
 glossary. The reasoning is in *Notes on scope* below.
 
 ## The gallery
@@ -520,15 +563,17 @@ part printed darker; the square an XY-Wing strikes was shown with three marks on
 two-mark squares; and a hidden pair's marks were printed pair first, out of order. Check a new
 figure by looking at it before tapping it.
 
-**The XY-Wing boards** are the second half of that section, because *is this one?* is not the
+**The XY-Wing boards** are a drill of their own, because *is this one?* is not the
 question that beats people. *Where is it?* is. Twelve full positions with every mark in, each with
 exactly one XY-Wing and nothing simpler left, given up in three steps: the two-mark squares, the
 hinge, then all of it. Nine lie in a strip of three boxes and three turn a corner, which is the
 proportion they turn up in. The lesson teaches the search that uses that.
 
+**One board is on screen at a time**, large, with its answer beside it and a row of numbers above.
+Twelve small ones in a grid was a page of its own to scroll, and the marks were too small to search.
+
 **The hidden triple boards** come after them, twelve more, for the one pattern a scan for sparse squares walks
-past: its squares are the crowded ones. It is not one of the nine — the lesson covers it at the end
-of the hidden pair's section, which is where `index.html#hidden-triple` lands — but the coach names
+past: its squares are the crowded ones. It is not one of the nine, though it has a lesson, but the coach names
 it, and a reader who only looks at sparse squares never sees it. Each board has exactly one, nothing else to
 play, and gives it up as the unit, the three digits, then all of it. What makes the search
 teachable is a fact rather than a habit: with *n* open squares in a unit, a hidden triple leaves a
@@ -639,6 +684,10 @@ Prose for the master tier lives in `tools/master_data.py`, shared by all three o
 `tools/masterfig.py` turns a harvested position into a figure. One technique, one description, one
 renderer.
 
+All six import `shell.py`, the frame they share: see *How the reading pages work*. `build.py` and
+`gallery.py` also import the cheat sheet's table for the small pictures on their first views, which is
+why `cheatsheet.py` writes its page only when it is the script being run.
+
 `build.py` takes its prose from `template.html` and its figures from `examples.json`.
 `cheatsheet.py` carries its own copy of the positions in the `TECH` table at the top of the file,
 because its figures are schematic rather than rendered from a real grid. **The two describe the
@@ -647,7 +696,7 @@ base cell or an elimination that disagrees between the two pages is the one bug 
 can catch for you.
 
 `mini.py` is the small 9×9 figure, shared: `cheatsheet.py` draws one per card, `build.py` draws the
-single uniqueness example at the foot of the lesson. One renderer, so the two pages cannot drift
+single uniqueness example in the last lesson. One renderer, so the two pages cannot drift
 into two dialects of the same picture. Its `lines()` also colours the overlay for every generated
 figure, full-size ones included: each solid line (a pair, or a strong link) gets its own ink in
 drawing order, and a dashed crossing line is drawn half in the ink of each pair it joins. The

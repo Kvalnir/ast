@@ -24,6 +24,7 @@
 # Run:  python3 cheatsheet.py
 
 import json
+import shell
 from mini import seg, mini
 
 
@@ -55,7 +56,7 @@ SWORDFISH = _swordfish()
 
 TECH = [
     dict(
-        id="pointing", n="02", family="Box and line", title="Pointing pair",
+        id="pointing", n="1", family="Box and line", title="Pointing pair",
         what="Inside one box, every place a digit can go is in the same row or column.",
         find="A box with two or three spots for a digit, all on one line.",
         kill="That digit, from the rest of the line, outside the box.",
@@ -67,7 +68,7 @@ TECH = [
                "3-1": ("d", "·"), "5-6": ("d", "·"), "1-8": ("d", "·")},
     ),
     dict(
-        id="claiming", n="03", family="Box and line", title="Claiming",
+        id="claiming", n="2", family="Box and line", title="Claiming",
         what="In one row or column, every place a digit can go is inside the same box.",
         find="A line with two or three spots for a digit, all inside one box.",
         kill="That digit, from the rest of the box.",
@@ -79,7 +80,7 @@ TECH = [
                "2-5": ("d", "·"), "4-8": ("d", "·")},
     ),
     dict(
-        id="naked-pair", n="04", family="Pairs and triples", title="Naked pair",
+        id="naked-pair", n="3", family="Pairs and triples", title="Naked pair",
         what="Two cells in one unit hold the same two candidates and nothing else.",
         find="Two cells in a unit with exactly the same two marks.",
         kill="Both digits, from every other cell in that unit.",
@@ -93,7 +94,7 @@ TECH = [
                "5-1": ("x", "3"), "5-5": ("x", "8"), "5-9": ("x", "3")},
     ),
     dict(
-        id="naked-triple", n="05", family="Pairs and triples", title="Naked triple",
+        id="naked-triple", n="4", family="Pairs and triples", title="Naked triple",
         what="Three cells hold only three candidates between them. No single cell needs all three.",
         find="Three cells in a unit whose marks add up to just three digits.",
         kill="All three digits, from every other cell in that unit.",
@@ -105,7 +106,7 @@ TECH = [
                "5-2": ("x", "9"), "5-3": ("x", "13"), "5-6": ("x", "39")},
     ),
     dict(
-        id="hidden-pair", n="06", family="Pairs and triples", title="Hidden pair",
+        id="hidden-pair", n="5", family="Pairs and triples", title="Hidden pair",
         what="In one unit, two digits can only go in the same two cells, hidden among other candidates.",
         find="Two digits that can only go in the same two cells of a unit.",
         kill="Every <em>other</em> candidate, from those two cells.",
@@ -119,7 +120,7 @@ TECH = [
                "2-6": ("d", "·"), "2-8": ("d", "·"), "2-9": ("d", "·")},
     ),
     dict(
-        id="x-wing", n="07", family="Single digit", title="X-Wing",
+        id="x-wing", n="6", family="Single digit", title="X-Wing",
         what="Two rows where a digit has exactly two spots each, lined up in the same two columns (or the same with rows and columns swapped).",
         find="Two lines whose two spots line up at <em>both</em> ends, making a rectangle.",
         kill="The digit, from the rest of the two crossing lines.",
@@ -132,7 +133,7 @@ TECH = [
                "6-4": ("x", "6"), "6-8": ("x", "6"), "2-5": ("d", "6"), "4-9": ("d", "6")},
     ),
     dict(
-        id="swordfish", n="08", family="Single digit", title="Swordfish",
+        id="swordfish", n="7", family="Single digit", title="Swordfish",
         what="An X-Wing with an extra line: three rows where a digit has two or three spots each, all in the same three columns.",
         find="Three lines whose spots for one digit fall in just three crossing lines. Skip a digit that&rsquo;s been placed four or more times.",
         kill="The digit, from the rest of those three crossing lines.",
@@ -141,7 +142,7 @@ TECH = [
         **SWORDFISH,
     ),
     dict(
-        id="skyscraper", n="09", family="Single digit", title="Skyscraper",
+        id="skyscraper", n="8", family="Single digit", title="Skyscraper",
         what="Two rows where a digit has two spots each, lined up in one column but not the other. One of the two loose ends must be the digit.",
         find="Two rows, two spots each, lined up in one column and not at the other end.",
         kill="The digit, from any cell that sees <em>both</em> loose ends.",
@@ -154,7 +155,7 @@ TECH = [
                "1-8": ("x", "4"), "7-7": ("x", "4"), "5-2": ("d", "4"), "6-9": ("d", "4")},
     ),
     dict(
-        id="xy-wing", n="10", family="Chain", title="XY-Wing",
+        id="xy-wing", n="9", family="Chain", title="XY-Wing",
         what="Three cells with two candidates each. The <i>hinge</i>, XY, sees the other two, the <i>wings</i>: one XZ and one YZ.",
         find="Two bi-value cells that see each other and share one digit. They tell you the third: 1/5 and 1/9 need a <b>5/9</b> that sees just one of them, and the one it sees is the hinge.",
         kill="The digit the hinge doesn&rsquo;t hold, from any cell that sees both wings.",
@@ -204,18 +205,17 @@ GLOSSARY = [
     ("Crossing lines", "In an X-Wing or swordfish, the lines the spots line up in: the columns, if you counted spots in rows. The digit comes out of the rest of them."),
     ("Hinge", "In an XY-Wing, the middle cell that sees both wings."),
     ("Wing", "In an XY-Wing, each of the two cells the hinge sees. Each shares one digit with the hinge, and the two wings share the digit that gets removed."),
-    ("Deadly pattern", "Four cells at the corners of a rectangle in two boxes, all holding the same two candidates. A puzzle with one solution can&rsquo;t contain one. <a href=\"index.html#uniqueness\">The note at the end of the lesson</a> explains why it&rsquo;s a footnote here rather than a tenth card."),
+    ("Deadly pattern", "Four cells at the corners of a rectangle in two boxes, all holding the same two candidates. A puzzle with one solution can&rsquo;t contain one. <a href=\"index.html#uniqueness\">The last lesson</a> explains why it&rsquo;s a footnote here rather than a tenth card."),
 ]
 
 
 
 def card(t):
-    # Heading FIRST in the source, then the figure, then the detail. The card is
-    # laid out with grid areas, so on a wide screen the figure still sits in a
-    # column of its own to the left of both; in one column the reading order is
-    # the DOM order, and a figure printed above its own title reads as belonging
-    # to the card above it.
-    return f'''
+    # Heading FIRST in the source, then the figure, then the detail, so that the
+    # reading order is right however the three are laid out. The sentence that
+    # defines the pattern (`what`) is not on the card: "look for" says the same
+    # thing as an instruction, and this page is meant to be taken in at a glance.
+    return f"""
   <article class="card" id="{t['id']}">
     <div class="cardhead">
       <span class="eyebrow"><i>{t['n']}</i> {t['family']}</span>
@@ -225,115 +225,79 @@ def card(t):
       {mini(t)}
       <p class="figcap">{t['cap']}</p>
     </div>
-    <div class="cardbody">
-      <p class="what">{t['what']}</p>
-      <dl class="kv">
-        <dt>Look for</dt><dd>{t['find']}</dd>
-        <dt>Then delete</dt><dd>{t['kill']}</dd>
-      </dl>
-      <p class="guard"><span>Where it goes wrong</span>{t['guard']}</p>
-    </div>
-  </article>'''
+    <dl class="kv">
+      <div class="look4"><dt>Look for</dt><dd>{t['find']}</dd></div>
+      <div class="kill4"><dt>Then delete</dt><dd>{t['kill']}</dd></div>
+    </dl>
+    <p class="guard"><span>Where it goes wrong</span>{t['guard']}</p>
+  </article>"""
 
 
-CARDS = "".join(card(t) for t in TECH)
-TRIG = "".join(
-    '<li><span class="see">%s</span><span class="try">&rarr; <a href="%s">%s</a></span></li>' % (see, aid if "#" in aid else "#" + aid, then)
-    for see, aid, then in TRIGGERS)
-LOOPLIS = "".join("<li>%s</li>" % s for s in LOOP)
-GLOSS = "".join("<div><dt>%s</dt><dd>%s</dd></div>" % (t, d) for t, d in GLOSSARY)
-
-HTML = f'''<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<!-- This site's own files and nothing else: see the README, "What a page may load". -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cheat sheet — Advanced Sudoku Techniques</title>
-<meta name="description" content="The nine patterns on one page: what to look for, what each one lets you delete, and where it goes wrong.">
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#FFFFFF">
-<link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
-<link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="AST">
-<script src="assets/js/theme.js"></script>
-<script src="assets/js/motion.js"></script>
-<link rel="stylesheet" href="assets/css/fonts.css">
-<link rel="stylesheet" href="assets/css/site.css">
-<link rel="expect" href="#bar-ready" blocking="render">
-</head>
+def page():
+    CARDS = "".join(card(t) for t in TECH)
+    TRIG = shell.triggers(TRIGGERS)
+    LOOPLIS = "".join("<li>%s</li>" % x for x in LOOP)
+    GLOSS = "".join("<div><dt>%s</dt><dd>%s</dd></div>" % (t, d) for t, d in GLOSSARY)
+    LEGEND = shell.legend([
+        ("b", "Amber cells are the pattern doing the work"),
+        ("l", "Lines connect the pattern: one colour per pair, and a dashed line takes the colours of both pairs it joins"),
+        ("p", "Ringed cells are the loose ends of a chain"),
+        ("k", "Struck red digits are the candidates it removes"),
+        ("n", "Grey digits are other spots for the same digit, and a dot is any unsolved cell")])
+    return shell.head("Cheat sheet &mdash; Advanced Sudoku Techniques",
+                      "The nine patterns on one sheet: what to look for, what each one lets you delete, and where it goes wrong.") + f"""
 <body data-page="cheatsheet" data-tier="advanced">
 <div class="crib">
 
-  <header class="sitebar">
-    <span class="mark"><span class="mark-long">Advanced Sudoku <em>Techniques</em></span><span class="mark-short">AST</span></span>
-    <nav aria-label="Site">
-      <a data-page="trainer" href="trainer.html">Train</a>
-      <a data-page="patterns" aria-current="page" href="index.html">Learn</a>
-      <a data-page="gallery" href="gallery.html">Practise</a>
-      <a data-page="check" href="check.html">Check</a>
-    </nav>
-  </header>
+  {shell.bar("patterns", "advanced")}
+  <script src="assets/js/tier.js"></script>
 <main>
 
-  <header class="cribhead">
-  <div class="viewswitch" role="group" aria-label="Learn: the lesson or the cheat sheet">
-    <a data-page="patterns" href="index.html">Lesson</a>
-    <a data-page="cheatsheet" href="cheatsheet.html" aria-current="page">Cheat sheet</a>
-  </div>
-  <script src="assets/js/tier.js"></script>
-    <p class="kicker" id="bar-ready">Advanced Sudoku Techniques · crib notes</p>
-    <h1>Nine patterns, <em>one page</em>.</h1>
-    <p class="lede">Every technique boiled down to what to look for and what it lets you delete. <a href="index.html">The lesson</a> explains them; this is the page to keep open while you play. Each name links back to its full write-up.</p>
-    <div class="legend cribleg">
-      <p><span class="swatch b"></span> Amber cells are the pattern doing the work</p>
-      <p><span class="swatch l"></span> Lines connect the pattern: one colour per pair, and a dashed line takes the colours of both pairs it joins</p>
-      <p><span class="swatch p"></span> Ringed cells are the loose ends of a chain</p>
-      <p><span class="swatch k"></span> Struck red digits are the candidates it removes</p>
-      <p><span class="swatch n"></span> Grey digits are other spots for the same digit, and a dot is any unsolved cell</p>
-    </div>
-    <p class="galnote">Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. Words like <i>spot</i> and <i>unit</i> are explained in the <a href="#glossary">glossary</a> at the bottom.</p>
+  <header class="cribhead" id="bar-ready">
+    {shell.switch("cheatsheet", "advanced")}
+    <h1>Nine patterns, <em>one sheet</em></h1>
+    {shell.tabs("On this sheet", [("cards", "Patterns"), ("triggers", "What you see"), ("loop", "When you&rsquo;re stuck"), ("glossary", "Words")])}
   </header>
 
-  <div class="cards">{CARDS}
-  </div>
-
-  <section class="block cribblock" id="loop">
-    <span class="eyebrow"><i>A</i> Routine</span>
-    <h2>When you get stuck, in seven steps</h2>
-    <p>Go back to the top whenever you make progress: one placement usually opens up the quick techniques again.</p>
-    <ol class="order">{LOOPLIS}</ol>
+  <section class="view" id="cards" data-home data-title="Cheat sheet &mdash; Advanced Sudoku Techniques">
+    <h2 class="sr-only">The nine patterns</h2>
+    {shell.jump(TECH)}
+    <div class="cards">{CARDS}
+    </div>
+    <h3 class="sub">Reading the figures</h3>
+    {LEGEND}
+    <p class="galnote">Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. Each pattern&rsquo;s name opens its full lesson.</p>
   </section>
 
-  <section class="block cribblock" id="triggers">
-    <span class="eyebrow"><i>B</i> Diagnosis</span>
+  <section class="view cribblock" id="triggers" data-title="What you see, what to try">
     <h2>What you see, what to try</h2>
     <p>These are prompts, not proofs: you notice something on the board, and it tells you what to try. They&rsquo;re listed roughly from the quickest move to the slowest.</p>
     <ol class="triage">{TRIG}</ol>
-    <p class="hint">If nothing works, you missed something in the scan or crossed out a note by mistake.<br>Pick three digits and make sure each one can still go somewhere in every row, column and box.<br>A digit with nowhere to go means a mistake several moves back, and no technique will fix it.</p>
+    <p class="hint">If nothing works, you missed something in the scan or crossed out a note by mistake. Pick three digits and make sure each one can still go somewhere in every row, column and box. A digit with nowhere to go means a mistake several moves back, and no technique will fix it.</p>
   </section>
 
-  <section class="block cribblock" id="glossary">
-    <span class="eyebrow"><i>C</i> Vocabulary</span>
-    <h2>Glossary</h2>
+  <section class="view cribblock" id="loop" data-title="When you&rsquo;re stuck">
+    <h2>When you get stuck, in seven steps</h2>
+    <p>Go back to the top whenever you make progress: one placement usually opens up the quick techniques again. The steps are written for News+; in another app, <i>highlight</i> means whatever shows you every place one digit can go.</p>
+    <ol class="order">{LOOPLIS}</ol>
+  </section>
+
+  <section class="view cribblock" id="glossary" data-title="Words">
+    <h2>The words</h2>
     <dl class="gloss">{GLOSS}</dl>
   </section>
 
 </main>
-  <footer>
-    <p>These figures use the same positions that <a href="index.html">the lesson</a> works through in full, and every elimination shown is checked against the puzzle&rsquo;s solution. To practise the patterns on a live board, open the <a href="trainer.html">trainer</a>.</p>
-  </footer>
+<footer>
+  <p>These figures use the same positions that <a href="index.html">the lessons</a> work through in full, and every elimination shown is checked against the puzzle&rsquo;s solution. To practise the patterns on a live board, open the <a href="trainer.html">trainer</a>.</p>
+</footer>
 
 </div>
-<script src="assets/js/pwa.js" defer></script>
-</body>
-</html>
-'''
+""" + shell.close()
 
-open("../cheatsheet.html", "w").write(HTML)
-print("ok", len(HTML))
+
+# build.py reads TECH from here for the pictures on the lesson's first view.
+if __name__ == "__main__":
+    HTML = page()
+    open("../cheatsheet.html", "w").write(HTML)
+    print("ok", len(HTML))
