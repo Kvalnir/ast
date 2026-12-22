@@ -1,15 +1,15 @@
-# The little 9x9 figure, shared by the two generators.
+# The little 9x9 figure, shared by the generators.
 #
-# cheatsheet.py draws one per card; build.py draws the single uniqueness example
-# at the foot of the lesson. One renderer, so the two pages cannot drift into
-# two dialects of the same picture — and .mini / .geo3 in site.css style both.
-# lines() is shared wider still: build.py's full-size figures draw their overlay
+# The cheat sheets draw one per card, the galleries nine per pattern, and the
+# lessons the pictures beside their tips. One renderer, so the pages can't drift
+# into dialects of the same picture, and .mini / .geo3 in site.css style them all.
+# lines() is shared wider still: board.py's full-size figures draw their overlay
 # through it too, so a swordfish is coloured the same way at every size.
 #
 # A spec is a dict:
 #   cap    the caption, also the figure's accessible name
 #   cells  {"<row>-<col>": (class, label)} — see the key in cheatsheet.py
-#   tint   ("box"|"row"|"col", n) or None, the unit to shade
+#   tint   ("box"|"row"|"col", n), a list of them, or None: what to shade
 #   geo    [seg(...), ...] connecting lines, or absent for none
 
 
@@ -33,6 +33,11 @@ def trim(sg, by=.36):
     return (x1 + dx, y1 + dy, x2 - dx, y2 - dy, cls)
 
 
+def plain(s):
+    """A caption as an accessible name: no tags, no entities, safe in quotes."""
+    return html.escape(html.unescape(re.sub(r"<[^>]*>", "", s)), quote=True)
+
+
 def boxof(r, c):
     return (r - 1) // 3 * 3 + (c - 1) // 3
 
@@ -47,6 +52,9 @@ def boxof(r, c):
 # line joins two pairs — so it is drawn in two halves, each in the colour of the
 # pair it leaves from, meeting in the middle. A dashed segment touching only
 # one solid takes that colour whole; one touching none takes the first ink.
+#
+# A segment marked "plain" is grey whatever it is: for the colouring lesson, where
+# the squares are coloured and a coloured line would be a third thing to read.
 PALETTE = 6
 
 
@@ -111,25 +119,23 @@ def mini(t, timed=False):
     due = {rc: round(start + k * gap, 1) for k, rc in enumerate(struck)} if timed else {}
     # The longest label, in characters: the stylesheet sizes the type to it. A
     # label with two faces, cold and warm, is as long as the longer of them, and
-    # one inside a ring has a sixth less room.
-    size = max([len(html.unescape(re.sub(r"<[^>]*>", "", f))) * (1.16 if set(cls.split()) & {"r", "f"} else 1)
+    # one inside a ring has a quarter less room.
+    size = max([len(html.unescape(re.sub(r"<[^>]*>", "", f))) * (1.3 if set(cls.split()) & {"r", "f"} else 1)
                 for cls, s in t["cells"].values() for f in s.split('<span class="warm">')] or [1])
     # Under a line, a label is wrapped: .mini .lab is what lifts it over the line.
     lab = (lambda s: '<span class="lab">%s</span>' % s if s else "") if geo else (lambda s: s)
     # The overlay is a sibling of the grid inside .miniwrap, not a child of it:
     # .mini has overflow:hidden so its tinted cells stay inside the rounded
     # corners, which would clip the line ends too.
+    tints = [t["tint"]] if isinstance(t.get("tint"), tuple) else t.get("tint") or []
     out = ['<div class="miniwrap">']
-    out.append('<div class="mini" style="--n:%.3g" role="img" aria-label="%s">' % (size, t["cap"].replace("&rarr;", "to").replace("&mdash;", "-")))
+    out.append('<div class="mini" style="--n:%.3g" role="img" aria-label="%s">' % (size, plain(t["cap"])))
     for r in range(1, 10):
         for c in range(1, 10):
             cls = []
             if c % 3 == 1 and c > 1: cls.append("bl")
             if r % 3 == 1 and r > 1: cls.append("bt")
-            if t["tint"]:
-                kind, n = t["tint"]
-                if (kind == "box" and boxof(r, c) == n) or (kind == "row" and r == n) or (kind == "col" and c == n):
-                    cls.append("tint")
+            if any({"box": boxof(r, c), "row": r, "col": c}[kind] == n for kind, n in tints): cls.append("tint")
             hit = t["cells"].get("%d-%d" % (r, c))
             if hit: cls.append(hit[0])
             at = ' style="--i:%g"' % due[r, c] if (r, c) in due else ""

@@ -17,11 +17,10 @@ The bar reads in the order you would use it: **Learn · Practise · Train · Che
 drill or a table is **one thing at a time**, with a list of the rest beside it: see *How the
 reading pages work*.
 
-- **`index.html`** — the pattern reference. Nine patterns, each on a real position with real
-  pencil marks, each with a scan routine, News+-specific guidance, and the common false positives.
-  Each ends with the way to practise it. The hidden pair, the hidden triple and the XY-Wing also say
-  *where to look*: what the unit or the board looks like where one is the move, with the census
-  behind it. The hidden triple is not one of the nine, so it has a lesson and no number.
+- **`index.html`** — the pattern reference. Nine patterns, each taught on one real position with real
+  pencil marks: why it works, how to find it step by step, where it goes wrong, tips for spotting
+  it, and how to do it in News+. Each ends with the way to practise it. The hidden triple is not one
+  of the nine, so it has a lesson and no number. See *How a lesson is written*.
 - **`trainer.html`** — a live board that keeps the News+ reflexes and names the patterns available
   in your position, one hint level at a time. Thirty-two verified puzzles across four difficulties
   are built in, it can **make a fresh one to order** — press the patterns it must need, on either
@@ -39,9 +38,8 @@ reading pages work*.
   The XY-Wing, the hardest to spot, has twelve full boards besides, and so does the hidden triple, which
   is not one of the nine and is the easiest pattern on a board to walk past. This is the **Practise** tab.
 - **`master.html`**, **`master-cheatsheet.html`**, **`master-gallery.html`** — the same three pages
-  for the tier above. The lesson page is shorter than `index.html` and spends its length on *why
-  each technique is true*, because a chain you cannot reconstruct at the board is a chain you will
-  not act on.
+  for the tier above. The lessons have the same parts in the same order, and end by saying whether
+  the technique is worth looking for, since some of them hardly are.
 - **`check.html`** — a blank board for the four or five squares you are actually looking at. Copy in
   their pencil marks and digits, name the technique you think it is, and it reads that pattern's
   conditions back one at a time — ticked where what you typed settles them, and named as **yours to check** where
@@ -165,7 +163,7 @@ Edit each pair together or they drift.
 
 Technique *names* are deliberately not on that list: `SudokuTech.NAME` and `SudokuMaster.NAME`
 are the only places a technique is spelled out, and the trainer, the check board and their chips
-all read from them. The Python side has its own titles in `build.py`, `cheatsheet.py` and
+all read from them. The Python side has its own titles in `lesson_data.py`, `cheatsheet.py` and
 `master_data.py`, which is the one remaining place a rename has to be made twice.
 
 ## How the reading pages work
@@ -198,8 +196,39 @@ one on screen.
 - **Every lesson ends in the same place**: *Spot it* (nine figures), *Find it* (full boards, where
   there are any), *Play it* (a drill on the trainer), then previous and next.
 
-A new lesson is a section with the class and an id, a line in the generator's `CONTENTS`, and
-nothing else.
+A new view is a section with the class and an id, a line in the generator's `CONTENTS`, and
+nothing else. A new lesson is an entry in `lesson_data.py` as well.
+
+## How a lesson is written
+
+All nineteen are the same page with different words: `lesson.py` lays one out, `lesson_data.py` and
+`master_lesson_data.py` hold what they say, and `board.py` draws the board they say it about.
+
+- **One board, and every sentence is about it.** *Why it works* is told on its squares. Each step of
+  *How to find it* is a general instruction with a **Here** line under it saying what that step turns
+  up on this board, so a reader can follow the method all the way to the answer.
+- **The board really is that technique's.** On each, the simpler techniques have run out and this one
+  is the next move. `node tools/check-lessons.js` checks that with the trainer's own engine. Among
+  boards that pass, take one where the technique does a lot: pointing, claiming, the hidden pair and
+  the X-Wing used to remove one or two marks each, which made the point feebly, and now remove four,
+  three, eight and five. The master boards are in `master-lessons.json`, apart from the gallery's,
+  because on those a pointing pair or a claiming move would often have done the same job.
+- **The words are checked against the board.** Before a lesson says that a 6 only fits r4c4 and r4c5,
+  it calls `b.spots(...)`, and `b.marks`, `b.empties`, `b.need` and `b.kills` do the same for the other
+  things a lesson claims. If the board disagrees the build stops, so changing an example tells you
+  which sentences to rewrite.
+- **A figure has two faces.** It opens with the pattern up, because the text beside it is about the
+  pattern. The button hides it, leaving the board as you'd meet it in a game. Both are one piece of
+  markup; `data-state` on the figure says which shows, and the difference is all in `site.css`.
+- **Lines only where they mean something**: a link, or two spots in a row. Drawn along a row of full
+  squares, a line goes through every digit it passes and looks like crossing out, which is what this
+  site uses to mean *removed*. So pairs, triples, pointing and claiming have none, and where there is
+  a line each digit cuts it. A segment marked `plain` is grey, for colouring, where the colours are
+  the squares'.
+- **A tip has to help you find it.** Where to look first, what rules a digit out quickly, which squares
+  can lose anything at all. The ones with numbers in them are counted, not remembered: from
+  `census.py` over 9,600 puzzles, and for the master tier over the 1,135 of 4,000 that the first nine
+  could not finish. The line under each title (*Needed in about 1 puzzle in 7*) is from the same counts.
 
 ## Installing it as an app
 
@@ -519,11 +548,8 @@ row of buttons over them, since the ninth is nearly four screens down.
 **The figures are the same positions the lesson works through**, drawn small: same paper ground,
 same amber pattern cells, same struck-red eliminations, same connecting lines from the same
 coordinates. A card that showed a different position, or an elimination the lesson does not claim,
-would quietly break the promise made at the top of this file — so the eliminations are taken from
-`examples.json` and labelled with the digits each cell actually loses. The swordfish card is read
-straight off `examples.json` by `_swordfish()`, cells, lines and caption, because its position is
-chosen by `census.py` and may be chosen again; the other cards are copied from their positions by
-hand.
+would quietly break the promise made at the top of this file, so the cards don't have positions of
+their own: each draws its lesson's `small` figure, which `board.py` makes from the lesson's board.
 
 **A card says what to look for, what to delete and where it goes wrong**, and nothing else. A line
 defining the pattern used to sit above those and said the first of them twice. The master cards keep
@@ -657,21 +683,23 @@ Only needed if you want different puzzles or edited lesson text.
 cd tools
 python3 bank.py        # regenerate the puzzle bank (slow — it verifies uniqueness)
                        # 8 puzzles per tier; tier_of() decides which tier each lands in
-python3 build.py       # regenerate ../index.html from template.html
+python3 build.py       # regenerate ../index.html from lesson_data.py and template.html
 python3 cheatsheet.py  # regenerate ../cheatsheet.html
 python3 gallery.py     # regenerate ../gallery.html (slow — it generates its own puzzles)
 python3 harvest_wings.py  # only to change the twelve XY-Wing boards: several minutes, seeded,
                        # writes wing-examples.json for gallery.py to draw
 python3 harvest_triples.py  # the same for the twelve hidden-triple boards: triple-examples.json,
-                       # which gallery.py draws and build.py takes the lesson's figure from
+                       # which gallery.py draws and lesson_data.py takes one of for the lesson
 python3 census.py      # writes nothing: prints where each pattern sits when it is the move,
-                       # walked in the trainer's order. build.py's MOVES quotes it. Ten minutes
+                       # walked in the trainer's order. The lessons' tips quote it. Ten minutes
 
 # master tier — figures come from the JS detectors, so this one needs a JS runtime
 node ../tools/harvest-master.js > master-examples.json   # from the repo root: node tools/...
 python3 master_build.py       # ../master.html
 python3 master_cheatsheet.py  # ../master-cheatsheet.html
 python3 master_gallery.py     # ../master-gallery.html
+
+node check-lessons.js         # after changing any lesson's board: is it what the lesson says it is?
 ```
 
 The three master generators read `master-examples.json` and do no detecting of their own, so
@@ -680,30 +708,30 @@ a browser: load the four scripts and `tools/harvest-master.js` on a page and cal
 `harvestMaster(SudokuCore, SudokuTech, SudokuMaster, SUDOKU_BANK)`. The JSON is committed precisely
 so that this is a rare errand.
 
-Prose for the master tier lives in `tools/master_data.py`, shared by all three of its pages, and
-`tools/masterfig.py` turns a harvested position into a figure. One technique, one description, one
-renderer.
+The lessons' words are in `tools/lesson_data.py` and `tools/master_lesson_data.py`: see *How a lesson
+is written*. What is true of a master technique on any board is in `tools/master_data.py`, shared by
+all three of its pages, and `tools/masterfig.py` turns a harvested position into a gallery figure. The
+sentences harvested with those positions are the coach's, which says *unit* and *candidate*;
+`plainly()` in `master_gallery.py` puts them in the lessons' words, and stops if it meets one it
+doesn't know.
 
 All six import `shell.py`, the frame they share: see *How the reading pages work*. `build.py` and
 `gallery.py` also import the cheat sheet's table for the small pictures on their first views, which is
 why `cheatsheet.py` writes its page only when it is the script being run.
 
-`build.py` takes its prose from `template.html` and its figures from `examples.json`.
-`cheatsheet.py` carries its own copy of the positions in the `TECH` table at the top of the file,
-because its figures are schematic rather than rendered from a real grid. **The two describe the
-same positions**, so if you change an example in `examples.json`, change the matching card. A
-base cell or an elimination that disagrees between the two pages is the one bug neither generator
-can catch for you.
+`build.py` takes the lessons from `lesson_data.py`, their positions from `examples.json`, and every
+other view from `template.html`. Change an example, rebuild, and fix what the build complains about;
+then run `check-lessons.js`.
 
-`mini.py` is the small 9×9 figure, shared: `cheatsheet.py` draws one per card, `build.py` draws the
-single uniqueness example in the last lesson. One renderer, so the two pages cannot drift
-into two dialects of the same picture. Its `lines()` also colours the overlay for every generated
+`mini.py` is the small 9×9 figure, shared by the cards, the galleries and the pictures beside the
+tips. One renderer, so the pages cannot drift into two dialects of the same picture. Its `lines()` also colours the overlay for every generated
 figure, full-size ones included: each solid line (a pair, or a strong link) gets its own ink in
 drawing order, and a dashed crossing line is drawn half in the ink of each pair it joins. The
 trainer and the check board draw with the same rule in `core.js` — change one, change the other.
-The uniqueness figure is the only one built by hand rather than read out of a verified position —
-if you edit it, check it stays a legal deadly pattern: four cells, two rows, two columns, and
-exactly two boxes.
+The pictures beside the tips, on *Pencil marks* and on *Strong and weak links* are diagrams, drawn by
+hand to show one thing, as is the uniqueness figure in the last lesson. Nothing checks those. If you
+edit one, check it by eye: the uniqueness figure has to stay four squares in two rows, two columns
+and exactly two boxes.
 
 `gallery.py` stands apart from the other two: it takes no prose from `template.html` and no
 positions from `examples.json`. It generates its own puzzles, walks each one down the engine's own
@@ -752,8 +780,8 @@ has the trainer's order. That changes no page: all six regenerate byte for byte.
 is regenerated, which is the point; the bank itself was left alone.
 
 **Where each pattern sits** is `tools/census.py`: 9,600 generated puzzles walked the coach's way,
-counting each move past the singles and what the board looked like. The lesson quotes it through
-`MOVES` in `build.py`. Two of its figures follow from the complement rule the hidden triple uses.
+counting each move past the singles and what the board looked like. The lessons' tips quote it, and
+`SHARE` in `build.py` draws it on *The order to work in*. Two of its figures follow from the complement rule the hidden triple uses.
 A hidden pair in a unit of n open squares leaves a naked subset of n − 2 on the others, so with
 five open squares it is also a naked triple, and only from six does it have to be read by digit.
 A swordfish on a digit with four copies placed leaves the other two open lines holding an X-Wing
@@ -764,9 +792,7 @@ sending hidden pairs to units of seven, where fewer than a quarter of them are.
 That rule also caught the lesson's own swordfish. The position `examples.json` had carried since
 the first commit had four 9s placed, and rows 2 and 9 held an X-Wing striking the same two marks.
 `python3 census.py swordfish` replaces that one entry with a swordfish that was the cheapest move
-left on its board (the 5s in rows 4, 5 and 8, one line with three spots), and `build.py` and
-the cheat sheet's card now read its steps, tint and lines off the move instead of carrying them by
-hand. No script writes the rest of `examples.json`; it is an input, like `bank.json`.
+left on its board (the 5s in rows 4, 5 and 8, one line with three spots). No script writes the rest of `examples.json`; it is an input, like `bank.json`.
 
 The near misses are harvested, not manufactured: a box with one stray spot, three cells pooling to
 four digits, two strong lines that meet twice. They are positions, not edits to positions.
@@ -1007,7 +1033,7 @@ to play. Only the notes with a part in the move change gradually, and past forty
 each one that fades is a layer of its own, and a phone feels two hundred.
 
 On the generated pages the beats are in the markup: `lines()` in `mini.py` times the connectors,
-`mini()` and `render_grid()` the struck marks. A lesson figure's lines draw when you scroll to it.
+`mini()` and `Board.draw()` the struck marks. A lesson figure's lines draw when you scroll to it.
 
 Changing page is the browser's own cross-document view transition, so there is no loader and a
 browser without it just changes page. The bar's parts are named one by one in `site.css` so they
@@ -1023,7 +1049,7 @@ document.getAnimations().forEach(a => { a.pause(); a.currentTime = 200; })
 
 ## Words
 
-Three words, three jobs, and the site is consistent about them — worth keeping that way, because
+A word for each job, and the site is consistent about them — worth keeping that way, because
 they are near-synonyms in ordinary sudoku writing and drift is invisible until someone reads two
 pages in a row.
 
@@ -1034,5 +1060,9 @@ pages in a row.
 - **Area names in the site bar** — *Train, Learn, Practise, Check* — name what you have come to do.
   The pages keep their nouns in prose: the trainer, the lesson or reference, the cheat sheet, the
   gallery, the pattern check. Neither replaces the other.
-- **Shape** is not used as a synonym for either. It was — in the hero, the figure captions and the
+- **Square, mark, spot, line** are the lessons' words. A *square* is never a cell. A *mark* is a digit
+  that could still go in one. A *spot* is a square where one particular digit could go. A *line* is a
+  row or a column, and all three together are spelled out as *row, column or box*. The trainer's coach
+  says *unit* and *candidate* for short, and *Pencil marks* explains both.
+- **Shape** is not used as a synonym for either pattern or technique. It was — in the hero, the figure captions and the
   cheat sheet's title — and the pages ended up disagreeing about what to call the same thing.

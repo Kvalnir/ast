@@ -1,5 +1,5 @@
 # Harvests the twelve full boards in the gallery's hidden-triple section, and
-# writes them to triple-examples.json, which gallery.py draws and build.py takes
+# writes them to triple-examples.json, which gallery.py draws and lesson_data.py takes
 # the lesson's figure from (the first board).
 #
 # A hidden triple is the pattern a density scan walks past: its squares are the

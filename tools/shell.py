@@ -27,6 +27,11 @@ def plain(s):
     return html.escape(html.unescape(re.sub(r"<[^>]*>", "", s)), quote=True)
 
 
+def type(s):
+    """Words typed plainly, set properly: curly quotes and nothing else."""
+    return s.replace("'", "&rsquo;")
+
+
 def head(title, desc, extra=""):
     return f'''<!DOCTYPE html>
 <html lang="en">

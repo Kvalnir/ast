@@ -60,7 +60,6 @@
   --line:#E2E0DA;
   --line-card:#E2E0DA;
   --line-ctl:#D5D2CA;
-  --line-mark:#CFCDC6;
   --rail:#E2E0DA;
   --bar-bg:rgba(255,255,255,.92);
   --nav-bg:rgba(246,245,241,.92);
@@ -130,6 +129,9 @@
   --b-given-unit:#CBDCF4;
   --b-hit:#D9F2CF;
   --b-pat:#FBE3A6;
+  --link-plain:#7A818D;  /* a line that says nothing by its colour */
+  --b-alt:#CFE0F7;   /* colouring's second colour, and its ink */
+  --alt-ink:#1B4F8F;
   --b-swatch-pat:#FBE3A6;
   --b-xtint:#F6E5E3;
   --b-tgt:#F4E0DF;
@@ -157,7 +159,6 @@
   --line:#1D2B33;
   --line-card:#22343C;
   --line-ctl:#2A3D45;
-  --line-mark:#2E4048;
   --rail:#22343C;
   --bar-bg:rgba(10,16,20,.9);
   --nav-bg:rgba(10,16,20,.86);
@@ -220,6 +221,9 @@
   --b-given-unit:#BFD1DE;
   --b-hit:#CFEAC2;
   --b-pat:#F5DFA4;
+  --link-plain:#6B7F88;
+  --b-alt:#BFD4E8;
+  --alt-ink:#17497F;
   --b-swatch-pat:#F3DFA8;
   --b-xtint:#E8CFC6;
   --b-tgt:#E7CCC3;
@@ -417,6 +421,7 @@ h1 em,.headline em{font-style:normal;color:var(--accent-text)}
 .legend p{margin:0;font-size:13.5px;line-height:1.45;color:var(--mist);display:flex;gap:10px;align-items:center}
 .swatch{width:26px;height:20px;flex:0 0 26px;border:1px solid var(--rule);background:var(--paper);position:relative;border-radius:1px}
 .swatch.b{background:var(--b-swatch-pat)}
+.swatch.a{background:var(--b-alt)}
 .swatch.k::after{content:"7";position:absolute;inset:0;display:grid;place-items:center;font-family:var(--mono);font-size:11px;color:var(--red-ink);text-decoration:line-through}
 .swatch.l::after{content:"";position:absolute;left:3px;right:3px;top:50%;height:2px;background:linear-gradient(90deg,var(--link-0) 50%,var(--link-1) 50%);border-radius:2px}
 
@@ -463,9 +468,47 @@ code{font-family:var(--mono);font-size:.88em;color:var(--accent-text);background
 }
 .say > :first-child{margin-top:0}
 .say > :last-child{margin-bottom:0}
-.where{margin-top:30px;padding-top:4px;border-top:1px solid var(--line)}
+/* Tips: the one with a picture stands on the left, and the rest beside it. */
+.tips{margin-top:30px;padding-top:2px;border-top:1px solid var(--line)}
+.tips ul,.view .trio{list-style:none;margin:0;padding:0;display:grid;gap:22px 40px}
+.tips li,.trio li{margin:0;font-size:15.5px;line-height:1.55;color:var(--text)}
+.tips p,.trio p{margin:0}
+.tips li > b:first-child,.tips li > p > b:first-child{display:block;font-size:16.5px;line-height:1.35;margin-bottom:3px}
+.tips .pic{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 20px;align-items:start}
+.tfig{--gcell:21px;width:max-content;max-width:100%}
+.tfig .figcap{font-family:var(--sans);font-size:12.5px;line-height:1.4;text-align:left;max-width:193px;margin:7px 0 0}
+@media (min-width:860px){
+  .tips ul{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr)}
+  .tips .pic{grid-column:1;grid-row:1/span 3}
+  .tips .duo .pic{grid-column:auto;grid-row:auto}
+  .tips .duo li:not(.pic){grid-column:1/-1;max-width:76ch}
+}
+@media (max-width:460px){
+  .tips .pic{grid-template-columns:minmax(0,1fr);gap:12px}
+  .tips .pic .tfig{order:1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;align-items:end;width:auto}
+}
+/* Three small pictures, a point each, at the top of a view that explains words. */
+.view .trio{margin:4px 0 26px}
+.trio li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;align-items:start;align-content:start}
+.tfig .miniwrap{margin-inline:0}
+@media (min-width:860px){
+  .view .trio{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 32px}
+  .trio li{grid-template-columns:minmax(0,1fr);gap:12px 0}
+}
+@media (max-width:460px){.trio .tfig{--gcell:15px}}
 .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mist)}
 .eyebrow i{font-style:normal;color:var(--accent-text);margin-right:8px}
+.eyebrow .often{letter-spacing:.02em;text-transform:none;font-size:12px}
+.eyebrow .often::before{content:"\00b7";margin:0 9px 0 5px}
+@media (max-width:560px){   /* a line of its own, not half of one */
+  .eyebrow .often{display:block;margin-top:3px}
+  .eyebrow .often::before{content:none}
+}
+/* How often each comes up, as a bar and in words. */
+.view .often-list{list-style:none;margin:0 0 14px;padding:0}
+.often-list li{display:grid;grid-template-columns:8.2em minmax(0,1fr) 7.6em;gap:0 14px;align-items:center;margin:0;padding:6px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.often-list .share{height:8px;border-radius:4px;background:var(--line)}
+.often-list .share i{display:block;height:100%;min-width:3px;border-radius:4px;background:var(--amber-ink)}
 .look{color:var(--mist);margin:0 0 20px;font-size:15.5px}
 .viewhead .look{margin:0;font-size:17px;line-height:1.5;max-width:66ch}
 
@@ -488,30 +531,25 @@ code{font-family:var(--mono);font-size:.88em;color:var(--accent-text);background
 .cell.bl{border-left:2px solid var(--rule-strong)}
 .cell.bt{border-top:2px solid var(--rule-strong)}
 /* A square's fill goes in --ground, so the chip behind its digit can match. */
-.cell.unitline,.cell.unitbox{--ground:var(--b-unit-wash)}
 .cell.given{--ground:var(--b-given)}
-.cell.given.unitline,.cell.given.unitbox{--ground:var(--b-given-wash)}
 .dig{font-family:var(--mono);font-weight:500;font-size:clamp(13px,4.4vw,20px);font-size:5.4cqw;color:var(--given)}
 .marks{
   display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
   width:100%;height:100%;place-items:center;
   font-family:var(--mono);font-size:clamp(7px,1.9vw,10px);font-size:clamp(7px,2.6cqw,13px);line-height:1;color:var(--pencil);
 }
-.m.key{color:var(--amber-ink);font-weight:500}
 .grid.solo .marks{grid-template-columns:1fr;grid-template-rows:1fr;font-size:clamp(10px,3vw,17px);font-size:4.2cqw}
 .grid.solo .m:not(.on){display:none}
-.grid.solo .m.key{font-weight:500}
-.cell.base,.cell.base.given{--ground:var(--b-pat)}
-.cell.pivot{box-shadow:inset 0 0 0 2px var(--amber-ink)}
 
 /* geometry overlay. The marks are lifted over it, as they are on the trainer:
    a connector ends in the middle of a square, which is where the 5 is. Lifted
-   is not enough for a mark: the line shows through a 6 and still strikes it
-   out, so each one cuts it, with a chip of its square's own colour. A placed
-   digit is heavy enough to read as drawn over the line. */
+   is not enough: the line shows through a 6 and still strikes it out, and
+   struck digits are the answer here. So every digit cuts it, with a chip of its
+   square's own colour. */
 .gridwrap{isolation:isolate}
 .gridwrap .marks,.gridwrap .dig{position:relative;z-index:1}
-.gridwrap .m.on{background:var(--ground);border-radius:2px;padding:0 2px}
+.gridwrap .m.on,.fig .dig{background:var(--ground);border-radius:2px;padding:0 2px}
+.fig .dig{line-height:1}
 .geo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .geo line{stroke:var(--amber-ink);stroke-width:.055;stroke-linecap:round;opacity:.85}
 .geo line.cross{stroke-dasharray:.16 .16;opacity:.6}
@@ -523,9 +561,35 @@ code{font-family:var(--mono);font-size:.88em;color:var(--accent-text);background
 .geo line.c4,.geo2 line.c4,.geo3 line.c4{stroke:var(--link-4)}
 .geo line.c5,.geo2 line.c5,.geo3 line.c5{stroke:var(--link-5)}
 
-/* reveal state */
-.fig[data-state="shown"] .cell.target{--ground:var(--b-xtint)}
+/* The board's two faces. Shown, which is how a lesson opens: the row, column or
+   box being read is shaded, the pattern is amber, its ends are ringed, what goes
+   is struck in red, and every other mark is set back. Hidden, it is the board as
+   you would meet it. All of the difference is here, so with no script the
+   pattern simply stays up. */
+.fig[data-state="shown"] .cell.unitline{--ground:var(--b-unit-wash)}
+.fig[data-state="shown"] .cell.given.unitline{--ground:var(--b-given-wash)}
+.fig[data-state="shown"] .cell.back .m{color:var(--pencil-2)}
+.fig[data-state="shown"] .cell.base{--ground:var(--b-pat)}
+.fig[data-state="shown"] .cell.alt{--ground:var(--b-alt)}
+.fig[data-state="shown"] .cell.ring{box-shadow:inset 0 0 0 2px var(--amber-ink)}
+.fig[data-state="shown"] .m.key{color:var(--amber-ink);font-weight:500}
+.fig[data-state="shown"] .cell.alt .m.key{color:var(--alt-ink)}
+.fig[data-state="shown"] .cell.target:not(.base){--ground:var(--b-xtint)}
 .fig[data-state="shown"] .m.kill{color:var(--red-ink);text-decoration:line-through;font-weight:500}
+.fig[data-state="hidden"] .geo{display:none}
+/* Rows and columns numbered round the edge, so r5c3 in the text can be found
+   without counting. */
+.axes{display:grid;grid-template-columns:18px minmax(0,1fr);grid-template-rows:17px auto}
+.ax{display:grid;font-family:var(--mono);font-size:10px;line-height:1;color:var(--mist)}
+.ax i{font-style:normal;display:grid;place-items:center}
+.ax.top{grid-column:2;grid-template-columns:repeat(9,1fr);padding:0 2px}
+.ax.side{grid-template-rows:repeat(9,1fr);padding:2px 0;justify-items:start}
+/* Both captions are always there, one on top of the other, so pressing the
+   button doesn't move what is under it. */
+.fig .only:has(.raw){display:grid;margin-left:18px}
+.only .pat,.only .raw{grid-area:1/1}
+.fig[data-state="shown"] .only .raw,.fig[data-state="hidden"] .only .pat{visibility:hidden}
+.fig .axes ~ .reveal{margin-left:18px}
 .sol{font-family:var(--mono);font-size:clamp(13px,4.4vw,20px);font-size:5.4cqw;color:var(--amber-ink);visibility:hidden}
 .fig[data-state="shown"] .sol{visibility:visible}
 
@@ -533,6 +597,9 @@ h3.sub{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transfor
 .scan{background:var(--panel);border:1px solid var(--line-card);border-radius:2px;padding:14px 16px 6px;margin:0 0 14px}
 .scan > span,.auto > span{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent-text);margin-bottom:6px}
 .scan ol{margin:0;padding-left:20px}
+/* What the step turns up on the board beside it. */
+.here{display:block;margin-top:3px;font-size:14px;line-height:1.5;color:var(--mist)}
+.here > b:first-child{font-family:var(--mono);font-size:10.5px;font-weight:400;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-text);margin-right:5px}
 .scan li{font-size:14.5px;color:var(--text);margin-bottom:9px;padding-left:2px}
 .scan li::marker{color:var(--accent-text);font-family:var(--mono);font-size:12px}
 .auto{border:1px dashed var(--line-ctl);border-radius:2px;padding:14px 16px;margin:0 0 14px}
@@ -1365,7 +1432,7 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--focus);o
 /* A size up from the cheat sheet's cells: there is a paragraph beside it here
    and nothing else, and 144px reads as a thumbnail rather than a diagram. */
 .minicase .mini{--gcell:20px}
-@media (min-width:860px){.minicase.wide > div > p{max-width:76ch}}
+@media (min-width:860px){.minicase.wide > div:not(.tfig) > p{max-width:76ch}}
 .minicase .figcap{max-width:184px}
 .minicase p:last-child{margin-bottom:0}
 .minicase .figcap{margin-bottom:0}
@@ -1492,6 +1559,7 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--focus);o
 .mini i.tint{background:var(--b-tint)}
 .mini i.d{color:var(--pencil-2)}
 .mini i.b{background:var(--b-pat);color:var(--amber-ink);font-weight:500}
+.mini i.a{background:var(--b-alt);color:var(--alt-ink);font-weight:500}
 .mini i.r{box-shadow:inset 0 0 0 2px var(--amber-ink);color:var(--amber-ink);font-weight:500}
 .mini i.x{background:var(--b-xtint);color:var(--red-ink);text-decoration:line-through;font-weight:500}
 /* One struck digit inside a cell that survives — the hidden pair, where the
@@ -1509,6 +1577,7 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--focus);o
 .geo3{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);pointer-events:none}
 .geo3 line{stroke:var(--amber-ink);stroke-width:.07;stroke-linecap:round;opacity:.8}
 .geo3 line.cross{stroke-dasharray:.18 .18;opacity:.6}
+:is(.geo,.geo3) line.plain{stroke:var(--link-plain)}
 .figcap{
   font-family:var(--mono);font-size:10px;line-height:1.4;color:var(--mist);
   margin:7px 0 0;max-width:148px;text-align:center;
@@ -1532,7 +1601,6 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--focus);o
      three screens of cards rather than seven. */
   .card{padding:14px;gap:0 12px;--gcell:13px}
   .crib .mcard{--gcell:14px}
-  .card .figcap{max-width:calc(9 * var(--gcell) + 4px)}
   .cribhead{gap:12px 20px}
   .cribhead .viewswitch{order:-1}
   .cribhead .tabs{margin:0 -9px;flex:1 1 100%;gap:2px 0}
@@ -1639,19 +1707,9 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--focus);o
 .condkey li{font-size:12.5px}
 
 /* ============================================================
-   Master lessons (generated by tools/master_build.py)
-
-   The Advanced lessons draw a full grid with every mark in it, because they are
-   teaching someone to read pencil marks at all. This tier's reader already can,
-   so its figures are the gallery's schematics, showing only what the argument
-   runs through, at the size of the board they stand in for.
+   Master cheat sheet cards
    ============================================================ */
-.mfig{margin:0;min-width:0;container-type:inline-size;--gtop:21px}
-.mfig .miniwrap{--gcell:calc((100cqw - 4px)/9)}
-@supports (width:round(down,1px,1px)){.mfig .miniwrap{--gcell:round(down,(100cqw - 4px)/9,1px)}}
-.mfig .miniwrap{margin-inline:0}
-/* The master crib's cards carry the same generated miniature as the lessons,
-   at the size the card column allows. */
+/* The lessons' boards, drawn small, at the size the card column allows. */
 .mcard{--gcell:17px}
 /* Two columns rather than three. These cards carry a `Because` the Advanced
    ones do not, and three narrow columns of an argument is a column of two-word
@@ -1661,25 +1719,9 @@ details.coach > summary.coachhead:focus-visible{outline:2px solid var(--focus);o
 /* Three across once there is room for the figure and a readable line beside it,
    which these cards want more of than the Advanced ones. */
 body[data-tier="master"] .cards{grid-template-columns:repeat(auto-fill,minmax(min(350px,100%),1fr))}
-.mcard .figcap{font-family:var(--sans);font-size:11.5px;line-height:1.4;max-width:calc(9 * var(--gcell));text-align:left}
-.mcard .figcap b{color:var(--head)}
+:is(.card,.mcard) .figcap{font-family:var(--sans);font-size:11.5px;line-height:1.4;max-width:calc(9 * var(--gcell,16px) + 4px);text-align:left}
+:is(.card,.mcard) .figcap b{color:var(--head)}
 .mcard .kv dd{margin-bottom:8px}
-.mfig .figcap{
-  max-width:none;text-align:left;margin:10px 0 0;
-  font-family:var(--sans);font-size:13.5px;line-height:1.45;color:var(--mist);
-}
-.mfig .figcap b{color:var(--head);font-weight:500}
-.mwhy{margin:0;font-size:15.5px;line-height:1.6;color:var(--text)}
-/* The argument as it runs on the position beside it — the same sentence the
-   coach reads out at level 5, from the same detector. */
-.mcase{
-  margin:14px 0 18px;padding-left:14px;border-left:2px solid var(--line-mark);
-  font-size:14.5px;line-height:1.55;color:var(--mist);
-}
-.mcase span{
-  display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;
-  text-transform:uppercase;color:var(--mist);opacity:.75;margin-bottom:4px;
-}
 /* ---------- the tier switch (assets/js/tier.js) ----------
    Two tiers, one site. The control sits beside the nav rather than inside it
    because it does not take you anywhere by itself: it changes what the same
@@ -2067,7 +2109,6 @@ body[data-tier="master"] .viewswitch a[aria-current="page"]{background:var(--mas
 
 /* Text that was set back by opacity. On white the same fade drops under 4.5:1. */
 :where(html:not([data-theme="dark"])) .chip .n{opacity:.92}
-:where(html:not([data-theme="dark"])) .mcase span{opacity:1}
 :where(html:not([data-theme="dark"])) .tierflip span{opacity:1}
 :where(html:not([data-theme="dark"])) .pad .key.focused .left{color:currentColor}
 .reveal{border-radius:8px}

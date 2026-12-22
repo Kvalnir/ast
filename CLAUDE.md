@@ -22,9 +22,10 @@ Static site, no build step, served from `main` at kvalnir.github.io/ast/. The RE
 ## Generated pages
 
 `index.html`, `cheatsheet.html`, `gallery.html`, `master.html`, `master-cheatsheet.html` and
-`master-gallery.html` are **outputs of `tools/*.py`**. Edit the generator (or `tools/template.html`,
-`tools/master_data.py`, or `tools/shell.py` for the head, bar, contents and foot all six share) and
-regenerate — a hand edit to the page is reverted the next time
+`master-gallery.html` are **outputs of `tools/*.py`**. Edit the generator (or `tools/lesson_data.py`
+and `tools/master_lesson_data.py` for what a lesson says, `tools/lesson.py` for how one is laid out,
+`tools/template.html` for the views that aren't lessons, or `tools/shell.py` for the head, bar,
+contents and foot all six share) and regenerate — a hand edit to the page is reverted the next time
 anyone runs the script. All six are seeded and deterministic; the whole set rebuilds in under
 ten seconds from `tools/`. Check that the committed page matches its generator before and
 after: regenerate into a scratch copy and `diff`.
@@ -35,7 +36,7 @@ only at the end, so a killed run leaves `bank.json` intact.
 
 ## Where things are decided once
 
-- **Technique names**: `SudokuTech.NAME` and `SudokuMaster.NAME` in the JS; `build.py`,
+- **Technique names**: `SudokuTech.NAME` and `SudokuMaster.NAME` in the JS; `lesson_data.py`,
   `cheatsheet.py`, `master_data.py` on the Python side. A rename is one edit per side.
 - **Technique order**: `rank` in `assets/js/techniques.js` and `BASIC`/`ADVANCED` in `tools/engine.py`.
   The bank's "needs" tags come from the Python walk and the coach walks the JS one; a detector
@@ -58,7 +59,14 @@ only at the end, so a killed run leaves `bank.json` intact.
   opacity or a transform on `.sq` (its notes drop under the connector lines). `tier.js` loads right
   after the bar on every page, not at the foot. README, *Motion*.
 - **Icon geometry**: `tools/icons.py` and `assets/icons/icon.svg`.
-- **Prose for the master tier**: `tools/master_data.py`, shared by three pages.
+- **What a master technique is, in short**: `tools/master_data.py`, shared by three pages. Its lesson
+  is in `tools/master_lesson_data.py`.
+- **A lesson's board**: `tools/examples.json`, `triple-examples.json` and `master-lessons.json`. Every
+  figure of it (lesson, overview, cheat sheet) is drawn from there. The lesson states what it says
+  about the board as `b.spots`, `b.marks` and so on, and the build stops if that isn't so. After
+  changing a board run `node tools/check-lessons.js`. README, *How a lesson is written*.
+- **Lines on a figure** only where they mean a link or two spots in a row: along a row of digits a line
+  reads as crossing them out.
 
 ## Layout constants that were measured, not derived
 
@@ -99,6 +107,9 @@ render a page. Its service worker serves assets cache-first, so the first shot a
 the previous build — take two.
 
 ## Words
+
+The lessons say **square** (never cell), **mark**, **spot**, and **row, column or box** spelled out.
+Only the trainer's coach says *unit* and *candidate*.
 
 **Pattern** is the configuration on the board and the countable noun for the nine. **Technique**
 is the named method. **Shape** is not a synonym for either. The README's *Words* section has the

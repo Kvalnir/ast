@@ -396,7 +396,7 @@ def near_naked_2(s):
             extra = sorted(s.c[b] - s.c[a])[0]
             yield {"type": "naked_2", "unit": u, "base": [a, b], "digits": sorted(s.c[a]),
                    "elim": [], "bad": b,
-                   "miss": "%s has a %d as well, so the two cells hold three digits between them"
+                   "miss": "%s has a %d as well, so the two squares have three digits between them"
                            % (name(b), extra)}
 
 
@@ -413,7 +413,7 @@ def near_naked_3(s):
             bad = [i for i in combo if odd[0] in s.c[i]][0]
             yield {"type": "naked_3", "unit": u, "base": list(combo), "digits": sorted(union),
                    "elim": [], "bad": bad,
-                   "miss": "together the three hold %s: four digits in three cells, which proves "
+                   "miss": "together the three hold %s: four digits in three squares, which proves "
                            "nothing. The %d in %s is what spoils it"
                            % (digits_word(sorted(union)), odd[0], name(bad))}
 
@@ -846,32 +846,32 @@ def warm_cap(inst, ok):
 # row are drawn from.
 TECH = [
     dict(id="pointing", kind="pointing", n="1", family="Box and line", title="Pointing pair",
-         what="Inside one box, every place a digit can go is in the same row or column.",
-         guard="Check the whole box first. If the digit has one more spot anywhere else in the box, off that line, there&rsquo;s nothing here."),
+         what="In one box, all of a digit&rsquo;s spots are in the same row or column.",
+         guard="Check the whole box first. If the digit has one more spot in the box, off that line, there&rsquo;s nothing here."),
     dict(id="claiming", kind="claiming", n="2", family="Box and line", title="Claiming",
-         what="In one row or column, every place a digit can go is inside the same box.",
-         guard="Easy to get backwards. It&rsquo;s the rest of the <b>box</b> that loses the digit, and only if the line has no spot for it outside that box."),
+         what="In one row or column, all of a digit&rsquo;s spots are in the same box.",
+         guard="It&rsquo;s the rest of the <b>box</b> that loses the digit, and only if the line has no spot for it outside that box."),
     dict(id="naked-pair", kind="naked_2", n="3", family="Pairs and triples", title="Naked pair",
-         what="Two cells in one unit hold the same two candidates and nothing else.",
-         guard="Both cells must hold <b>nothing but</b> those two digits. A 3/8/9 next to a 3/8 isn&rsquo;t half a pair; it&rsquo;s a cell a real pair would trim."),
+         what="Two squares in the same row, column or box have the same two marks and nothing else.",
+         guard="<b>Nothing else</b> means nothing. A 3/8/9 next to a 3/8 isn&rsquo;t a pair: it might be the 9."),
     dict(id="naked-triple", kind="naked_3", n="4", family="Pairs and triples", title="Naked triple",
-         what="Three cells holding only three candidates between them. No single cell needs all three.",
-         guard="A cell with four or more marks can never be part of a triple, and three cells holding <b>four</b> digits between them is the most common mistake here."),
+         what="Three squares in the same row, column or box have only three digits between them. No square needs all three.",
+         guard="Count the digits, not the squares. Three squares with <b>four</b> digits between them is the most common mistake here."),
     dict(id="hidden-pair", kind="hidden_2", n="5", family="Pairs and triples", title="Hidden pair",
-         what="In one unit, two digits can only go in the same two cells, hidden among other marks.",
-         guard="Check the whole unit, not just the two cells. If either digit can go anywhere else, there&rsquo;s no pair."),
+         what="In one row, column or box, two digits only fit in the same two squares, hidden among other marks.",
+         guard="Check every square in it, not just those two. If either digit can go anywhere else, there&rsquo;s no pair."),
     dict(id="x-wing", kind="xwing", n="6", family="Single digit", title="X-Wing",
-         what="Two rows where a digit has exactly two spots each, lined up in the same two columns (or the same with rows and columns swapped).",
-         guard="<b>Exactly</b> two spots per line. A line with three, even if two are in your columns, proves nothing."),
+         what="Two rows each have exactly two spots for a digit, lined up in the same two columns (or the same with rows and columns swapped).",
+         guard="<b>Exactly</b> two spots each. A line with three proves nothing, even if two of them are in your columns."),
     dict(id="swordfish", kind="swordfish", n="7", family="Single digit", title="Swordfish",
-         what="An X-Wing with an extra line: three rows where a digit has two or three spots each, all in the same three columns.",
-         guard="Three rows whose spots fall in <b>four</b> columns aren&rsquo;t a swordfish, and that&rsquo;s what most of them turn out to be."),
+         what="An X-Wing with one more row: three rows with two or three spots each for a digit, using only three columns between them.",
+         guard="If the three rows use <b>four</b> columns, it isn&rsquo;t a swordfish, and that&rsquo;s what most of them turn out to be."),
     dict(id="skyscraper", kind="skyscraper", n="8", family="Single digit", title="Skyscraper",
-         what="Two rows where a digit has two spots each, lined up in one column but not the other. One of the two loose ends must be the digit.",
-         guard="Check the loose ends. If they line up as well, it&rsquo;s an X-Wing; if they share a box, it&rsquo;s a pointing pair."),
+         what="Two rows each have exactly two spots for a digit, lined up in one column but not the other. One of the two loose ends must be the digit.",
+         guard="Check the loose ends. If they line up as well, it&rsquo;s an X-Wing. If they&rsquo;re in the same box, it&rsquo;s a pointing pair."),
     dict(id="xy-wing", kind="xy_wing", n="9", family="Chain", title="XY-Wing",
-         what="Three squares with two candidates each. One of them, the <i>hinge</i>, holds X and Y and sees the other two, the <i>wings</i>: one wing holds X and Z, the other Y and Z.",
-         guard="The hinge must see both wings, all three cells must have exactly two marks, and the wings must share a digit the hinge does <b>not</b> hold."),
+         what="Three squares with two marks each. One of them, the <i>hinge</i>, has X and Y and sees the other two, the <i>wings</i>: one has X and Z, the other Y and Z.",
+         guard="The hinge must see both wings, all three squares must have exactly two marks, and the wings must share a digit the hinge does <b>not</b> have."),
 ]
 
 
@@ -891,7 +891,7 @@ def spot_html(inst, ok):
 
 def section_html(t, figs):
     spots = "".join(spot_html(inst, ok) for inst, ok in figs)
-    links = [("index.html#%s" % t["id"], "Read the lesson", "Why it works, and a routine for finding it.")]
+    links = [("index.html#%s" % t["id"], "Read the lesson", "Why it works, how to find it, and tips for spotting it.")]
     if t["id"] == "xy-wing":
         links.append(("#xy-wing-boards", "Find it", "Twelve full boards with one hidden on each."))
     links.append(("trainer.html#drill=%s" % t["id"], "Play it", "A live board where it&rsquo;s the next move."))
@@ -1059,12 +1059,12 @@ def triple_board_html(n, of, b):
     geo = ""
     where = unit_word(engine.UNITS[u])
     if b["crowded"] == 1:
-        rest = ": the only unit on the board with seven or more."
+        rest = ": the only row, column or box on the board with seven or more."
     elif b["more"] == 0:
-        rest = (". %s units on the board have seven or more, and none has more than this one."
+        rest = (". %s rows, columns and boxes on the board have seven or more, and none has more than this one."
                 % NUMBER[b["crowded"]].capitalize())
     else:
-        rest = (". %s units on the board have seven or more, and %s of them %s more than this one."
+        rest = (". %s rows, columns and boxes on the board have seven or more, and %s of them %s more than this one."
                 % (NUMBER[b["crowded"]].capitalize(), NUMBER[b["more"]], verb(range(b["more"]), "has", "have")))
     lost = [(i, struck[i]) for i in trio if i in struck]
     loses = "; ".join(("<b>%s</b> loses its %s" if k == 0 else "<b>%s</b> its %s") % (name(i), and_list(ds))
@@ -1077,7 +1077,7 @@ def triple_board_html(n, of, b):
         "So %s hold the %s in some order, and every other mark in them can go: %s."
         % (cells_word(trio), and_list(digs), loses)]
     return full_board(n, of, "trip", out, geo, said,
-                      ["Show the unit", "Show the three digits", "Show the hidden triple", "Hide it again"])
+                      ["Show where it is", "Show the three digits", "Show the hidden triple", "Hide it again"])
 
 
 def triple_section():
@@ -1089,8 +1089,8 @@ def triple_section():
     <div class="boardintro">
       <span class="eyebrow">Full boards</span>
       <h2>Find the hidden triple</h2>
-      <p>It isn&rsquo;t one of the nine, and it&rsquo;s the pattern you&rsquo;re most likely to miss, because its squares are the crowded ones you skip when you look for squares with only a few marks. %s boards with every pencil mark filled in, each stopped where nothing simpler is left and a hidden triple is the next move. Each has exactly one. Look first; the button reveals it in three steps: the unit, the three digits, then the whole thing. On the early boards the triple is in the emptiest unit on the board, which is where you&rsquo;d start looking; the later ones make you look further.</p>
-      <p>Every one is in a unit with seven or more empty squares, and on %s of them no unit on the board has more. That&rsquo;s not luck: with six or fewer, the same move shows up as a naked pair or triple in the other squares, and you&rsquo;d have found it that way. On %s of the boards, no square holds all three digits. <a href="index.html#hidden-triple">The lesson</a> explains how to search.</p>
+      <p>It isn&rsquo;t one of the nine, and it&rsquo;s the pattern you&rsquo;re most likely to miss, because its squares are the crowded ones you skip when you look for squares with only a few marks. %s boards with every pencil mark filled in, each stopped where nothing simpler is left and a hidden triple is the next move. Each has exactly one. Look first; the button reveals it in three steps: where it is, the three digits, then the whole thing. On the early boards the triple is in the emptiest row, column or box on the board, which is where you&rsquo;d start looking. The later ones make you look further.</p>
+      <p>Every one is in a row, column or box with seven or more empty squares, and on %s of the boards nothing has more than that one. That&rsquo;s not luck: with six or fewer, the same move shows up as a naked pair or triple in the other squares, and you&rsquo;d have found it that way. On %s of the boards, no square holds all three digits. <a href="index.html#hidden-triple">The lesson</a> explains how to search.</p>
     </div>
     %s
     %s
@@ -1108,7 +1108,7 @@ for t in TECH:
 CONTENTS = ([(None, [("overview", "Overview")])] + FAMILIES
             + [("Full boards", [("xy-wing-boards", "XY-Wing boards"), ("hidden-triple-boards", "Hidden triple boards")])])
 SEQ = shell.order(CONTENTS)
-PCARDS = shell.cards([("#" + t["id"], mini(t), t["title"], "") for t in CRIB])
+PCARDS = shell.cards([("#" + t["id"], mini(t["fig"]), t["title"], "") for t in CRIB])
 
 NOSCRIPT = """
 <noscript><style>.spot .warm{display:block}.spot .cold{display:none}.spotbtn{cursor:default}
@@ -1118,12 +1118,12 @@ NOSCRIPT = """
 .fullboard .reveal,.fullboard .boardcap [data-s]{display:none}.fullboard .boardcap [data-s="3"]{display:block}</style></noscript>"""
 
 LEGEND = shell.legend([
-    ("b", "Amber cells are the pattern you were asked about"),
-    ("l", "Lines connect the pattern: one colour per pair, and a dashed line takes the colours of both pairs it joins"),
-    ("p", "Ringed cells are the loose ends of a chain"),
-    ("k", "Struck red digits are the candidates it removes"),
+    ("b", "Amber squares are the pattern you were asked about"),
+    ("p", "Ringed squares are its ends: loose ends and wings"),
+    ("l", "Solid lines join squares that belong together, and dashed lines show where two of those meet"),
+    ("k", "Red digits with a line through them are the marks it removes"),
     ("f", "A red ring is the mark that breaks it"),
-    ("n", "Grey is the rest of the position; a dot is a cell with more marks than fit")])
+    ("n", "Grey is the rest of the board, and a dot is a square with more marks than fit")])
 
 
 def page(sections):
@@ -1158,8 +1158,8 @@ def page(sections):
     <div class="cols">
       <div>
         <h3 class="sub">About the figures</h3>
-        <p>The near misses are the point. None of them is made up: each is a real position with something that&rsquo;s easily mistaken for the technique, like a box with one stray spot, three cells holding four digits between them, or two lines that line up at both ends. Each one has also been checked to make sure the technique doesn&rsquo;t appear anywhere in the figure, so a <b>no</b> means no for the whole picture.</p>
-        <p>Single-digit figures show everywhere one digit can go, the way the News+ highlight does. Pair and triple figures show one unit&rsquo;s marks. XY-Wing figures show every square on the board with two marks. Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. Other words, like <i>spot</i> and <i>unit</i>, are on <a href="cheatsheet.html#glossary">the cheat sheet</a>.</p>
+        <p>The near misses are the point. None of them is made up: each is a real position with something that&rsquo;s easily mistaken for the technique, like a box with one stray spot, three squares with four digits between them, or two lines that line up at both ends. Each one has also been checked to make sure the technique doesn&rsquo;t appear anywhere in the figure, so a <b>no</b> means no for the whole picture.</p>
+        <p>Single-digit figures show everywhere one digit can go, the way the News+ highlight does. Pair and triple figures show the marks in one row, column or box. XY-Wing figures show every square on the board with two marks. Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. Other words, like <i>spot</i> and <i>hinge</i>, are on <a href="cheatsheet.html#glossary">the cheat sheet</a>.</p>
       </div>
       <div>
         <h3 class="sub">Reading the answers</h3>
@@ -1172,7 +1172,7 @@ def page(sections):
 </main>
 </div>
 <footer>
-  <p>Every position is a real one, and every elimination was checked against the puzzle&rsquo;s solution before the figure was drawn. To test a position you&rsquo;re actually looking at rather than one of these, the <a href="check.html">pattern check</a> takes the cells and marks you can see and checks them condition by condition.</p>
+  <p>Every position is a real one, and every mark crossed off was checked against the puzzle&rsquo;s solution before the figure was drawn. To test a position you&rsquo;re actually looking at rather than one of these, the <a href="check.html">pattern check</a> takes the squares and marks you can see and checks them condition by condition.</p>
 </footer>
 
 </div>

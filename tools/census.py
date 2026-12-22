@@ -30,7 +30,7 @@
 # same two marks: a swordfish you would never need. `census.py swordfish`
 # writes in its place one that was the cheapest move left on its board, so no
 # X-Wing or anything cheaper strikes what it strikes. Seconds, and writes only
-# that entry; build.py reads the steps and lines off the move.
+# that entry; the lesson about it is in lesson_data.py.
 #
 # Run:  python3 census.py             (prints)
 #       python3 census.py swordfish   (writes examples.json["swordfish"])

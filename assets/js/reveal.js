@@ -11,12 +11,15 @@
   const shown = el => el.getAttribute('data-state') === 'shown';
   const show = (el, on) => el.setAttribute('data-state', on ? 'shown' : 'hidden');
 
-  /* The lesson's figures: what goes, after you have had a look for it. */
+  /* The lesson's figures. A lesson opens with the pattern up, and the button
+     turns it back into a plain board to look at; the practice grid opens blank,
+     and the button fills it in. Either way the button swaps its words for the
+     other set it carries. */
   all('.fig .reveal').forEach(btn => {
-    const fig = btn.closest('.fig'), label = btn.textContent;
+    const fig = btn.closest('.fig'), words = [btn.textContent, btn.getAttribute('data-other')];
     btn.addEventListener('click', () => {
       show(fig, !shown(fig));
-      btn.textContent = shown(fig) ? label.replace('Show', 'Hide') : label;
+      btn.textContent = words.reverse()[0];
     });
   });
 

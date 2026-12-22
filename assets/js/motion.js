@@ -196,7 +196,7 @@
       seen.unobserve(e.target);
       e.target.setAttribute('data-fx', 'draw');
     }), { threshold: 0.45 });
-    doc.querySelectorAll('.fig .geo, .mfig .geo3, .minicase .geo3').forEach(svg => {
+    doc.querySelectorAll('.fig .geo, .tfig .geo3, .minicase .geo3').forEach(svg => {
       svg.setAttribute('data-fx', 'hold');
       seen.observe(svg);
     });

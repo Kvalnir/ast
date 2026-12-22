@@ -20,6 +20,7 @@ import json
 import random
 import re
 from master_data import TECH, ORDER
+from master_lesson_data import LESSONS
 from masterfig import figure, killed, cold_cap, cellname
 from mini import mini
 import shell
@@ -29,8 +30,28 @@ SKIP = {"bug"}
 SHOWN = [k for k in ORDER if TECH[k]["key"] not in SKIP]
 
 
+# The coach's sentences were harvested with the positions, and the coach says
+# "unit" and "candidate". The lessons don't, so neither does this page.
+PLAIN = [
+    ("its other candidates go", "its other marks go"),
+    ("one of its other candidates", "one of its other marks"),
+    ("has two candidates except", "has two marks except"),
+    ("exactly two places in every unit", "exactly two places in every row, column and box"),
+    ("of one colour share a unit", "of one colour see each other"),
+    ("no unit where", "no row, column or box where"),
+]
+
+
+def plainly(s):
+    for a, b in PLAIN: s = s.replace(a, b)
+    odd = re.search(r"\b(units?|candidates?|cells?)\b", s)
+    if odd: raise SystemExit("master_gallery: %r still says %r; add it to PLAIN" % (s, odd.group()))
+    return s
+
+
 def spot_html(inst, ok):
     cold = cold_cap(inst)
+    inst = dict(inst, why=plainly(inst["why"] or ""), miss=plainly(inst["miss"] or ""))
     if ok:
         kills = killed(inst)
         # Skip the tally when the explanation's last sentence already names every square
@@ -62,7 +83,7 @@ SEQ = shell.order(CONTENTS)
 
 
 def leads(t):
-    return [("master.html#%s" % t["id"], "Read the lesson", "Why it works, and how to find it."),
+    return [("master.html#%s" % t["id"], "Read the lesson", "Why it works, how to find it, and tips for spotting it."),
             ("trainer.html#drill=%s" % t["id"], "Play it", "A live board where it&rsquo;s the next move.")]
 
 
@@ -137,14 +158,14 @@ NOSCRIPT = """
 .spot .geo3{display:block}</style></noscript>"""
 
 LEGEND = shell.legend([
-    ("b", "Amber cells are the pattern you were asked about"),
-    ("l", "Lines connect the pattern: one colour per pair, and a dashed line takes the colours of both pairs it joins"),
-    ("p", "Ringed cells are ends, fins and wings"),
-    ("k", "Struck red digits are the candidates it removes"),
+    ("b", "Amber squares are the pattern you were asked about"),
+    ("p", "Ringed squares are its ends, fins and links"),
+    ("l", "Solid lines are strong links, and dashed lines show where two of them meet"),
+    ("k", "Red digits with a line through them are the marks it removes"),
     ("f", "A red ring is the mark that breaks it"),
-    ("n", "Grey is the rest of the position; a dot is a cell with more marks than fit")])
+    ("n", "Grey is the rest of the board, and a dot is a square with more marks than fit")])
 
-PCARDS = shell.cards([("#" + TECH[k]["id"], mini(figure(EX["yes"][TECH[k]["key"]][0], True)), TECH[k]["title"], "")
+PCARDS = shell.cards([("#" + TECH[k]["id"], mini(LESSONS[k]["small"]), TECH[k]["title"], "")
                       for k in SHOWN])
 
 
@@ -188,7 +209,7 @@ def page(sections):
 </main>
 </div>
 <footer>
-  <p>Every position is a real one, and every elimination was checked against the puzzle&rsquo;s solution before the figure was drawn, using the code the trainer runs. When you&rsquo;re unsure about a pattern in a puzzle you&rsquo;re actually playing, the <a href="check.html">pattern check</a> goes through it condition by condition, and at this level most of what it reports is a count only your own grid can settle.</p>
+  <p>Every position is a real one, and every mark crossed off was checked against the puzzle&rsquo;s solution before the figure was drawn, using the code the trainer runs. When you&rsquo;re unsure about a pattern in a puzzle you&rsquo;re actually playing, the <a href="check.html">pattern check</a> goes through it condition by condition, and at this level most of what it reports is a count only your own grid can settle.</p>
 </footer>
 
 </div>

@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v72';  // v72: one lesson, drill or sheet at a time, with a contents list; drills open from their lessons; your puzzle is kept aside
+const VERSION = 'v73';  // v73: every lesson rewritten: plainer words, a way to find it worked through on its board, and tips with pictures
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between
