@@ -3,6 +3,10 @@
 Static site, no build step, served from `main` at kvalnir.github.io/ast/. The README
 (`docs/README.md`) is the long version; these are the rules that bite if you skip them.
 
+GitHub Pages is all there is: no server and no container, and nothing should be added that needs one. Every push to
+`main` spends Actions minutes on the Pages deploy, so group changes into one push, and add no workflow that
+starts by itself.
+
 ## Before you push
 
 - **Bump `VERSION` in `sw.js`** whenever any precached file changes (every page, `site.css`,
