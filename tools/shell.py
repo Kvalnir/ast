@@ -32,6 +32,20 @@ def type(s):
     return s.replace("'", "&rsquo;")
 
 
+def card(title, desc):
+    """What a link to the page shows in a message. The picture is tools/card.js's. Its address has to be the whole
+       one, and the two pages written by hand say the same."""
+    return f'''<meta property="og:type" content="website">
+<meta property="og:site_name" content="Advanced Sudoku Techniques">
+<meta property="og:title" content="{re.sub(" (&mdash;|—) Advanced Sudoku Techniques$", "", title)}">
+<meta property="og:description" content="{desc}">
+<meta property="og:image" content="https://kvalnir.github.io/ast/assets/icons/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A sudoku board with an X-Wing marked on it">
+<meta name="twitter:card" content="summary_large_image">'''
+
+
 def head(title, desc, extra=""):
     return f'''<!DOCTYPE html>
 <html lang="en">
@@ -42,6 +56,7 @@ def head(title, desc, extra=""):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{desc}">
+{card(title, desc)}
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">

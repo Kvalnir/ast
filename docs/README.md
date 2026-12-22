@@ -152,7 +152,8 @@ assets/js/motion.js     when things move: pages, moves on the board, hints — s
 assets/js/views.js      one lesson at a time on the six generated pages, by the address
 assets/js/reveal.js     the buttons that show an answer, on the lessons and the galleries
 assets/js/pwa.js        service worker registration, update and install prompts
-assets/icons/*.png      app icons (generated — see tools/icons.py)
+assets/icons/*.png      app icons (generated — see tools/icons.py), and card.png, the picture a shared link
+                        shows (tools/card.js, tags in tools/shell.py and by hand in the two other pages)
 assets/icons/icon.svg   the same mark as vector, for the tab favicon (hand-written)
 sync/                   the server sync.js talks to, and how to set it up
 tests/                  what is checked on every push (Node and a browser; nothing the site needs)
@@ -1021,7 +1022,7 @@ the figures above.
 
 ### The tests
 
-`tests/` runs on GitHub after every push (`.github/workflows/test.yml`), in under a minute, and by hand:
+`tests/` runs on GitHub after every push (`.github/workflows/test.yml`), in about a minute, and by hand:
 
 ```bash
 cd tests

@@ -16,7 +16,7 @@ Static site, no build step, served from `main` at kvalnir.github.io/ast/. The RE
   fire on its own.
 - **`git add` named paths, never `-A`.** Under WSL the root picks up dotfiles that must not be
   published. `.gitignore` covers the known ones; a blanket add is the wrong habit here.
-- **Run the tests if there is node**: `cd tests && npm ci && npm test`, under a minute. GitHub runs them after the
+- **Run the tests if there is node**: `cd tests && npm ci && npm test`, about 20 seconds. GitHub runs them after the
   push in any case, and by then it is live. README, *The tests*.
 - **Push to `main`.** That push is the deploy and the only way the site can be tested for real.
   No feature branches.
@@ -77,6 +77,8 @@ only at the end, so a killed run leaves `bank.json` intact.
   opacity or a transform on `.sq` (its notes drop under the connector lines). `tier.js` loads right
   after the bar on every page, not at the foot. README, *Motion*.
 - **Icon geometry**: `tools/icons.py` and `assets/icons/icon.svg`.
+- **What a shared link shows**: `card()` in `tools/shell.py`, repeated by hand in `trainer.html` and `check.html`; the
+  picture is `tools/card.js`.
 - **What a master technique is, in short**: `tools/master_data.py`, shared by three pages. Its lesson
   is in `tools/master_lesson_data.py`.
 - **A lesson's board**: `tools/examples.json`, `triple-examples.json` and `master-lessons.json`. Every

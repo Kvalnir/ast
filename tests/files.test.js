@@ -44,6 +44,20 @@ test('every page has the same policy, and nothing in it that the policy blocks',
   });
 });
 
+test('a link to any page has a title, a line and a picture to show', () => {
+  const png = fs.readFileSync(path.join(ROOT, 'assets/icons/card.png'));
+  const size = [png.readUInt32BE(16), png.readUInt32BE(20)].join('x'), titles = new Set();
+  PAGES.forEach(p => {
+    const says = name => (new RegExp('<meta (?:property|name)="' + name + '" content="([^"]+)">').exec(read(p)) || [])[1];
+    assert.equal(says('og:image'), 'https://kvalnir.github.io/ast/assets/icons/card.png', p);
+    assert.equal(says('og:image:width') + 'x' + says('og:image:height'), size, p);
+    assert.equal(says('twitter:card'), 'summary_large_image', p);
+    assert.equal(says('og:description'), says('description'), p);
+    titles.add(says('og:title'));
+  });
+  assert.equal(titles.size, PAGES.length, 'two pages have one title');
+});
+
 test('no two functions in a script have one name', () => {
   fs.readdirSync(path.join(ROOT, 'assets/js')).forEach(f => {
     const names = [...read('assets/js/' + f).matchAll(/^  (?:async )?(?:function|const|let) (\w+)/gm)].map(m => m[1]);
