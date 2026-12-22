@@ -375,16 +375,28 @@ step of the hunt. Both at once is the second step: with a digit lit as well, onl
 squares still holding it stay bright, and those are the only squares a wing can be. It stays on
 across puzzles, because you switch it on for a hunt and a drill is several hunts in a row.
 
-**A selection is a set.** A tap moves it; adding takes something deliberate — the **multi** toggle
-beside the left pad's caption, a held <kbd>Shift</kbd> or <kbd>Ctrl</kbd>, or a drag across the
-board. One-square play still costs one tap, because writing a digit lets go of the selection. A
-finger only drags while multi is on: claiming the gesture the rest of the time would mean the board
-could not be scrolled past on a phone.
+**A selection is a set.** Drag across the board, with a finger or a mouse, and every square you cross is
+in it. A tap moves it to one square, a tap on a selected square takes that one off and leaves the
+others, and a drag that starts on a selected square carries on from the ones you have. The **multi**
+toggle beside the left pad's caption, or a held <kbd>Shift</kbd> or <kbd>Ctrl</kbd>, makes a tap or a drag
+add instead, for squares that aren't next to each other. One-square play still costs one tap, because
+writing a digit with the pads lets go of the selection.
 
-Back to nothing selected: tap the one selected square again, press <kbd>Esc</kbd>, or press
-anywhere off the two columns — the masthead, the standfirst, the margins either side. Everything
-inside the board, the pads and tools, or the panels down the right acts on the selection, so a
-press there keeps it.
+**Tap anywhere else and it's gone**: the hint line under the pads (which says so), the status line, the
+margins, the words in the panels. What keeps it is anything you can press, the pads and the gaps between
+their keys, and the report under *Read the board*. <kbd>Esc</kbd> clears it too. With nothing selected, a
+tap away puts out the lit digit. It goes when the finger
+lifts and only if it didn't move, so scrolling down to the coach keeps what you gathered.
+
+Both boards share this, and it is `picking()` in `core.js`. Three things in it were learned the hard way:
+
+- **A finger on the board can't also scroll the page**, and the browser decides which as the finger
+  lands. That is `touch-action` on `.board`. It used to be set by the script on the way in, which is too
+  late: a drag with **multi** on picked up one square on a real phone and nobody could tell from a
+  mouse. The pads and everything below still scroll, two fingers still zoom, and on a phone on its side,
+  where the board is taller than the screen, a drag up or down scrolls and one along a row selects.
+- **Only a square's middle counts in a drag**, or a diagonal picks up the squares whose corners it clips.
+- **The path is walked between events**, or a quick flick along a row misses some.
 
 The pen writes into one square and refuses a multiple selection rather than obliging it — the same
 digit in two selected squares is never a legal position, so obeying would only ever make a board to
@@ -692,10 +704,8 @@ square that sees it, and a mark or a digit that an earlier digit rules out is re
 reason. So nothing on this board ever contradicts a digit, and `audit` can trust both. There is
 still no solver here and there are no hints.
 
-**Selecting works as it does on the trainer**, and so does letting go: tap the one selected square
-again, press <kbd>Esc</kbd>, switch **multi** off, or press anywhere off the two columns. A press
-inside the board, the pads and tools, or the panels down the right keeps the selection, because
-everything there acts on it.
+**Selecting works as it does on the trainer**, and so does letting go: it is the same code. Drag for
+several, tap a selected square to take it off, tap anywhere else or press <kbd>Esc</kbd> to clear.
 
 ## The master tier
 

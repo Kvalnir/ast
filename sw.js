@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v76';  // v76: the row, column and box of a square are tinted so you can see it, and under the mouse too
+const VERSION = 'v77';  // v77: drag to select squares with a finger, tap one to take it off, tap anywhere else to clear
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

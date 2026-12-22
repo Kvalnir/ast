@@ -48,6 +48,9 @@ only at the end, so a killed run leaves `bank.json` intact.
   the five levels and what each asks; `WEEK` is which one each day gets. It touches nothing on the page.
 - **How a puzzle is dealt**: `assets/js/gen.js`. The day's puzzle is a seed through it, so any change to
   how it deals changes today's puzzle for everybody. Not a reason not to, but do it knowingly.
+- **How squares are selected**, on both boards: `picking()` in `assets/js/core.js`. Test a change to it with
+  real touch input (CDP `Input.dispatchTouchEvent`), not a mouse or made-up events: the browser's own
+  scrolling is what breaks it, and neither of those has any.
 - **Connector colours**: `lines()` in `tools/mini.py` and `lineColours()` in `assets/js/core.js`.
   Both also put `pathLength="1"` on solid lines, which is what the drawing effect needs.
 - **Colours**: tokens in `assets/css/site.css`, set twice — `:root` is light, and

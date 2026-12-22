@@ -142,56 +142,23 @@
     rowEls[C.rowOf(i)].appendChild(d);
     cells.push({ el: d, val, pencil: nts, notes: [...nts.children] });
   }
-  /* Selection runs off pointer events rather than click, so that dragging
-     across the board picks up everything it crosses.
-
-     pointermove with elementFromPoint, not pointerover: a touch pointer is
-     implicitly captured by the element it started on, so pointerover never
-     fires for the squares you drag onto. Reading the point back gives the same
-     answer for a mouse and a finger.
-
-     A finger only drags when Select multiple is on. Claiming the gesture the
-     rest of the time would mean the board could not be scrolled past on a
-     phone, which is a much worse trade than tapping the toggle first. */
-  /* `from` is the square the press started on, until the pointer leaves it. A
-     mouse moves a pixel or two during a click, and the click has already said
-     what happens to that square: picking it up again here would undo a tap that
-     was letting go of it. */
-  let dragging = false, dragged = false, from = null;
-  const canDrag = e => e.pointerType !== 'touch' || S.multi;
-  boardEl.addEventListener('pointerdown', e => {
-    const sq = e.target.closest('.sq'); if (!sq) return;
-    select(+sq.dataset.i, e.shiftKey || e.ctrlKey || e.metaKey);
-    if (!canDrag(e)) return;
-    dragging = true; dragged = false; from = +sq.dataset.i;
-    boardEl.style.touchAction = 'none';
+  /* How a press becomes a selection is core.js, for both boards. What is said
+     here is what a selection does to the lit digit: pressing a filled square
+     lights its digit, and dragging over a row of them does not light each one
+     in turn. */
+  C.picking(boardEl, {
+    now: () => S.sel,
+    adding: () => S.multi,
+    tap: select,
+    drag: (list, held) => { S.sel = list; S.focus = held.focus; computeReport(); render(); },
+    hold: () => ({ sel: S.sel.slice(), focus: S.focus }),
+    back: held => { S.sel = held.sel; S.focus = held.focus; computeReport(); render(); },
+    /* With nothing selected, the lit digit is what is left to let go of. */
+    letGo: () => {
+      if (S.sel.length) deselect();
+      else if (S.focus) { S.focus = null; render(); }
+    }
   });
-  boardEl.addEventListener('pointermove', e => {
-    if (!dragging) return;
-    const el = document.elementFromPoint(e.clientX, e.clientY);
-    const sq = el && el.closest && el.closest('.sq');
-    if (!sq || !boardEl.contains(sq)) return;
-    const i = +sq.dataset.i;
-    if (i === from) return;
-    from = null;
-    if (S.sel.indexOf(i) >= 0) return;
-    dragged = true;
-    S.sel.push(i);
-    if (S.grid[i]) S.focus = S.grid[i];
-    computeReport();
-    render();
-  });
-  const endDrag = () => {
-    dragging = false;
-    boardEl.style.touchAction = '';
-  };
-  window.addEventListener('pointerup', endDrag);
-  window.addEventListener('pointercancel', endDrag);
-  /* A drag that crossed squares must not also fire the click that started it,
-     or the square under the finger toggles straight back off. */
-  boardEl.addEventListener('click', e => {
-    if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; }
-  }, true);
 
   /* ---------------- row, column and box ----------------
      The twenty squares a square can see, tinted for the one you have selected
@@ -320,17 +287,11 @@
      back to nothing selected that does not need a second control. */
   function select(i, add) {
     const k = S.sel.indexOf(i);
-    if (add || S.multi) {
-      if (k >= 0) {
-        if (S.focus && S.focus === S.grid[i]) S.focus = null;
-        S.sel.splice(k, 1);
-      } else S.sel.push(i);
-    } else if (k >= 0 && S.sel.length === 1) {
+    if (k >= 0) {
       if (S.focus && S.focus === S.grid[i]) S.focus = null;
-      S.sel = [];
-    } else {
-      S.sel = [i];
-    }
+      S.sel.splice(k, 1);
+    } else if (add) S.sel.push(i);
+    else S.sel = [i];
     const l = lastSel();
     if (l !== null && S.grid[l]) S.focus = S.grid[l];
     computeReport();
@@ -1901,19 +1862,20 @@
     $('capPen').textContent = S.pencil === 'erase' ? 'Erase' : 'Pen';
     /* Kept short enough to hold one line down to the 320px board floor. The
        height of this line is part of the constant .tplay sizes the board
-       against, so a second line here silently costs the board 17px. */
+       against, so a second line here silently costs the board 17px. That is 44
+       characters. The line is also somewhere to tap that is not a square. */
     $('padHint').textContent = S.capture
-      ? (focusing ? 'Importing — tap a square, or a number to light it'
+      ? (focusing ? 'Importing: tap a square, then its number'
                   : 'Tap the number printed in this square')
       : focusing
-        ? (S.multi ? 'Multi is on — tap squares to add them'
-                   : 'Tap a square, or a number to light it')
+        ? (S.multi ? 'Multi is on: tap squares to add them'
+                   : 'Tap or drag squares, or a number to light it')
         : S.pencil === 'erase'
           ? 'Left pad removes a note, right pad a digit'
           : S.sel.length === 1
             ? 'Left pad ' + (S.pencil === 'hi' ? 'highlights' : jots ? 'writes' : 'crosses off') +
-              ' a note, right writes the digit'
-            : S.sel.length + ' squares — the left pad ' + (jots ? 'notes' : 'marks') + ' all of them at once';
+              ' a note, right a digit'
+            : 'Left pad ' + (jots ? 'notes' : 'marks') + ' all ' + S.sel.length + '. Tap here to clear';
 
     $('bAutoclear').setAttribute('aria-pressed', S.autoclear);
     $('bHi').setAttribute('aria-pressed', S.pencil === 'hi');
@@ -2634,23 +2596,6 @@
     flash(onMaster()
       ? 'Master tier: the coach now looks for unique rectangles, finned X-Wings, kites, colouring, wings and chains too.'
       : 'Advanced tier: back to the nine.', '');
-  });
-
-  /* A press on the page at large lets the selection go. Everything that reads
-     or acts on selected squares lives in one of the two columns — the board
-     with its pads and tools on the left, the coach and the panels under it on
-     the right — so a press inside either keeps what you gathered, including
-     the hint line that is telling you what the next tap will do. Anywhere else
-     (the masthead, the standfirst, the margins either side, the space below)
-     there is nothing a selection could be for, and holding on to it only
-     leaves squares lit while you read something unrelated.
-
-     pointerdown rather than click, so the squares let go the moment you touch
-     down — the same event that picks a square in the first place. */
-  document.addEventListener('pointerdown', e => {
-    const t = e.target;
-    if (t && t.closest && t.closest('.tplay, .tside')) return;
-    deselect();
   });
 
   document.addEventListener('keydown', e => {

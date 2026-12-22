@@ -126,46 +126,25 @@
     cells.push({ el: d, val, pencil: nts, notes: [...nts.children] });
   }
 
-  /* `from` is the square the press started on, until the pointer leaves it. A
-     mouse moves a pixel or two during a click, and the click has already said
-     what happens to that square: picking it up again here would undo a tap that
-     was letting go of it. */
-  let dragging = false, dragged = false, from = null;
-  const canDrag = e => e.pointerType !== 'touch' || S.multi;
-  boardEl.addEventListener('pointerdown', e => {
-    const sq = e.target.closest('.sq'); if (!sq) return;
-    select(+sq.dataset.i, e.shiftKey || e.ctrlKey || e.metaKey);
-    if (!canDrag(e)) return;
-    dragging = true; dragged = false; from = +sq.dataset.i;
-    boardEl.style.touchAction = 'none';
+  /* The trainer's rules, and the trainer's code: see picking() in core.js. */
+  C.picking(boardEl, {
+    now: () => S.sel,
+    adding: () => S.multi,
+    tap: select,
+    drag: list => { S.sel = list; render(); },
+    hold: () => S.sel.slice(),
+    back: held => { S.sel = held; render(); },
+    letGo: () => {
+      if (S.sel.length) drop();
+      else if (S.focus) { S.focus = null; render(); }
+    }
   });
-  boardEl.addEventListener('pointermove', e => {
-    if (!dragging) return;
-    const el = document.elementFromPoint(e.clientX, e.clientY);
-    const sq = el && el.closest && el.closest('.sq');
-    if (!sq || !boardEl.contains(sq)) return;
-    const i = +sq.dataset.i;
-    if (i === from) return;
-    from = null;
-    if (S.sel.indexOf(i) >= 0) return;
-    dragged = true;
-    S.sel.push(i);
-    render();
-  });
-  const endDrag = () => { dragging = false; boardEl.style.touchAction = ''; };
-  window.addEventListener('pointerup', endDrag);
-  window.addEventListener('pointercancel', endDrag);
-  boardEl.addEventListener('click', e => {
-    if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; }
-  }, true);
 
   function select(i, add) {
     const at = S.sel.indexOf(i);
-    if (add || S.multi) {
-      if (at >= 0) S.sel.splice(at, 1); else S.sel.push(i);
-    } else {
-      S.sel = (S.sel.length === 1 && at === 0) ? [] : [i];
-    }
+    if (at >= 0) S.sel.splice(at, 1);
+    else if (add) S.sel.push(i);
+    else S.sel = [i];
     render();
   }
 
@@ -358,19 +337,6 @@
     render();
   }
 
-  /* A press on the page at large lets the selection go — the trainer's rule,
-     and the same line: everything that reads or acts on selected squares lives
-     in one of the two columns, so a press inside either keeps what you
-     gathered. Anywhere else — the masthead, the standfirst, the margins either
-     side, the space below — there is nothing a selection could be for.
-     pointerdown rather than click, so the squares let go the moment you touch
-     down, the same event that picks a square in the first place. */
-  document.addEventListener('pointerdown', e => {
-    const t = e.target;
-    if (t && t.closest && t.closest('.tplay, .tside')) return;
-    drop();
-  });
-
   /* ---------------- keyboard ---------------- */
   const isTyping = el => !!el && (el.isContentEditable || el.tagName === 'TEXTAREA' ||
     (el.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|range)$/i.test(el.type)));
@@ -535,13 +501,13 @@
       ? 'checking the ' + open.length + ' selected'
       : 'checking every marked square';
     $('padHint').textContent = focusing
-      ? (S.multi ? 'Select multiple is on — tap squares to add them'
-                 : 'Tap a square, or a number to light it')
+      ? (S.multi ? 'Multi is on: tap squares to add them'
+                 : 'Tap or drag squares, or a number to light it')
       : S.erase
         ? 'Left pad removes a mark, right pad a digit'
         : one !== null
           ? 'Left pad marks, right pad writes the digit'
-          : S.sel.length + ' squares — the left pad marks all of them at once';
+          : 'Left pad marks all ' + S.sel.length + '. Tap here to clear';
 
     [...chips.children].forEach(b => {
       b.setAttribute('aria-pressed', String(S.id === b.dataset.id));

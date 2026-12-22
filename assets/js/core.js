@@ -259,11 +259,120 @@
     });
   }
 
+  /* ---------------- picking squares ----------------
+     How a press on a board becomes a selection, for both boards:
+
+       tap a square        that one, and only that one; with `adding` on, or
+                           Shift or Ctrl held, that one as well
+       tap a selected one  takes it off, and leaves any others
+       drag                every square you cross. Starting on one that is
+                           already selected carries on from the ones you have
+       tap anywhere else   lets go of them all
+
+     A finger drags too, so one finger on the board cannot scroll the page:
+     .board says so with touch-action, which is read when the finger lands, so
+     asking for it from here would be too late. Two fingers still zoom.
+
+     `on` is { now() the squares selected, adding(), tap(i, add), drag(list),
+     hold() anything to put back, back(held), letGo() }. */
+  function picking(board, on) {
+    let press = null, dragged = false;
+
+    /* The square at a point on the screen, or -1. Only its middle counts: a
+       diagonal goes through the corner where four squares meet, and picking up
+       the two it only brushes is never what was meant. */
+    function squareAt(x, y) {
+      const r = board.getBoundingClientRect(), w = board.clientWidth / 9;
+      const c = (x - r.left - board.clientLeft) / w, v = (y - r.top - board.clientTop) / w;
+      const col = Math.floor(c), row = Math.floor(v);
+      if (col < 0 || row < 0 || col > 8 || row > 8) return -1;
+      return Math.max(Math.abs(c - col - 0.5), Math.abs(v - row - 0.5)) <= 0.4 ? row * 9 + col : -1;
+    }
+
+    board.addEventListener('pointerdown', e => {
+      const sq = e.target.closest('.sq');
+      if (!sq || e.button > 0) return;
+      /* A second finger is a zoom, and the first was the start of it. */
+      if (press && press.id !== e.pointerId && e.pointerType === 'touch') { undo(); return; }
+      const i = +sq.dataset.i, was = on.now().slice();
+      press = {
+        i, was, id: e.pointerId, x: e.clientX, y: e.clientY, list: null, held: on.hold(),
+        add: on.adding() || e.shiftKey || e.ctrlKey || e.metaKey, on: was.indexOf(i) >= 0
+      };
+      dragged = false;
+      /* Taking one off waits for the finger to lift: until then it may be the
+         start of a drag that carries on from it. */
+      if (!press.on) on.tap(i, press.add);
+    });
+
+    window.addEventListener('pointermove', e => {
+      if (!press || e.pointerId !== press.id) return;
+      if (e.pointerType === 'mouse' && !e.buttons) { press = null; return; }
+      const dx = e.clientX - press.x, dy = e.clientY - press.y;
+      /* A quick finger jumps squares between one event and the next, so the
+         line between the two is walked rather than its ends looked at. */
+      const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / (board.clientWidth / 45)));
+      let grew = false;
+      for (let k = 1; k <= n; k++) {
+        const i = squareAt(press.x + dx * k / n, press.y + dy * k / n);
+        if (i < 0 || (!press.list && i === press.i)) continue;
+        if (!press.list) {
+          press.list = press.add || press.on ? press.was.slice() : [];
+          if (press.list.indexOf(press.i) < 0) press.list.push(press.i);
+        }
+        if (press.list.indexOf(i) < 0) { press.list.push(i); grew = true; }
+      }
+      press.x = e.clientX; press.y = e.clientY;
+      if (press.list) dragged = true;
+      if (grew) on.drag(press.list.slice(), press.held);
+    });
+
+    window.addEventListener('pointerup', e => {
+      if (!press || e.pointerId !== press.id) return;
+      const p = press;
+      press = null;
+      if (p.on && !p.list) on.tap(p.i, true);
+    });
+
+    /* The browser took the press for something of its own. */
+    function undo() {
+      const p = press;
+      press = null; dragged = false;
+      if (p) on.back(p.held);
+    }
+    window.addEventListener('pointercancel', e => { if (press && e.pointerId === press.id) undo(); });
+
+    /* A drag must not finish as a click on whatever it ended over. */
+    board.addEventListener('click', e => {
+      if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; }
+    }, true);
+
+    /* Anywhere else. The pads keep the selection, gaps and all, because a thumb
+       that just misses a key was not asking to start again; so does anything
+       that can be pressed, and a report, which is about the squares selected.
+       `.sq` and not `.board`: a phone gives a touch in the page's thin margin
+       to the board beside it, and that is still a touch that missed the squares.
+       Told by the lift rather than the touch, and only if it stayed put, so
+       that scrolling the page or selecting its text is not letting go. */
+    const KEEPS = '.sq,.cover,.padrow,.report,button,a,input,select,textarea,label,summary,dialog';
+    let away = null;
+    document.addEventListener('pointerdown', e => {
+      away = e.button > 0 || !e.target.closest || e.target.closest(KEEPS)
+        ? null : { id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    document.addEventListener('pointerup', e => {
+      const a = away;
+      away = null;
+      if (a && a.id === e.pointerId && Math.hypot(e.clientX - a.x, e.clientY - a.y) < 10) on.letGo();
+    });
+    document.addEventListener('pointercancel', () => { away = null; });
+  }
+
   root.SudokuCore = {
     ROWS, COLS, BOXES, UNITS, PEERS,
     rowOf, colOf, boxOf, cellName, unitName,
     parse, baseCandidates, seenAt, solve, step,
     squareLabel, relabel, rowsIn,
-    lineColours, drawGeo
+    lineColours, drawGeo, picking
   };
 })(typeof window !== 'undefined' ? window : globalThis);
