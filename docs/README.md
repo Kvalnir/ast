@@ -140,6 +140,7 @@ assets/js/game.js       what there is to play and how you have done: the five le
                         for each, today's, and the record
 assets/js/replay.js     a game as it was played: writing the moves down, and playing them back
 assets/js/keep.js       everything this browser remembers, as one parcel: copies of it, and merging two
+assets/js/sync.js       the same games on every device, through a server you run
 assets/js/scan.js       a board out of a screenshot: the grid, the digits, the notes
 assets/js/digits.js     which digit a small picture is (generated — see tools/digits.py)
 assets/js/trainer.js    board UI, News+ behaviours, the clock, New game, hint ladder, the two pads
@@ -153,6 +154,7 @@ assets/js/reveal.js     the buttons that show an answer, on the lessons and the 
 assets/js/pwa.js        service worker registration, update and install prompts
 assets/icons/*.png      app icons (generated — see tools/icons.py)
 assets/icons/icon.svg   the same mark as vector, for the tab favicon (hand-written)
+sync/                   the server sync.js talks to, and how to set it up
 tools/                  Python generators (only needed to rebuild content)
 CLAUDE.md               the rules that bite if skipped, for an assistant working in the repo
 ```
@@ -271,7 +273,8 @@ never swaps the code out from under a puzzle in progress.
 
 This site's own files and nothing else. Every page carries a `Content-Security-Policy` in its head
 that says so: scripts only from `assets/js`, no request to any other site, no form that posts
-anywhere. There is nothing here to steal, but a puzzle arrives in a link anyone can write, and this
+anywhere. `trainer.html` has the one exception, `connect-src https:`, because sync talks to a server whose name
+only you know. It makes no such request until you have typed one in. There is nothing here to steal, but a puzzle arrives in a link anyone can write, and this
 way a mistake in reading one stays a mistake. Three consequences when you edit:
 
 - **No inline `<script>` and no `onclick`.** Both are blocked, without a word on the page. A script
@@ -279,7 +282,7 @@ way a mistake in reading one stays a mistake. Three consequences when you edit:
   figures carry their timing in `style` attributes.
 - **The fonts are in `assets/fonts`**, not on Google's servers.
 - **The policy is in three heads**: `trainer.html`, `check.html` and `tools/shell.py`, which writes
-  the six generated ones. Change one and change them all.
+  the six generated ones. Change one and change them all, but for that exception.
 
 Service workers need a secure context: `https`, or `localhost`. Opening the files with `file://`
 gives you the plain site with no offline support, which is a fine way to work on everything else.
@@ -341,6 +344,25 @@ which lesson you had open. *Save a copy* sends it to the share sheet on a phone 
 else, and *Bring one back* merges it with what is there. Settings come back only where there were none.
 Safari clears what a site has stored after a week without a visit, unless the site is on the Home
 Screen, which is the reason to have one. `keep.js` does all of it.
+
+**The same games on your phone and your desk** take a server, because two browsers have no way to meet
+without one, and it is one you run yourself: `sync/` is the whole of it, with a guide. `sync.js` sends the same
+parcel a copy is made of, so everything above about merging holds for this too.
+
+- **A round** takes the parcel out, merges it with what is here, and puts that back if it says anything new.
+  It happens when you open the page, come back to it, leave it, and a few seconds after a move. The server
+  takes a parcel only from a device that had the last one, so of two at once, one goes round again.
+- **The server can't read any of it.** The first device makes a 128-bit code. One hash of it is the
+  parcel's number and another is the AES key, and only the number is ever sent. The code travels in the
+  link you open on the next device, after the `#`, which browsers don't send to anybody.
+- **Merging has to come out the same whichever device does it**, ties included, or two devices would hand
+  the same parcel back and forth for ever. `text()` in `keep.js` is what "the same" means, and
+  anything added to the parcel has to be settled there.
+- **The board in front of you is yours.** If that puzzle has moved on elsewhere you are asked, in the bar the update
+  notice uses. It changes by itself only when the page has just been opened and the board on it hasn't been
+  touched since the two last agreed.
+- **Joining isn't clearing.** A record cleared on one device is cleared on them all, but a device that joins with
+  an old clearing in its past doesn't bring that with it.
 
 **Look back** plays a finished game again a move at a time, from the finished card or from *Lately*, with
 the coach reading each board as it was. It picks out the three places you stopped longest (twenty seconds

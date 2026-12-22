@@ -6,7 +6,7 @@
   const C = window.SudokuCore, T = window.SudokuTech, BANK = window.SUDOKU_BANK,
         I = window.SudokuImport, M = window.SudokuMaster, TIER = window.SudokuTier,
         Mo = window.SudokuMotion, Ga = window.SudokuGame, Re = window.SudokuReplay, Ke = window.SudokuKeep,
-        Sc = window.SudokuScan;
+        Sc = window.SudokuScan, Sy = window.SudokuSync;
   /* The tier decides which detectors the coach is allowed to run, and nothing
      else: the board, the pads, the ladder and the inspector are the same
      surface either way. See assets/js/tier.js. */
@@ -1172,6 +1172,10 @@
   }
   function savePosition() {
     if (S.capture || !S.puzzle || S.quiz || S.replay) return;
+    /* You have played on from here, so the board on offer is the older one now. */
+    if (offer && S.moved > offer.at) offer.close();
+    /* This runs for the clock as well. Only a move is worth sending on. */
+    if (S.moved !== sentAt) { sentAt = S.moved; Sy.soon(); }
     try {
       const v = standing();
       if (v) window.localStorage.setItem(POS_KEY, JSON.stringify(v));
@@ -1756,6 +1760,129 @@
     renderPlay();
     if (got.here && !S.capture && !S.replay && !S.quiz) resume(got.here);
   }
+  /* ---------------- on your other devices ----------------
+     sync.js does the going back and forth. This is what it is told, what is shown
+     when something comes back, and the few controls it has. */
+  let offer = null, sentAt = 0, stays = 0;
+  let hands = false;                        // whether you have touched the page since it was opened
+  function parcel() {
+    settle();
+    savePosition();
+    const v = Ke.tidy(JSON.parse(JSON.stringify(Ke.gather()))), on = standing();
+    v.board = on && { p: on.puzzle.p, at: on.at, started: started(on) };
+    return v;
+  }
+  function putForward(at, text, label, go, no) {
+    if (offer && offer.at === at) return;
+    if (offer) offer.close();
+    const gone = f => () => { offer = null; if (f) f(); };
+    const bar = window.SudokuBar(text, label, gone(go), gone(no));
+    offer = { at, close: () => { offer = null; bar.close(); } };
+  }
+  /* The board in front of you changes by itself only if you haven't touched it:
+     not since the devices last agreed, and not since you opened the page. */
+  function matched(got) {
+    showShelf();
+    renderSaved();
+    renderRecord();
+    renderPlay();
+    if (S.capture || S.replay || S.quiz) return;
+    const on = standing(), here = got.here, top = got.newest;
+    if (here && got.old && !hands) {
+      resume(here);
+      got.here = null;
+      flash('Caught up with your other device.', 'good');
+    } else if (here) {
+      putForward(here.at, 'You’ve played this one since, on another device.', 'Bring it here', () => {
+        stopReplay();
+        if (S.quiz) stopQuiz();
+        if (S.capture) cancelCapture();
+        if (S.puzzle.p !== here.puzzle.p) setAside(standing());
+        resume(here);
+        flash('Caught up with your other device.', 'good');
+      }, () => Sy.no(here.at));
+    } else if (got.done && on) putForward(on.at, 'You’ve finished this puzzle on another device.', 'New game', openSheet);
+    else if (top && top.at > (started(on) ? on.at : 0)) {
+      putForward(top.at, 'You left a puzzle part done on another device.', 'Carry on with it', () => takeBack(top.puzzle.p));
+    }
+  }
+  const TROUBLE = {
+    reach: h => 'Couldn’t reach ' + h + '.',
+    locked: h => 'What’s on ' + h + ' can’t be opened with this link.',
+    refused: h => h + ' doesn’t take games from this site.',
+    full: h => h + ' has no room for another set of games.',
+    big: h => 'There’s more here than ' + h + ' will take.'
+  };
+  const whyNot = y => (TROUBLE[y.trouble] || (h => h + ' answered, but not as a sync server does.'))(y.host);
+  /* `stay` is for something you have to read and do: a round finishing in the
+     background doesn't take it away. */
+  function renderSync(msg, kind, stay) {
+    stays = stay ? Date.now() + 120000 : 0;
+    const y = Sy.status(), el = $('ySay');
+    $('sync').hidden = !Sy.able();
+    $('yOff').hidden = !!y;
+    $('yOn').hidden = !y;
+    if ($('rWhere')) $('rWhere').textContent = y ? 'It’s all kept in this browser and on your other devices.' : 'It’s all kept in this browser and nowhere else.';
+    const day = y && new Date(y.at).toDateString() !== new Date().toDateString();
+    const when = y && y.at ? (day ? shortDay(y.at) + ', ' : '') + new Date(y.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
+    el.textContent = msg || (!y ? 'Your games and your record can be the same everywhere you play, through a small server you run yourself.'
+      : y.trouble ? whyNot(y) + (when ? ' Last matched ' + when + '.' : '') + ' It’ll keep trying, and nothing here is lost.'
+      : 'Matched through ' + y.host + (when ? ', ' + when : '') + '.');
+    el.className = 'note' + (kind || (y && y.trouble) ? ' ' + (kind || 'warn') : '');
+  }
+  function connect() {
+    const to = Sy.parse($('yAt').value);
+    if (!to) { renderSync('That isn’t an address it can use. It has to start with https, or be the link another device gave you.', 'warn'); return; }
+    if ($('bSync').disabled) return;
+    $('bSync').disabled = true;
+    renderSync('Connecting\u2026');
+    Sy.connect(to).then(() => {
+      $('bSync').disabled = false;
+      const y = Sy.status();
+      if (!y || !y.joined) {
+        const why = y ? whyNot(y) : '';
+        Sy.stop();
+        renderSync(why + ' Check the address, and that the server is running.', 'warn');
+        return;
+      }
+      $('yAt').value = '';
+      renderSync(to.code ? '' : 'Connected to ' + y.host + '. Now press Add a device, and open the link it gives you on the other one.', 'good', true);
+    });
+  }
+  /* The link is the key to all of it, so it isn't put on the page unless there is
+     no other way to hand it over. */
+  function addDevice() {
+    const y = Sy.status();
+    if (!y) return;
+    const ok = () => renderSync('Link copied. Open it on the other device, or paste it into this same place there: on an iPhone with this on the Home Screen, paste it. Whoever has the link has your games, so keep it to yourself.', 'good', true);
+    const no = () => renderSync('Couldn’t copy it here. This is the link, and whoever has it has your games: ' + y.link, '', true);
+    if (window.matchMedia('(pointer: coarse)').matches && navigator.share) {
+      navigator.share({ url: y.link }).then(() => renderSync(), e => { if (e.name !== 'AbortError') copy(y.link, ok, no); });
+    } else copy(y.link, ok, no);
+  }
+  function copy(text, ok, no) {
+    try {
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(ok, no);
+      else no();
+    } catch (e) { no(); }
+  }
+  /* Opened from another device's link. Joining is still a press of yours: a link
+     can come from anybody. */
+  function invited() {
+    if (!/^#sync=/.test(window.location.hash)) return false;
+    const text = window.location.href, to = Sy.parse(text);
+    I.clearHash();
+    if (Sy.status()) renderSync('This device is matched already. Press Stop first if you want to use that link instead.', 'warn', true);
+    else if (!to) renderSync('That link is damaged or was cut short, so ask for it again.', 'warn');
+    else {
+      $('yAt').value = text;
+      renderSync('Press Connect to keep this device the same as your others, through ' + to.url.replace('https://', '') + '. Only if the link is your own.', '', true);
+    }
+    $('record').open = true;
+    requestAnimationFrame(() => { $('sync').scrollIntoView({ block: 'center' }); if (!$('yOff').hidden) $('bSync').focus({ preventScroll: true }); });
+    return true;
+  }
+
   function keepSay(msg, kind) {
     const el = $('rKeep');
     el.textContent = msg;
@@ -1854,13 +1981,14 @@
   function clearRecord() {
     const b = $('bClearRecord');
     if (!sure) {
-      b.textContent = 'Press again to clear it';
+      b.textContent = Sy.status() ? 'Press again to clear it everywhere' : 'Press again to clear it';
       sure = setTimeout(() => { sure = null; b.textContent = 'Clear the record'; }, 4000);
       return;
     }
     clearTimeout(sure); sure = null;
     b.textContent = 'Clear the record';
     Ga.clear();
+    Sy.soon();
     renderRecord();
   }
 
@@ -2899,10 +3027,7 @@
     const url = window.location.href.replace(/[?#].*$/, '') + '#p=' + S.puzzle.p;
     const ok = () => flash('Link copied. The puzzle is stored in the link itself, so it opens on any device.', 'good');
     const no = () => flash('Couldn’t copy it here. This is the link: ' + url);
-    try {
-      if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, no);
-      else no();
-    } catch (e) { no(); }
+    copy(url, ok, no);
   }
 
   /* ---------------- wiring ---------------- */
@@ -2941,6 +3066,15 @@
   $('bNext').addEventListener('click', () => { play(false); go(1); });
   $('bPlay').addEventListener('click', () => play(!S.replay.timer));
   $('bReplayDone').addEventListener('click', stopReplay);
+  $('bSync').addEventListener('click', connect);
+  $('yAt').addEventListener('keydown', e => { if (e.key === 'Enter') connect(); });
+  $('bSyncLink').addEventListener('click', addDevice);
+  $('bSyncNow').addEventListener('click', () => { renderSync('Matching\u2026'); Sy.now(); });
+  $('bSyncStop').addEventListener('click', () => {
+    Sy.stop();
+    if (offer) offer.close();
+    renderSync('Stopped. Everything is still here, and still on your other devices.');
+  });
   $('bSaveCopy').addEventListener('click', saveCopy);
   $('bRestoreCopy').addEventListener('click', () => $('fCopy').click());
   $('fCopy').addEventListener('change', e => {
@@ -3174,17 +3308,22 @@
   }
   /* First touch, or the first in a while, starts the clock. */
   ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, () => {
+    hands = true;
     if (CK.still) { wake(); CK.woke = Date.now(); } else CK.touched = Date.now();
   }, true));
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) savePosition(); else CK.at = Date.now();
+    if (document.hidden) { savePosition(); hands = false; Sy.now(true); } else CK.at = Date.now();
   });
   window.addEventListener('pagehide', savePosition);
   beat();
   fillSoon();
+  renderSync();
+  invited();
+  Sy.start({ parcel, took: matched, say: () => { if (Date.now() > stays) renderSync(); } });
   /* The same link opened in a tab that already has the trainer in it does not
      load the page again, it only changes the address. */
   window.addEventListener('hashchange', () => {
+    if (invited()) return;
     const drill = readDrill();
     if (drill) { drillFromLink(drill); return; }
     if (shortcut()) { takeShortcut(shortcut()); return; }

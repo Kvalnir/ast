@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- This site's own files and nothing else: see the README, "What a page may load". -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<!-- This site's own files and nothing else, except that sync can talk to a server
+     you name: see the README, "What a page may load". -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Play — Advanced Sudoku Techniques</title>
 <meta name="description" content="A new sudoku whenever you want one, at five difficulties, with a coach that names the techniques in your position one hint at a time.">
@@ -259,12 +260,29 @@
       <div class="games small" id="rHelp"></div>
     </div>
     <h3 class="reclabel">Keep it safe</h3>
-    <p class="note" id="rKeep" role="status">It&rsquo;s all kept in this browser and nowhere else. A copy has your record and your unfinished puzzles in it, and adds to what&rsquo;s here when you bring it back.</p>
+    <p class="note" id="rKeep" role="status"><span id="rWhere">It&rsquo;s all kept in this browser and nowhere else.</span> A copy has your record and your unfinished puzzles in it, and adds to what&rsquo;s here when you bring it back.</p>
     <div class="coachrow">
       <button class="tbtn" id="bSaveCopy" type="button">Save a copy</button>
       <button class="tbtn" id="bRestoreCopy" type="button">Bring one back</button>
       <button class="tbtn" id="bClearRecord" type="button">Clear the record</button>
       <input type="file" id="fCopy" accept=".json,application/json" aria-label="A copy to bring back" hidden>
+    </div>
+    <div id="sync">
+      <h3 class="reclabel">On your other devices</h3>
+      <p class="note" id="ySay" role="status"></p>
+      <div id="yOff">
+        <input class="line" id="yAt" type="text" inputmode="url" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off"
+          aria-label="Your server&rsquo;s address, or the link from another device" placeholder="Its address, or a device&rsquo;s link">
+        <div class="coachrow">
+          <button class="tbtn" id="bSync" type="button">Connect</button>
+          <a class="tbtn" href="https://github.com/Kvalnir/ast/tree/main/sync">How to set one up</a>
+        </div>
+      </div>
+      <div class="coachrow" id="yOn" hidden>
+        <button class="tbtn" id="bSyncLink" type="button">Add a device</button>
+        <button class="tbtn" id="bSyncNow" type="button">Match now</button>
+        <button class="tbtn" id="bSyncStop" type="button">Stop</button>
+      </div>
     </div>
   </details>
 
@@ -383,6 +401,7 @@
 <script src="assets/js/digits.js"></script>
 <script src="assets/js/scan.js"></script>
 <script src="assets/js/keep.js"></script>
+<script src="assets/js/sync.js"></script>
 <script src="assets/js/trainer.js"></script>
 <i id="board-ready" hidden></i>
 <script src="assets/js/pwa.js" defer></script>

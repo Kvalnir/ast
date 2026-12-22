@@ -1514,6 +1514,16 @@ a.game{text-decoration:none}
 }
 .pastebox textarea::placeholder{letter-spacing:.04em;font-size:12.5px;line-height:1.55}
 .pastebox textarea:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+/* One line to type in, the width of the panel. */
+.line{
+  width:100%;box-sizing:border-box;margin:10px 0 0;padding:9px 12px;
+  font-family:var(--mono);font-size:16px;letter-spacing:0;
+  background:var(--panel2);color:var(--text);border:1px solid var(--line-ctl);border-radius:8px;
+}
+.line::placeholder{font-size:13px;color:var(--mist);opacity:1}
+.line:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+#ySay{overflow-wrap:anywhere}
+a.tbtn{text-decoration:none}
 /* The saved list is chips, but each is a pair: the puzzle and its forget. They
    share a border so the pair reads as one object rather than two chips that
    happen to be adjacent. */

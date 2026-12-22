@@ -241,7 +241,7 @@
   }
   function mergeRecord(a, b) {
     a = tidyRecord(a); b = tidyRecord(b);
-    if (a.since !== b.since) return a.since > b.since ? a : b;
+    if (a.since > b.since) b = a; else if (b.since > a.since) a = b;
     const out = tidyRecord(a);
     Object.keys(b.parts).forEach(k => {
       if (own(out.parts, k)) out.parts[k] = join(out.parts[k], b.parts[k], Math.max);
@@ -251,9 +251,9 @@
     const by = new Map();
     a.recent.concat(b.recent).forEach(g => {
       const had = by.get(g.p);
-      if (!had || g.at > had.at) by.set(g.p, g);
+      if (!had || g.at > had.at || (g.at === had.at && g.ms > had.ms)) by.set(g.p, g);
     });
-    out.recent = [...by.values()].sort((x, y) => y.at - x.at).slice(0, RECENT);
+    out.recent = [...by.values()].sort((x, y) => y.at - x.at || (x.p < y.p ? -1 : 1)).slice(0, RECENT);
     return out;
   }
 

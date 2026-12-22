@@ -49,6 +49,8 @@ only at the end, so a killed run leaves `bank.json` intact.
 - **What is kept, and how two copies of it merge**: `assets/js/keep.js`, with the record's own half in
   `game.js` (`mergeRecord`). Counts live in a part per device and are only ever added to there. Anything new
   that should survive a restore or reach another device goes through `gather()`, `tidy()` and `merge()`.
+- **Sync between devices**: `assets/js/sync.js`, and the server is `sync/server.py`. `merge()` in `keep.js` has to give
+  the same `text()` whichever way round it is called, ties included, or two devices never settle.
 - **What a game was, move by move**: `assets/js/replay.js`. `writeDown()` in `trainer.js` compares boards; a
   move the coach makes sets `S.by = 1` before `recompute()`.
 - **Reading a screenshot**: `assets/js/scan.js`, which touches nothing on the page; `readShot()` in `trainer.js`
