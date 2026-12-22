@@ -9,6 +9,7 @@
  */
 (function () {
   'use strict';
+  if (!('serviceWorker' in navigator)) return;
 
   // localStorage throws outright in some privacy modes, and a dead install
   // banner is not worth taking the page down for.
@@ -23,21 +24,6 @@
   // ---- a single small bar, bottom centre, reused by both prompts ----------
   // Only ever one: the install offer and the update notice sit at the same
   // point on screen, and shown together they overlap into an unreadable pile.
-  // A page can put its own word there too (SudokuBar), and that one waits its
-  // turn: it takes the place once whatever is in it has been answered.
-  var next = null;
-  function answered(el) {
-    el.remove();
-    var show = next;
-    next = null;
-    if (show) show();
-  }
-  window.SudokuBar = function (text, actionLabel, onAction, onDismiss) {
-    var el = null, show = function () { el = bar(text, actionLabel, onAction, onDismiss); };
-    if (document.querySelector('.pwabar')) next = show; else show();
-    return { close: function () { if (next === show) next = null; if (el && el.isConnected) answered(el); } };
-  };
-
   function bar(text, actionLabel, onAction, onDismiss) {
     var old = document.querySelector('.pwabar');
     if (old) old.remove();
@@ -52,14 +38,14 @@
     var act = document.createElement('button');
     act.className = 'tbtn';
     act.textContent = actionLabel;
-    act.addEventListener('click', function () { answered(el); onAction(); });
+    act.addEventListener('click', function () { el.remove(); onAction(); });
 
     var dismiss = document.createElement('button');
     dismiss.className = 'pwabar-x';
     dismiss.setAttribute('aria-label', 'Dismiss');
     dismiss.textContent = '×';
     dismiss.addEventListener('click', function () {
-      answered(el);
+      el.remove();
       if (onDismiss) onDismiss();
     });
 
@@ -67,8 +53,6 @@
     document.body.appendChild(el);
     return el;
   }
-
-  if (!('serviceWorker' in navigator)) return;
 
   // ---- update flow -------------------------------------------------------
   // The new worker parks in `waiting` until the visitor says go, so a puzzle

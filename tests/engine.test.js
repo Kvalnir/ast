@@ -59,12 +59,14 @@ test('two copies put together are the same whichever way round, and however ofte
     games: some(16, game), imports: some(11, () => Object.assign({}, BANK[any(16)], { imported: any(4) })),
     gone: Object.fromEntries(some(4, () => ['gi'[any(2)] + ':' + BANK[any(16)].p, 1 + any(4)]))
   });
+  /* All of it but when it was packed and which lesson is open. */
+  const says = ({ record, games, imports, gone }) => JSON.parse(JSON.stringify({ record, games, imports, gone }));
   for (let i = 0; i < 200; i++) {
-    const a = parcel(), b = parcel(), both = Ke.merge(a, b), text = Ke.text(both);
-    assert.equal(Ke.text(Ke.merge(b, a)), text, 'the other way round');
-    assert.equal(Ke.text(Ke.merge(both, b)), text, 'twice');
-    assert.equal(Ke.text(Ke.merge(a, both)), text, 'and back');
-    assert.equal(Ke.text(Ke.tidy(JSON.parse(JSON.stringify(both)))), text, 'packed and unpacked');
+    const a = parcel(), b = parcel(), both = Ke.merge(a, b);
+    assert.deepEqual(says(Ke.merge(b, a)), says(both), 'the other way round');
+    assert.deepEqual(says(Ke.merge(both, b)), says(both), 'twice');
+    assert.deepEqual(says(Ke.merge(a, both)), says(both), 'and back');
+    assert.deepEqual(says(Ke.tidy(JSON.parse(JSON.stringify(both)))), says(both), 'packed and unpacked');
   }
 });
 

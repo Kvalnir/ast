@@ -3,8 +3,7 @@
    The record, the puzzles you are part of the way through, the ones you brought
    in and the lessons you had open are each kept under a key of their own. This
    file gathers them into one parcel, puts two parcels together, and lays one
-   out again. A backup is a parcel in a file; keeping two devices the same
-   (sync.js) is the same parcel going back and forth.
+   out again. A saved copy is a parcel in a file.
 
    Putting two together never loses a game and never counts one twice, whichever
    way round it is done and however often. That is what lets you restore last
@@ -18,7 +17,7 @@
   const POSITION = 'ast:position', SHELF = 'ast:shelf', IMPORTS = 'ast:imports', GONE = 'ast:gone',
         READ = 'ast:read', SETTINGS = 'ast:settings', TIER = 'ast-tier', THEME = 'ast:theme';
   const ROOM = 6;                           // puzzles on the shelf
-  const GAMES = 12, KINDS = 8, LET_GO = 80; // and in a parcel: games, imports, and what has gone
+  const KINDS = 8, LET_GO = 80;             // and in a parcel, imports and what has gone
   const { read, write, count, own } = Ga;
 
   /* ---------------- a puzzle part of the way through ----------------
@@ -104,8 +103,7 @@
     const over = (k, at) => own(out.gone, k) && out.gone[k] >= at;
     /* The one touched last, of two copies of the same puzzle. If that is no
        help, the one with more time on it, and then either, so long as it is the
-       same one whichever way round they came: two devices that settled it
-       differently would hand it back and forth for ever. */
+       same one whichever way round they came. */
     const later = (x, y, at) => at(x) - at(y) || count(x.ms) - count(y.ms) || (plain(x) > plain(y) ? 1 : -1);
     const newest = (lists, key, at) => {
       const by = new Map();
@@ -115,32 +113,30 @@
       });
       return [...by.values()].sort((x, y) => at(y) - at(x) || (key(x) < key(y) ? -1 : 1));
     };
-    out.games = newest([a.games, b.games], x => x.puzzle.p, x => x.at).filter(x => !over('g:' + x.puzzle.p, x.at)).slice(0, GAMES);
+    out.games = newest([a.games, b.games], x => x.puzzle.p, x => x.at).filter(x => !over('g:' + x.puzzle.p, x.at));
     out.imports = newest([a.imports, b.imports], x => x.p, x => count(x.imported)).filter(x => !over('i:' + x.p, count(x.imported))).slice(0, KINDS);
     out.read = Object.assign({}, b.read, a.read);
     return out;
   }
 
-  /* Everything in it that matters, as text that is the same for two parcels
-     that say the same thing. When it was packed doesn't, and nor does which lesson
-     this device has open. */
+  /* As text that is the same for two things that say the same, whatever order
+     their parts are in. */
   function plain(v) {
     if (Array.isArray(v)) return '[' + v.map(plain).join() + ']';
     if (!v || typeof v !== 'object') return JSON.stringify(v === undefined ? null : v);
     return '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + plain(v[k])).join() + '}';
   }
-  const text = v => plain({ record: v.record, games: v.games, imports: v.imports, gone: v.gone });
 
   /* Lay a parcel out here, on top of what there is. The board in front of you is
      not touched: a newer copy of the puzzle on it comes back as `here`, for the
      page to decide about, and everything else goes on the shelf.
 
-     Clearing the record beats whatever was counted before it. Not when the two
-     have never met, because then it was some other record that was cleared:
-     `since` is the date to go by for both. */
-  function lay(v, since) {
+     Clearing the record beats whatever was counted before it, but not here. The
+     copy was asked for by name, so it counts even against a record cleared since,
+     and a clearing in its own past doesn't empty the record it is added to. */
+  function lay(v) {
     const was = gather();
-    if (since !== undefined) v.record.since = was.record.since = since;
+    v.record.since = was.record.since;
     const all = merge(was, v), on = revive(read(POSITION)), p = on && on.puzzle.p;
     const same = p && all.games.find(x => x.puzzle.p === p);
     write(Ga.RECORD, all.record);
@@ -150,13 +146,11 @@
     write(GONE, all.gone);
     write(READ, all.read);
     const n = r => Object.keys(r.parts).reduce((t, k) => t + Object.values(r.parts[k].levels).reduce((m, l) => m + l.n, 0), 0);
-    const had = new Map(was.games.map(x => [x.puzzle.p, x.at])), top = rest[0];
+    const had = new Set(was.games.map(x => x.puzzle.p));
     return {
       here: same && same.at > on.at ? same : null,
-      done: !!p && !same && started(on) && all.record.recent.some(g => g.p === p && g.at >= on.at),
       solved: n(all.record) - n(was.record),
-      games: rest.filter(x => !had.has(x.puzzle.p)).length,
-      newest: top && !(had.get(top.puzzle.p) >= top.at) ? top : null
+      games: rest.filter(x => !had.has(x.puzzle.p)).length
     };
   }
 
@@ -173,8 +167,7 @@
     try { raw = JSON.parse(text); } catch (e) { return null; }
     const v = tidy(raw);
     if (!v) return null;
-    /* Asked for by name, so it counts even against a record cleared since. */
-    const got = lay(v, Ga.kept().since);
+    const got = lay(v);
     try {
       const L = root.localStorage;
       if (raw.settings && typeof raw.settings === 'object' && !L.getItem(SETTINGS)) write(SETTINGS, raw.settings);
@@ -193,5 +186,5 @@
     catch (e) { /* it may be cleared, as it always could */ }
   }
 
-  root.SudokuKeep = { ROOM, SHELF, revive, started, shelf, drop, gather, tidy, merge, text, lay, toFile, fromFile, hold };
+  root.SudokuKeep = { ROOM, SHELF, revive, started, shelf, drop, gather, tidy, merge, lay, toFile, fromFile, hold };
 })(typeof window !== 'undefined' ? window : globalThis);

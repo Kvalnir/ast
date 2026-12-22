@@ -38,7 +38,7 @@ test('every page has the same policy, and nothing in it that the policy blocks',
   const usual = policy('index.html');
   assert.match(usual, /default-src 'none'; script-src 'self';/);
   PAGES.forEach(p => {
-    assert.equal(policy(p), p === 'trainer.html' ? usual.replace("connect-src 'self'", "connect-src 'self' https:") : usual, p);
+    assert.equal(policy(p), usual, p);
     assert.doesNotMatch(read(p), /<script(?![^>]*\ssrc=)[^>]*>/, p + ' has a script in the page');
     assert.doesNotMatch(read(p), /<[^>]+\son[a-z]+=/i, p + ' has a handler in a tag');
   });

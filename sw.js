@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v85';  // v85: a picture and a title when a link to the site is shared
+const VERSION = 'v86';  // v86: sync between devices taken out
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between
@@ -55,7 +55,6 @@ const PRECACHE = [
   './assets/js/digits.js',
   './assets/js/scan.js',
   './assets/js/keep.js',
-  './assets/js/sync.js',
   './assets/js/trainer.js',
   './assets/js/check.js',
   './assets/js/reveal.js',

@@ -88,6 +88,18 @@ test('a saved copy comes back in another browser, once', async t => {
   await other.waitForFunction(() => /here already/.test(document.getElementById('rKeep').textContent));
 });
 
+test('a copy from a browser that was cleared once adds to the record here, and doesn’t empty it', async t => {
+  const add = (page, first) => page.evaluate(f => {
+    SudokuGame.add({ p: f.padEnd(81, '0'), level: 'easy', ms: 60000, hints: 0, applied: 0, slips: 0, log: null });
+  }, first);
+  const [one, other] = [await visit(t, 'trainer.html'), await visit(t, 'trainer.html')];
+  await one.evaluate(() => SudokuGame.clear());
+  await add(one, '1');
+  await add(other, '2');
+  await other.evaluate(text => SudokuKeep.fromFile(text), await one.evaluate(() => SudokuKeep.toFile()));
+  assert.equal(await other.evaluate(() => SudokuGame.record().levels.easy.n), 2);
+});
+
 /* A mouse has no scrolling to get in the way, so this is real touch input. */
 test('drag a finger to pick squares, on both boards', async t => {
   for (const where of [GAME, 'check.html']) {
