@@ -24,7 +24,7 @@
        Crossing off is a real elimination — the coach reads notes minus off —
        but it is drawn rather than deleted, so it can be taken back by crossing
        it again instead of by unwinding history. See live(). */
-    notes: [], off: [], hi: [], wrong: [], sel: [], pencil: 'off', wasPencil: 'off', multi: false, focus: null,
+    notes: [], off: [], hi: [], wrong: [], sel: [], at: null, pencil: 'off', wasPencil: 'off', multi: false, focus: null,
     /* The other seek: every square down to two live notes, which is what an
        XY-Wing is made of. Not reset with the puzzle, unlike focus — you switch
        it on for a hunt, and a drill is several of those in a row. */
@@ -35,7 +35,7 @@
     solved: false, noteCheck: null,
     /* import: `capture` hands the board over to transcription, `mark` is the
        set of squares the validator wants looked at again, `before` is the
-       puzzle capture interrupted so Cancel can put it back. */
+       position capture interrupted so Cancel can put it back. */
     capture: false, mark: [], before: null,
     /* The squares this move filled, in the order they were forced, for the
        redraw to play them in. Emptied by the redraw. */
@@ -114,11 +114,11 @@
   }
   gridEl.innerHTML = rules;
 
-  const cells = [];
+  const cells = [], rowEls = C.rowsIn(boardEl);
   for (let i = 0; i < 81; i++) {
     const d = document.createElement('div');
     d.className = 'sq';
-    d.tabIndex = -1;
+    d.id = 'sq' + i;
     d.setAttribute('role', 'gridcell');
     d.dataset.i = i;
     const val = document.createElement('span'); val.className = 'val';
@@ -127,8 +127,9 @@
       const s = document.createElement('span'); s.className = 'nt'; s.textContent = n;
       nts.appendChild(s);
     }
+    val.setAttribute('aria-hidden', 'true'); nts.setAttribute('aria-hidden', 'true');
     d.appendChild(val); d.appendChild(nts);
-    boardEl.appendChild(d);
+    rowEls[C.rowOf(i)].appendChild(d);
     cells.push({ el: d, val, pencil: nts, notes: [...nts.children] });
   }
   /* Selection runs off pointer events rather than click, so that dragging
@@ -142,13 +143,17 @@
      A finger only drags when Select multiple is on. Claiming the gesture the
      rest of the time would mean the board could not be scrolled past on a
      phone, which is a much worse trade than tapping the toggle first. */
-  let dragging = false, dragged = false;
+  /* `from` is the square the press started on, until the pointer leaves it. A
+     mouse moves a pixel or two during a click, and the click has already said
+     what happens to that square: picking it up again here would undo a tap that
+     was letting go of it. */
+  let dragging = false, dragged = false, from = null;
   const canDrag = e => e.pointerType !== 'touch' || S.multi;
   boardEl.addEventListener('pointerdown', e => {
     const sq = e.target.closest('.sq'); if (!sq) return;
     select(+sq.dataset.i, e.shiftKey || e.ctrlKey || e.metaKey);
     if (!canDrag(e)) return;
-    dragging = true; dragged = false;
+    dragging = true; dragged = false; from = +sq.dataset.i;
     boardEl.style.touchAction = 'none';
   });
   boardEl.addEventListener('pointermove', e => {
@@ -157,6 +162,8 @@
     const sq = el && el.closest && el.closest('.sq');
     if (!sq || !boardEl.contains(sq)) return;
     const i = +sq.dataset.i;
+    if (i === from) return;
+    from = null;
     if (S.sel.indexOf(i) >= 0) return;
     dragged = true;
     S.sel.push(i);
@@ -205,10 +212,13 @@
   let key = null;
   function pressing(b, fn) { key = b; try { fn(); } finally { key = null; } }
 
-  function press(d) {
+  /* `keep` is for the keyboard, which moves with the arrows and so has no next
+     tap to save: the square it wrote in stays selected, and a slip can be typed
+     over. */
+  function press(d, keep) {
     if (!S.sel.length) { S.focus = S.focus === d ? null : d; render(); return; }
     if (!S.capture && S.pencil === 'erase') { erase(); return; }
-    enter(d);
+    enter(d, keep);
   }
 
   /* What the coach sees. A crossed-off note is still on the board — that is the
@@ -225,6 +235,10 @@
     return out;
   }
   const lastSel = () => (S.sel.length ? S.sel[S.sel.length - 1] : null);
+  /* Autocheck's verdict on one square, and on the lot: switching it on says so
+     about everything already written, not just what comes next. */
+  const isWrong = i => S.autocheck && !!S.grid[i] && S.grid[i] !== S.sol[i];
+  function judge() { S.wrong = S.grid.map((v, i) => isWrong(i)); }
   const blank = () => { const a = []; for (let i = 0; i < 81; i++) a.push(new Set()); return a; };
 
   /* ---------------- history ---------------- */
@@ -248,6 +262,7 @@
     S.hi = h.hi.map(a => new Set(a));
     S.solved = false; S.noteCheck = null;
     if (S.capture) { captureRefresh(); return; }
+    judge();   // Autocheck may have been switched since that step was taken
     recompute();
   }
 
@@ -292,6 +307,7 @@
     if (!S.sel.length) return;
     const l = lastSel();
     if (S.focus && S.focus === S.grid[l]) S.focus = null;
+    S.at = l;
     S.sel = [];
     computeReport();
     render();
@@ -300,7 +316,7 @@
   /* The pen writes into one square. It refuses a multiple selection rather
      than obliging it: the same digit in two selected squares is never a legal
      position, so obeying would only ever produce a board to undo. */
-  function enter(d) {
+  function enter(d, keep) {
     if (S.capture) { captureEnter(d); return; }
     if (S.solved) return;
     if (S.sel.length !== 1) {
@@ -317,7 +333,7 @@
     else {
       S.grid[i] = d;
       S.notes[i] = new Set(); S.off[i] = new Set(); S.hi[i] = new Set();
-      S.wrong[i] = S.autocheck && S.sol[i] !== d;
+      S.wrong[i] = isWrong(i);
       /* News clears notes on entry, before judging whether the entry was right.
          Deleted rather than crossed off: this is the board keeping itself, not
          a deduction of yours, and a board wearing three dozen automatic
@@ -326,8 +342,10 @@
         S.notes[p].delete(d); S.off[p].delete(d); S.hi[p].delete(d);
       });
       /* The square is done, so the selection lets go of it — which is also what
-         keeps ordinary play at one tap per square. */
-      S.sel = [];
+         keeps ordinary play at one tap per square. The arrow keys carry on
+         from here. */
+      if (!keep) S.sel = [];
+      S.at = i;
       /* Inside the same snapshot as the entry that caused it: one thing you
          did, one press of Undo to take it back. Its box only — see autoclear. */
       if (S.autoclear) autoclear(houseOf([i]));
@@ -456,7 +474,7 @@
         const d = [...c][0];
         S.grid[i] = d;
         S.notes[i] = new Set(); S.off[i] = new Set(); S.hi[i] = new Set();
-        S.wrong[i] = S.autocheck && S.sol[i] !== d;
+        S.wrong[i] = isWrong(i);
         C.PEERS[i].forEach(x => {
           S.notes[x].delete(d); S.off[x].delete(d); S.hi[x].delete(d);
         });
@@ -499,6 +517,8 @@
 
   function recompute() {
     if (S.capture) { captureRefresh(); return; }
+    /* A move after round ten is somebody playing the board on. */
+    if (S.quiz && S.quiz.done) S.quiz = null;
     const notes = S.notes.some(s => s.size) ? liveAll() : null;
     S.findings = allFindings(S.grid, notes, onMaster());
     if (S.pick) {
@@ -589,6 +609,8 @@
 
   function more() {
     if (!S.findings.length || (S.quiz && !S.quiz.answered)) return;
+    /* After round ten the board is an ordinary one again, and the coach's. */
+    if (S.quiz && S.quiz.done) S.quiz = null;
     const was = S.level;
     if (!S.pick) { S.pick = chooseDefault(); S.level = 1; }
     else S.level = Math.min(5, S.level + 1);
@@ -600,13 +622,19 @@
 
   function applyPick() {
     const f = S.pick; if (!f) return;
+    let amiss = '';
     snapshot();
     if (f.placement) {
       const { cell, digit } = f.placement;
       S.trail = [cell];
       S.grid[cell] = digit;
       S.notes[cell] = new Set(); S.off[cell] = new Set(); S.hi[cell] = new Set();
-      S.wrong[cell] = false;
+      /* The coach reads your notes, so a mistake in them can force a wrong
+         digit. It is marked like one you wrote yourself, and explained, because
+         a move the coach played is the last place you would look. */
+      S.wrong[cell] = isWrong(cell);
+      if (S.wrong[cell]) amiss = 'That ' + digit + ' is wrong. The coach reasons from the notes on the board, and one ' +
+        'of them has lost its true digit. Press Undo, then Check my notes to find it.';
       if (S.autoRemove) C.PEERS[cell].forEach(p => {
         S.notes[p].delete(digit); S.off[p].delete(digit); S.hi[p].delete(digit);
       });
@@ -626,6 +654,7 @@
     S.pick = null; S.level = 0; S.noteCheck = null;
     S.tally.applied++;
     recompute();
+    if (amiss) flash(amiss, 'warn');
   }
 
   function checkNotes() {
@@ -639,7 +668,7 @@
     render();
     if (!missing.length) flash('Every note still contains its true digit. Nothing you eliminated was wrong.', 'good');
     else flash(missing.length + ' square' + (missing.length > 1 ? 's have' : ' has') +
-      ' lost ' + (missing.length > 1 ? 'their' : 'its') + ' true digit — marked in red. ' +
+      ' lost ' + (missing.length > 1 ? 'their true digits' : 'its true digit') + ' — marked in red. ' +
       'Cross the digit again to put it back. This is the one mistake News+ can’t catch for you.', 'warn');
   }
 
@@ -697,8 +726,11 @@
      — the one error this trainer otherwise exists to catch. */
   function clearBasics() {
     if (S.capture || S.solved) return;
-    if (S.wrong.some(Boolean)) {
-      flash('There’s a wrong digit on the board, and every basic move would build on it. Fix that first.', 'warn');
+    /* Against the answer rather than against S.wrong, which is empty while
+       Autocheck is off: the moves would build on it all the same. */
+    if (S.grid.some((v, i) => v && v !== S.sol[i])) {
+      flash('There’s a wrong digit on the board, and every basic move would build on it. ' +
+        (S.autocheck ? 'Fix that first.' : 'Turn on Autocheck to see which, and fix that first.'), 'warn');
       return;
     }
     const anyNotes = S.notes.some(s => s.size);
@@ -711,7 +743,8 @@
         S.noteCheck = missing;
         render();
         flash(missing.length + ' square' + (missing.length > 1 ? 's have' : ' has') +
-          ' lost its true digit \u2014 marked in red. The basics would build on that mistake, so fix those notes and press it again.', 'warn');
+          ' lost ' + (missing.length > 1 ? 'their' : 'its') + ' true digit' + (missing.length > 1 ? 's' : '') +
+          ' \u2014 marked in red. The basics would build on that mistake, so fix those notes and press it again.', 'warn');
         return;
       }
     }
@@ -922,6 +955,36 @@
     render();
   }
 
+  /* ---------------- settings ----------------
+     How you like the board, as opposed to what is on it: kept under a key of
+     its own and put back on every visit. Anything unreadable is left at its
+     default, one setting at a time. */
+  const SET_KEY = 'ast:settings';
+  const SETTINGS = {
+    autocheck: v => typeof v === 'boolean', autoRemove: v => typeof v === 'boolean',
+    peers: v => typeof v === 'boolean', autoclear: v => typeof v === 'boolean',
+    coach: v => [...$('sCoach').options].some(o => o.value === v),
+    tier: v => [...$('sTier').options].some(o => o.value === v)
+  };
+  function saveSettings() {
+    const out = {};
+    Object.keys(SETTINGS).forEach(k => { out[k] = S[k]; });
+    try { window.localStorage.setItem(SET_KEY, JSON.stringify(out)); }
+    catch (e) { /* no memory available; they last as long as the tab */ }
+  }
+  function loadSettings() {
+    let v = null;
+    try { v = JSON.parse(window.localStorage.getItem(SET_KEY) || 'null'); } catch (e) { /* defaults */ }
+    if (v) Object.keys(SETTINGS).forEach(k => { if (SETTINGS[k](v[k])) S[k] = v[k]; });
+    /* Said out loud either way: a browser that restores a form after a reload
+       would otherwise show a box ticked that the board thinks is not. */
+    $('sAutocheck').checked = S.autocheck;
+    $('sAutoRemove').checked = S.autoRemove;
+    $('sHighlightPeers').checked = S.peers;
+    $('sCoach').value = S.coach;
+    $('sTier').value = S.tier;
+  }
+
   /* ---------------- resume ----------------
      The position, not just the puzzle. Imports were already kept as 81
      characters; a half-played board was not, so closing the app on a train
@@ -942,7 +1005,7 @@
     try {
       if (S.solved) { window.localStorage.removeItem(POS_KEY); return; }
       window.localStorage.setItem(POS_KEY, JSON.stringify({
-        puzzle: S.puzzle, grid: S.grid, wrong: S.wrong,
+        puzzle: S.puzzle, grid: S.grid,
         notes: S.notes.map(x => [...x]), off: S.off.map(x => [...x]), hi: S.hi.map(x => [...x]),
         tally: S.tally, at: Date.now()
       }));
@@ -951,18 +1014,24 @@
   function savedPosition() {
     try {
       const v = JSON.parse(window.localStorage.getItem(POS_KEY) || 'null');
-      const ok = v && v.puzzle && typeof v.puzzle.p === 'string' && v.puzzle.p.length === 81 &&
-        Array.isArray(v.grid) && v.grid.length === 81 && Array.isArray(v.notes) && v.notes.length === 81;
-      return ok ? v : null;
+      const puzzle = v && I.tidy(v.puzzle), is81 = a => Array.isArray(a) && a.length === 81;
+      if (!puzzle || !is81(v.grid) || !is81(v.notes)) return null;
+      const digit = d => d >= 1 && d <= 9;
+      const layer = a => (is81(a) ? a.map(x => (Array.isArray(x) ? x.filter(digit) : [])) : blank());
+      const given = C.parse(puzzle.p);
+      return {
+        puzzle, grid: v.grid.map((x, i) => given[i] || (digit(x) ? x : 0)),
+        notes: layer(v.notes), off: layer(v.off), hi: layer(v.hi), tally: v.tally
+      };
     } catch (e) { return null; }
   }
   function resume(v) {
     load(v.puzzle);
-    S.grid = v.grid.map(x => +x || 0);
-    S.wrong = Array.isArray(v.wrong) && v.wrong.length === 81 ? v.wrong.map(Boolean) : new Array(81).fill(false);
+    S.grid = v.grid;
+    judge();
     S.notes = v.notes.map(a => new Set(a));
-    S.off = (v.off || []).length === 81 ? v.off.map(a => new Set(a)) : blank();
-    S.hi = (v.hi || []).length === 81 ? v.hi.map(a => new Set(a)) : blank();
+    S.off = v.off.map(a => new Set(a));
+    S.hi = v.hi.map(a => new Set(a));
     S.tally = v.tally && typeof v.tally.hints === 'number' ? v.tally : { hints: 0, applied: 0 };
     painted = null;   // where you left it, not something that just happened
     recompute();
@@ -1299,6 +1368,15 @@
          || (twos && (v || live(i).size !== 2)) ? ' cold' : '') +
         (selSet.has(i) ? ' sel' : '') +
         (last === i ? ' last' : '');
+      el.setAttribute('aria-selected', String(selSet.has(i)));
+      C.relabel(el, C.squareLabel(i, v, [...live(i)].sort((a, b) => a - b), [
+        S.given[i] && !S.capture ? 'given' : '',
+        S.wrong[i] ? (S.capture ? 'repeated' : 'wrong') : '',
+        patSet.has(i) ? 'in the pattern' : '',
+        elimMap.has(i) ? 'loses ' + [...elimMap.get(i)].sort((a, b) => a - b).join(' and ') : '',
+        S.mark.indexOf(i) >= 0 ? 'check this one' : '',
+        noteBad.has(i) ? 'its true digit has been removed' : ''
+      ].filter(Boolean).join(', ')));
 
       c.val.textContent = v || '';
       c.val.style.display = v ? '' : 'none';
@@ -1317,6 +1395,11 @@
           (flagged ? ' miss' : '');
       });
     }
+
+    /* Which square a screen reader is on while the board has the focus. */
+    const cur = last !== null ? last : S.at;
+    if (cur === null) boardEl.removeAttribute('aria-activedescendant');
+    else boardEl.setAttribute('aria-activedescendant', 'sq' + cur);
 
     /* geometry overlay — drawn by core.js, which the check board shares */
     C.drawGeo(geoEl, showCells ? f.lines : null, change.beats);
@@ -1374,12 +1457,12 @@
                   : 'Tap the number printed in this square')
       : focusing
         ? (S.multi ? 'Multi is on — tap squares to add them'
-                   : 'Nothing selected — tap a square, or a number to light it')
+                   : 'Tap a square, or a number to light it')
         : S.pencil === 'erase'
-          ? 'Left pad removes a note, right pad takes back a digit'
+          ? 'Left pad removes a note, right pad a digit'
           : S.sel.length === 1
             ? 'Left pad ' + (S.pencil === 'hi' ? 'highlights' : 'crosses off') +
-              ' a note, right pad writes the digit'
+              ' a note, right writes the digit'
             : S.sel.length + ' squares — the left pad marks all of them at once';
 
     $('bAutoclear').setAttribute('aria-pressed', S.autoclear);
@@ -1420,8 +1503,9 @@
       $('mLevel').textContent = TIER_LABEL[tierOf(S.puzzle)] || 'Imported';
       $('mGivens').textContent = S.puzzle.givens + ' givens';
       const hard = S.puzzle.adv.concat(S.puzzle.mst || []);
-      $('mNeeds').textContent = hard.length
-        ? 'needs ' + hard.map(x => NAMES[x] || x).join(' + ')
+      /* While Name it is waiting for an answer, this is the answer. */
+      $('mNeeds').textContent = S.quiz && !S.quiz.done && !S.quiz.answered ? 'one to name'
+        : hard.length ? 'needs ' + hard.map(x => NAMES[x] || x).join(' + ')
         : 'basics only';
     }
     const filled = S.grid.filter(v => v).length;
@@ -1458,7 +1542,9 @@
     const names = a => a.map(C.cellName).join(', ');
     /* `kills: []` is a result, not a failure — it is the whole reason this
        exists, so it gets the longer sentence rather than an apology. */
-    const killLine = k => k.length
+    const killLine = (k, put) => put
+      ? 'Puts <b>' + put.digit + ' in ' + C.cellName(put.cell) + '</b>.'
+      : k.length
       ? 'Removes ' + k.length + ' candidate' + (k.length === 1 ? '' : 's') + ': <b>' +
         k.map(x => x.digit + ' from ' + C.cellName(x.cell)).join(', ') + '</b>.'
       : '<b>Removes nothing.</b> The pattern is real, but every square it would clear has already lost those digits, which is why the coach never lists it.';
@@ -1468,7 +1554,7 @@
       (r.filled.length === 1 ? 'it’s' : 'they’re') + ' left out.</p>');
 
     r.shapes.forEach(sh => p.push('<p class="found"><b>' + sh.name + '</b> on ' +
-      sh.digits.join(', ') + ' \u2014 ' + sh.region + '. ' + killLine(sh.kills) +
+      sh.digits.join(', ') + ' \u2014 ' + sh.region + '. ' + killLine(sh.kills, sh.placement) +
       '<span class="why">' + sh.why + '</span></p>'));
 
     r.near.forEach(nr => {
@@ -1490,7 +1576,9 @@
       else if (r.cells.length === 1) why = C.cellName(r.cells[0]) + ' can still be ' +
         [...r.cand[r.cells[0]]].sort((a, b) => a - b).join(', ') + ', and nothing forces it yet.';
       else if (!r.shared.length) why = 'These squares don’t share a row, column or box, so they can’t form a pair, a triple or locked candidates, and they don’t make a single-digit pattern either.';
-      else why = 'No pattern the site teaches fits these ' + r.cells.length + ' squares.';
+      else why = onMaster()
+        ? 'None of the nine patterns fits these ' + r.cells.length + ' squares, and nothing on the Master tier removes a mark from here with exactly these.'
+        : 'No pattern the site teaches fits these ' + r.cells.length + ' squares.';
       p.push('<p class="none">' + why + '</p>');
     }
     Mo.write(out, p.join(''));
@@ -1718,9 +1806,20 @@
     render();
   }
 
+  /* Everything that is on the board, so Cancel puts back the position and not
+     just the puzzle. By reference: capture replaces every one of these rather
+     than writing into it. */
+  const POSITION = ['puzzle', 'given', 'grid', 'sol', 'notes', 'off', 'hi', 'wrong', 'history',
+                    'solved', 'noteCheck', 'tally', 'quiz', 'pick', 'level', 'focus'];
+
   function startCapture(seed) {
+    if (!S.capture) {
+      S.before = {};
+      POSITION.forEach(k => { S.before[k] = S[k]; });
+      /* A puzzle still being looked for would land on top of the typing. */
+      if (MAKE.worker || MAKE.timer) makeStop();
+    }
     S.quiz = null;
-    if (!S.capture) S.before = S.puzzle;
     S.capture = true;
     S.puzzle = null;
     S.grid = seed ? C.parse(seed) : new Array(81).fill(0);
@@ -1762,8 +1861,13 @@
     const back = S.before;
     endCapture();
     S.mark = [];
-    if (back) { load(back); importPanel(back.imported ? 'after' : 'start'); }
-    else newPuzzle();
+    if (back && back.puzzle) {
+      POSITION.forEach(k => { S[k] = back[k]; });
+      S.sel = [];
+      painted = null;   // put back, not played
+      recompute();
+      importPanel(back.puzzle.imported ? 'after' : 'start');
+    } else newPuzzle();
     iSay('');
   }
 
@@ -1825,7 +1929,9 @@
 
   function relayout(e) {
     const el = $('iText');
-    const raw = el.value;
+    /* A pasted grid may come in a frame of dashes. Blanked where it stands, so
+       the count up to the caret still works. */
+    const raw = I.unframe(el.value);
     const upto = el.selectionStart === null ? raw.length : el.selectionStart;
     const chars = [];
     let n = 0;
@@ -1845,7 +1951,7 @@
     const text = I.gridify(chars.join(''));
     held = chars.length;
     pasteSay(held + ' of 81');
-    if (text === raw) return;
+    if (text === el.value) return;
     el.value = text;
     const pos = I.gridCaret(n, text.length);
     try { el.setSelectionRange(pos, pos); } catch (err) { /* not focused */ }
@@ -1943,11 +2049,12 @@
   /* `say` is where the answer goes: the importer's line or the maker's,
      whichever panel the button was pressed in. */
   function copyLink(say) {
-    const url = window.location.href;
+    /* The answer is set as markup, so the address is made safe for it. */
+    const url = window.location.href, shown = url.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
     const ok = () => say('Link copied. The puzzle is stored in the link itself, so it opens the same ' +
                          'board on any device.', 'good');
     const no = () => say('Couldn’t copy it here, but the link is in the address bar, and ' +
-                         'the puzzle is stored in it: ' + url);
+                         'the puzzle is stored in it: ' + shown);
     try {
       if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, no);
       else no();
@@ -1990,6 +2097,7 @@
      placed something. */
   $('bAutoclear').addEventListener('click', () => {
     S.autoclear = !S.autoclear;
+    saveSettings();
     if (S.autoclear && anyForced()) { snapshot(); autoclear(); recompute(); }
     else render();
   });
@@ -1997,11 +2105,15 @@
   $('bClearBase').addEventListener('click', clearBasics);
   $('bInspect').addEventListener('click', () => setInspect(!S.inspect));
   $('bInspClear').addEventListener('click', deselect);
-  $('sAutocheck').addEventListener('change', e => { S.autocheck = e.target.checked; });
-  $('sAutoRemove').addEventListener('change', e => { S.autoRemove = e.target.checked; });
-  $('sHighlightPeers').addEventListener('change', e => { S.peers = e.target.checked; render(); });
-  $('sCoach').addEventListener('change', e => { S.coach = e.target.value; render(); });
-  $('sTier').addEventListener('change', e => { S.tier = e.target.value; newPuzzle(); });
+  $('sAutocheck').addEventListener('change', e => {
+    S.autocheck = e.target.checked;
+    saveSettings();
+    if (!S.capture) { judge(); render(); }
+  });
+  $('sAutoRemove').addEventListener('change', e => { S.autoRemove = e.target.checked; saveSettings(); });
+  $('sHighlightPeers').addEventListener('change', e => { S.peers = e.target.checked; saveSettings(); render(); });
+  $('sCoach').addEventListener('change', e => { S.coach = e.target.value; saveSettings(); render(); });
+  $('sTier').addEventListener('change', e => { S.tier = e.target.value; saveSettings(); newPuzzle(); });
 
   $('bCapture').addEventListener('click', () => { startCapture(null); iSay(''); });
   $('bTypeIn').addEventListener('click', openPaste);
@@ -2048,6 +2160,7 @@
     fillNeeds();
     S.quiz = null;
     S.pick = null; S.level = 0;
+    if (S.before) S.before.quiz = S.before.pick = null;
     recompute();
     flash(onMaster()
       ? 'Master tier: the coach now looks for unique rectangles, finned X-Wings, kites, colouring, wings and chains too.'
@@ -2077,7 +2190,8 @@
        lands 1-9 on the grid and leaves only the 0s behind. */
     if (isTyping(e.target)) return;
     if (e.metaKey || e.ctrlKey) {
-      if (e.key === 'z') { e.preventDefault(); undo(); }
+      /* Lower-cased: with Caps Lock on it arrives as 'Z'. */
+      if (String(e.key).toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
       return;
     }
     /* e.code, not e.key: shift+5 arrives as '%'. Shift is the marking pad, so
@@ -2088,12 +2202,15 @@
       (/^[1-9]$/.test(e.key) && /^Numpad([1-9])$/.exec(e.code || ''));
     if (dig) {
       const b = (e.shiftKey ? padMark : padPen).children[+dig[1] - 1];
-      pressing(b, () => { if (e.shiftKey) mark(+dig[1]); else press(+dig[1]); });
+      pressing(b, () => { if (e.shiftKey) mark(+dig[1]); else press(+dig[1], true); });
       if (!b.dataset.fx) Mo.play(b, 'press');
       e.preventDefault();
       return;
     }
     if (e.key === 'Backspace' || e.key === 'Delete') { erase(); e.preventDefault(); return; }
+    /* A menu with the focus needs the arrows, the letters and Escape for
+       itself. The digits it has no use for, so those stay the pad's. */
+    if (e.target && e.target.tagName === 'SELECT') return;
     /* Notes mean nothing while transcribing — capture writes givens whatever
        the mode says — and the pad would dress itself as a note toggle and lie. */
     if (e.key === 'n' || e.key === 'N') {
@@ -2115,7 +2232,9 @@
     }
     if (e.key === 't' || e.key === 'T') { S.twos = !S.twos; render(); return; }
     if (e.key === 'h' || e.key === 'H') { more(); return; }
-    if (S.capture && e.key === 'Enter') { finishCapture(); e.preventDefault(); return; }
+    /* Not over a button: Enter there presses it, and one of them is Cancel. */
+    if (S.capture && e.key === 'Enter' && !(e.target.closest && e.target.closest('button, a, summary'))) {
+      finishCapture(); e.preventDefault(); return; }
     /* Escape backs out one layer at a time: the squares you picked first, then
        the reading mode. Leaving both at once loses a selection you may have
        spent a minute assembling. */
@@ -2124,32 +2243,46 @@
       else if (S.inspect) setInspect(false);
       return;
     }
-    if (!S.sel.length) return;
-    const moves = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 };
-    if (moves[e.key] !== undefined) {
-      /* An arrow moves the selection rather than adding to it — otherwise
-         crossing the board would select every square on the way. */
-      const n = lastSel() + moves[e.key];
-      if (n >= 0 && n < 81) moveTo(n);
-      e.preventDefault();
-    }
+    /* An arrow moves the selection rather than adding to it — otherwise
+       crossing the board would select every square on the way. With nothing
+       selected it carries on from the last square that was. */
+    const to = C.step(S.sel.length ? lastSel() : S.at, e.key);
+    if (to === null) return;
+    moveTo(to);
+    e.preventDefault();
   });
 
+  loadSettings();
   renderSaved();
   importPanel('start');
   /* A link that carries a puzzle is someone arriving at THAT one, so it beats
      the bank's opening draw — unless it is the puzzle whose position is saved,
      in which case the position is what they came back for. A link that
-     carries a broken one says so and steps aside rather than leaving the
-     trainer empty. With no link, the saved position, and only then a fresh
-     deal. */
-  const linked = I.fromHash();
-  const first = linked ? I.analyze(linked, NAMES, onMaster() ? M : null) : null;
-  const kept = savedPosition();
+     carries a broken one says so, beside the board, and steps aside rather
+     than leaving the trainer empty. With no link, the saved position, and only
+     then a fresh deal. */
+  const readLink = () => {
+    const p = I.fromHash();
+    return p === null ? null : I.analyze(p, NAMES, onMaster() ? M : null);
+  };
+  const badLink = (res, instead) => flash('The puzzle in that link couldn’t be opened. ' +
+    (res.code === 'empty' || res.code === 'length'
+      ? 'The link is damaged or was cut short, so ask for it again. '
+      : res.message + ' ') + instead, 'warn');
+  const first = readLink(), kept = savedPosition();
   if (first && first.ok && !(kept && kept.puzzle.p === first.puzzle.p)) acceptImport(first);
-  else if (kept) resume(kept);
   else {
-    newPuzzle();
-    if (first) iSay('The puzzle in that link doesn’t look like a valid one. ' + first.message, 'warn');
+    if (first && !first.ok) I.clearHash();
+    if (kept) resume(kept); else newPuzzle();
+    if (first && !first.ok) badLink(first, kept ? 'This is the board you left.' : 'Here’s a new one instead.');
   }
+  /* The same link opened in a tab that already has the trainer in it does not
+     load the page again, it only changes the address. */
+  window.addEventListener('hashchange', () => {
+    const res = readLink();
+    if (!res || (res.ok && S.puzzle && S.puzzle.p === res.puzzle.p)) return;
+    if (res.ok) { if (S.quiz) stopQuiz(); acceptImport(res); return; }
+    if (S.puzzle && (S.puzzle.imported || S.puzzle.generated)) I.setHash(S.puzzle.p); else I.clearHash();
+    badLink(res, 'The board is as you left it.');
+  });
 })();

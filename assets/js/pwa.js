@@ -1,7 +1,7 @@
 /* Service worker registration, update prompt, and install button.
  *
  * Everything here is optional decoration: with JS off, an old browser, or a
- * failed registration, both pages work exactly as they did before.
+ * failed registration, every page works the same without it.
  *
  * Note that a service worker only registers over https or on localhost, so
  * opening the files with file:// gives you the plain site with no offline
@@ -62,11 +62,10 @@
   // narrower than it looks. `controllerchange` also fires:
   //   * on the very first visit, when the worker calls clients.claim() and the
   //     controller goes from null to active — an ungated handler reloads the
-  //     page a second after it opened, which on the trainer means a different
-  //     random puzzle and any digits already entered thrown away (the board
-  //     keeps no persisted state);
-  //   * in every other open tab when one of them accepts an update, which
-  //     would wipe their boards too.
+  //     page a second after it opened, under the first thing anyone taps;
+  //   * in every other open tab when one of them accepts an update. The trainer
+  //     saves its position, but not what is selected, half a puzzle being typed
+  //     in, or where the page is scrolled to, and nobody in that tab asked.
   // Those tabs pick the new code up on their next navigation instead.
   var accepted = false, reloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', function () {

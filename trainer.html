@@ -2,12 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- This site's own files and nothing else: see the README, "What a page may load". -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pattern trainer — Advanced Sudoku Techniques</title>
 <meta name="description" content="A sudoku board that behaves like Apple News+ and names the techniques available in your position, one hint level at a time.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400;12..96,75..100,700;12..96,75..100,800&family=Instrument+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
@@ -19,22 +18,25 @@
 <meta name="apple-mobile-web-app-title" content="AST">
 <script src="assets/js/theme.js"></script>
 <script src="assets/js/motion.js" data-wait="board-ready"></script>
+<link rel="stylesheet" href="assets/css/fonts.css">
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="expect" href="#bar-ready" blocking="render">
 </head>
 <body data-page="trainer">
 <div class="trainer">
 
-  <div class="sitebar">
+  <header class="sitebar">
     <span class="mark"><span class="mark-long">Advanced Sudoku <em>Techniques</em></span><span class="mark-short">AST</span></span>
-    <nav>
+    <nav aria-label="Site">
       <a data-page="trainer" aria-current="page" href="trainer.html">Train</a>
       <a data-page="patterns" href="index.html">Learn</a>
       <a data-page="gallery" href="gallery.html">Practise</a>
       <a data-page="check" href="check.html">Check</a>
     </nav>
-  </div>
+  </header>
   <script src="assets/js/tier.js"></script>
+
+  <main>
 
   <header class="thead">
     <h1 class="sr-only" id="bar-ready">Pattern trainer</h1>
@@ -60,7 +62,7 @@
          a border lands wherever the layout puts it and splits across two device
          pixels at 125% scaling, which is what made rules go missing. Filled by
          trainer.js; see .grid2 in the stylesheet for why. -->
-    <div class="board" id="board" role="grid" aria-label="Sudoku board">
+    <div class="board" id="board" role="grid" aria-label="Sudoku board" aria-multiselectable="true" tabindex="0">
       <svg class="grid2" id="gridlines" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"></svg>
     </div>
     <svg class="geo2" id="geo" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -145,8 +147,8 @@
       <button class="tbtn" id="bClearHint">Clear</button>
       <button class="tbtn" id="bQuizNext" hidden>Next round</button>
     </div>
-    <div class="ladder" id="ladder"><span class="step">Ready</span>Make a move, or press Show me more for a nudge.</div>
-    <p class="note" id="cNote"></p>
+    <div class="ladder" id="ladder" aria-live="polite"><span class="step">Ready</span>Make a move, or press Show me more for a nudge.</div>
+    <p class="note" id="cNote" role="status"></p>
     <div class="setrow">
       <label><input type="checkbox" id="sAutocheck" checked> Autocheck</label>
       <label><input type="checkbox" id="sAutoRemove" checked> Clear notes on entry</label>
@@ -217,7 +219,7 @@
       <button class="tbtn" id="bInspect" aria-pressed="false">Inspect the board</button>
       <button class="tbtn" id="bInspClear" disabled>Clear selection</button>
     </div>
-    <div class="report" id="nReport" hidden></div>
+    <div class="report" id="nReport" aria-live="polite" hidden></div>
   </details>
 
   <!-- Import. The puzzle you are actually stuck on is never one of the
@@ -242,7 +244,7 @@
       <button class="tbtn" id="bFresh" title="Back to a built-in puzzle; yours stays in the saved list below">New puzzle</button>
     </div>
 
-    <p class="note" id="iResult"></p>
+    <p class="note" id="iResult" role="status"></p>
     <div class="chips" id="iSaved"></div>
   </details>
 
@@ -262,11 +264,11 @@
   <!-- Make. The bank is thirty-two puzzles and a drill is cut from the same
        ones, so past a point every board is one you have seen. This makes a new
        one to order — press the patterns it must need, or none for one at the
-       difficulty below — in a worker, so the board stays live while it looks.
+       difficulty above — in a worker, so the board stays live while it looks.
        See assets/js/gen.js. -->
   <details class="coach" id="maker">
     <summary class="coachhead"><h2>Make a puzzle</h2></summary>
-    <p class="note" id="kNote">A new puzzle, made here, that needs every pattern you pick, plus whatever else it takes to solve. Pick none to get one at the difficulty below.</p>
+    <p class="note" id="kNote">A new puzzle, made here, that needs every pattern you pick, plus whatever else it takes to solve. Pick none to get one at the difficulty set above, under Puzzle.</p>
     <div class="chips" id="needs"></div>
     <div class="coachrow">
       <button class="tbtn" id="bMake">Make one</button>
@@ -277,6 +279,7 @@
 
   </div><!-- /.tside -->
   </div><!-- /.tgrid -->
+  </main>
 
 </div>
 

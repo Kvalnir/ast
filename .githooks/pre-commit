@@ -52,7 +52,10 @@ trap 'rm -f "$findings"' EXIT
 # .gitignore already covers these, so reaching here means someone used
 # `git add -f`, which is exactly the moment worth interrupting.
 # ---------------------------------------------------------------------------
-git diff --cached --name-only --diff-filter=ACM -z "$against" |
+#
+# R as well as A, C and M: a file renamed and edited in one commit is an R, and
+# without it neither its new name nor its new lines were looked at.
+git diff --cached --name-only --diff-filter=ACMR -z "$against" |
 while IFS= read -r -d '' path; do
   case "$path" in
     .githooks/*) continue ;;
@@ -77,8 +80,7 @@ add_term() {
   local t="$1"
   [ -z "$t" ] && return
   # Terms shorter than 4 characters are dropped. A short login name is a
-  # substring of ordinary words -- the account here is "hl", which occurs
-  # inside "highlight" and "html" and flagged 38 lines of legitimate site
+  # substring of ordinary words, and flagged 38 lines of legitimate site
   # content on the first run. Nothing is lost: a short name only matters
   # inside a path, and the home-directory rule already covers that.
   [ "${#t}" -lt 4 ] && return
@@ -95,31 +97,39 @@ if [ -f .githooks/personal-terms.local ]; then
   done < .githooks/personal-terms.local
 fi
 
-git diff --cached --unified=0 --diff-filter=ACM "$against" |
+git -c core.quotepath=off diff --cached --unified=0 --diff-filter=ACMR "$against" |
 awk -v personal="$personal_re" '
   BEGIN {
     EMAIL   = "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z][A-Za-z]+"
     # Placeholders and forge addresses that are not anybody personal data.
     EMAILOK = "^(git|noreply|no-reply|user|you|your-email|name|email|someone|test)@|@(github\\.com|example\\.(com|org|net)|localhost|domain\\.com|email\\.com)$"
 
+    # No {n,m} in any of these. Debian and Ubuntu shipped a mawk (1.3.4-20200120)
+    # that reads the braces as ordinary characters, and there every rule written
+    # with them matched nothing and said nothing. run() spells the repeat out.
+    AN = "[A-Za-z0-9]"; TOK = "[A-Za-z0-9_-]"; OCT = "[0-9][0-9]?[0-9]?"
+
     n=0
     add("private key block",  "BEGIN [A-Z ]*PRIVATE KEY")
-    add("GitHub token",       "gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}")
-    add("AWS access key id",  "AKIA[0-9A-Z]{16}")
-    add("Slack token",        "xox[abposr]-[A-Za-z0-9-]{10,}")
-    add("Google API key",     "AIza[0-9A-Za-z_-]{35}")
-    add("generic sk- key",    "sk-[A-Za-z0-9_-]{20,}")
-    add("JWT",                "eyJ[A-Za-z0-9_-]{10,}\\.eyJ[A-Za-z0-9_-]{10,}\\.")
-    add("private IPv4",       "(^|[^0-9.])(192\\.168\\.[0-9]{1,3}\\.[0-9]{1,3}|10\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}|172\\.(1[6-9]|2[0-9]|3[01])\\.[0-9]{1,3}\\.[0-9]{1,3})([^0-9]|$)")
+    add("GitHub token",       "gh[pousr]_" run(AN, 20) "|github_pat_" run("[A-Za-z0-9_]", 20))
+    add("AWS access key id",  "AKIA" run("[0-9A-Z]", 16))
+    add("Slack token",        "xox[abposr]-" run("[A-Za-z0-9-]", 10))
+    add("Google API key",     "AIza" run(TOK, 35))
+    add("generic sk- key",    "sk-" run(TOK, 20))
+    add("JWT",                "eyJ" run(TOK, 10) "+\\.eyJ" run(TOK, 10) "+\\.")
+    add("private IPv4",       "(^|[^0-9.])(192\\.168|10\\." OCT "|172\\.(1[6-9]|2[0-9]|3[01]))\\." OCT "\\." OCT "([^0-9]|$)")
     add("home directory path","/home/[a-z_][a-z0-9_-]*|/Users/[A-Za-z][A-Za-z0-9_-]*|[Cc]:\\\\Users\\\\[A-Za-z]")
 
     m=0
-    addci("hardcoded credential", "(api[_-]?key|secret|passwd|password|token|auth[_-]?(token|key)|bearer)[\"'"'"' ]*[:=][\"'"'"' ]*[A-Za-z0-9/+=_.-]{12,}")
+    addci("hardcoded credential", "(api[_-]?key|secret|passwd|password|token|auth[_-]?(token|key)|bearer)[\"'"'"' ]*[:=][\"'"'"' ]*" run("[A-Za-z0-9/+=_.-]", 12))
   }
+  # n of a character class in a row: what {n,} asks for, as a search has no use
+  # for the rest of the run.
+  function run(cls, n,   s) { s = ""; while (n-- > 0) s = s cls; return s }
   function add(nm, re)   { n++; CSN[n]=nm; CSR[n]=re }
   function addci(nm, re) { m++; CIN[m]=nm; CIR[m]=re }
-  # A bare match is not reviewable -- "hl" on its own says nothing about why
-  # the line tripped. Show a window around it instead, clipped so a long
+  # A bare match is not reviewable -- two letters on their own say nothing about
+  # why the line tripped. Show a window around it instead, clipped so a long
   # secret is not echoed wholesale into terminal scrollback.
   function ctx(s, len,   from, out, tail) {
     from = s - 30; if (from < 1) from = 1
@@ -135,7 +145,9 @@ awk -v personal="$personal_re" '
     printf "%s\t%d\t%s\t%s\n", file, lineno, nm, snip
   }
 
-  /^\+\+\+ b\// { file = substr($0, 7); skip = (file ~ /^\.githooks\//); next }
+  # Quoted when a name has a quote or a tab in it, and a header that is missed
+  # leaves the previous file, and its skip, in force.
+  /^\+\+\+ "?b\// { file = $0; sub(/^\+\+\+ "?b\//, "", file); skip = (file ~ /^\.githooks\//); next }
   /^@@/ {
     # @@ -a,b +c,d @@  -> c is the first new-file line number in this hunk
     split($0, p, "+"); split(p[2], q, /[ ,]/); lineno = q[1] + 0; next
@@ -160,10 +172,31 @@ awk -v personal="$personal_re" '
     lineno++
     next
   }
-' >>"$findings"
+' >>"$findings" || {
+  # A scan that did not run is not a clean one.
+  printf 'pre-commit: the scan itself failed, so nothing was checked. Commit blocked.\n' >&2
+  exit 1
+}
 
 # ---------------------------------------------------------------------------
-# 3. Verdict
+# 3. A reminder about sw.js, which never blocks.
+#
+# Returning visitors are served from the precache, pages included, and it only
+# changes when VERSION does. It cannot be a rule, because a second commit under
+# one bump is fine, so it says so and gets out of the way.
+# ---------------------------------------------------------------------------
+version() { sed -n "s/^const VERSION = '\([^']*\)'.*/\1/p"; }
+now=$(git show :sw.js 2>/dev/null | version)
+if [ -n "$now" ] && [ "$now" = "$(git show "$against:sw.js" 2>/dev/null | version)" ]; then
+  shipped=$(git show :sw.js | sed -n "s/^  '\.\/\([^']*\)',.*/\1/p")
+  stale=$(git diff --cached --name-only "$against" | grep -Fx -- "$shipped" | head -n 1)
+  [ -n "$stale" ] && printf \
+    'pre-commit: %s is precached and VERSION in sw.js is still %s.\n  Bump it before you push, or returning visitors will not see the change.\n' \
+    "$stale" "$now" >&2
+fi
+
+# ---------------------------------------------------------------------------
+# 4. Verdict
 # ---------------------------------------------------------------------------
 [ -s "$findings" ] || exit 0
 

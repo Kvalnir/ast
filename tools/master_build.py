@@ -75,12 +75,11 @@ PAGE = '''<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- This site's own files and nothing else: see the README, "What a page may load". -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Master techniques — Advanced Sudoku Techniques</title>
 <meta name="description" content="The tier above the nine: unique rectangles, BUG+1, finned fish, kites, empty rectangles, colouring, W-Wings, XY-chains and the alternating inference chain that generates them all.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400;12..96,75..100,700;12..96,75..100,800&family=Instrument+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
@@ -92,21 +91,23 @@ PAGE = '''<!DOCTYPE html>
 <meta name="apple-mobile-web-app-title" content="AST">
 <script src="assets/js/theme.js"></script>
 <script src="assets/js/motion.js"></script>
+<link rel="stylesheet" href="assets/css/fonts.css">
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="expect" href="#bar-ready" blocking="render">
 </head>
 <body data-page="patterns" data-tier="master">
 <div class="wrap">
 
-<div class="sitebar">
+<header class="sitebar">
     <span class="mark"><span class="mark-long">Advanced Sudoku <em>Techniques</em></span><span class="mark-short">AST</span></span>
-    <nav>
+    <nav aria-label="Site">
       <a data-page="trainer" href="trainer.html">Train</a>
       <a data-page="patterns" aria-current="page" href="master.html">Learn</a>
       <a data-page="gallery" href="master-gallery.html">Practise</a>
       <a data-page="check" href="check.html">Check</a>
     </nav>
-  </div>
+  </header>
+<main>
 
   <header class="hero">
   <div class="viewswitch" role="group" aria-label="Learn: the lesson or the cheat sheet">
@@ -138,7 +139,7 @@ PAGE = '''<!DOCTYPE html>
     <li><b>A strong link</b> joins two candidates where <i>at least one is true</i>. There are two kinds: a unit with exactly two places for a digit, and a cell with exactly two candidates. You can count both, and counting them is the whole skill.</li>
     <li><b>A weak link</b> joins two candidates where <i>at most one is true</i>: the same digit in two cells of a unit, or two digits in one cell. These are everywhere; they&rsquo;re just the rules of sudoku.</li>
   </ul>
-  <p>Alternate them, starting and ending with a strong link, and you have a chain that proves <b>at least one of its two ends is true</b>. That one sentence is the whole of the <a href="#aic">alternating inference chain</a>, or AIC, and every named pattern below is a particular short chain that comes up often enough to have been given a name. You don&rsquo;t have to think of them that way to use them, but when none of the nine works, thinking of them that way is what lets you build a chain of your own.</p>
+  <p>Alternate them, starting and ending with a strong link, and you have a chain that proves <b>at least one of its two ends is true</b>. That one sentence is the whole of the <a href="#aic">alternating inference chain</a>, or AIC, and all but two of the named patterns below (the unique rectangle and BUG+1) are particular short chains that come up often enough to have been given names. You don&rsquo;t have to think of them that way to use them, but when none of the nine works, thinking of them that way is what lets you build a chain of your own.</p>
   <h3>What this changes about scanning</h3>
   <p>On the Advanced tier, the question you scan with is <i>where can this digit go?</i> Up here it&rsquo;s <i>which lines have exactly two spots?</i> It&rsquo;s a different question about the same board, and you can answer it while you&rsquo;re already counting for X-Wings. Write the two-spot lines down as you find them. Half the techniques below are just two entries from that list compared side by side.</p>
 </section>
@@ -168,7 +169,7 @@ PAGE = '''<!DOCTYPE html>
     <li><b>Kite, then empty rectangle.</b> Both come from the list of two-spot lines you made during the X-Wing scan.</li>
     <li><b>Colouring</b>, one digit at a time, starting with whichever digit has the most two-spot units.</li>
     <li><b>W-Wing</b>, then <b>XY-chain</b>, both starting from the bi-value cells.</li>
-    <li><b>AIC</b>, built by hand from wherever the position looks most constrained. If you&rsquo;ve got this far, expect one or two links, not six.</li>
+    <li><b>AIC</b>, built by hand from wherever the position looks most constrained. If you&rsquo;ve got this far, expect a chain of three links, or five at the most.</li>
     <li><b>BUG+1</b> isn&rsquo;t on this list because you don&rsquo;t look for it. You notice it late in the puzzle, when every square is down to two.</li>
   </ol>
   <h3>What comes after these</h3>
@@ -176,6 +177,7 @@ PAGE = '''<!DOCTYPE html>
   <p>If a puzzle beats every technique on both tiers, the realistic explanations, most likely first, are: a quick move you missed, a wrong digit, an elimination you made by hand that wasn&rsquo;t sound, or a puzzle that really does need a search. The first three cover almost every case.</p>
 </section>
 
+</main>
 <footer>
   <p>Every position on this page is a real point in a real puzzle with one solution, and every elimination shown has been checked against that solution, using the same code the <a href="trainer.html">trainer</a> runs. The trainer is the place to practise these. The nine that come before these are on the <a href="index.html">Advanced tier</a>.</p>
 </footer>

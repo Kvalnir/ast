@@ -2,11 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- This site's own files and nothing else: see the README, "What a page may load". -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Advanced Sudoku Techniques — cracking the News+ Challenging tier</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400;12..96,75..100,700;12..96,75..100,800&family=Instrument+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
@@ -18,21 +17,23 @@
 <meta name="apple-mobile-web-app-title" content="AST">
 <script src="assets/js/theme.js"></script>
 <script src="assets/js/motion.js"></script>
+<link rel="stylesheet" href="assets/css/fonts.css">
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="expect" href="#bar-ready" blocking="render">
 </head>
 <body data-page="patterns" data-tier="advanced">
 <div class="wrap">
 
-<div class="sitebar">
+<header class="sitebar">
     <span class="mark"><span class="mark-long">Advanced Sudoku <em>Techniques</em></span><span class="mark-short">AST</span></span>
-    <nav>
+    <nav aria-label="Site">
       <a data-page="trainer" href="trainer.html">Train</a>
       <a data-page="patterns" aria-current="page" href="index.html">Learn</a>
       <a data-page="gallery" href="gallery.html">Practise</a>
       <a data-page="check" href="check.html">Check</a>
     </nav>
-  </div>
+  </header>
+<main>
 
   <header class="hero">
   <div class="viewswitch" role="group" aria-label="Learn: the lesson or the cheat sheet">
@@ -209,7 +210,7 @@
   </ul>
 
   <h3>What comes after these nine</h3>
-  <p>For News+ challenging puzzles you&rsquo;ll rarely need more than these nine. Most of the time, getting unstuck takes locked candidates or a pair or triple, and the X-Wing, swordfish, skyscraper and XY-Wing are the fallback rather than the main event. If you&rsquo;re sure a puzzle needs something exotic, it&rsquo;s far more likely that you&rsquo;ve missed a pointing pair or placed a wrong digit earlier.</p><p>If you want to go further anyway, everything at the next level is built from one idea: the <b>strong link</b>, a unit where a digit has exactly two possible squares, so one of them must be right. The skyscraper joins two of them together, and that&rsquo;s all there is to it. After that come simple colouring, the two-string kite, W-Wings and forcing chains. You can learn all of them in an afternoon once you can see strong links, and none of them make sense before that.</p>
+  <p>For News+ challenging puzzles you&rsquo;ll rarely need more than these nine. Most of the time, getting unstuck takes locked candidates or a pair or triple, and the X-Wing, swordfish, skyscraper and XY-Wing are the fallback rather than the main event. If you&rsquo;re sure a puzzle needs something exotic, it&rsquo;s far more likely that you&rsquo;ve missed a pointing pair or placed a wrong digit earlier.</p><p>If you want to go further anyway, everything at the next level is built from one idea: the <b>strong link</b>, a unit where a digit has exactly two possible squares, so one of them must be right. The skyscraper joins two of them together, and that&rsquo;s all there is to it. After that come simple colouring, the 2-string kite, W-Wings and forcing chains. You can learn all of them in an afternoon once you can see strong links, and none of them make sense before that.</p>
 
   <!--UNIQUE-->
 
@@ -217,22 +218,13 @@
   <p>Pick one technique and look only for that across three or four puzzles from the archive, even when other moves are available. Spotting patterns is a visual skill more than a logical one: you&rsquo;re training your eye to notice <i>two spots in a line</i> before you consciously count. A good drill in News+: open an old challenging puzzle, Autofill, then highlight each of the nine digits in turn and name the patterns you see, without entering anything at all.</p>
   </section>
 
+</main>
 <footer>
   <p>Every grid on this page is a real position from a real puzzle with one solution, and every elimination shown has been checked against that solution. What&rsquo;s said here about the app follows Apple&rsquo;s current documentation for News+ sudoku on iPhone, iPad and Mac; if a future update adds cell colouring or lets you highlight more than one digit, the scans will get easier, not different.</p>
 </footer>
 
 </div>
-<script>
-document.querySelectorAll(".reveal").forEach(function(btn){
-  var showLabel = btn.textContent, hideLabel = showLabel.replace("Show", "Hide");
-  btn.addEventListener("click", function(){
-    var fig = btn.closest(".fig");
-    var shown = fig.getAttribute("data-state") === "shown";
-    fig.setAttribute("data-state", shown ? "hidden" : "shown");
-    btn.textContent = shown ? showLabel : hideLabel;
-  });
-});
-</script>
+<script src="assets/js/reveal.js"></script>
 <script src="assets/js/pwa.js" defer></script>
 </body>
 </html>

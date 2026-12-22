@@ -39,12 +39,42 @@
   const BLANKS = '0.-_*?';
   function gridChar(ch) { return (ch >= '1' && ch <= '9') || BLANKS.indexOf(ch) >= 0; }
 
+  /* A grid copied off a forum arrives in a frame, and the frame is drawn with
+     the same dashes, dots and stars people use for blanks: +-------+-------+
+     is twenty-one empty squares if you read it one character at a time. So the
+     lines that are only frame are blanked out first. Blanked, not removed: the
+     paste box counts characters up to the caret, and nothing may move.
+
+     Only when there are too many characters to be a grid, and on the least
+     suspicion that leaves exactly 81: a plus sign with no digit beside it, then
+     a long unbroken run of dashes, then a line of nothing but dashes. The last
+     two are also what an empty row looks like to someone who types blanks as
+     dashes, which is why they have to earn it. */
+  const HAS_DIGIT = /[1-9]/;
+  const FRAMES = [
+    l => l.indexOf('+') >= 0,
+    l => /[-_]{4}/.test(l),
+    l => /[-_]{3}/.test(l) && /^[-_|:\s]+$/.test(l)
+  ];
+  const countGrid = s => { let n = 0; for (const ch of s) if (gridChar(ch)) n++; return n; };
+  function unframe(text) {
+    const s = String(text || '');
+    if (countGrid(s) <= 81) return s;
+    const without = depth => s.split('\n').map(l =>
+      !HAS_DIGIT.test(l) && FRAMES.slice(0, depth).some(f => f(l)) ? ' '.repeat(l.length) : l).join('\n');
+    for (let depth = 1; depth <= FRAMES.length; depth++) {
+      const t = without(depth);
+      if (countGrid(t) === 81) return t;
+    }
+    return without(1);
+  }
+
   /* Anything that is not a digit is a blank. Grids get pasted with dots,
      dashes, pipes and line breaks in them, and nine digits typed on a phone
      arrive with whatever the keyboard felt like adding. */
   function normalise(text) {
     let out = '';
-    const s = String(text || '');
+    const s = unframe(text);
     for (let k = 0; k < s.length; k++) {
       const ch = s[k];
       if (!gridChar(ch)) continue;
@@ -134,14 +164,20 @@
      names a different one.
 
      Costs one solver run per candidate, up to `budget` of them — a second on a
-     laptop, a few on a phone, behind a button press, and worth it.
+     laptop, a few on a phone, behind a button press, and worth it. A grid with
+     several digits wrong can make a single run take longer than all the rest,
+     so each has a limit on the squares it tries, and so do all of them
+     together. `cut` on the answer says a limit was met: what was found still
+     holds, and what was not found means nothing.
 
      Deliberately NOT "which given, removed, lets it solve": on a contradictory
      grid that is true of nearly every given, since dropping any constraint lets
      the wrong digit find a home. It names two dozen squares and means nothing. */
+  const CHECK = 2000000, REPAIR_ONE = 100000, REPAIR_ALL = 6000000;
   function repairs(grid, mode, budget) {
     const out = [];
-    let spent = 0;
+    out.cut = false;
+    let spent = 0, pot = REPAIR_ALL;
     for (let i = 0; i < 81; i++) {
       if (mode === 'edit' ? !grid[i] : grid[i]) continue;
       for (let d = (mode === 'edit' ? 0 : 1); d <= 9; d++) {
@@ -149,8 +185,12 @@
         const g = grid.slice();
         g[i] = d;
         if (d && conflicts(g).length) continue;
-        if (spent++ > (budget || 1500)) return out;
-        if (C.solve(g, 2).length === 1) out.push({ cell: i, digit: d });
+        if (spent++ > (budget || 1500) || pot <= 0) { out.cut = true; return out; }
+        const each = { left: REPAIR_ONE };
+        const sols = C.solve(g, 2, each);
+        pot -= REPAIR_ONE - each.left;
+        if (!each.left) out.cut = true;
+        else if (sols.length === 1) out.push({ cell: i, digit: d });
       }
     }
     return out;
@@ -293,12 +333,20 @@
                  ', marked on the board. One of them was entered wrong.' };
     }
 
-    const sols = C.solve(grid, 2);
+    const effort = { left: CHECK };
+    const sols = C.solve(grid, 2, effort);
+    /* The hardest printed puzzles need a twentieth of that. */
+    if (!effort.left && sols.length < 2) {
+      return { ok: false, code: 'slow', cells: [],
+        message: 'Checking this grid takes far longer than a printed puzzle ever does, so at least ' +
+                 'one digit was probably entered wrong. Compare it with the printed grid, row by row.' };
+    }
     if (!sols.length) {
       const reps = repairs(grid, 'edit');
       return { ok: false, code: 'unsolvable', cells: [...new Set(reps.map(r => r.cell))],
         message: 'This grid can’t be completed, so one of the digits was entered wrong.' +
           (reps.length ? repairLine(reps)
+                       : reps.cut ? ' Compare it with the printed grid, row by row.'
                        : ' No single change fixes it either, so more than one is wrong. ' +
                          'It’s worth clearing the grid and entering it again.') };
     }
@@ -314,10 +362,10 @@
         cells: reps.length ? [...new Set(reps.map(r => r.cell))] : differ,
         message: 'This grid has more than one solution, which a printed puzzle never does, ' +
           'so a digit is missing. Only ' + givens +
-          ' are entered' + (givens < 17 ? ', and no sudoku with fewer than 17 has only one solution' : '') + '.' +
+          (givens === 1 ? ' is' : ' are') + ' entered' + (givens < 17 ? ', and no sudoku with fewer than 17 has only one solution' : '') + '.' +
           (reps.length ? repairLine(reps)
-                       : ' The two solutions differ in ' + differ.length + ' squares, marked ' +
-                         'on the board; the one you skipped is among them.') };
+                       : ' Two of its solutions differ in the ' + differ.length + ' squares marked ' +
+                         'on the board, so start by checking those.') };
     }
 
     const w = walk(grid, null, 0, master);
@@ -345,11 +393,21 @@
     } catch (e) { /* no memory available; imports last as long as the tab */ }
     return null;
   }
+  /* A puzzle that has been in storage, made safe to load: the digits and the
+     answer have to be there, and any list that is missing or is not a list
+     becomes an empty one. Storage outlives versions of this site, and the board
+     reads those lists on every redraw. null when it cannot be saved. */
+  function tidy(x) {
+    if (!x || !/^[0-9.]{81}$/.test(x.p) || !/^[1-9]{81}$/.test(x.s)) return null;
+    const list = v => (Array.isArray(v) ? v.filter(t => typeof t === 'string') : []);
+    return Object.assign({}, x, { t: list(x.t), adv: list(x.adv), mst: list(x.mst),
+      givens: C.parse(x.p).filter(v => v).length });
+  }
   function saved() {
     try {
       const raw = memory();
       const a = raw ? JSON.parse(raw) : [];
-      return Array.isArray(a) ? a.filter(x => x && typeof x.p === 'string' && x.p.length === 81) : [];
+      return Array.isArray(a) ? a.map(tidy).filter(Boolean) : [];
     } catch (e) { return []; }
   }
   function save(puzzle) {
@@ -367,12 +425,15 @@
   /* ---------------- links ----------------
      An imported puzzle is 81 characters, so it fits in the URL and a link is
      the cheapest way to move one between the phone and the desk, or to keep it
-     somewhere this site cannot reach. */
+     somewhere this site cannot reach.
+
+     null means the link carries no puzzle. A link that carries a bad one — cut
+     short by a chat app, or with a stray % in it — comes back as whatever could
+     be read, for analyze() to refuse, so it can be said out loud. */
   function fromHash(hash) {
-    const m = /[#&]p=([^&]+)/.exec(hash === undefined ? window.location.hash : hash);
+    const m = /[#&]p=([^&]*)/.exec(hash === undefined ? window.location.hash : hash);
     if (!m) return null;
-    const p = normalise(decodeURIComponent(m[1]));
-    return p.length === 81 ? p : null;
+    try { return normalise(decodeURIComponent(m[1])); } catch (e) { return ''; }
   }
   function setHash(p) {
     try { window.history.replaceState(null, '', '#p=' + p); } catch (e) { /* file:// */ }
@@ -383,7 +444,7 @@
   }
 
   root.SudokuImport = {
-    ADV_RANK, ADV, normalise, gridChar, gridify, gridCaret, conflicts, repairs, walk, describe,
-    tierOf, analyze, saved, save, forget, fromHash, setHash, clearHash
+    ADV_RANK, ADV, normalise, unframe, gridChar, gridify, gridCaret, conflicts, repairs, walk,
+    describe, tierOf, analyze, tidy, saved, save, forget, fromHash, setHash, clearHash
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -82,13 +82,13 @@
     say: 'An XY-Wing from the cheat sheet, filled in for you. Press the other names to see what a ' +
          '“no” looks like.'
   };
-  /* The master demo is a four-link XY-chain, which is the one technique up
+  /* The master demo is a four-square XY-chain, which is the one technique up
      there a fragment can settle outright — so the first thing the panel says
      on this tier is a real yes rather than a list of counts you owe. */
   const DEMO_MASTER = {
     id: 'xy_chain',
     marks: { 0: [1, 2], 4: [2, 3], 40: [3, 4], 44: [4, 1] },
-    say: 'A four-link XY-chain. Press the other names to see them say no, and notice how much at ' +
+    say: 'An XY-chain through four squares. Press the other names to see them say no, and notice how much at ' +
          'this level comes back as a count only your own grid can settle.'
   };
 
@@ -101,18 +101,20 @@
   }
   $('gridlines').innerHTML = rules;
 
-  const cells = [];
+  const cells = [], rowEls = C.rowsIn(boardEl);
   for (let i = 0; i < 81; i++) {
     const d = document.createElement('div');
     d.className = 'sq';
-    d.tabIndex = -1;
+    d.id = 'sq' + i;
     d.setAttribute('role', 'gridcell');
     d.dataset.i = i;
     const val = document.createElement('div');
     val.className = 'val';
+    val.setAttribute('aria-hidden', 'true');
     d.appendChild(val);
     const nts = document.createElement('div');
     nts.className = 'notes';
+    nts.setAttribute('aria-hidden', 'true');
     for (let n = 1; n <= 9; n++) {
       const s = document.createElement('span');
       s.className = 'nt';
@@ -120,17 +122,21 @@
       nts.appendChild(s);
     }
     d.appendChild(nts);
-    boardEl.appendChild(d);
+    rowEls[C.rowOf(i)].appendChild(d);
     cells.push({ el: d, val, pencil: nts, notes: [...nts.children] });
   }
 
-  let dragging = false, dragged = false;
+  /* `from` is the square the press started on, until the pointer leaves it. A
+     mouse moves a pixel or two during a click, and the click has already said
+     what happens to that square: picking it up again here would undo a tap that
+     was letting go of it. */
+  let dragging = false, dragged = false, from = null;
   const canDrag = e => e.pointerType !== 'touch' || S.multi;
   boardEl.addEventListener('pointerdown', e => {
     const sq = e.target.closest('.sq'); if (!sq) return;
     select(+sq.dataset.i, e.shiftKey || e.ctrlKey || e.metaKey);
     if (!canDrag(e)) return;
-    dragging = true; dragged = false;
+    dragging = true; dragged = false; from = +sq.dataset.i;
     boardEl.style.touchAction = 'none';
   });
   boardEl.addEventListener('pointermove', e => {
@@ -139,6 +145,8 @@
     const sq = el && el.closest && el.closest('.sq');
     if (!sq || !boardEl.contains(sq)) return;
     const i = +sq.dataset.i;
+    if (i === from) return;
+    from = null;
     if (S.sel.indexOf(i) >= 0) return;
     dragged = true;
     S.sel.push(i);
@@ -203,6 +211,10 @@
       say(cannot(open[0], d), 'warn');
       return;
     }
+    if (S.erase && !open.some(i => S.notes[i].has(d))) {
+      say('No selected square has ' + (String(d) === '8' ? 'an ' : 'a ') + d + ' to erase.', 'warn');
+      return;
+    }
     snapshot();
     if (S.erase) { open.forEach(i => S.notes[i].delete(d)); }
     else {
@@ -225,8 +237,11 @@
   /* The right pad, and the trainer's pen: one square at a time, the same digit
      again takes it back out, and the marks it rules out go with it. A digit
      that repeats one already in its row, column or box is refused rather than
-     drawn, because an audit of an impossible grid answers nothing. */
-  function pen(d) {
+     drawn, because an audit of an impossible grid answers nothing.
+
+     `keep` is for the keyboard, which moves with the arrows and has no next tap
+     to save: the square stays selected, so a slip can be typed over. */
+  function pen(d, keep) {
     if (!S.sel.length) { light(d); return; }
     if (S.erase) { takeBack(); return; }
     if (S.sel.length !== 1) {
@@ -245,7 +260,7 @@
       C.PEERS[i].forEach(p => { if (S.notes[p].delete(d)) off.push(p); });
       /* The square is done, so the selection lets go of it. Arrows carry on
          from here. */
-      S.sel = [];
+      if (!keep) S.sel = [];
       S.at = i;
     }
     stale();
@@ -265,14 +280,17 @@
 
   function clearCells() {
     if (!S.sel.length) { say('Nothing selected.', 'warn'); return; }
+    if (!S.sel.some(i => S.grid[i] || S.notes[i].size)) { say('Nothing there to clear.', 'warn'); return; }
     snapshot();
     S.sel.forEach(i => { S.notes[i].clear(); S.grid[i] = 0; });
     stale();
     render();
   }
 
-  function clearBoard() {
-    snapshot();
+  function clearBoard(demo) {
+    /* An empty board has no undo step to spend on being emptied, unless the
+       worked example is about to go on it. */
+    if (demo === true || S.grid.some(v => v) || S.notes.some(x => x.size)) snapshot();
     S.notes = blank(); S.grid = new Array(81).fill(0); S.sel = []; S.report = null; S.id = null;
     say('');
     render();
@@ -332,6 +350,14 @@
     else if (fresh) Mo.play(el, 'in');
   }
 
+  /* Lets the selection go, and leaves the arrow keys where it was. */
+  function drop() {
+    if (!S.sel.length) return;
+    S.at = S.sel[S.sel.length - 1];
+    S.sel = [];
+    render();
+  }
+
   /* A press on the page at large lets the selection go — the trainer's rule,
      and the same line: everything that reads or acts on selected squares lives
      in one of the two columns, so a press inside either keeps what you
@@ -342,9 +368,7 @@
   document.addEventListener('pointerdown', e => {
     const t = e.target;
     if (t && t.closest && t.closest('.tplay, .tside')) return;
-    if (!S.sel.length) return;
-    S.sel = [];
-    render();
+    drop();
   });
 
   /* ---------------- keyboard ---------------- */
@@ -353,7 +377,8 @@
   window.addEventListener('keydown', e => {
     if (isTyping(document.activeElement)) return;
     if (e.metaKey || e.ctrlKey) {
-      if (e.key === 'z') { e.preventDefault(); undo(); }
+      /* Lower-cased: with Caps Lock on it arrives as 'Z'. */
+      if (String(e.key).toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
       return;
     }
     if (e.altKey) return;
@@ -362,31 +387,27 @@
     const dig = /^Digit([1-9])$/.exec(e.code || '') || /^([1-9])$/.exec(e.key);
     if (dig) {
       const b = (e.shiftKey ? pad : padPen).children[+dig[1] - 1];
-      pressing(b, () => { if (e.shiftKey) mark(+dig[1]); else pen(+dig[1]); });
+      pressing(b, () => { if (e.shiftKey) mark(+dig[1]); else pen(+dig[1], true); });
       if (!b.dataset.fx) Mo.play(b, 'press');
       e.preventDefault();
       return;
     }
     if (e.key === 'Backspace' || e.key === 'Delete') { clearCells(); e.preventDefault(); return; }
+    /* The appearance menu needs the arrows and Escape for itself. */
+    if (e.target && e.target.tagName === 'SELECT') return;
     /* One layer per press, the trainer's rule: the squares you picked first,
        then the lit digit, then the mode. Dropping all three at once throws
        away a selection that took a minute to assemble. */
     if (e.key === 'Escape') {
-      if (S.sel.length) S.sel = [];
-      else if (S.focus !== null) S.focus = null;
+      if (S.sel.length) { drop(); e.preventDefault(); return; }
+      if (S.focus !== null) S.focus = null;
       else S.erase = false;
       render(); e.preventDefault(); return;
     }
-    const move = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 }[e.key];
-    if (move === undefined) return;
+    const next = C.step(S.sel.length ? S.sel[S.sel.length - 1] : S.at, e.key);
+    if (next === null) return;
     e.preventDefault();
-    const at = S.sel.length ? S.sel[S.sel.length - 1]
-      : S.at !== null ? S.at : (move > 0 ? -move : 81 + move);
-    let next = at + move;
-    if (move === -1 && C.colOf(at) === 0) next = at;
-    if (move === 1 && C.colOf(at) === 8) next = at;
-    if (next < 0 || next > 80) next = at;
-    S.sel = [next]; S.at = null;
+    S.sel = [next];
     render();
   });
 
@@ -396,6 +417,8 @@
      whole new reading each time, so one that has just arrived is always read
      out from the start: the pattern and its lines, what goes, then the squares
      that are left for you to check. */
+  /* Whether there is a pattern to draw: a yes, or a yes with a count owing. */
+  const stands = r => r.verdict === 'yes' || r.verdict === 'maybe';
   let painted = null;
   function changes() {
     const was = painted, list = [];
@@ -413,7 +436,7 @@
     }
     const r = S.report;
     if (!r || r === was.report) return { list, beats: null };
-    const up = r.verdict !== 'no';
+    const up = stands(r);
     const sc = Mo.score({ id: S.id, cells: r.cells, lines: up ? r.lines : [], kills: r.kills, zone: r.zone }, 0, 4);
     sc.cell.forEach((i, c) => put(cells[c].el, 'wash', i));
     sc.kill.forEach((i, k) => { const [c, d] = k.split(':'); put(cells[+c].notes[d - 1], 'strike', i); });
@@ -452,6 +475,11 @@
         (rings.has(i) || (r && r.pivot === i) ? ' pivot' : '') +
         (sel.has(i) ? ' sel' : '') +
         (S.sel.length && S.sel[S.sel.length - 1] === i ? ' last' : '');
+      c.el.setAttribute('aria-selected', String(sel.has(i)));
+      C.relabel(c.el, C.squareLabel(i, v, [...S.notes[i]].sort((a, b) => a - b), [
+        pat.has(i) && r && stands(r) ? 'in the pattern' : '',
+        killMap.has(i) ? 'loses ' + [...killMap.get(i)].sort((a, b) => a - b).join(' and ') : ''
+      ].filter(Boolean).join(', ')));
       c.val.textContent = v || '';
       c.val.style.display = v ? '' : 'none';
       c.notes.forEach((sp, k) => {
@@ -464,8 +492,13 @@
       });
     }
 
+    /* Which square a screen reader is on while the board has the focus. */
+    const cur = S.sel.length ? S.sel[S.sel.length - 1] : S.at;
+    if (cur === null) boardEl.removeAttribute('aria-activedescendant');
+    else boardEl.setAttribute('aria-activedescendant', 'sq' + cur);
+
     /* geometry overlay — drawn by core.js, which the trainer shares */
-    C.drawGeo(geoEl, r && r.verdict !== 'no' ? r.lines : null, change.beats);
+    C.drawGeo(geoEl, r && stands(r) ? r.lines : null, change.beats);
     change.list.forEach(([el, fx, i]) => Mo.play(el, fx, i));
 
     /* pads: a marking key reports whether the selection already carries it —
@@ -503,9 +536,9 @@
       : 'checking every marked square';
     $('padHint').textContent = focusing
       ? (S.multi ? 'Select multiple is on — tap squares to add them'
-                 : 'Nothing selected — tap a square, or a number to light it')
+                 : 'Tap a square, or a number to light it')
       : S.erase
-        ? 'Left pad removes a mark, right pad takes back a digit'
+        ? 'Left pad removes a mark, right pad a digit'
         : one !== null
           ? 'Left pad marks, right pad writes the digit'
           : S.sel.length + ' squares — the left pad marks all of them at once';
@@ -539,6 +572,11 @@
     const name = /^[A-Z0-9][^a-z]/.test(r.name) ? r.name : r.name.charAt(0).toLowerCase() + r.name.slice(1);
     const article = /^(claiming|simple colouring)$/.test(name) ? '' : /^[aeiox]/i.test(name) ? 'an ' : 'a ';
     let head;
+    if (r.verdict === 'none') {
+      Mo.write(out, '<p class="verdict">' + r.head + '</p><p class="rnote">' +
+        r.conditions.map(c => c.text).concat(r.note || []).join(' ') + '</p>', '.verdict');
+      return;
+    }
     if (r.verdict === 'yes') head = 'Yes, that’s ' + article + name + '.';
     else if (r.verdict === 'no') head = 'No, that’s not ' + article + name + '.';
     else head = 'Everything your marks can show checks out. What’s left is a count only your own grid can settle.';
@@ -551,7 +589,7 @@
       '<span><span class="sr">' + (c.state === 'ok' ? 'checks out' : c.state === 'bad' ? 'fails' :
         'not settled here') + ': </span>' + c.text + '</span></li>').join('') + '</ul>');
 
-    if (r.verdict !== 'no') {
+    if (stands(r)) {
       const bits = [];
       if (r.zoneText) bits.push(r.zoneText);
       if (r.kills.length) bits.push('Of the squares you’ve marked, <b>' +
@@ -589,7 +627,7 @@
   $('bWipe').addEventListener('click', clearBoard);
   $('bDemo').addEventListener('click', () => {
     const demo = onMaster() ? DEMO_MASTER : DEMO;
-    clearBoard();
+    clearBoard(true);
     Object.keys(demo.marks).forEach(k => demo.marks[k].forEach(d => S.notes[+k].add(d)));
     ask(demo.id);
     say(demo.say, '');

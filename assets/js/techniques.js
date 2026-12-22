@@ -18,6 +18,8 @@
   /* For sentences: "a, b and c", and "an 8" but "a 6". */
   const sayList = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
   const aDigit = d => (String(d) === '8' ? 'an ' : 'a ') + d;
+  /* Two marks are written smallest first, as they sit in the square. */
+  const pair = (a, b) => (a < b ? a + '/' + b : b + '/' + a);
 
   /* Candidates the detectors reason over: the player's notes where they exist,
      otherwise the candidates implied by placed digits. */
@@ -294,8 +296,8 @@
             digits: [Z], cells: [p, a, b], pivot: p, wings: [a, b], elims,
             units: [], lines: [[p, a, 'lead'], [p, b, 'lead']],
             region: 'hinge ' + cellName(p),
-            why: 'Hinge ' + cellName(p) + ' is ' + X + '/' + Y + ' and sees ' + cellName(a) + ' (' + X + '/' + Z +
-                 ') and ' + cellName(b) + ' (' + Y + '/' + Z + '). Whichever digit the hinge turns out to be, one wing must be ' +
+            why: 'Hinge ' + cellName(p) + ' is ' + pair(X, Y) + ' and sees ' + cellName(a) + ' (' + pair(X, Z) +
+                 ') and ' + cellName(b) + ' (' + pair(Y, Z) + '). Whichever digit the hinge turns out to be, one wing must be ' +
                  Z + ', so no square that sees both wings can be ' + Z + '.'
           });
         }
@@ -339,7 +341,7 @@
       const key = o.id + '|' + o.cells.join(',') + '|' + o.digits.join(',');
       if (seen.has(key)) return;
       seen.add(key);
-      o.name = NAME[o.id];
+      o.name = o.name || NAME[o.id];
       shapes.push(o);
     };
     const kill = (arr, d) => arr.filter(i => !grid[i] && !cells.includes(i) && cand[i].has(d))
@@ -356,12 +358,14 @@
       const i = cells[0], ds = [...cand[i]].sort((a, b) => a - b);
       if (ds.length === 1) push({
         id: 'naked_single', digits: ds, cells: [i], region: cellName(i), kills: [],
+        placement: { cell: i, digit: ds[0] },
         why: ds[0] + ' is the only candidate left in ' + cellName(i) + ', so it must be ' + ds[0] + '.'
       });
       ds.forEach(d => UNITS.forEach(u => {
         if (!u.includes(i)) return;
         if (u.filter(x => !grid[x] && cand[x].has(d)).length === 1) push({
           id: 'hidden_single', digits: [d], cells: [i], region: unitName(u), kills: [],
+          placement: { cell: i, digit: d },
           why: cellName(i) + ' is the only square in ' + unitName(u) + ' that can still take ' + d + '.'
         });
       }));
@@ -508,24 +512,33 @@
         push({
           id: 'xy_wing', digits: [Z], cells, kills, pivot: p, wings: [a, b],
           region: 'hinge ' + cellName(p),
-          why: 'Hinge ' + cellName(p) + ' is ' + X + '/' + Y + ' and sees ' + cellName(a) + ' (' + X + '/' + Z +
-               ') and ' + cellName(b) + ' (' + Y + '/' + Z + '), so one wing has to be ' + Z + '.'
+          why: 'Hinge ' + cellName(p) + ' is ' + pair(X, Y) + ' and sees ' + cellName(a) + ' (' + pair(X, Z) +
+               ') and ' + cellName(b) + ' (' + pair(Y, Z) + '), so one wing has to be ' + Z + '.'
         });
       }
     }
 
     /* What you nearly picked. findAll only carries patterns that kill, which is
        the right source here: a near miss is only worth reporting if the thing
-       you were reaching for is a move. */
+       you were reaching for is a move.
+
+       The findings may include the tier above, which has no shape tests here.
+       So an exact hit on one of those is taken from the finding itself, and
+       every name comes from the finding rather than from the table of nine. */
     const near = [];
     if (n) {
       (findings || findAll(grid, notes).findings).forEach(f => {
         const missing = f.cells.filter(i => !cells.includes(i));
         const extra = cells.filter(i => !f.cells.includes(i));
-        if (!missing.length && !extra.length) return;          // the shape tests own an exact hit
+        if (!missing.length && !extra.length) {
+          if (NAME[f.id]) return;                               // the shape tests own an exact hit
+          push({ id: f.id, name: f.name, digits: f.digits, cells, region: f.region, why: f.why,
+                 kills: f.elims || [], placement: f.placement });
+          return;
+        }
         if (f.cells.length - missing.length < 2) return;        // barely overlaps; not a near miss
         if (missing.length + extra.length > 2) return;
-        near.push({ id: f.id, name: NAME[f.id], digits: f.digits, cells: f.cells, missing, extra });
+        near.push({ id: f.id, name: f.name || NAME[f.id], digits: f.digits, cells: f.cells, missing, extra });
       });
       near.sort((a, b) => (a.missing.length + a.extra.length) - (b.missing.length + b.extra.length));
     }
@@ -567,6 +580,10 @@
      false, and the answer is no. So the more of the position you copy in, the
      more of the work this can do — which is the right incentive.
 
+     A fourth: there was nothing to ask about — an empty board, or squares
+     picked with no marks in them. That is `none`, with its own heading,
+     because "no, that's not an X-Wing" is an answer about an X-Wing.
+
      `grid` is the digits written on that board, 0 for none, and it may be left
      out. A digit settles more than its own square: no square that sees a 6 can
      take one, so a blank square seeing it is not a claim left to check. The
@@ -593,6 +610,7 @@
     const ok = t => (R.conditions.push({ state: 'ok', text: cap(t) }), true);
     const bad = t => (R.conditions.push({ state: 'bad', text: cap(t) }), true);
     const assume = t => (R.conditions.push({ state: 'assume', text: cap(t) }), true);
+    const none = (head, t) => { assume(t); R.verdict = 'none'; R.head = head; return R; };
     const done = () => {
       R.verdict = R.conditions.some(c => c.state === 'bad') ? 'no'
         : R.conditions.some(c => c.state === 'assume') ? 'maybe' : 'yes';
@@ -640,12 +658,12 @@
     const blanks = (u, skip, ds) => u.filter(i => skip.indexOf(i) < 0 &&
       !(notes[i] && notes[i].size) && [].concat(ds).some(d => open(i, d)));
 
-    if (!cells.length) { bad('Nothing to check yet: write some pencil marks in first.'); return done(); }
-    if (R.unmarked.length) {
-      bad(listc(R.unmarked) + ' ' + plural(R.unmarked.length, 'has', 'have') +
-          ' no marks in it, so there’s nothing there to check.');
-      return done();
-    }
+    if (R.unmarked.length) return none('There’s nothing to check in ' +
+      (cells.length ? 'some of those squares.' : 'those squares.'),
+      listc(R.unmarked) + ' ' + plural(R.unmarked.length, 'has no marks in it', 'have no marks in them') +
+      '. Mark ' + plural(R.unmarked.length, 'it', 'them') + ', or leave ' +
+      plural(R.unmarked.length, 'it', 'them') + ' out of the selection.');
+    if (!cells.length) return none('Nothing to check yet.', 'Write some pencil marks in first.');
 
     /* ---- the subsets: everything they claim is in the marks themselves ---- */
     if (id === 'naked_pair' || id === 'naked_triple') {
@@ -949,7 +967,7 @@
       if (X === Y || H.indexOf(X) < 0 || H.indexOf(Y) < 0) {
         bad('The hinge is ' + H.join('/') + ', and the wings’ other digits are ' + X + ' and ' +
           Y + '. For the pattern to work, the hinge has to have one of each.'); return done(); }
-      ok('Hinge ' + H.join('/') + ', wings ' + X + '/' + Z + ' and ' + Y + '/' + Z +
+      ok('Hinge ' + H.join('/') + ', wings ' + pair(X, Z) + ' and ' + pair(Y, Z) +
          ': whichever digit the hinge turns out to be, one wing is the ' + Z + '.');
       R.digits = [Z];
       R.pivot = hinge;

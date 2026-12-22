@@ -13,6 +13,10 @@
 #   geo    [seg(...), ...] connecting lines, or absent for none
 
 
+import html
+import re
+
+
 def seg(a, b, cls="lead"):
     """Cell centres, in the 0..9 units the overlay's viewBox uses."""
     (r1, c1), (r2, c2) = (int(x) for x in a.split("-")), (int(x) for x in b.split("-"))
@@ -105,11 +109,18 @@ def mini(t, timed=False):
                     if set(cls.split()) & {"x", "xk"} or "<s>" in label)
     start, gap = (6 + len(geo) * beat(len(geo)) + 4) if geo else 6, min(3.0, 18.0 / max(1, len(struck)))
     due = {rc: round(start + k * gap, 1) for k, rc in enumerate(struck)} if timed else {}
+    # The longest label, in characters: the stylesheet sizes the type to it. A
+    # label with two faces, cold and warm, is as long as the longer of them, and
+    # one inside a ring has a sixth less room.
+    size = max([len(html.unescape(re.sub(r"<[^>]*>", "", f))) * (1.16 if set(cls.split()) & {"r", "f"} else 1)
+                for cls, s in t["cells"].values() for f in s.split('<span class="warm">')] or [1])
+    # Under a line, a label is wrapped: .mini .lab is what lifts it over the line.
+    lab = (lambda s: '<span class="lab">%s</span>' % s if s else "") if geo else (lambda s: s)
     # The overlay is a sibling of the grid inside .miniwrap, not a child of it:
     # .mini has overflow:hidden so its tinted cells stay inside the rounded
     # corners, which would clip the line ends too.
     out = ['<div class="miniwrap">']
-    out.append('<div class="mini" role="img" aria-label="%s">' % t["cap"].replace("&rarr;", "to").replace("&mdash;", "-"))
+    out.append('<div class="mini" style="--n:%.3g" role="img" aria-label="%s">' % (size, t["cap"].replace("&rarr;", "to").replace("&mdash;", "-")))
     for r in range(1, 10):
         for c in range(1, 10):
             cls = []
@@ -122,7 +133,7 @@ def mini(t, timed=False):
             hit = t["cells"].get("%d-%d" % (r, c))
             if hit: cls.append(hit[0])
             at = ' style="--i:%g"' % due[r, c] if (r, c) in due else ""
-            out.append('<i class="%s"%s>%s</i>' % (" ".join(cls), at, hit[1] if hit else ""))
+            out.append('<i class="%s"%s>%s</i>' % (" ".join(cls), at, lab(hit[1]) if hit else ""))
     out.append("</div>")
     if t.get("geo"):
         out.append('<svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true">')

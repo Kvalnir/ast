@@ -61,7 +61,7 @@ Both tiers are finished and in service — nothing here is a sketch or a stub.
   quiz you check something further: a figure captioned *no* is checked to contain no genuine
   instance of the technique it is filed under, and on the gallery a figure captioned *yes* is
   checked to be one you would need, with no cheaper technique on the board striking the same marks.
-- **Offline:** 29 files precached, both tiers, no lazy loading.
+- **Offline:** 35 files precached, both tiers, the fonts included, no lazy loading.
 
 What is deliberately absent is a short list, and it is in *Notes on scope*: sets (almost locked
 sets, Sue de Coq, death blossom), grouped and finned chains, and search. Each is rarer than the
@@ -120,6 +120,8 @@ master-gallery.html     master-tier drill (generated — see tools/)
 manifest.webmanifest    PWA metadata: name, icons, start URL
 sw.js                   service worker — precache, offline, update prompt
 assets/css/site.css     shared design tokens and all page styles
+assets/css/fonts.css    the three typefaces, and nothing else
+assets/fonts/           their files, unmodified from Google Fonts, and the licence they come under
 assets/js/core.js       units, peers, candidates, backtracking solver
 assets/js/techniques.js the nine detectors, verify() and audit() — see "Three questions" below —
                         and NAME, the display names every page reads
@@ -133,6 +135,7 @@ assets/js/master.js     the master tier's nine detectors, plus its audits
 assets/js/tier.js       the Advanced/Master switch, and which page is which
 assets/js/theme.js      System, Light or Dark, set before the first paint
 assets/js/motion.js     when things move: pages, moves on the board, hints — see "Motion"
+assets/js/reveal.js     the buttons that show an answer, on the lessons and the galleries
 assets/js/pwa.js        service worker registration, update and install prompts
 assets/icons/*.png      app icons (generated — see tools/icons.py)
 assets/icons/icon.svg   the same mark as vector, for the tab favicon (hand-written)
@@ -180,17 +183,33 @@ the network off.
 
 Two things worth knowing:
 
-- **Everything is precached on the first visit** — all eight pages, the CSS, all twelve scripts,
-  the manifest and the seven icons: 29 files. Both tiers work offline; there is no lazy loading to go wrong later.
-- **Fonts arrive one visit late.** They come from Google Fonts, and on a first visit the page has
-  already requested them before the worker takes control, so they are only cached from the second
-  visit onwards. Until then an offline load falls back to the system stack — the layout holds, the
-  type is just plainer.
+- **Everything is precached on the first visit** — all eight pages, the two stylesheets, the four
+  font files, all thirteen scripts, the manifest and the seven icons: 35 files. Both tiers work
+  offline; there is no lazy loading to go wrong later.
+- **A visit is one version from end to end.** Pages come out of that cache like everything else,
+  not off the network. They used to be fetched fresh while the scripts and styles came from the
+  cache, so the first visit after every deploy was the new page running the old code.
 
 **When you change a precached file, bump `VERSION` in `sw.js`.** The precache is keyed on that
-string, and nothing here bumps it for you. On the next visit a returning visitor gets a small
-"a new version of the site is ready" bar and the new worker waits until they accept it — an update
+string, and nothing here bumps it for you: without it nobody who has been here before sees the
+change, pages included. (The pre-commit hook says so if you forget; it does not stop you.) On the
+next visit a returning visitor gets a small "a new version of the site is ready" bar and the new
+worker waits until they accept it, or until they have closed every tab of the site — an update
 never swaps the code out from under a puzzle in progress.
+
+### What a page may load
+
+This site's own files and nothing else. Every page carries a `Content-Security-Policy` in its head
+that says so: scripts only from `assets/js`, no request to any other site, no form that posts
+anywhere. There is nothing here to steal, but a puzzle arrives in a link anyone can write, and this
+way a mistake in reading one stays a mistake. Three consequences when you edit:
+
+- **No inline `<script>` and no `onclick`.** Both are blocked, without a word on the page. A script
+  goes in a file, and the file in the precache list. Inline *styles* are allowed, because the
+  figures carry their timing in `style` attributes.
+- **The fonts are in `assets/fonts`**, not on Google's servers.
+- **The policy is in eight heads**: `trainer.html`, `check.html`, `template.html` and the five page
+  generators. Change one and change them all.
 
 Service workers need a secure context: `https`, or `localhost`. Opening the files with `file://`
 gives you the plain site with no offline support, which is a fine way to work on everything else.
@@ -295,13 +314,15 @@ and stops at the first advanced pattern. It refuses rather than guesses: a wrong
 board, or a note that has lost its true digit, stops it before it can prove a false single and
 build on it.
 
-**It is fully playable from the keyboard.**
+**It is fully playable from the keyboard.** The board is one stop on the way through the page with
+<kbd>Tab</kbd>, not eighty-one, and a screen reader is told the row, the column, the digit and the
+notes of the square you are on.
 
 | Key | Does |
 |-----|------|
 | <kbd>1</kbd>–<kbd>9</kbd> | Write the digit, or light it if no square is selected (number row or numpad) |
 | <kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>9</kbd> | The left pad's job instead — mark, cross off or erase the note |
-| <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> | Move the selection (needs a square selected to start) |
+| <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> | Move the selection, stopping at the edges. With nothing selected it starts from a corner |
 | <kbd>Esc</kbd> | Drop the selection; again to leave Read the board |
 | <kbd>Backspace</kbd> | Take back the digit and restore the square's notes |
 | <kbd>N</kbd> | Cycle Cross off → Highlight → Erase |
@@ -441,6 +462,8 @@ visit, so closing the app on a train and reopening it lands you where you were. 
 the current one; a solved board is not kept, so the next visit deals fresh. A link that carries a
 puzzle still wins over the saved position, unless it is the same puzzle, in which case the
 position is what the link should open on. Restart still exists for getting back to the start.
+The switches under the coach and the difficulty are remembered the same way, under `ast:settings`.
+Everything read back from storage goes through `tidy()` in `import.js` first, as a link does.
 
 ## The cheat sheet
 
@@ -461,7 +484,7 @@ hand.
 
 **Below the cards** sit the three things worth having on the same screen as them: the routine for
 when you get stuck, in seven steps, the trigger table read feature-first rather than name-first, and a glossary. There is no
-JavaScript on the page at all.
+JavaScript of its own on the page.
 
 **Uniqueness is a footnote, not a card** — see the note at the foot of the lesson, linked from the
 glossary. The reasoning is in *Notes on scope* below.
@@ -893,8 +916,19 @@ drawn, including its pale board: amber for what is selected, and a board tinted 
 always was.
 
 Every colour that differs is a token set twice in `site.css`. The board's tints (`--b-*`) are each a
-light wash of one hue, chosen against each other rather than against the page. The icons are the
-dark tile in both.
+light wash of one hue, chosen against each other rather than against the page, and each is a solid
+colour rather than a transparent one: a digit with a connector behind it sits on a chip of its own
+square's tint, and the two have to be the same colour. The icons are the dark tile in both.
+
+Text is 4.5:1 or better on whatever it can land on, which for a note is any of those tints. There
+are two pencils for that reason: `--pencil`, and `--pencil-2` for a mark that is set back, as one
+you have crossed off is. Set a mark back with the second pencil and not with opacity, which is what
+took them down to 3:1. The exception is a square stepping back while you hunt one digit, which is
+meant to be hard to read and is one press from coming back.
+
+**The small figures work their type size out.** `mini()` counts the longest label in a figure into
+`--n`, the page sets the square in `--gcell`, and the rule on `.mini i` does the rest. On a phone
+the galleries go two across; a section with four marks in a square goes one across at full size.
 
 On a phone the theme button takes the place of the **AST** initials, which were not a link; the bar
 has no room for both and four destinations.

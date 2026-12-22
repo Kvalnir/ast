@@ -110,7 +110,7 @@
                 cells: all, digits: [d], elims: [], bad: fins[0], soloDigit: d,
                 miss: 'the extra spots, ' + fins.slice(0, -1).map(cellName).join(', ') + ' and ' +
                       cellName(fins[fins.length - 1]) + ', are in ' +
-                      new Set(fins.map(boxOf)).size + ' different boxes. Fins only help when they’re ' +
+                      ({ 2: 'two', 3: 'three' })[new Set(fins.map(boxOf)).size] + ' different boxes. Fins only help when they’re ' +
                       'all in one box, because only a square that sees every fin can lose the digit'
               });
             }
@@ -494,6 +494,8 @@
     require(path.join(dir, 'assets/js/master.js'));
     const bank = JSON.parse(fs.readFileSync(path.join(dir, 'tools/bank.json'), 'utf8'));
     const data = harvest(global.SudokuCore, global.SudokuTech, global.SudokuMaster, bank);
+    /* BUG+1 has no drill, so only the lesson draws it, and four is plenty. */
+    data.yes.bug = data.yes.bug.slice(0, 4);
     process.stderr.write(JSON.stringify(data.meta, null, 1) + '\n');
     process.stdout.write(JSON.stringify({ yes: data.yes, no: data.no }));
   } else {

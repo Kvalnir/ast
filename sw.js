@@ -5,11 +5,11 @@
  * works at a domain root, at /ast/, and on a local dev server without edits.
  *
  * BUMP `VERSION` whenever a precached file changes. The precache is keyed on
- * it, so a stale version string means visitors keep the old CSS and JS until
- * they clear storage. There is no build step to do this automatically —
- * changing it is part of editing the site.
+ * it and everything is served from the precache, so without a bump nobody who
+ * has been here before sees the change at all, pages included. There is no
+ * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v70';  // v70: one animation system (motion.js): page changes, moves on the board, and hints drawn in order
+const VERSION = 'v71';  // v71: every visit is one version; fonts served from here; fixes across both boards, contrast and phones
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between
@@ -20,11 +20,10 @@ const VERSION = 'v70';  // v70: one animation system (motion.js): page changes, 
 // deletes their offline data too, from a worker they never installed.
 const PREFIX = 'ast-';
 const SHELL = `${PREFIX}shell-${VERSION}`;  // our files, replaced on bump
-const FONTS = `${PREFIX}fonts`;             // Google Fonts, kept across versions
 
-// Everything the eight pages need to run with the network off — both tiers. `./` is left
-// out on purpose: it is byte-for-byte index.html, and the navigation handler
-// already falls back to the cached copy.
+// Everything the eight pages need to run with the network off, on both tiers.
+// `./` is left out on purpose: it is byte-for-byte index.html, and shipped()
+// below reads it as that.
 const PRECACHE = [
   './index.html',
   './trainer.html',
@@ -35,7 +34,12 @@ const PRECACHE = [
   './master-cheatsheet.html',
   './master-gallery.html',
   './manifest.webmanifest',
+  './assets/css/fonts.css',
   './assets/css/site.css',
+  './assets/fonts/bricolage-grotesque.woff2',
+  './assets/fonts/instrument-sans.woff2',
+  './assets/fonts/dm-mono-400.woff2',
+  './assets/fonts/dm-mono-500.woff2',
   './assets/js/theme.js',
   './assets/js/motion.js',
   './assets/js/core.js',
@@ -47,6 +51,7 @@ const PRECACHE = [
   './assets/js/gen.js',
   './assets/js/trainer.js',
   './assets/js/check.js',
+  './assets/js/reveal.js',
   './assets/js/pwa.js',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
@@ -56,8 +61,6 @@ const PRECACHE = [
   './assets/icons/icon.svg',
   './assets/icons/apple-touch-icon.png',
 ];
-
-const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
@@ -82,7 +85,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(
-      keys.filter((k) => k.startsWith(PREFIX) && k !== SHELL && k !== FONTS)
+      keys.filter((k) => k.startsWith(PREFIX) && k !== SHELL)
           .map((k) => caches.delete(k))
     );
     await self.clients.claim();
@@ -94,88 +97,45 @@ self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
+/* Everything shipped comes from this version's cache, pages included.
+
+   Pages used to go to the network first and everything else to the cache, which
+   made the first visit after a deploy the new page running the old script and
+   the old styles: a set nobody had tested, and no worker can tell which of the
+   two halves it is about to break. So a visit is one version from end to end,
+   the one whose worker is in charge. The next one downloads behind it and is
+   offered by the bar in pwa.js; decline that, and it takes over once every tab
+   of the site has been closed.
+
+   What that costs is that nothing reaches a returning visitor until VERSION
+   changes. Not a page either. */
+const ROOT = new URL('./', self.location.href).pathname;
+const SHIPPED = new Set(PRECACHE.map((u) => new URL(u, self.location.href).pathname));
+
+// The cached file a URL means, if it means one. A query string is ignored, and
+// Pages serves the directory as index.html and /trainer as trainer.html.
+function shipped(url) {
+  const path = url.pathname === ROOT ? `${ROOT}index.html` : url.pathname;
+  return [path, `${path}.html`].find((p) => SHIPPED.has(p));
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
-
   const url = new URL(req.url);
+  if (url.origin !== self.location.origin || !url.pathname.startsWith(ROOT)) return;
 
-  // --- Page loads: network first, so an update lands on the next visit
-  // rather than after a cache expiry, but a dead network still opens.
-  if (req.mode === 'navigate') {
-    event.respondWith((async () => {
-      try {
-        const fresh = await fetch(req);
-        // Only successful pages go in. Without the check, every 404 under the
-        // scope — a mistyped link, a crawler, a stale bookmark — was stored
-        // and then SERVED from cache while offline, and the cache grew without
-        // bound because a query string makes a new key.
-        // `redirected` is excluded as well: a redirected response cached under
-        // the PRE-redirect key makes the next offline navigation reject
-        // outright ("a redirected response was used for a request whose
-        // redirect mode is not follow"), which loses the offline page.
-        if (fresh && fresh.ok && !fresh.redirected) {
-          const cache = await caches.open(SHELL);
-          cache.put(req, fresh.clone());
-        }
-        return fresh;
-      } catch (err) {
-        return (await caches.match(req, { ignoreSearch: true }))
-            || (await caches.match('./index.html'))
-            || Response.error();
-      }
-    })());
-    return;
-  }
-
-  // --- Google Fonts: cache first and keep. The stylesheet and the woff2
-  // files never change behind a given URL, and refetching them is the one
-  // thing that makes an "offline" page hang on a slow connection.
-  if (FONT_HOSTS.includes(url.hostname)) {
-    event.respondWith((async () => {
-      const hit = await caches.match(req);
-      if (hit) return hit;
-      try {
-        const res = await fetch(req);
-        // Opaque responses (no CORS on the woff2) are cached as-is; they are
-        // still usable as a font, just not readable by script. An error the
-        // browser CAN read is not cached: this cache is never revalidated and
-        // never expires, so a 404 stored here would outlive the outage that
-        // caused it and break the type permanently.
-        if (res && (res.type === 'opaque' || res.ok)) {
-          const cache = await caches.open(FONTS);
-          cache.put(req, res.clone());
-        }
-        return res;
-      } catch (err) {
-        // No font is better than no page — the CSS stack falls back to
-        // system-ui on its own.
-        return new Response('', { status: 504, statusText: 'offline' });
-      }
-    })());
-    return;
-  }
-
-  if (url.origin !== self.location.origin) return;
-
-  // --- Our own assets: serve the cached copy at once, refresh it in the
-  // background. A CSS or JS change is therefore live on the second load,
-  // which is the same moment the new page HTML arrives anyway.
   event.respondWith((async () => {
     const cache = await caches.open(SHELL);
-    const hit = await cache.match(req);
-    const network = fetch(req).then((res) => {
-      if (res && res.ok) cache.put(req, res.clone());
-      return res;
-    });
-    if (hit) {
-      // Refresh for next time, but do not make the response wait on it, and
-      // do not let an offline rejection surface as an unhandled rejection.
-      event.waitUntil(network.catch(() => {}));
-      return hit;
+    const file = shipped(url);
+    const hit = file && await cache.match(file);
+    if (hit) return hit;
+    try {
+      return await fetch(req);
+    } catch (err) {
+      // An address that is not a page of this site, with the network off:
+      // the lesson is a better answer than the browser's error page.
+      return (req.mode === 'navigate' && await cache.match(`${ROOT}index.html`)) || Response.error();
     }
-    // Nothing cached and no network: resolving to undefined here would throw
-    // inside respondWith rather than fail the request cleanly.
-    return network.catch(() => new Response('', { status: 504, statusText: 'offline' }));
   })());
 });

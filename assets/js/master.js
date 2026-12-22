@@ -486,7 +486,7 @@
               elims, units: [L.unit],
               lines: [seg(P, X, 'cross'), seg(X, Y), seg(Y, Q, 'cross')],
               region: cellName(P) + ' and ' + cellName(Q) + ', linked on the ' + B,
-              why: cellName(P) + ' and ' + cellName(Q) + ' are both ' + A + '/' + B + ', and ' +
+              why: cellName(P) + ' and ' + cellName(Q) + ' are both ' + p.join('/') + ', and ' +
                    cellName(X) + ' and ' + cellName(Y) + ' are the only ' + B + 's in ' + unitName(L.unit) +
                    '. One of those two is the ' + B + ', which rules out the ' + B + ' in ' +
                    (sees(X, P) ? cellName(P) : cellName(Q)) + ' or ' +
@@ -562,8 +562,8 @@
   }
 
   /* ---------------- AIC ----------------
-     The general form, and the reason the eight above are worth learning as
-     variations rather than as eight separate facts. A chain alternates strong
+     The general form, and the reason all but the two uniqueness moves above are
+     worth learning as variations rather than as separate facts. A chain alternates strong
      links (one of these two is true) with weak ones (these two cannot both be
      true), starting and ending strong; that proves at least one end is true,
      and the eliminations follow from the two ends alone.
@@ -571,6 +571,12 @@
      Only searched when the cheaper detectors have come up empty — see findAll.
      It is the last resort by construction, and a full search on every keypress
      would cost more than the answer is worth. */
+  /* A chain in words, in the usual notation: = is a strong link and − a weak
+     one, and the first link of a chain is always strong. A chain through four
+     spots has three links, which is why the count is one short of the path. */
+  const chainText = path => path.map((p, k) =>
+    (k ? (k % 2 ? ' = ' : ' − ') : '') + p.digit + ' in ' + cellName(p.cell)).join('');
+
   function aic(g, cand, limit) {
     const out = [];
     const key = (c, d) => c * 10 + d;
@@ -655,11 +661,16 @@
                   cells: [...new Set(path.map(p => p.cell))],
                   roof: [A.cell, B.cell], elims, units: [], lines,
                   chain: path.map(p => ({ cell: p.cell, digit: p.digit })),
-                  region: path.length + ' links, ' + cellName(A.cell) + ' to ' + cellName(B.cell),
-                  why: 'The chain ' + path.map(p => p.digit + ' in ' + cellName(p.cell)).join(' = ') +
-                       ' alternates strong and weak links, so at least one of its two ends is true. ' +
+                  region: (path.length - 1) + ' links, ' + (A.cell === B.cell
+                    ? 'both ends in ' + cellName(A.cell)
+                    : cellName(A.cell) + ' to ' + cellName(B.cell)),
+                  why: 'The chain ' + chainText(path) + ' alternates strong links (=) and weak ones (−), ' +
+                       'so at least one of its two ends is true. ' +
                        (A.digit === B.digit
                          ? 'Both ends are the ' + A.digit + ', so any square that sees both loses it.'
+                         : A.cell === B.cell
+                         ? 'Both ends are in ' + cellName(A.cell) + ', so it’s ' + Math.min(A.digit, B.digit) +
+                           ' or ' + Math.max(A.digit, B.digit) + ', and its other candidates go.'
                          : 'The two ends see each other, so neither can hold the other’s digit.')
                 });
               }
@@ -702,6 +713,8 @@
     const ok = t => (R.conditions.push({ state: 'ok', text: cap(t) }), true);
     const bad = t => (R.conditions.push({ state: 'bad', text: cap(t) }), true);
     const assume = t => (R.conditions.push({ state: 'assume', text: cap(t) }), true);
+    /* Nothing could be asked, so there is no verdict: see audit() next door. */
+    const none = (head, t) => { assume(t); R.verdict = 'none'; R.head = head; return R; };
     const done = () => {
       R.verdict = R.conditions.some(c => c.state === 'bad') ? 'no'
         : R.conditions.some(c => c.state === 'assume') ? 'maybe' : 'yes';
@@ -754,11 +767,22 @@
       return ok(unitName(u) + ' has exactly two ' + d + 's, and what you typed shows it.');
     }
 
-    if (!cells.length) { bad('Nothing to check yet: write some pencil marks in first.'); return done(); }
-    if (R.unmarked.length) {
-      bad(list(R.unmarked) + ' ' + plural(R.unmarked.length, 'has', 'have') + ' no marks in it.');
-      return done();
+    /* ---- BUG+1: the one technique a fragment cannot support at all ---- */
+    if (id === 'bug') {
+      R.note = 'Use the trainer instead: on the Master tier the coach checks the whole ' +
+               'position for it, and only offers it when the digits on the board still lead to ' +
+               'exactly one solution.';
+      return none('This board can’t settle a BUG+1.',
+        'It’s about every unsolved square on the board: that all of them have two ' +
+        'candidates except one, and that every digit has exactly two places in every unit. A ' +
+        'handful of squares can’t show that either way.');
     }
+    if (R.unmarked.length) return none('There’s nothing to check in ' +
+      (cells.length ? 'some of those squares.' : 'those squares.'),
+      list(R.unmarked) + ' ' + plural(R.unmarked.length, 'has no marks in it', 'have no marks in them') +
+      '. Mark ' + plural(R.unmarked.length, 'it', 'them') + ', or leave ' +
+      plural(R.unmarked.length, 'it', 'them') + ' out of the selection.');
+    if (!cells.length) return none('Nothing to check yet.', 'Write some pencil marks in first.');
 
     /* ---- unique rectangle: everything it claims is in the four corners ---- */
     if (id === 'unique_rect') {
@@ -812,17 +836,6 @@
             'digit each. You have ' + extras.length + ' corners with extras.');
         return done();
       }
-      return done();
-    }
-
-    /* ---- BUG+1: the one technique a fragment cannot support at all ---- */
-    if (id === 'bug') {
-      bad('BUG+1 is about every unsolved square on the board: that all of them have two ' +
-          'candidates except one, and that every digit has exactly two places in every unit. A ' +
-          'handful of squares can’t show that, so there’s no honest answer to give here.');
-      R.note = 'Use the trainer instead: on the Master tier the coach checks the whole ' +
-               'position for it, and only offers it when the digits on the board still lead to ' +
-               'exactly one solution.';
       return done();
     }
 
@@ -1146,8 +1159,9 @@
         'have to alternate, and it has to start and end with a strong one: inside a two-mark square, ' +
         'or between two squares that are the only places for a digit in some unit.'); return done(); }
       const A = chain[0], B = chain[chain.length - 1];
-      ok('The chain is ' + chain.map(n => n.digit + ' in ' + cellName(n.cell)).join(' = ') + '.');
-      ok('Strong and weak links alternate, and both ends are strong, so at least one end is true.');
+      ok('The chain is ' + chainText(chain) + '.');
+      ok('Strong links (=) and weak ones (−) alternate, and it starts and ends with a strong one, so at ' +
+         'least one end is true.');
       chain.forEach(n => { if (n.unit) linkCondition(n.unit, n.digit, cells); });
       R.digits = [...new Set(chain.map(n => n.digit))].sort((a, b) => a - b);
       R.cells = [...new Set(chain.map(n => n.cell))];
@@ -1262,7 +1276,10 @@
   function findAll(grid, notes, opts) {
     const T = root.SudokuTech;
     const cand = T.effective(grid, notes);
-    const safe = C.solve(grid, 2).length === 1;
+    /* On a board with several wrong digits the count can take minutes, and a
+       count that was not finished is not a yes. */
+    const effort = { left: 200000 };
+    const safe = C.solve(grid, 2, effort).length === 1 && effort.left > 0;
     let all = [].concat(
       uniqueRect(grid, cand, safe), bugPlusOne(grid, cand, safe),
       finnedFish(grid, cand), kite(grid, cand), emptyRect(grid, cand),

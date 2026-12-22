@@ -210,9 +210,9 @@ TECH = {
         why="""A <b>strong</b> link says at least one of two things is true; a <b>weak</b> link
              says at most one of them is. Alternate them, starting and ending with a strong link,
              and the chain proves that <b>at least one of its two ends is true</b>. That&rsquo;s
-             all there is to it, and it&rsquo;s why the eight techniques above are variations
-             rather than separate facts: each one is a short AIC that comes up often enough to
-             have been given a name. What you can remove depends on the two ends. If they&rsquo;re
+             all there is to it, and it&rsquo;s why six of the eight techniques above are
+             variations rather than separate facts: all but the unique rectangle and BUG+1 are
+             short AICs that come up often enough to have been given names. What you can remove depends on the two ends. If they&rsquo;re
              the same digit, everything that sees both loses it. If they&rsquo;re different
              digits in cells that see each other, neither end can hold the other&rsquo;s digit.
              If they&rsquo;re two digits in the same cell, every other candidate in that cell

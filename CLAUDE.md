@@ -6,8 +6,11 @@ Static site, no build step, served from `main` at kvalnir.github.io/ast/. The RE
 ## Before you push
 
 - **Bump `VERSION` in `sw.js`** whenever any precached file changes (every page, `site.css`,
-  every script, the icons). Nothing does it for you; without it returning visitors keep the old
-  files. One-line comment on what changed.
+  every script, the fonts, the icons). Nothing does it for you, and pages are served from that
+  cache too, so without it a returning visitor sees none of the change. One-line comment on what
+  changed.
+- **No inline scripts.** Every page's `Content-Security-Policy` blocks them silently. A new script
+  is a file in `assets/js` and a line in the precache list. README, *What a page may load*.
 - **Run the PII hook by hand** — `bash .githooks/pre-commit` after staging. `core.hooksPath` is
   local config and is not set in every clone, so the hook that guards this public repo may not
   fire on its own.
@@ -44,7 +47,8 @@ only at the end, so a killed run leaves `bank.json` intact.
 - **Colours**: tokens in `assets/css/site.css`, set twice — `:root` is light, and
   `:root[data-theme="dark"]` is dark. A new colour goes in both; a literal in a rule shows in only
   one theme. Amber text is `--accent-text`, never `--amber`. The board's tints are `--paper`,
-  `--rule*` and `--b-*`. A rule about how the light theme *looks* is prefixed
+  `--rule*` and `--b-*`, and the `--b-*` ones are solid, never `rgba`. Notes are `--pencil`; one set
+  back is `--pencil-2`, never opacity. A rule about how the light theme *looks* is prefixed
   `:where(html:not([data-theme="dark"]))`. `assets/js/theme.js` picks the theme and repeats the bar
   colour for `theme-color` and the iOS status-bar style; each page head loads it before the
   stylesheet, after both metas.

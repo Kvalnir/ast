@@ -65,13 +65,19 @@
      rows of bitmasks, one bit per digit, rather than a Set per square: the
      maker in gen.js runs this eighty-one times per puzzle and the importer a
      few hundred times per refusal, and the masks made it twenty times faster
-     without changing what it finds. */
+     without changing what it finds.
+
+     `budget` is for a grid somebody typed: a { left: n } of squares it may try,
+     shared between calls if the same one is passed again. A printed puzzle uses
+     a few thousand at the very worst; a handful of scattered wrong digits can
+     ask for a hundred million. Run out and it stops with left at 0, and the
+     solutions found so far are then only that, not a count. */
   const ROW_OF = [], COL_OF = [], BOX_OF = [];
   for (let i = 0; i < 81; i++) { ROW_OF.push(rowOf(i)); COL_OF.push(colOf(i)); BOX_OF.push(boxOf(i)); }
   const BITS = [];
   for (let m = 0; m < 1024; m++) { let n = 0, x = m; while (x) { n += x & 1; x >>= 1; } BITS.push(n); }
   const ALL = 0b1111111110;
-  function solve(grid, limit) {
+  function solve(grid, limit, budget) {
     limit = limit || 1;
     const g = grid.slice();
     const found = [];
@@ -81,6 +87,7 @@
       rows[ROW_OF[i]] |= bit; cols[COL_OF[i]] |= bit; boxes[BOX_OF[i]] |= bit;
     }
     function rec() {
+      if (budget && --budget.left <= 0) { budget.left = 0; return true; }
       let best = -1, bestMask = 0, bestN = 10;
       for (let i = 0; i < 81; i++) {
         if (g[i]) continue;
@@ -103,6 +110,44 @@
     }
     rec();
     return found;
+  }
+
+  /* What a square says out loud. Its nine note slots are all in the page all
+     the time, so read as text every square is "1 2 3 4 5 6 7 8 9". */
+  function squareLabel(i, digit, notes, more) {
+    return 'Row ' + (rowOf(i) + 1) + ', column ' + (colOf(i) + 1) + ': ' +
+      (digit || (notes.length ? 'empty, notes ' + notes.join(' ') : 'empty')) + (more ? ', ' + more : '');
+  }
+  function relabel(el, text) {
+    if (el.getAttribute('aria-label') !== text) el.setAttribute('aria-label', text);
+  }
+
+  /* The nine rows a grid has to have to be read as one. They are only there to
+     be announced: .sqrow is display:contents, so the squares are still the
+     board's own grid items. */
+  function rowsIn(board) {
+    const out = [];
+    for (let r = 0; r < 9; r++) {
+      const el = document.createElement('div');
+      el.className = 'sqrow';
+      el.setAttribute('role', 'row');
+      board.appendChild(el);
+      out.push(el);
+    }
+    return out;
+  }
+
+  /* The square an arrow key goes to: one over, and stopping at the edge rather
+     than coming round onto the next row. With nowhere to start from, it is the
+     corner the arrow leads away from. null for any other key. */
+  const ARROWS = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 };
+  function step(at, key) {
+    const m = ARROWS[key];
+    if (!m) return null;
+    if (at === null || at === undefined) return m > 0 ? 0 : 80;
+    if ((m === -1 && colOf(at) === 0) || (m === 1 && colOf(at) === 8)) return at;
+    const to = at + m;
+    return to < 0 || to > 80 ? at : to;
   }
 
   /* The geometry overlay: a technique's `lines` — [[a, b, style], ...] over
@@ -217,7 +262,8 @@
   root.SudokuCore = {
     ROWS, COLS, BOXES, UNITS, PEERS,
     rowOf, colOf, boxOf, cellName, unitName,
-    parse, baseCandidates, seenAt, solve,
+    parse, baseCandidates, seenAt, solve, step,
+    squareLabel, relabel, rowsIn,
     lineColours, drawGeo
   };
 })(typeof window !== 'undefined' ? window : globalThis);

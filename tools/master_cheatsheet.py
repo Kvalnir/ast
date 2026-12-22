@@ -117,12 +117,11 @@ HTML = f'''<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- This site's own files and nothing else: see the README, "What a page may load". -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Master cheat sheet — Advanced Sudoku Techniques</title>
 <meta name="description" content="The master tier on one page: what to look for, what each technique lets you delete, why it works, and where it goes wrong.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400;12..96,75..100,700;12..96,75..100,800&family=Instrument+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
@@ -134,21 +133,23 @@ HTML = f'''<!DOCTYPE html>
 <meta name="apple-mobile-web-app-title" content="AST">
 <script src="assets/js/theme.js"></script>
 <script src="assets/js/motion.js"></script>
+<link rel="stylesheet" href="assets/css/fonts.css">
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="expect" href="#bar-ready" blocking="render">
 </head>
 <body data-page="cheatsheet" data-tier="master">
 <div class="crib">
 
-  <div class="sitebar">
+  <header class="sitebar">
     <span class="mark"><span class="mark-long">Advanced Sudoku <em>Techniques</em></span><span class="mark-short">AST</span></span>
-    <nav>
+    <nav aria-label="Site">
       <a data-page="trainer" href="trainer.html">Train</a>
       <a data-page="patterns" aria-current="page" href="master.html">Learn</a>
       <a data-page="gallery" href="master-gallery.html">Practise</a>
       <a data-page="check" href="check.html">Check</a>
     </nav>
-  </div>
+  </header>
+<main>
 
   <header class="cribhead">
   <div class="viewswitch" role="group" aria-label="Learn: the lesson or the cheat sheet">
@@ -199,6 +200,7 @@ HTML = f'''<!DOCTYPE html>
     <p>The unique rectangle and BUG+1 rely on the puzzle having exactly one solution. Every other technique on both tiers works only from what&rsquo;s in front of it, and finds nothing on a grid with a mistake in it; these two keep working and confidently give you a wrong elimination instead. The trainer won&rsquo;t offer either unless the digits on your board still lead to a single solution. <a href="master.html#uniqueness">The lesson explains more</a>.</p>
   </section>
 
+</main>
   <footer>
     <p>Every figure is a real position from a real puzzle, and every elimination shown was checked against that puzzle&rsquo;s solution before the figure was drawn, using the same code the <a href="trainer.html">trainer</a> runs.</p>
   </footer>

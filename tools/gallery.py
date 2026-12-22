@@ -881,12 +881,12 @@ def spot_html(inst, ok):
     cold = html.escape(cold_cap(inst))
     warm = warm_cap(inst, ok)
     return ('<figure class="spot" data-state="hidden">'
-            '<button class="spotbtn" type="button" aria-expanded="false" '
-            'aria-label="Show the answer for this position: %s">%s</button>'
+            '<button class="spotbtn" type="button" aria-expanded="false">'
+            '<span class="sr">Show the answer for this position:</span>%s</button>'
             '<figcaption class="figcap">'
             '<span class="cold">%s</span>'
             '<span class="warm %s">%s</span>'
-            '</figcaption></figure>' % (cold, mini(fig, timed=True), cold, "yes" if ok else "no", warm))
+            '</figcaption></figure>' % (mini(fig, timed=True), cold, "yes" if ok else "no", warm))
 
 
 def section_html(t, figs):
@@ -1082,12 +1082,11 @@ PAGE = '''<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- This site's own files and nothing else: see the README, "What a page may load". -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pattern gallery — Advanced Sudoku Techniques</title>
 <meta name="description" content="Nine positions per technique — six real, three near misses — with the answer hidden until you ask. Recognition practice for the nine patterns.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400;12..96,75..100,700;12..96,75..100,800&family=Instrument+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
@@ -1099,6 +1098,7 @@ PAGE = '''<!DOCTYPE html>
 <meta name="apple-mobile-web-app-title" content="AST">
 <script src="assets/js/theme.js"></script>
 <script src="assets/js/motion.js"></script>
+<link rel="stylesheet" href="assets/css/fonts.css">
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="expect" href="#bar-ready" blocking="render">
 <noscript><style>.spot .warm{display:block}.spot .cold{display:none}.spotbtn{cursor:default}
@@ -1110,16 +1110,17 @@ PAGE = '''<!DOCTYPE html>
 <body data-page="gallery" data-tier="advanced">
 <div class="gal">
 
-  <div class="sitebar">
+  <header class="sitebar">
     <span class="mark"><span class="mark-long">Advanced Sudoku <em>Techniques</em></span><span class="mark-short">AST</span></span>
-    <nav>
+    <nav aria-label="Site">
       <a data-page="trainer" href="trainer.html">Train</a>
       <a data-page="patterns" href="index.html">Learn</a>
       <a data-page="gallery" aria-current="page" href="gallery.html">Practise</a>
       <a data-page="check" href="check.html">Check</a>
     </nav>
-  </div>
+  </header>
   <script src="assets/js/tier.js"></script>
+<main>
 
   <header class="galhero">
     <p class="kicker" id="bar-ready">Advanced Sudoku Techniques · recognition drill</p>
@@ -1141,43 +1142,13 @@ PAGE = '''<!DOCTYPE html>
 <nav aria-label="Techniques">%s</nav>
 %s
 
+</main>
   <footer>
     <p>Spotting patterns is a visual skill, so treat this as practice rather than reading: cover the captions, do a row of nine, and only then check. To test a position you&rsquo;re actually looking at rather than one of these, the <a href="check.html">pattern check</a> takes the cells and marks you can see and checks them condition by condition.</p>
   </footer>
 
 </div>
-<script>
-document.querySelectorAll(".spot").forEach(function (sp) {
-  var btn = sp.querySelector(".spotbtn");
-  btn.addEventListener("click", function () {
-    var shown = sp.getAttribute("data-state") === "shown";
-    sp.style.removeProperty("--at");
-    sp.setAttribute("data-state", shown ? "hidden" : "shown");
-    btn.setAttribute("aria-expanded", String(!shown));
-  });
-});
-document.querySelectorAll(".galall").forEach(function (btn) {
-  btn.addEventListener("click", function () {
-    var sec = btn.closest(".galsec");
-    var show = sec.querySelectorAll('.spot[data-state="hidden"]').length > 0;
-    sec.querySelectorAll(".spot").forEach(function (sp, k) {
-      sp.style.setProperty("--at", k * 4);
-      sp.setAttribute("data-state", show ? "shown" : "hidden");
-      sp.querySelector(".spotbtn").setAttribute("aria-expanded", String(show));
-    });
-    btn.textContent = show ? "Hide the answers" : "Show all nine";
-  });
-});
-document.querySelectorAll(".fullboard").forEach(function (fig) {
-  var btn = fig.querySelector(".reveal"), step = 0;
-  var next = fig.getAttribute("data-next").split("|");
-  btn.addEventListener("click", function () {
-    step = (step + 1) %% next.length;
-    fig.setAttribute("data-step", step);
-    btn.textContent = next[step];
-  });
-});
-</script>
+<script src="assets/js/reveal.js"></script>
 <script src="assets/js/pwa.js" defer></script>
 </body>
 </html>

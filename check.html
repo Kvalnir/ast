@@ -2,12 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- This site's own files and nothing else: see the README, "What a page may load". -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pattern check — Advanced Sudoku Techniques</title>
 <meta name="description" content="Type in the few squares you are looking at, name the technique you think it is, and get the conditions of that pattern checked one at a time — including the ones only your own grid can settle.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400;12..96,75..100,700;12..96,75..100,800&family=Instrument+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
@@ -19,22 +18,25 @@
 <meta name="apple-mobile-web-app-title" content="AST">
 <script src="assets/js/theme.js"></script>
 <script src="assets/js/motion.js" data-wait="board-ready"></script>
+<link rel="stylesheet" href="assets/css/fonts.css">
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="expect" href="#bar-ready" blocking="render">
 </head>
 <body data-page="check">
 <div class="trainer check">
 
-  <div class="sitebar">
+  <header class="sitebar">
     <span class="mark"><span class="mark-long">Advanced Sudoku <em>Techniques</em></span><span class="mark-short">AST</span></span>
-    <nav>
+    <nav aria-label="Site">
       <a data-page="trainer" href="trainer.html">Train</a>
       <a data-page="patterns" href="index.html">Learn</a>
       <a data-page="gallery" href="gallery.html">Practise</a>
       <a data-page="check" aria-current="page" href="check.html">Check</a>
     </nav>
-  </div>
+  </header>
   <script src="assets/js/tier.js"></script>
+
+  <main>
 
   <header class="thead">
     <h1 id="bar-ready">Pattern check</h1>
@@ -49,7 +51,7 @@
   <div class="tplay">
 
   <div class="boardwrap" id="boardwrap">
-    <div class="board" id="board" role="grid" aria-label="Scratch board">
+    <div class="board" id="board" role="grid" aria-label="Scratch board" aria-multiselectable="true" tabindex="0">
       <svg class="grid2" id="gridlines" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"></svg>
     </div>
     <svg class="geo2" id="geo" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -74,15 +76,15 @@
       <button class="tbtn" id="bErase" aria-pressed="false" title="Erase — the left pad removes a mark, the right pad takes back a digit. Press again to go back to writing.">Erase</button>
       <button class="tbtn" id="bClear" disabled title="Empty the selected squares">Clear</button>
       <button class="tbtn" id="bWipe" title="Empty the whole board">Clear all</button>
-      <button class="tbtn wide" id="bDemo" title="Fill in a worked XY-Wing from the cheat sheet">Show me one</button>
+      <button class="tbtn wide" id="bDemo" title="Fill in a worked example">Show me one</button>
     </div>
     <div class="padside">
       <p class="padcap"><span id="capPen">Pen</span></p>
       <div class="pad padpen" id="padPen"></div>
     </div>
   </div>
-  <p class="padlabel" id="padHint">Nothing selected &mdash; tap a square, or a number to light it</p>
-  <p class="note flash" id="flash"></p>
+  <p class="padlabel" id="padHint">Tap a square, or a number to light it</p>
+  <p class="note flash" id="flash" role="status"></p>
 
   </div><!-- /.tplay -->
   <div class="tside">
@@ -93,7 +95,7 @@
     </div>
     <p class="note">Mark the pattern&rsquo;s squares, then press its name. To have a <i>count</i> checked as well (that a line really has only two spots, say), fill in the rest of that line too, marks or digits, and select just the pattern squares before you press.</p>
     <div class="chips" id="chips"></div>
-    <div class="report" id="report"></div>
+    <div class="report" id="report" aria-live="polite"></div>
   </section>
 
   <!-- Not a <details>, though the trainer collapses its reference panels. The
@@ -113,6 +115,7 @@
 
   </div><!-- /.tside -->
   </div><!-- /.tgrid -->
+  </main>
 
 </div>
 
