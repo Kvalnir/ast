@@ -443,6 +443,12 @@ and a hold would each undo. A square can't show a highlight on a note that is cr
 one brings the note back. With several squares selected that is only when it is crossed off in all of
 them; otherwise the ones still in are highlighted and the rest stay out.
 
+It is `tapOrHold()` in `trainer.js`. A click is what counts as a tap, so <kbd>Enter</kbd> on a key is one too,
+and the click some phones send after a long press is ignored. The pads can't be selected as text, because
+iOS answers a long press by selecting whatever words are nearest, and Android's long-press menu is held
+back. The tests press with Chromium's touch input, so Safari on a phone is the one to try by hand after
+changing any of it.
+
 | Mode | A tap on the left pad | The right pad |
 |------|-----------------------|---------------|
 | **Cross off** | Strikes a note out. A real elimination — the coach reads notes *minus* crossed-off — but drawn rather than deleted, so crossing it again puts it back | Writes the digit |
@@ -454,7 +460,9 @@ the digit is one of them. It happens in everything the two share, so two in a li
 line and the box, which is a pointing pair and a claiming one at once, and the corners of an X-Wing clear
 its lines as you mark them. Three or more do the same, selected together; one at a time, the second would
 cross the third off, and a hold on that brings it back. It is `ruleOut()`, and it takes your word for it: nothing
-checks that the two you chose were the only two, any more than when you cross notes off by hand. It is one
+checks that the two you chose were the only two, any more than when you cross notes off by hand. **Check my
+notes** will say if a true digit went. **Autoclear** goes on to fill what it forces, in the boxes the notes
+went from, as it does after any cross-off. The coach's note says which row, column or box was cleared. It is one
 Undo, highlight and all. Taking a highlight off later brings nothing back, since you clear highlights when
 you've finished with them. On a board of your own notes the rest are rubbed out, as nothing is crossed off
 there. Highlighting to follow a chain is the case it doesn't suit, and *Two highlighted cross off the rest*
@@ -470,6 +478,9 @@ note you removed by mistake goes out too, and a pen key that is out still writes
 there is nothing to go by: an empty square with no notes, or a digit marked wrong, which is there to be
 written over. When you are writing your own notes the left pad stays lit, since every number is one you
 could write.
+
+A key is struck through only for a note that is crossed off. One you wrote yourself fills its key grey
+without the stroke, here and on the check page.
 
 One press decides its direction from the whole selection: if every selected square already carries
 the mark it comes off, otherwise it goes on. That is what makes a second press clear a highlight,
@@ -521,11 +532,11 @@ notes of the square you are on.
 | Key | Does |
 |-----|------|
 | <kbd>1</kbd>–<kbd>9</kbd> | Write the digit, or light it if no square is selected (number row or numpad) |
-| <kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>9</kbd> | The left pad's job instead — mark, cross off or erase the note |
+| <kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>9</kbd> | A tap on the left pad instead: cross off, highlight or erase the note, whichever button is on |
 | <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> | Move the selection, stopping at the edges. With nothing selected it starts from a corner |
 | <kbd>Esc</kbd> | Drop the selection; again to leave Read the board |
 | <kbd>Backspace</kbd> | Take back the digit and restore the square's notes |
-| <kbd>N</kbd> | Cycle Cross off → Highlight → Erase |
+| <kbd>N</kbd> | Cycle Cross off → Highlight → Erase, which is how to highlight without a hold |
 | <kbd>M</kbd> | Select multiple on or off |
 | <kbd>T</kbd> | Two-mark on or off — every square not down to two notes steps back |
 | <kbd>H</kbd> | Show me more — the next rung of the hint ladder |
@@ -533,7 +544,8 @@ notes of the square you are on.
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Z</kbd> | Undo, notes and marks included |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>, or <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Redo what Undo took away. A new move drops it |
 
-<kbd>Shift</kbd> is read off `event.code` rather than `event.key`, because shift+5 arrives as `%`.
+<kbd>Shift</kbd> is read off `event.code` rather than `event.key`, because shift+5 arrives as `%`. A digit
+key held down counts once: its repeats would put a mark on and off again.
 
 These belong to the board, and only to the board: while the caret is in a text field — the digit
 box, most of all — every key is that field's, so an 81-character string types in whole.
@@ -561,7 +573,8 @@ next instance.
 notes, and on a drill they are the point. But writing your own is half of playing for its own sake, so
 **Start with the notes filled in** in New game can be switched off, and then the board opens empty: the
 left pad's first mode is **Write**, a digit you enter still comes off the notes of the squares it sees,
-and Autoclear has nothing to go on, so its button is away. The coach still works. While the notes are
+and Autoclear has nothing to go on, so its button is away. Holding a key highlights a note you have
+written, and doesn't write one. The coach still works. While the notes are
 yours it reads the ones the digits allow instead, so it never takes a note you haven't written yet for
 one you ruled out, and if you ask it to play a note move it fills them in first and says so.
 **Autofill** does the same when you have had enough, and from there it is the ordinary board.
@@ -1030,7 +1043,7 @@ BASE=origin/main npm test                     # what to compare sw.js with; this
 |---|---|
 | `files.test.js` | `VERSION` went up if a kept file changed; the precache list is complete; every page has the same policy and nothing it blocks; no name used twice in a script; the colours are in both themes; the six generated pages match their generators |
 | `engine.test.js` | the bank, solved by the coach with every step checked; the lessons' boards; merging two copies |
-| `play.test.js` | a game from first digit to the record: Undo, notes, the coach, coming back, looking back, copies, and picking squares by touch |
+| `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on the left pad, two highlighted crossing off the rest, the coach, coming back, looking back, copies, and picking squares by touch |
 | `shot.test.js` | boards read out of pictures, drawn by the test in three styles, and this site's own |
 | `layout.test.js` | the measured sizes, nothing wider than the screen, and every page with no network |
 
