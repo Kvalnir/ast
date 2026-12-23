@@ -64,6 +64,8 @@ only at the end, so a killed run leaves `bank.json` intact.
 - **How squares are selected**, on both boards: `picking()` in `assets/js/core.js`. Test a change to it with
   real touch input (CDP `Input.dispatchTouchEvent`), not a mouse or made-up events: the browser's own
   scrolling is what breaks it, and neither of those has any.
+- **A tap and a hold on the left pad**: `tapOrHold()` in `assets/js/trainer.js`. The same goes for testing it. A hold
+  always highlights and the buttons choose what a tap does.
 - **Connector colours**: `lines()` in `tools/mini.py` and `lineColours()` in `assets/js/core.js`.
   Both also put `pathLength="1"` on solid lines, which is what the drawing effect needs.
 - **Colours**: tokens in `assets/css/site.css`, set twice — `:root` is light, and

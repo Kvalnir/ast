@@ -212,8 +212,37 @@
     mk.style.setProperty('--c', (d - 1) % 3 + 1);
     mk.style.setProperty('--r', Math.floor((d - 1) / 3) + 1);
     mk.setAttribute('aria-label', 'Note ' + d);
-    mk.addEventListener('click', () => pressing(mk, () => mark(d)));
+    tapOrHold(mk, () => pressing(mk, () => mark(d)), () => pressing(mk, () => mark(d, true)));
     padMark.appendChild(mk);
+  }
+
+  /* A tap does one thing and a hold another, and the hold does its thing while
+     you are still holding, so you see it land. A finger that moves is scrolling
+     the page. The click that ends a hold is not a tap, but not every phone
+     sends one, so it is only looked for just after letting go. A press from the
+     keyboard is a click with no pointer, which is a tap. */
+  function tapOrHold(b, tap, hold) {
+    const HOLD = 400, SLIP = 10;
+    let timer = 0, x = 0, y = 0, spent = 0;
+    const stop = () => { clearTimeout(timer); timer = 0; if (spent) spent = performance.now() + HOLD; };
+    b.addEventListener('pointerdown', e => {
+      clearTimeout(timer);
+      timer = spent = 0;
+      if (!e.isPrimary || e.button || S.pencil === 'erase') return;
+      x = e.clientX; y = e.clientY;
+      timer = setTimeout(() => { timer = 0; spent = Infinity; hold(); }, HOLD);
+    });
+    b.addEventListener('pointermove', e => {
+      if (timer && Math.hypot(e.clientX - x, e.clientY - y) > SLIP) stop();
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, stop));
+    /* What Android would otherwise put up over a long press. */
+    b.addEventListener('contextmenu', e => { if (timer || spent > performance.now()) e.preventDefault(); });
+    b.addEventListener('click', () => {
+      const over = spent > performance.now();
+      spent = 0;
+      if (!over) tap();
+    });
   }
 
   /* With a square selected a digit goes into it; with nothing selected it
@@ -398,10 +427,14 @@
      One press decides its direction from the whole selection: if every square
      in it already carries the mark the press takes the mark off, otherwise it
      puts it on. That is what makes a second press on a highlighted note clear
-     it, and it stops a mixed selection flickering half on and half off. */
-  function mark(d) {
+     it, and it stops a mixed selection flickering half on and half off.
+
+     The buttons say what a tap does. Holding a key highlights whichever of them
+     is on, so a hold can never cross anything off. */
+  function mark(d, held) {
     if (S.capture || S.solved) return;
-    if (S.own && S.pencil === 'off') { jot(d); return; }
+    const how = held ? 'hi' : S.pencil;
+    if (S.own && how === 'off') { jot(d); return; }
     const cells = S.sel.filter(i => !S.grid[i] && S.notes[i].has(d));
     if (!cells.length) {
       flash(S.sel.length
@@ -415,7 +448,7 @@
        is left on the square to press again, so getting it back is Undo or the
        pen pad in this same mode. That is the trade for a board that stays
        readable once you have finished reasoning about a square. */
-    if (S.pencil === 'erase') {
+    if (how === 'erase') {
       cells.forEach(i => {
         S.notes[i].delete(d); S.off[i].delete(d); S.hi[i].delete(d);
       });
@@ -424,14 +457,28 @@
       recompute();
       return;
     }
-    const set = S.pencil === 'hi' ? S.hi : S.off;
-    const allOn = cells.every(i => set[i].has(d));
-    cells.forEach(i => { if (allOn) set[i].delete(d); else set[i].add(d); });
-    /* Crossing off changes the position, so anything it forces should fall out
-       the same way it would after an entry. Highlighting changes nothing. */
-    if (S.pencil === 'off' && !allOn && clears()) autoclear(houseOf(cells));
+    if (how === 'hi') {
+      /* A square doesn't show a highlight on a note that is crossed off, so
+         highlighting one brings it back. Among several only the ones still in
+         are highlighted: the rest were ruled out, and stay ruled out. */
+      const still = cells.filter(i => !S.off[i].has(d)), at = still.length ? still : cells;
+      const allOn = violet(cells, d);
+      at.forEach(i => { S.off[i].delete(d); if (allOn) S.hi[i].delete(d); else S.hi[i].add(d); });
+    } else {
+      const allOn = cells.every(i => S.off[i].has(d));
+      cells.forEach(i => { if (allOn) S.off[i].delete(d); else S.off[i].add(d); });
+      /* Crossing off changes the position, so anything it forces should fall out
+         the same way it would after an entry. Highlighting changes nothing. */
+      if (!allOn && clears()) autoclear(houseOf(cells));
+    }
     S.noteCheck = null;
     recompute();
+  }
+
+  /* Whether d shows as highlighted in every one of these squares it is still in. */
+  function violet(cells, d) {
+    const still = cells.filter(i => S.notes[i].has(d) && !S.off[i].has(d));
+    return still.length > 0 && still.every(i => S.hi[i].has(d));
   }
 
   /* The left pad on a board that started without notes: write one, or take it
@@ -2174,23 +2221,26 @@
       b.classList.toggle('focused', focusing && S.focus === d);
       b.querySelector('.left').textContent = placed >= 9 ? '' : (9 - placed);
     });
-    /* The marking pad reads back the selection: a key is lit when every
-       selected square that has that note already carries the mark, which is
-       also exactly when pressing it would take the mark off. Out when no
-       selected square has the note at all, because the press would do nothing. */
-    const jots = S.own && !S.capture, markSet = S.pencil === 'hi' ? S.hi : S.off;
-    padMark.classList.toggle('jotmode', jots && S.pencil === 'off');
-    padMark.classList.toggle('himode', S.pencil === 'hi');
+    /* The marking pad reads back the selection: a key wears a mark when every
+       selected square that has that note already carries it, which is also
+       exactly when pressing it would take the mark off. It wears both kinds
+       whichever button is on, because a tap and a hold are both to hand. Out
+       when no selected square has the note at all, because the press would do
+       nothing. */
+    const jots = S.own && !S.capture, open = S.sel.filter(i => !S.grid[i]);
+    padMark.classList.toggle('jotmode', jots);
     padMark.classList.toggle('rubmode', S.pencil === 'erase');
     padPen.classList.toggle('rubmode', S.pencil === 'erase');
     [...padMark.children].forEach((b, k) => {
       const d = k + 1;
       const writes = jots && S.pencil === 'off';
-      const cells = S.sel.filter(i => !S.grid[i] && (writes || S.notes[i].has(d)));
+      const cells = open.filter(i => writes || S.notes[i].has(d));
       /* Nothing to light in Rub: the press takes the note away rather than
          toggling a mark, so there is no state to read back. */
+      const among = jots ? open : cells;
       b.classList.toggle('noted', S.pencil !== 'erase' &&
-        cells.length > 0 && cells.every(i => (writes ? S.notes : markSet)[i].has(d)));
+        among.length > 0 && among.every(i => (jots ? S.notes : S.off)[i].has(d)));
+      b.classList.toggle('hi', S.pencil !== 'erase' && violet(cells, d));
       b.classList.toggle('done', focusing);
       b.classList.toggle('out', !focusing && !cells.length);
       b.setAttribute('aria-disabled', !focusing && !cells.length);
@@ -2199,8 +2249,8 @@
        Autofill takes the room Autoclear leaves, and Autoclear has nothing to
        go on. */
     $('bOff').textContent = jots ? 'Write' : 'Cross off';
-    $('bOff').title = jots ? 'Write — put a note in a square, or take it out again'
-      : 'Cross off — a real elimination, drawn rather than deleted. Cross it again to put it back.';
+    $('bOff').title = jots ? 'Write — a tap on the left pad puts a note in a square, or takes it out again. Hold a key to highlight.'
+      : 'Cross off — a tap on the left pad is a real elimination, drawn rather than deleted. Tap again to put it back. Hold a key to highlight.';
     $('bAutofill').classList.toggle('stretch', jots);
     $('bAutoclear').hidden = S.capture || jots;
     $('capMark').textContent =
@@ -2219,8 +2269,8 @@
         : S.pencil === 'erase'
           ? 'Left pad removes a note, right pad a digit'
           : S.sel.length === 1
-            ? 'Left pad ' + (S.pencil === 'hi' ? 'highlights' : jots ? 'writes' : 'crosses off') +
-              ' a note, right a digit'
+            ? S.pencil === 'hi' ? 'Left pad highlights a note, right a digit'
+              : 'Left pad: tap ' + (jots ? 'writes a note' : 'crosses off') + ', hold highlights'
             : 'Left pad ' + (jots ? 'notes' : 'marks') + ' all ' + S.sel.length + '. Tap here to clear';
 
     $('bAutoclear').setAttribute('aria-pressed', S.autoclear);
@@ -3075,6 +3125,8 @@
     const dig = /^Digit([1-9])$/.exec(e.code || '') ||
       (/^[1-9]$/.test(e.key) && /^Numpad([1-9])$/.exec(e.code || ''));
     if (dig) {
+      /* A key held down repeats, and would put a mark on and off again. */
+      if (e.repeat) { e.preventDefault(); return; }
       const b = (e.shiftKey ? padMark : padPen).children[+dig[1] - 1];
       pressing(b, () => { if (e.shiftKey) mark(+dig[1]); else press(+dig[1], true); });
       if (!b.dataset.fx) Mo.play(b, 'press');

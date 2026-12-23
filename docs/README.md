@@ -434,11 +434,17 @@ The pen writes into one square and refuses a multiple selection rather than obli
 digit in two selected squares is never a legal position, so obeying would only ever make a board to
 undo. The left pad is the one that takes several at once.
 
-**Three things the left pad can do**, chosen with the mode buttons and named in the caption above
-the pad:
+**On the left pad a tap crosses off and a hold highlights**, and the same again takes it back. The hold
+(400ms) lands while the finger is still down, so you see it; a finger that moves is scrolling and does
+neither. The buttons are there to do it by hand, or for a run of highlights: they choose what a *tap*
+does, and the caption above the pad names it. A hold highlights whichever is on, so that it can never cross
+something off. A key wears both marks as the squares do, violet or struck through, so it shows what a tap
+and a hold would each undo. A square can't show a highlight on a note that is crossed off, so highlighting
+one brings the note back. With several squares selected that is only when it is crossed off in all of
+them; otherwise the ones still in are highlighted and the rest stay out.
 
-| Mode | The left pad | The right pad |
-|------|--------------|---------------|
+| Mode | A tap on the left pad | The right pad |
+|------|-----------------------|---------------|
 | **Cross off** | Strikes a note out. A real elimination — the coach reads notes *minus* crossed-off — but drawn rather than deleted, so crossing it again puts it back | Writes the digit |
 | **Highlight** | Marks a note in violet, changing nothing about the position | Writes the digit |
 | **Erase** | Removes the note outright | Takes back a digit you wrote and gives the square its notes again |

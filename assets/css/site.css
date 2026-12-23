@@ -1241,21 +1241,26 @@ body > div > footer p{max-width:100ch;margin:0}
    also outranks the wide-screen .pad .key font size. */
 #padMark .key{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font-size:13px;padding:4px}
 #padMark .key .slot{grid-column:var(--c);grid-row:var(--r);line-height:1}
-#padMark .key.noted .slot{text-decoration:line-through}
-#padMark.himode .key.noted .slot{text-decoration:none}
+/* Struck through only where it is crossed off. A note you wrote yourself is in,
+   and so is every mark on the check page. */
+#padMark:not(.jotmode) .key.noted .slot{text-decoration:line-through}
 /* The corner dot would sit on top of the 3's slot. The filled key already
    carries the state, and its fill differs from the bare key in lightness,
    not only in hue. */
 #padMark .key.noted::before{display:none}
+/* Held rather than tapped, and iOS answers a long press by selecting the nearest
+   words it can. */
+.padrow,.padlabel{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 /* Each state wears what it wears on the board, or the pad is telling you a
    different story from the square. Crossed off is the pencil grey and the
    strike; highlighted is the violet. */
 .padmark .key.noted{
   background:var(--b-noted);border-color:var(--b-noted);color:var(--b-noted-ink);
-  border-style:solid;font-weight:500;text-decoration:line-through;
+  border-style:solid;font-weight:500;
 }
-.padmark.himode .key.noted{
-  background:var(--b-hi);border-color:var(--b-hi);color:var(--b-hi-ink);text-decoration:none;
+.padmark .key.hi{
+  background:var(--b-hi);border-color:var(--b-hi);color:var(--b-hi-ink);
+  border-style:solid;font-weight:500;
 }
 /* In Erase both pads take something away rather than putting it on, so both
    wear the same warning edge — the keys carry no state, because there is none

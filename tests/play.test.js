@@ -29,6 +29,48 @@ test('cross a note off, and undo it', async t => {
   assert.equal(await label(page, 2), before);
 });
 
+test('a key is struck through for a note crossed off, never for one written', async t => {
+  const struck = (page, key) => page.$eval(key, e => [e, ...e.children].some(x => getComputedStyle(x).textDecorationLine.includes('line-through')));
+  const play = await visit(t, GAME), check = await visit(t, 'check.html');
+  await play.click('#sq2');
+  await play.click('#padMark .key:nth-child(1)');
+  assert.equal(await struck(play, '#padMark .key.noted'), true);
+  await check.click('#sq2');
+  await check.click('#pad .key:nth-child(1)');
+  assert.equal(await struck(check, '#pad .key.noted'), false);
+});
+
+/* Real touch input: what a phone does with a long press is the whole question. */
+test('on the left pad a tap crosses off and a hold highlights, and each takes itself back', async t => {
+  const page = await visit(t, GAME, PHONE), cdp = await page.context().newCDPSession(page);
+  const press = async (ms, slide = 0) => {
+    const b = await page.locator('#padMark .key:nth-child(1)').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    const touch = (type, at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [at] : [] });
+    await touch('touchStart', { x, y });
+    if (slide) await touch('touchMove', { x: x + slide, y });
+    await page.waitForTimeout(ms);
+    const during = await marks();
+    await touch('touchEnd');
+    await page.waitForTimeout(60);
+    return during;
+  };
+  const marks = async () => {
+    const at = await stored(page, 'ast:position');
+    return (at && at.off[2].includes(1) ? 'off ' : '') + (at && at.hi[2].includes(1) ? 'hi' : '');
+  };
+  await page.tap('#sq2');
+  await press(60); assert.equal(await marks(), 'off ', 'a tap crosses off');
+  await press(60); assert.equal(await marks(), '', 'and puts it back');
+  assert.equal(await press(600), 'hi', 'a hold highlights before you let go');
+  assert.equal(await marks(), 'hi', 'and letting go adds nothing');
+  await press(600); assert.equal(await marks(), '', 'a second hold takes it off');
+  await press(60); await press(600); assert.equal(await marks(), 'hi', 'a hold brings a crossed-off note back');
+  await press(600, 30); assert.equal(await marks(), 'hi', 'a finger that moves does neither');
+  await page.tap('#bHi');
+  await press(60); assert.equal(await marks(), '', 'the button makes a tap highlight');
+  await press(600); assert.equal(await marks(), 'hi', 'and a hold still does');
+});
+
 test('the coach finds a move, explains it and plays it', async t => {
   const page = await visit(t, GAME);
   assert.ok(await page.locator('#chips .chip').count() > 0);
