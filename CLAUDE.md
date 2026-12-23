@@ -67,7 +67,8 @@ only at the end, so a killed run leaves `bank.json` intact.
 - **A tap and a hold on the left pad**: `tapOrHold()` in `assets/js/trainer.js`. The same goes for testing it. A hold
   always highlights and the buttons choose what a tap does.
 - **Two of a digit highlighted cross off the rest**: `ruleOut()` in `assets/js/trainer.js`, called only when a highlight
-  goes on. `S.pairs` is its switch in Settings. On a board of your own notes (`S.own`) it rubs out, as nothing is
+  goes on. The two have to be in one box: it clears that, and the row or column if they are in line, and never pairs a
+  square with one in another box. `S.pairs` is its switch in Settings. On a board of your own notes (`S.own`) it rubs out, as nothing is
   crossed off there.
 - **Connector colours**: `lines()` in `tools/mini.py` and `lineColours()` in `assets/js/core.js`.
   Both also put `pathLength="1"` on solid lines, which is what the drawing effect needs.

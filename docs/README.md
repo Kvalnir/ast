@@ -452,13 +452,14 @@ changing any of it.
 | Mode | A tap on the left pad | The right pad |
 |------|-----------------------|---------------|
 | **Cross off** | Strikes a note out. A real elimination — the coach reads notes *minus* crossed-off — but drawn rather than deleted, so crossing it again puts it back | Writes the digit |
-| **Highlight** | Marks a note in violet. Two of a digit in one row, column or box cross off the rest of them there | Writes the digit |
+| **Highlight** | Marks a note in violet. Two of a digit in one box cross off the rest of them there, and along the line they share | Writes the digit |
 | **Erase** | Removes the note outright | Takes back a digit you wrote and gives the square its notes again |
 
-**Highlight two of a digit in a row, column or box and the rest of them there are crossed off.** The two say
-the digit is one of them. It happens in everything the two share, so two in a line inside a box clear the
-line and the box, which is a pointing pair and a claiming one at once, and the corners of an X-Wing clear
-its lines as you mark them. Three or more do the same, selected together; one at a time, the second would
+**Highlight two of a digit in a box and the rest of them there are crossed off.** The two say the digit is
+one of them. Where they are in one row or column, the rest along that go too, so it is a pointing pair and
+a claiming one at once. Two in a line but in different boxes do nothing. They did for a day, and a pair in
+one box above a pair in another was read as two more pairs down the columns, which cleared a third box
+nobody had looked at. Three or more do the same, selected together; one at a time, the second would
 cross the third off, and a hold on that brings it back. It is `ruleOut()`, and it takes your word for it: nothing
 checks that the two you chose were the only two, any more than when you cross notes off by hand. **Check my
 notes** will say if a true digit went. **Autoclear** goes on to fill what it forces, in the boxes the notes

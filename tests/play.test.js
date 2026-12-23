@@ -80,7 +80,7 @@ test('two of a digit highlighted cross off the rest of them there, in one Undo',
   await page.keyboard.press('Shift+2');
   const one = await stored(page, 'ast:position');
   assert.deepEqual(one.off.flat(), [], 'one on its own crosses nothing off');
-  /* r1c3 and r2c3 share column 3 and box 1. */
+  /* r1c3 and r2c3 share box 1 and column 3. */
   const rest = [...Array(81).keys()].filter(i => i !== 2 && i !== 11 && one.notes[i].includes(2) &&
     (i % 9 === 2 || (i % 9 < 3 && i < 27)));
   assert.ok(rest.length > 0);
@@ -92,12 +92,40 @@ test('two of a digit highlighted cross off the rest of them there, in one Undo',
     return { hi: now.hi[11], off: now.off.map((v, i) => (v.length ? i : -1)).filter(i => i >= 0) };
   };
   assert.deepEqual(await second(), { hi: [2], off: rest });
-  assert.match(await page.textContent('#cNote'), /The highlighted 2s have column 3 and box 1 covered/);
+  assert.match(await page.textContent('#cNote'), /The highlighted 2s have box 1 and column 3 covered/);
   await page.click('#bUndo');
   const back = await stored(page, 'ast:position');
   assert.deepEqual([back.off.flat(), back.hi], [[], one.hi]);
   await page.uncheck('#sPairs');
   assert.deepEqual(await second(), { hi: [2], off: [] }, 'switched off');
+});
+
+/* It once paired squares down a column too, and cleared the box at the end of it. */
+test('a pair in one box and a pair in the next, in the same columns, leave the third box alone', async t => {
+  for (const together of [true, false]) {
+    const page = await visit(t, GAME);
+    await page.click('#bAutoclear');
+    await page.keyboard.press('n');
+    const twos = async () => {
+      const { off } = await stored(page, 'ast:position');
+      return off.map((v, i) => (v.includes(2) ? i : -1)).filter(i => i >= 0);
+    };
+    /* r2c2 and r2c3, then r4c2 and r4c3. */
+    for (const pair of [[10, 11], [28, 29]]) {
+      await page.keyboard.press('Escape');
+      for (const i of pair) {
+        if (!together) await page.keyboard.press('Escape');
+        await page.click('#sq' + i, { modifiers: ['Shift'] });
+        if (!together || i === pair[1]) await page.keyboard.press('Shift+2');
+      }
+    }
+    const { hi, notes, grid } = await stored(page, 'ast:position'), box = i => Math.floor(i / 27) * 3 + Math.floor(i % 9 / 3);
+    assert.deepEqual([10, 11, 28, 29].map(i => hi[i]), [[2], [2], [2], [2]]);
+    const rest = notes.map((v, i) => i).filter(i => !grid[i] && notes[i].includes(2) && !hi[i].includes(2) &&
+      ([1, 3].includes(Math.floor(i / 9)) || [0, 3].includes(box(i))));
+    assert.deepEqual(await twos(), rest, together ? 'both at once' : 'one at a time');
+    assert.ok([64, 65, 73, 74].every(i => notes[i].includes(2)), 'box 7 has 2s in those columns to lose');
+  }
 });
 
 test('the coach finds a move, explains it and plays it', async t => {
