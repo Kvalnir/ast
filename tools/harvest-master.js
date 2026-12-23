@@ -30,7 +30,7 @@
 
   function harvest(C, T, M, bank, opts) {
     opts = opts || {};
-    const WANT_YES = opts.yes || 9;      // six for the gallery, three for the lesson
+    const WANT_YES = opts.yes || 9;      // six for the gallery, and three to spare
     const WANT_NO = opts.no || 4;
     const PASSES = opts.passes || 8;
     const { ROWS, COLS, BOXES, UNITS, PEERS, rowOf, colOf, boxOf, cellName } = C;
@@ -352,7 +352,7 @@
       xy_chain: nearXyChain, aic: nearAic
     };
     /* BUG+1 has no near miss worth drawing and no figure worth drawing either:
-       both are claims about all sixty-odd unsolved squares at once. It is
+       both are claims about every unsolved square at once. It is
        taught on the lesson page and detected in the trainer, and the gallery
        says so rather than faking an exercise. */
     const IDS = ['unique_rect', 'bug', 'finned', 'kite', 'empty_rect', 'colouring',
@@ -494,8 +494,9 @@
     require(path.join(dir, 'assets/js/master.js'));
     const bank = JSON.parse(fs.readFileSync(path.join(dir, 'tools/bank.json'), 'utf8'));
     const data = harvest(global.SudokuCore, global.SudokuTech, global.SudokuMaster, bank);
-    /* BUG+1 has no drill, so only the lesson draws it, and four is plenty. */
-    data.yes.bug = data.yes.bug.slice(0, 4);
+    /* Nothing draws a BUG+1: the lesson has a board of its own and the gallery
+       only says why there is no exercise. */
+    delete data.yes.bug;
     process.stderr.write(JSON.stringify(data.meta, null, 1) + '\n');
     process.stdout.write(JSON.stringify({ yes: data.yes, no: data.no }));
   } else {

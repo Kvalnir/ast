@@ -66,7 +66,7 @@ def spot_html(inst, ok):
         warm = '<b>No.</b> ' + (miss if re.match(r"r\dc\d", miss) else miss[0].upper() + miss[1:]) + '.'
     return ('<figure class="spot" data-state="hidden">'
             '<button class="spotbtn" type="button" aria-expanded="false">'
-            '<span class="sr">Show the answer for this position:</span>%s</button>'
+            '<span class="sr-only">Show the answer for this position:</span>%s</button>'
             '<figcaption class="figcap"><span class="cold">%s</span>'
             '<span class="warm %s">%s</span></figcaption></figure>'
             % (mini(figure(inst, ok), timed=True), cold, "yes" if ok else "no", warm))

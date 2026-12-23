@@ -350,6 +350,38 @@ test('on the check board too, a digit gives back the marks it took', async t => 
   assert.equal(await marks(0), '13', 'taken out');
 });
 
+test('Alt and an arrow is the browser’s, and a key held down counts once, on both boards', async t => {
+  for (const where of [GAME, 'check.html']) {
+    const page = await visit(t, where), picked = () => page.$$eval('.sq.sel', all => all.map(q => Number(q.dataset.i)));
+    await page.click('#sq2');
+    const left = await page.evaluate(() => {
+      const e = new KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true, bubbles: true, cancelable: true });
+      return document.body.dispatchEvent(e);
+    });
+    assert.deepEqual([left, await picked()], [true, [2]], where);
+    await page.keyboard.down('Shift');
+    for (let k = 0; k < 4; k++) await page.keyboard.down('1');
+    await page.keyboard.up('1');
+    await page.keyboard.up('Shift');
+    const marked = await page.$eval('#sq2', q => !!q.querySelector('.nt.on:not(.xoff)') && q.querySelector('.nt').className);
+    assert.match(marked, where === GAME ? /xoff/ : /\bon\b/, where);
+  }
+});
+
+test('nothing on the record takes the board while a puzzle is being typed in', async t => {
+  const page = await visit(t, GAME);
+  await page.evaluate(() => { for (let k = 0; k < 3; k++) SudokuGame.helped('asked', ['naked_pair']); });
+  await page.reload();
+  await page.evaluate(() => { document.getElementById('record').open = true; });
+  const all = page.locator('#record .rowdo');
+  assert.ok(await all.count() > 0, 'there is one to press');
+  assert.equal(await all.first().isDisabled(), false);
+  await page.evaluate(() => document.getElementById('bCapture').click());
+  assert.equal(await all.first().isDisabled(), true);
+  await page.click('#bCapCancel');
+  assert.equal(await all.first().isDisabled(), false);
+});
+
 test('the coach finds a move, explains it and plays it', async t => {
   const page = await visit(t, GAME);
   assert.ok(await page.locator('#chips .chip').count() > 0);

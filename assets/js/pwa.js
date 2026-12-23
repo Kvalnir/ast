@@ -78,6 +78,9 @@
   function offerUpdate(worker) {
     updateShown = true;
     bar('A new version of the site is ready.', 'Reload', function () {
+      // Another tab may have let it in already, or a newer one has replaced it.
+      // Nothing is left to wait for then, and no `controllerchange` to come.
+      if (worker.state !== 'installed') { window.location.reload(); return; }
       accepted = true;
       worker.postMessage({ type: 'SKIP_WAITING' });
     });

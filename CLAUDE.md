@@ -48,6 +48,9 @@ only at the end, so a killed run leaves `bank.json` intact.
   The bank's "needs" tags come from the Python walk and the coach walks the JS one; a detector
   written on one side and never called on the other is how the coach went four months without
   seeing a hidden triple.
+- **How the check board reads the squares**: `audit()` in `techniques.js` and `master.js`, through `bestReading()` in
+  `core.js`, which tries every reading and keeps the best. Where squares can be read two ways (which digit, rows or
+  columns, which ends), ask `choose()` and never take the first. A *no* means every one failed.
 - **Difficulty tiers**: `tier_of()` in `tools/bank.py` and `tierOf()` in `assets/js/import.js`
   are the same rule twice. Change both. (The trainer and the maker's worker both read the JS one.)
 - **The difficulties, today's puzzle and the record**: `assets/js/game.js` (`SudokuGame`). `LEVELS` is

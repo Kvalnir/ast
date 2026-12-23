@@ -735,9 +735,10 @@ def wing_cells(inst, ok):
 def geometry(inst):
     kind, mv, s = inst["kind"], inst["mv"], inst["s"]
     k = lambda i: key(i)
+    # No line along a row of full squares: it goes through every digit it passes
+    # and looks like crossing them out. The amber says which squares they are.
     if kind in ("pointing", "claiming", "naked_2", "naked_3", "hidden_2"):
-        b = sorted(mv["base"])
-        return [seg(k(b[0]), k(b[-1]))]
+        return []
     if kind == "xy_wing":
         # Three squares, two marks each, and the marks are the whole argument.
         return [trim(seg(k(mv["pivot"]), k(w))) for w in mv["wings"]]
@@ -882,7 +883,7 @@ def spot_html(inst, ok):
     warm = warm_cap(inst, ok)
     return ('<figure class="spot" data-state="hidden">'
             '<button class="spotbtn" type="button" aria-expanded="false">'
-            '<span class="sr">Show the answer for this position:</span>%s</button>'
+            '<span class="sr-only">Show the answer for this position:</span>%s</button>'
             '<figcaption class="figcap">'
             '<span class="cold">%s</span>'
             '<span class="warm %s">%s</span>'

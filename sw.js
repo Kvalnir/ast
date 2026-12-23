@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v92';  // v92: a digit gives back the notes it took, two held together are the pair, and the checks can be acted on
+const VERSION = 'v93';  // v93: Check tries every reading of a pattern before it says no, and its W-Wing no longer says yes to a false one
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

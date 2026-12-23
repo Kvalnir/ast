@@ -67,7 +67,7 @@ Both tiers are finished and in service — nothing here is a sketch or a stub.
   checked to be one you would need, with no cheaper technique on the board striking the same marks.
 - **A game.** A year of daily puzzles was made and checked: 365 of 365 found, no two alike, the slowest
   about a second on a laptop. Any other new puzzle is usually ready in well under a second.
-- **Offline:** 37 files precached, both tiers, the fonts included, no lazy loading.
+- **Offline:** 41 files precached, both tiers, the fonts included, no lazy loading.
 
 What is deliberately absent is a short list, and it is in *Notes on scope*: sets (almost locked
 sets, Sue de Coq, death blossom), grouped and finned chains, and search. Each is rarer than the
@@ -256,7 +256,7 @@ the network off. Hold the icon down for **New game** (`trainer.html#new`), **Tod
 Two things worth knowing:
 
 - **Everything is precached on the first visit** — all eight pages, the two stylesheets, the four
-  font files, all fifteen scripts, the manifest and the seven icons: 37 files. Both tiers work
+  font files, all nineteen scripts, the manifest and the seven icons: 41 files. Both tiers work
   offline, and so do new puzzles, which are made on the device; there is no lazy loading to go wrong later.
 - **A visit is one version from end to end.** Pages come out of that cache like everything else,
   not off the network. They used to be fetched fresh while the scripts and styles came from the
@@ -920,8 +920,9 @@ python3 master_gallery.py     # ../master-gallery.html
 node check-lessons.js         # after changing any lesson's board: is it what the lesson says it is?
 ```
 
-The three master generators read `master-examples.json` and do no detecting of their own, so
-redrawing those pages needs nothing but Python. Re-harvesting needs node — or, with none to hand,
+The three master generators do no detecting of their own: the gallery draws `master-examples.json`,
+and the lessons and the cheat sheet draw `master-lessons.json`. So redrawing those pages needs
+nothing but Python. Re-harvesting needs node — or, with none to hand,
 a browser: load the four scripts and `tools/harvest-master.js` on a page and call
 `harvestMaster(SudokuCore, SudokuTech, SudokuMaster, SUDOKU_BANK)`. The JSON is committed precisely
 so that this is a rare errand.
@@ -1077,7 +1078,7 @@ SEED=9 PRESSES=200 node --test rules.test.js   # other presses, and more of them
 | | |
 |---|---|
 | `files.test.js` | `VERSION` went up if a kept file changed; the precache list is complete; every page has the same policy and nothing it blocks; no name used twice in a script; the colours are in both themes, and the one `scan.js` looks for is still the board's; the six generated pages match their generators |
-| `engine.test.js` | the bank, solved by the coach with every step checked; the lessons' boards; merging two copies |
+| `engine.test.js` | the bank, solved by the coach with every step checked; the check board's audits against what the coach finds; the lessons' boards; merging two copies |
 | `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on the left pad, two highlighted crossing off the rest and how far that goes, a slip put right, Check my notes, Catch me up, Restart, the coach, coming back, looking back, copies, and picking squares by touch |
 | `rules.test.js` | the board against a second reading of its rules, on random presses: every square after each one, the left pad's keys before it, Undo, Redo and coming back |
 | `shot.test.js` | boards read out of pictures, drawn by the test in three styles, and this site's own: plain, marked up, as Windows draws it, and with a hint drawn on it |
@@ -1186,6 +1187,20 @@ fish, a hidden pair or a locked candidate cannot: their trigger is a count over 
 the honest answer is *the rest checks out, and here is the count only your grid can make*. A tool
 that reported those as ok would be guessing, and guessing confidently is the exact failure the page
 exists to fix.
+
+**A no means every way of reading them fails.** The same squares can often be read more than one
+way: they share a 2 and a 5, or the two are in one row and one box, or either pair of lines could be
+the X-Wing's base. `bestReading()` in `core.js` goes through an audit once for each and keeps the
+best answer, and says which digit it was about when there were several. Until v93 the audits took the first
+reading there was, usually the lowest digit, so on a board with everything filled in a good third
+of the pointing pairs there really are came back *no*. And a W-Wing whose link had a third spot in
+one of its own squares came back *yes*, striking a digit that was right: whatever is in the unit
+counts against a strong link, a square of the pattern as much as any.
+
+Checked in both directions, on a couple of thousand puzzles made for it and played to the wall:
+everything the coach found was handed to `audit`, alone and with the rest of the board typed in, and
+none came back *no*; and squares picked at random never got a *yes* that struck a true digit. The
+short version of it is in `tests/engine.test.js`.
 
 Type more of the position in and the assumptions resolve — a mark that contradicts one turns it
 from unchecked to false, and a unit you fill in completely turns it into a tick. That is the right

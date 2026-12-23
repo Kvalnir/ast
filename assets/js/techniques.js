@@ -590,7 +590,8 @@
      board takes a digit's marks off every square seeing it and refuses new
      ones, so no mark here ever argues with a digit. */
 
-  function audit(notes, id, sel, grid) {
+  const audit = (notes, id, sel, grid) => C.bestReading(choose => reading(notes, id, sel, grid, choose));
+  function reading(notes, id, sel, grid, choose) {
     const marked = [];
     for (let i = 0; i < 81; i++) if (notes[i] && notes[i].size) marked.push(i);
     const src = (sel && sel.length ? sel.slice() : marked.slice());
@@ -601,7 +602,7 @@
     const R = {
       id, name: NAME[id], cells, unmarked: src.filter(i => !(notes[i] && notes[i].size)),
       conditions: [], kills: [], zone: [], digits: [], lines: [], pivot: null,
-      wings: [], roof: [], units: [], zoneText: '', note: ''
+      wings: [], roof: [], units: [], also: [], zoneText: '', note: ''
     };
     /* A square reference keeps its lower-case r — `R5c7` is not how this site
        writes one — and everything else takes a capital, because these are
@@ -614,6 +615,7 @@
     const done = () => {
       R.verdict = R.conditions.some(c => c.state === 'bad') ? 'no'
         : R.conditions.some(c => c.state === 'assume') ? 'maybe' : 'yes';
+      if (R.verdict === 'no' && R.also.length) R.note = 'It isn’t one on the ' + R.also.join(' or the ') + ' either.';
       const seen = new Set();
       R.zone = R.zone.filter(i => (seen.has(i) ? false : (seen.add(i), true)));
       const kseen = new Set();
@@ -658,6 +660,16 @@
     const blanks = (u, skip, ds) => u.filter(i => skip.indexOf(i) < 0 &&
       !(notes[i] && notes[i].size) && [].concat(ds).some(d => open(i, d)));
 
+    /* The digit they are being read for, where they could be read for several. */
+    const oneOf = ds => {
+      const d = choose(() => ds), rest = ds.filter(x => x !== d);
+      R.digits = [d];
+      R.also = rest;
+      return d;
+    };
+    const alsoShared = () => (R.also.length ? ' (they also share the ' + R.also.join('/') + '; the ' + R.digits[0] +
+      ' is the one checked below)' : '');
+
     if (R.unmarked.length) return none('There’s nothing to check in ' +
       (cells.length ? 'some of those squares.' : 'those squares.'),
       listc(R.unmarked) + ' ' + plural(R.unmarked.length, 'has no marks in it', 'have no marks in them') +
@@ -679,6 +691,9 @@
       if (big.length) { bad(listc(big) + ' ' + plural(big.length, 'holds', 'hold') + ' more than ' +
         n + ' marks (' + big.map(digitsOf).join(', ') + '), and a square with more marks than the ' +
         'pattern has digits can never be part of one.'); return done(); }
+      const lone = cells.filter(i => notes[i].size === 1);
+      if (lone.length) { bad(listc(lone) + ' ' + plural(lone.length, 'has', 'have') + ' only one mark, so ' +
+        plural(lone.length, 'that square is', 'those squares are') + ' settled: write the digit in.'); return done(); }
       ok('Each holds ' + (n === 2 ? 'two marks' : 'two or three marks') + '.');
       const union = new Set();
       cells.forEach(i => notes[i].forEach(d => union.add(d)));
@@ -713,33 +728,38 @@
       const live = [];
       for (let a = 0; a < both.length; a++) for (let b = a + 1; b < both.length; b++) {
         const pair = [both[a], both[b]];
-        const clash = [];
-        su.forEach(u => pair.forEach(d => witness(u, d, cells).forEach(i => clash.push([d, i]))));
-        live.push({ pair: pair, clash: clash });
+        /* One unit is enough. Two squares can share a line and a box, and a pair
+           hidden in the line owes nothing to what else is in the box. */
+        const ways = su.map(u => ({
+          u, clash: [].concat(...pair.map(d => witness(u, d, cells).map(i => [d, i]))), blank: blanks(u, cells, pair).length
+        }));
+        const fits = ways.filter(w => !w.clash.length);
+        live.push({ pair, ways, fits, sure: fits.filter(w => !w.blank) });
       }
-      const clean = live.filter(x => !x.clash.length);
+      const clean = live.filter(x => x.fits.length);
       if (!clean.length) {
-        const c = live[0].clash[0];
-        bad('The ' + c[0] + ' also fits ' + cellName(c[1]) + ' in ' + su.map(unitName).join(' and ') +
-          ', so ' + (live.length > 1 ? 'no two of these digits are' : 'the pair is') +
+        bad(live[0].ways.map(w => 'the ' + w.clash[0][0] + ' also fits ' + cellName(w.clash[0][1]) + ' in ' + unitName(w.u)).join(', and ') +
+          ', so ' + (live.length > 1 ? 'no two of these digits are' : 'the pair isn’t') +
           ' limited to these two squares.');
         return done();
       }
-      const pick = clean[0];
+      const pick = clean.find(x => x.sure.length) || clean[0];
       R.digits = pick.pair;
       ok('Both squares can take ' + pick.pair.join(' and ') + '.');
-      if (clean.length > 1) assume('These two share ' + both.join('/') + ', so ' + clean.length +
-        ' different pairs still fit what you’ve typed. Write in the rest of ' + unitName(su[0]) +
-        ' and only one will be left; ' + pick.pair.join('/') + ' is the one checked below.');
-      su.forEach(u => {
-        const unknown = blanks(u, cells, pick.pair);
-        if (unknown.length) assume(pick.pair.join(' and ') + ' must have nowhere else to go in ' +
-          unitName(u) + '. ' + unknown.length + ' ' + plural(unknown.length, 'square', 'squares') +
-          ' there ' + plural(unknown.length, 'is', 'are') + ' still blank here, and checking ' +
-          plural(unknown.length, 'it', 'them') + ' is the whole move.');
-        else ok(pick.pair.join(' and ') + ' have nowhere else to go in ' + unitName(u) + ', and what you typed shows it.');
-        R.units.push(u);
-      });
+      if (pick.sure.length) {
+        ok(pick.pair.join(' and ') + ' have nowhere else to go in ' + unitName(pick.sure[0].u) + ', and what you typed shows it.');
+        R.units.push(pick.sure[0].u);
+      } else {
+        if (clean.length > 1) assume('These two share ' + both.join('/') + ', so ' + clean.length +
+          ' different pairs still fit what you’ve typed. Write in the rest of ' + unitName(pick.fits[0].u) +
+          ' and at most one will be left; ' + pick.pair.join('/') + ' is the one checked below.');
+        const n = pick.fits.map(w => w.blank), all = n.reduce((x, y) => x + y, 0);
+        assume(pick.pair.join(' and ') + ' must have nowhere else to go in ' + pick.fits.map(w => unitName(w.u)).join(' or in ') +
+          (n.length > 1 ? '; either is enough' : '') + '. ' + n.map((x, k) => x + ' ' + plural(x, 'square', 'squares') +
+          (n.length > 1 ? ' of ' + unitName(pick.fits[k].u) : ' there')).join(' and ') + ' ' + plural(all, 'is', 'are') +
+          ' still blank here, and checking ' + plural(all, 'it', n.length > 1 ? 'one lot' : 'them') + ' is the whole move.');
+        pick.fits.forEach(w => R.units.push(w.u));
+      }
       cells.forEach(i => notes[i].forEach(d => {
         if (pick.pair.indexOf(d) < 0) R.kills.push({ cell: i, digit: d });
       }));
@@ -767,11 +787,8 @@
       const ds = common(cells);
       if (!ds.length) { bad('They don’t share a digit (' + cells.map(digitsOf).join(', ') +
         '), and this pattern is about one digit.'); return done(); }
-      const d = ds[0];
-      R.digits = [d];
-      ok('Every one of them can take the ' + d +
-         (ds.length > 1 ? ' (they also share the ' + ds.slice(1).join('/') + '; the ' + d +
-          ' is the one checked below)' : '') + '.');
+      const d = oneOf(ds);
+      ok('Every one of them can take the ' + d + alsoShared() + '.');
       const home = id === 'pointing' ? bx : line;
       const out = id === 'pointing' ? line : bx;
       const homeName = id === 'pointing' ? 'box ' + (bs[0] + 1) : unitName(line);
@@ -802,9 +819,8 @@
           ', and you’ve marked ' + cells.length + '.'); return done(); }
       const ds = common(cells);
       if (!ds.length) { bad('They don’t share a digit, and this pattern is about one digit.'); return done(); }
-      const d = ds[0];
-      R.digits = [d];
-      ok('All ' + cells.length + ' squares can take the ' + d + '.');
+      const d = oneOf(ds);
+      ok('All ' + cells.length + ' squares can take the ' + d + alsoShared() + '.');
       const rs = [...new Set(cells.map(rowOf))].sort((a, b) => a - b),
             cls = [...new Set(cells.map(colOf))].sort((a, b) => a - b);
       if (rs.length !== size || cls.length !== size) {
@@ -818,14 +834,15 @@
       if (perRow.some(g => g.length < 2) && perCol.some(g => g.length < 2)) {
         bad('One of the lines has only one of your squares, so the pattern doesn’t work in ' +
           'either direction.'); return done(); }
-      /* Which way round is it? Rows as the base unless a mark you typed rules
-         that out — and the other reading gets named either way, because a fish
-         read backwards deletes from the wrong lines. */
+      /* Which way round is it? Rows as the base, unless a mark you typed rules
+         that out or the columns are the ones you copied in full. The other
+         reading gets named either way, because a fish read backwards deletes
+         from the wrong lines. */
       const rowClash = rs.some(r => witness(ROWS[r], d, cells).length);
       const colClash = cls.some(c => witness(COLS[c], d, cells).length);
-      const useRows = !rowClash && !perRow.some(g => g.length < 2);
-      const useCols = !colClash && !perCol.some(g => g.length < 2);
-      if (!useRows && !useCols) {
+      const rowsFit = !rowClash && !perRow.some(g => g.length < 2);
+      const colsFit = !colClash && !perCol.some(g => g.length < 2);
+      if (!rowsFit && !colsFit) {
         const r = rs.filter(x => witness(ROWS[x], d, cells).length)[0];
         const c = cls.filter(x => witness(COLS[x], d, cells).length)[0];
         const line = r !== undefined ? ROWS[r] : COLS[c];
@@ -834,6 +851,7 @@
           'most common false alarm there is.');
         return done();
       }
+      const useRows = choose(() => [rowsFit && 'rows', colsFit && 'columns'].filter(Boolean)) === 'rows';
       const base = useRows ? rs.map(r => ROWS[r]) : cls.map(c => COLS[c]);
       const cross = useRows ? cls.map(c => COLS[c]) : rs.map(r => ROWS[r]);
       R.units = base;
@@ -856,7 +874,8 @@
          panel answering a question you did not ask. If your own marks ruled a
          direction out, that is the first thing said. */
       let flip = '';
-      if (!useRows) {
+      if (!useRows && rowsFit) flip = 'The rows still have blank squares in them, so this is taken by columns. ';
+      else if (!useRows) {
         const r = rs.filter(x => witness(ROWS[x], d, cells).length)[0];
         flip = r !== undefined
           ? 'The rows can’t be the starting lines: you’ve typed another ' + d + ' in ' + unitName(ROWS[r]) +
@@ -876,9 +895,8 @@
         cells.length + '.'); return done(); }
       const ds = common(cells);
       if (!ds.length) { bad('They don’t share a digit, and a skyscraper is about one digit.'); return done(); }
-      const d = ds[0];
-      R.digits = [d];
-      ok('Four squares, all able to take the ' + d + '.');
+      const d = oneOf(ds);
+      ok('Four squares, all able to take the ' + d + alsoShared() + '.');
       let found = null;
       [[ROWS, rowOf, colOf, 'row'], [COLS, colOf, rowOf, 'column']].forEach(pair => {
         if (found) return;

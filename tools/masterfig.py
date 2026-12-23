@@ -1,9 +1,8 @@
 # The master tier's figures: one harvested position in, one mini spec out.
 #
-# The Advanced pages draw their miniatures two ways — the cheat sheet's are
-# hand-transcribed schematics, the gallery's are derived from a move. Up here
-# there is only the second kind, for both pages, because a hand-drawn chain
-# figure is a chain nobody checked. Everything here comes out of
+# For the gallery: the lesson and the cheat sheet draw the lesson's own board,
+# through board.py. Nothing here is drawn by hand, because a hand-drawn chain
+# figure is a chain nobody checked. Everything comes out of
 # master-examples.json, which assets/js/master.js produced and verified against
 # each puzzle's own solution (see tools/harvest-master.js).
 #
@@ -99,23 +98,6 @@ def cell_figure(inst, ok):
     return cells
 
 
-def bug_cells(inst, ok):
-    """BUG+1 is a statement about the whole board, so the figure has to be the
-       whole board: every unsolved square as a dot, every placed digit as
-       itself, and the one square still carrying three marks showing them."""
-    g, c = inst["g"], inst["c"]
-    cells = {}
-    for i in range(81):
-        if g[i] != "0":
-            cells[key(i)] = ("p", g[i])
-        else:
-            cells[key(i)] = ("d", "·")
-    cell, digit = inst["placement"]
-    lab = marks(c[cell]) or "·"
-    cells[key(cell)] = ("b", lab)
-    return cells
-
-
 def tint_of(inst):
     if inst["id"] != "empty_rect":
         return None
@@ -136,8 +118,6 @@ def cold_cap(inst):
     i = inst["id"]
     if i in SOLO:
         return "the %ds" % (inst["soloDigit"] or inst["digits"][0])
-    if i == "bug":
-        return "one square with three marks"
     if i == "unique_rect":
         return "four corners"
     return "%d squares and their marks" % len(inst["cells"])
@@ -146,8 +126,6 @@ def cold_cap(inst):
 def figure(inst, ok=True):
     if inst["id"] in SOLO:
         cells = solo_cells(inst, ok)
-    elif inst["id"] == "bug":
-        cells = bug_cells(inst, ok)
     else:
         cells = cell_figure(inst, ok)
     return dict(cap=cold_cap(inst), cells=cells, tint=tint_of(inst), geo=geometry(inst))

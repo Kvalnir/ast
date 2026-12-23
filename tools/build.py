@@ -107,7 +107,7 @@ PRACTICE = """
   <header class="viewhead">
     <span class="eyebrow">At the board</span>
     <h2>One grid, five of the nine</h2>
-    <p>24 givens, at about the level of a News+ challenging puzzle. Singles alone won&rsquo;t finish it: it needs a pointing pair, a claiming move, a naked pair, a skyscraper and an XY-Wing, roughly in that order.</p>
+    <p>24 givens, at about the level of a News+ challenging puzzle. Singles alone won&rsquo;t finish it. Take the easiest move there is each time and you&rsquo;ll use a pointing pair, a claiming move, naked pairs, an XY-Wing and skyscrapers, roughly in that order.</p>
   </header>
   <div class="pair">
     <figure class="fig" data-state="hidden">

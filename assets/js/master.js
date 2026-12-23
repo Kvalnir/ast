@@ -362,7 +362,7 @@
                 why: 'In box ' + (bi + 1) + ', the ' + d + 's are all in row ' + (r + 1) + ' or column ' +
                      (c + 1) + ', so the box\u2019s ' + d + ' is on one of those two lines. ' + cellName(A) +
                      ' and ' + cellName(Z) + ' are a strong link: if ' + cellName(A) + ' is the ' + d +
-                     ', the box\u2019s ' + d + ' must be in the column, and if it isn\u2019t, ' + cellName(Z) +
+                     ', the box\u2019s ' + d + ' must be in the ' + (rowOf(A) === r ? 'column' : 'row') + ', and if it isn\u2019t, ' + cellName(Z) +
                      ' is. Either way, ' + cellName(target) + ' loses the ' + d + '.'
               });
             });
@@ -694,11 +694,13 @@
      "this unit has exactly two of these": something a fragment can never show
      you, and the whole reason a chain is hard to trust in play.
 
-     So the honest yes on this tier is rare and worth having: the XY-chain and
-     the unique rectangle can be settled outright, and everything else comes
-     back with its links listed as counts you still owe. */
+     So the honest yes on this tier is rare and worth having. The XY-chain can
+     be settled outright. The unique rectangle never is, because it leans on the
+     puzzle having one solution, which no board can show; and everything else
+     comes back with its links listed as counts you still owe. */
 
-  function audit(notes, id, sel, grid) {
+  const audit = (notes, id, sel, grid) => C.bestReading(choose => reading(notes, id, sel, grid, choose));
+  function reading(notes, id, sel, grid, choose) {
     const marked = [];
     for (let i = 0; i < 81; i++) if (notes[i] && notes[i].size) marked.push(i);
     const src = (sel && sel.length ? sel.slice() : marked.slice());
@@ -707,7 +709,7 @@
     const R = {
       id, name: NAME[id], cells, unmarked: src.filter(i => !(notes[i] && notes[i].size)),
       conditions: [], kills: [], zone: [], digits: [], lines: [], pivot: null,
-      wings: [], roof: [], units: [], zoneText: '', note: ''
+      wings: [], roof: [], units: [], also: [], zoneText: '', note: ''
     };
     const cap = t => (/^r\d+c\d+/.test(t) ? t : t.charAt(0).toUpperCase() + t.slice(1));
     const ok = t => (R.conditions.push({ state: 'ok', text: cap(t) }), true);
@@ -718,6 +720,7 @@
     const done = () => {
       R.verdict = R.conditions.some(c => c.state === 'bad') ? 'no'
         : R.conditions.some(c => c.state === 'assume') ? 'maybe' : 'yes';
+      if (R.verdict === 'no' && R.also.length) R.note = 'It isn’t one on the ' + R.also.join(' or the ') + ' either.';
       const s1 = new Set();
       R.zone = R.zone.filter(i => (s1.has(i) ? false : (s1.add(i), true)));
       const s2 = new Set();
@@ -753,6 +756,22 @@
     const blanks = (u, skip, d) => u.filter(i => skip.indexOf(i) < 0 &&
       !(notes[i] && notes[i].size) && open(i, d));
     const plural = (n, one, many) => (n === 1 ? one : many);
+    /* The digit they are being read for, where they could be read for several. */
+    const oneOf = ds => {
+      const d = choose(() => ds);
+      R.digits = [d];
+      R.also = ds.filter(x => x !== d);
+      return d;
+    };
+    const alsoShared = () => (R.also.length ? ' (they also share the ' + R.also.join('/') + '; the ' + R.digits[0] +
+      ' is the one checked below)' : '');
+    /* The unit where these two are the only spots for d, as far as what you typed
+       goes, and one that is typed in full before one that isn't. Everything else
+       in it counts against the link, a square of the pattern as much as any. */
+    const linkUnit = (a, b, d) => {
+      const us = UNITS.filter(u => u.includes(a) && u.includes(b) && !witness(u, d, [a, b]).length);
+      return us.find(u => !blanks(u, [a, b], d).length) || us[0];
+    };
     /* Every chain on this tier leans on strong links, and a fragment cannot
        prove one. This is the sentence that says so, once, in the same shape
        every time. */
@@ -845,12 +864,10 @@
         'fins: four to seven squares. You’ve marked ' + cells.length + '.'); return done(); }
       const ds = common(cells);
       if (!ds.length) { bad('They don’t share a digit, and this pattern is about one digit.'); return done(); }
-      const d = ds[0];
-      R.digits = [d];
-      ok('All ' + cells.length + ' squares can take the ' + d + '.');
-      let best = null;
+      const d = oneOf(ds);
+      ok('All ' + cells.length + ' squares can take the ' + d + alsoShared() + '.');
+      const layouts = [];
       [[ROWS, rowOf, colOf, 'row', 'column'], [COLS, colOf, rowOf, 'column', 'row']].forEach(cfg => {
-        if (best) return;
         const [lines, on, at, word, crossWord] = cfg;
         const ls = [...new Set(cells.map(on))];
         if (ls.length !== 2) return;
@@ -866,10 +883,10 @@
           if (other === undefined) continue;
           if (cells.some(i => on(i) === other && covers.indexOf(at(i)) < 0)) continue;
           if (!cells.some(i => on(i) === fl && covers.indexOf(at(i)) >= 0)) continue;
-          best = { lines, on, at, word, crossWord, ls, covers, fins, fl };
-          return;
+          layouts.push({ lines, on, at, word, crossWord, ls, covers, fins, fl });
         }
       });
+      const best = choose(() => layouts);
       if (!best) { bad('These aren’t laid out like a finned X-Wing: two lines whose spots, apart from the ' +
         'fins, line up in the same two places, with every fin in one box beside the pattern.'); return done(); }
       ok('Two ' + best.word + 's (' + best.ls.map(x => x + 1).sort().join(' and ') + ') lining up on ' +
@@ -911,27 +928,27 @@
         'marked ' + cells.length + '.'); return done(); }
       const ds = common(cells);
       if (!ds.length) { bad('They don’t share a digit, and a kite is about one digit.'); return done(); }
-      const d = ds[0];
-      R.digits = [d];
-      ok('Four squares, all able to take the ' + d + '.');
-      let found = null;
+      const d = oneOf(ds);
+      ok('Four squares, all able to take the ' + d + alsoShared() + '.');
+      const kites = [];
       cells.forEach(nr => cells.forEach(nk => {
-        if (found || nr === nk) return;
+        if (nr === nk) return;
         const fr = cells.find(i => i !== nr && i !== nk && rowOf(i) === rowOf(nr));
         const fk = cells.find(i => i !== nr && i !== nk && colOf(i) === colOf(nk));
         if (fr === undefined || fk === undefined || fr === fk) return;
         if (rowOf(nr) === rowOf(nk) || colOf(nr) === colOf(nk)) return;
         if (boxOf(nr) !== boxOf(nk)) return;
-        found = { nr, nk, fr, fk };
+        kites.push({ nr, nk, fr, fk });
       }));
+      const found = choose(() => kites);
       if (!found) { bad('These four aren’t a kite. A kite needs two on one row, two on one column, and ' +
         'the two near ends in the same box but not the same line.'); return done(); }
       ok('Row ' + (rowOf(found.nr) + 1) + ' has ' + list([found.nr, found.fr]) + ', and column ' +
          (colOf(found.nk) + 1) + ' has ' + list([found.nk, found.fk]) + '.');
       ok('The near ends, ' + cellName(found.nr) + ' and ' + cellName(found.nk) + ', share box ' +
          (boxOf(found.nr) + 1) + ', so they can’t both be the ' + d + '.');
-      linkCondition(ROWS[rowOf(found.nr)], d, cells);
-      linkCondition(COLS[colOf(found.nk)], d, cells);
+      linkCondition(ROWS[rowOf(found.nr)], d, [found.nr, found.fr]);
+      linkCondition(COLS[colOf(found.nk)], d, [found.nk, found.fk]);
       if (R.conditions.some(c => c.state === 'bad')) return done();
       R.roof = [found.fr, found.fk];
       R.units = [ROWS[rowOf(found.nr)], COLS[colOf(found.nk)]];
@@ -945,27 +962,24 @@
 
     /* ---- empty rectangle ---- */
     if (id === 'empty_rect') {
-      if (cells.length < 4 || cells.length > 6) { bad('Mark the box’s spots for the digit and ' +
-        'the two ends of the strong link: four to six squares. You’ve marked ' + cells.length + '.');
+      if (cells.length < 4 || cells.length > 7) { bad('Mark the box’s spots for the digit and ' +
+        'the two ends of the strong link: four to seven squares. You’ve marked ' + cells.length + '.');
         return done(); }
       const ds = common(cells);
       if (!ds.length) { bad('They don’t share a digit, and this pattern is about one digit.'); return done(); }
-      const d = ds[0];
-      R.digits = [d];
-      let found = null;
+      const d = oneOf(ds);
+      if (R.also.length) ok('All ' + cells.length + ' squares can take the ' + d + alsoShared() + '.');
+      const layouts = [];
       [...new Set(cells.map(boxOf))].forEach(bi => {
-        if (found) return;
         const inBox = cells.filter(i => boxOf(i) === bi);
         const out = cells.filter(i => boxOf(i) !== bi);
         if (inBox.length < 2 || out.length !== 2) return;
         const rs = [...new Set(inBox.map(rowOf))], cs = [...new Set(inBox.map(colOf))];
         rs.forEach(r => cs.forEach(c => {
-          if (found) return;
           if (!inBox.every(i => rowOf(i) === r || colOf(i) === c)) return;
           if (!inBox.some(i => rowOf(i) === r && colOf(i) !== c)) return;
           if (!inBox.some(i => colOf(i) === c && rowOf(i) !== r)) return;
           [[out[0], out[1]], [out[1], out[0]]].forEach(([A, Z]) => {
-            if (found) return;
             let target = -1, unit = null;
             if (colOf(A) === colOf(Z) && rowOf(A) === r && colOf(A) !== c) {
               target = rowOf(Z) * 9 + c; unit = COLS[colOf(A)];
@@ -973,10 +987,11 @@
               target = r * 9 + colOf(Z); unit = ROWS[rowOf(A)];
             }
             if (target < 0 || boxOf(target) === bi) return;
-            found = { bi, r, c, inBox, A, Z, target, unit };
+            layouts.push({ bi, r, c, A, Z, target, unit });
           });
         }));
       });
+      const found = choose(() => layouts);
       if (!found) { bad('These aren’t laid out like an empty rectangle plus a link. The box’s ' +
         'spots must all lie on one row and one column, and the other two squares must be the only two ' +
         'spots on a line, with one end on that row or column.'); return done(); }
@@ -992,13 +1007,14 @@
           unknown.length + ' of its squares ' + plural(unknown.length, 'is', 'are') + ' blank here.');
         else ok('Box ' + (found.bi + 1) + ' has no other ' + d + ', and what you typed shows it.');
       }
-      linkCondition(found.unit, d, cells);
+      linkCondition(found.unit, d, [found.A, found.Z]);
       if (R.conditions.some(c => c.state === 'bad')) return done();
       R.units = [box];
       R.lines = [[found.A, found.Z, 'lead'], [found.Z, found.target, 'cross']];
       land([found.target], d, cells);
       R.zoneText = 'It comes down to one square: ' + cellName(found.target) + '. If ' +
-        cellName(found.A) + ' is the ' + d + ', the box’s ' + d + ' must be in column ' + (found.c + 1) + '; if it isn’t, ' +
+        cellName(found.A) + ' is the ' + d + ', the box’s ' + d + ' must be in ' +
+        (rowOf(found.A) === found.r ? 'column ' + (found.c + 1) : 'row ' + (found.r + 1)) + '; if it isn’t, ' +
         cellName(found.Z) + ' is the ' + d + '. Either way, ' + cellName(found.target) +
         ' loses it.';
       return done();
@@ -1008,25 +1024,24 @@
     if (id === 'w_wing') {
       if (cells.length !== 4) { bad('A W-Wing is four squares: the two with the same pair, and ' +
         'the two ends of the link between them. You’ve marked ' + cells.length + '.'); return done(); }
-      let found = null;
+      const wings = [];
       cells.forEach(P => cells.forEach(Q => {
-        if (found || P >= Q) return;
+        if (P >= Q) return;
         if (notes[P].size !== 2 || notes[Q].size !== 2) return;
         const p = of(P), q = of(Q);
         if (p[0] !== q[0] || p[1] !== q[1] || sees(P, Q)) return;
         const rest = cells.filter(i => i !== P && i !== Q);
         if (rest.length !== 2) return;
         p.forEach((B, k) => {
-          if (found) return;
           const A = p[1 - k];
           if (!rest.every(i => notes[i].has(B))) return;
-          const u = UNITS.find(un => un.includes(rest[0]) && un.includes(rest[1]));
-          if (!u) return;
-          const [X, Y] = rest;
-          if (sees(X, P) && sees(Y, Q)) found = { P, Q, A, B, X, Y, u };
-          else if (sees(Y, P) && sees(X, Q)) found = { P, Q, A, B, X: Y, Y: X, u };
+          const [X, Y] = rest, turned = !(sees(X, P) && sees(Y, Q));
+          if (turned && !(sees(Y, P) && sees(X, Q))) return;
+          UNITS.filter(un => un.includes(X) && un.includes(Y)).forEach(u =>
+            wings.push({ P, Q, A, B, X: turned ? Y : X, Y: turned ? X : Y, u }));
         });
       }));
+      const found = choose(() => wings);
       if (!found) { bad('These four aren’t a W-Wing. Two of them must have the same two digits ' +
         'without seeing each other, and the other two must share a unit, both hold one of those ' +
         'digits, and each see one of the pair.'); return done(); }
@@ -1034,7 +1049,9 @@
          ', and they don’t see each other.');
       ok(cellName(found.X) + ' and ' + cellName(found.Y) + ' share ' + unitName(found.u) +
          ', and each sees one of the pair.');
-      linkCondition(found.u, found.B, cells);
+      /* The pair's own squares hold this digit too, so one of them in that unit
+         is a third spot like any other. */
+      linkCondition(found.u, found.B, [found.X, found.Y]);
       if (R.conditions.some(c => c.state === 'bad')) return done();
       R.digits = [found.A];
       R.roof = [found.P, found.Q];
@@ -1053,33 +1070,31 @@
       if (cells.length > 8) { bad('This can only put a chain of up to eight squares in order.');
         return done(); }
       const wrong = cells.filter(i => notes[i].size !== 2);
-      if (wrong.length) { bad(list(wrong) + ' ' + plural(wrong.length, 'has', 'have') +
-        ' more than two marks. Every link in an XY-chain is a two-mark square.'); return done(); }
+      if (wrong.length) { bad(list(wrong) + ' ' + plural(wrong.length, 'doesn’t have', 'don’t have') +
+        ' exactly two marks. Every link in an XY-chain is a two-mark square.'); return done(); }
       ok(cells.length + ' squares, two marks each.');
-      /* The selection is a set; the chain is an order. Find one — every square
-         used once, each seeing the next and sharing the digit it is forced to. */
-      let chain = null;
-      cells.forEach(start => {
-        if (chain) return;
-        of(start).forEach(Z => {
-          if (chain) return;
-          const other = of(start).find(x => x !== Z);
+      /* The selection is a set; the chain is an order. Find them, one for each two
+         ends — every square used once, each seeing the next and sharing the digit
+         it is forced to. */
+      const chain = choose(() => {
+        const chains = new Map();
+        cells.forEach(start => of(start).forEach(Z => {
           const path = [start];
           (function walk(cur, need) {
-            if (chain) return;
             if (path.length === cells.length) {
-              if (need === Z && cur !== start) chain = { path: path.slice(), Z };
+              const ends = Z + ':' + [start, cur].sort((x, y) => x - y).join();
+              if (need === Z && !chains.has(ends)) chains.set(ends, { path: path.slice(), Z });
               return;
             }
             cells.forEach(nxt => {
-              if (chain || path.indexOf(nxt) >= 0) return;
-              if (!sees(cur, nxt) || !notes[nxt].has(need)) return;
+              if (path.indexOf(nxt) >= 0 || !sees(cur, nxt) || !notes[nxt].has(need)) return;
               path.push(nxt);
               walk(nxt, of(nxt).find(x => x !== need));
               path.pop();
             });
-          })(start, other);
-        });
+          })(start, of(start).find(x => x !== Z));
+        }));
+        return [...chains.values()];
       });
       if (!chain) { bad('These squares don’t make a chain: each has to see the next and have the digit ' +
         'the one before it is forced to be, and the two ends have to end up on the same digit.');
@@ -1107,53 +1122,55 @@
       /* Order the squares into an alternating chain. A link inside a square is
          strong only when the square has two marks; a link between squares is
          strong only if that unit has two spots, which a fragment cannot show —
-         so those are found here and reported as assumptions below. */
-      let chain = null;
-      const linkUnit = (a, b, d) => UNITS.find(u => u.includes(a) && u.includes(b) &&
-        u.every(i => i === a || i === b || !(notes[i] && notes[i].has(d))));
-      /* `wantStrong` is the kind of link the next step must be, so a chain is
+         so those are found here and reported as assumptions below. A strong link
+         will do for a weak one, never the other way about.
+
+         `wantStrong` is the kind of link the next step must be, so a chain is
          finished when the step just taken was a STRONG one — that is, when the
          next one would be weak. Getting that the wrong way round accepts a
-         chain ending on a weak link, which proves nothing at all. */
-      cells.forEach(start => {
-        if (chain) return;
-        of(start).forEach(sd => {
-          if (chain) return;
-          const path = [{ cell: start, digit: sd }];
-          const used = new Set([start]);
-          (function walk(cur, wantStrong) {
-            if (chain) return;
-            if (!wantStrong && path.length >= 4 && used.size === cells.length) {
-              chain = path.slice();
-              return;
-            }
-            if (path.length > cells.length + 2) return;
-            cells.forEach(nxt => {
-              if (chain) return;
-              if (nxt === cur.cell) {
-                /* Inside the square: strong when it holds exactly two marks,
-                   weak whenever it holds more. */
-                of(nxt).forEach(d2 => {
-                  if (chain || d2 === cur.digit) return;
-                  if (path.length > 1 && path[path.length - 2].cell === nxt) return;
-                  const strong = notes[nxt].size === 2;
-                  if (strong !== wantStrong) return;
-                  path.push({ cell: nxt, digit: d2, inCell: true });
-                  walk({ cell: nxt, digit: d2 }, !wantStrong);
-                  path.pop();
-                });
-                return;
-              }
-              if (used.has(nxt) || !sees(cur.cell, nxt) || !notes[nxt].has(cur.digit)) return;
-              const u = wantStrong ? linkUnit(cur.cell, nxt, cur.digit) : null;
-              if (wantStrong && !u) return;         // no unit where these are the only two
-              used.add(nxt);
-              path.push({ cell: nxt, digit: cur.digit, unit: u });
-              walk({ cell: nxt, digit: cur.digit }, !wantStrong);
-              path.pop(); used.delete(nxt);
-            });
-          })({ cell: start, digit: sd }, true);
+         chain ending on a weak link, which proves nothing at all.
+
+         One for each two ends, as what a chain removes is read off those. A square
+         can come up twice, on another digit, and both ends can be in one. */
+      const key = n => n.cell * 10 + n.digit, chains = new Map(), known = new Map();
+      const strongFrom = n => {
+        if (known.has(key(n))) return known.get(key(n));
+        const to = notes[n.cell].size === 2
+          ? [{ cell: n.cell, digit: of(n.cell).find(d => d !== n.digit) }] : [];
+        cells.forEach(c => {
+          const unit = c !== n.cell && notes[c].has(n.digit) && linkUnit(n.cell, c, n.digit);
+          if (unit) to.push({ cell: c, digit: n.digit, unit });
         });
+        known.set(key(n), to);
+        return to;
+      };
+      /* Only to where a strong link leads on, or it fans out over every mark. */
+      const weakFrom = n => of(n.cell).filter(d => d !== n.digit).map(digit => ({ cell: n.cell, digit }))
+        .concat(cells.filter(c => sees(c, n.cell) && notes[c].has(n.digit)).map(cell => ({ cell, digit: n.digit })))
+        .filter(m => strongFrom(m).length);
+      const look = longest => {
+        let steps = 40000;
+        cells.forEach(cell => of(cell).forEach(digit => {
+          const path = [{ cell, digit }], used = new Set([key(path[0])]);
+          (function walk(cur, wantStrong) {
+            if (!wantStrong && path.length >= 4 && new Set(path.map(n => n.cell)).size === cells.length) {
+              const ends = [key(path[0]), key(cur)].sort((x, y) => x - y).join(), had = chains.get(ends);
+              if (!had || path.length < had.length) chains.set(ends, path.slice());
+            }
+            if (path.length >= longest || steps-- < 0) return;
+            (wantStrong ? strongFrom(cur) : weakFrom(cur)).forEach(n => {
+              if (used.has(key(n))) return;
+              used.add(key(n)); path.push(n);
+              walk(n, !wantStrong);
+              path.pop(); used.delete(key(n));
+            });
+          })(path[0], true);
+        }));
+      };
+      const chain = choose(() => {
+        look(6);
+        if (!chains.size && cells.length > 3) look(2 * cells.length);
+        return [...chains.values()];
       });
       if (!chain) { bad('These squares don’t make an alternating chain. Strong and weak links ' +
         'have to alternate, and it has to start and end with a strong one: inside a two-mark square, ' +
@@ -1162,7 +1179,7 @@
       ok('The chain is ' + chainText(chain) + '.');
       ok('Strong links (=) and weak ones (−) alternate, and it starts and ends with a strong one, so at ' +
          'least one end is true.');
-      chain.forEach(n => { if (n.unit) linkCondition(n.unit, n.digit, cells); });
+      chain.forEach((n, k) => { if (n.unit) linkCondition(n.unit, n.digit, [chain[k - 1].cell, n.cell]); });
       R.digits = [...new Set(chain.map(n => n.digit))].sort((a, b) => a - b);
       R.cells = [...new Set(chain.map(n => n.cell))];
       R.roof = [A.cell, B.cell];
@@ -1187,10 +1204,8 @@
           'other’s: ' + cellName(A.cell) + ' loses the ' + B.digit + ' and ' + cellName(B.cell) +
           ' loses the ' + A.digit + '.';
       } else {
-        assume('The two ends have different digits and don’t see each other, so this ' +
-               'chain is correct but removes nothing. Extend it, or start it ' +
-               'somewhere else.');
-        R.zoneText = '';
+        R.zoneText = 'The two ends have different digits and don’t see each other, so the chain is ' +
+          'correct but removes nothing. Extend it, or start it somewhere else.';
       }
       return done();
     }
@@ -1201,43 +1216,57 @@
         'pairs. You’ve marked ' + cells.length + '.'); return done(); }
       const ds = common(cells);
       if (!ds.length) { bad('They don’t share a digit, and colouring works on one digit.'); return done(); }
-      const d = ds[0];
-      R.digits = [d];
-      ok('All ' + cells.length + ' squares can take the ' + d + '.');
+      const d = oneOf(ds);
+      ok('All ' + cells.length + ' squares can take the ' + d + alsoShared() + '.');
       /* Two squares count as a link here when nothing else you have typed in
          their unit can take the digit. That is a strong link as far as the
          fragment goes, and every one of them is listed below as a count. */
       const links = [];
       for (let a = 0; a < cells.length; a++) for (let b = a + 1; b < cells.length; b++) {
-        const u = UNITS.find(un => un.includes(cells[a]) && un.includes(cells[b]) &&
-          !witness(un, d, [cells[a], cells[b]]).length);
-        if (u) links.push({ a: cells[a], b: cells[b], unit: u });
+        const unit = linkUnit(cells[a], cells[b], d);
+        if (unit) links.push({ a: cells[a], b: cells[b], unit, sure: !blanks(unit, [cells[a], cells[b]], d).length });
       }
       if (links.length < 2) { bad('Only ' + links.length + ' of these squares pair up in a unit, ' +
         'so there’s no chain to colour.'); return done(); }
-      const colour = new Map();
-      colour.set(links[0].a, 0);
-      let changed = true, broken = false;
-      while (changed) {
-        changed = false;
-        links.forEach(L => {
-          if (colour.has(L.a) && !colour.has(L.b)) { colour.set(L.b, 1 - colour.get(L.a)); changed = true; }
-          else if (colour.has(L.b) && !colour.has(L.a)) { colour.set(L.a, 1 - colour.get(L.b)); changed = true; }
-          else if (colour.has(L.a) && colour.get(L.a) === colour.get(L.b)) broken = true;
-        });
-      }
-      if (broken) { bad('The links you’ve marked can’t be coloured in two colours: following them round ' +
+      /* Every square the links reach, in two colours, or null when one comes out both. */
+      const paint = set => {
+        const colour = new Map([[set[0].a, 0]]);
+        for (let changed = true; changed;) {
+          changed = false;
+          for (const { a, b } of set) {
+            if (colour.has(a) && colour.has(b)) { if (colour.get(a) === colour.get(b)) return null; continue; }
+            if (!colour.has(a) && !colour.has(b)) continue;
+            if (colour.has(a)) colour.set(b, 1 - colour.get(a)); else colour.set(a, 1 - colour.get(b));
+            changed = true;
+          }
+        }
+        return colour;
+      };
+      /* The links your marks prove, if they reach every square: two squares of one
+         colour can see each other, and a unit still to be typed in isn't a link then.
+         Otherwise every one that could be. */
+      const sure = links.filter(L => L.sure), proven = sure.length ? paint(sure) : new Map();
+      if (!proven) { bad('The links you’ve marked can’t be coloured in two colours: following them round ' +
         'gives one square both colours. On a real board, that means an elimination somewhere was ' +
         'wrong.'); return done(); }
+      const whole = proven.size === cells.length, used = whole ? sure : links, colour = whole ? proven : paint(links);
+      if (!colour) {
+        const owed = [...new Set(links.filter(L => !L.sure).map(L => unitName(L.unit)))];
+        assume('Followed all the way round, these links give one square both colours, so they can’t all be ' +
+          'links: ' + (owed.length > 1 ? 'at least one of ' + owed.slice(0, -1).join(', ') + ' and ' : '') +
+          owed[owed.length - 1] + ' has a third ' + d + '. Mark the rest of the ' + d + 's there and ask again.');
+        R.zoneText = 'Which squares lose the ' + d + ' depends on which of those isn’t a link.';
+        return done();
+      }
       const loose = cells.filter(i => !colour.has(i));
       if (loose.length) { bad(list(loose) + ' ' + plural(loose.length, 'is', 'are') +
         ' not linked to the rest, so the chain doesn’t reach ' + plural(loose.length, 'it', 'them') +
         '.'); return done(); }
       ok('They colour alternately: ' + list(cells.filter(i => colour.get(i) === 0)) + ' one colour, ' +
          list(cells.filter(i => colour.get(i) === 1)) + ' the other.');
-      links.forEach(L => linkCondition(L.unit, d, [L.a, L.b]));
+      used.forEach(L => linkCondition(L.unit, d, [L.a, L.b]));
       if (R.conditions.some(c => c.state === 'bad')) return done();
-      R.lines = links.map(L => [L.a, L.b, 'lead']);
+      R.lines = used.map(L => [L.a, L.b, 'lead']);
       const A = cells.filter(i => colour.get(i) === 0), B = cells.filter(i => colour.get(i) === 1);
       let trap = null;
       [A, B].forEach(same => {

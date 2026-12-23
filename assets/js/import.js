@@ -316,7 +316,7 @@
     }
     if (p.length !== 81) {
       return { ok: false, code: 'length', cells: [],
-        message: p.length + ' characters read, but a grid has 81. Blanks count: use 0 or a dot for ' +
+        message: p.length + (p.length === 1 ? ' character' : ' characters') + ' read, but a grid has 81. Blanks count: use 0 or a dot for ' +
                  'every empty square.' };
     }
     const grid = C.parse(p);

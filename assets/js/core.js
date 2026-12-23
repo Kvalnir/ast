@@ -421,11 +421,41 @@
     document.addEventListener('pointercancel', () => { away = null; });
   }
 
+  /* ---------------- one answer out of several readings ----------------
+     The same squares can often be read more than one way: they share a 2 and a 5,
+     or either pair of lines could be the base. audit(), in techniques.js and
+     master.js, reads them once for each and keeps the best, because "no" is only
+     true when every reading fails. It used to stop at the first, so a pointing pair
+     on 5 was refused for what its 2s did.
+
+     read(choose) goes through the squares once. Where there is a choice it calls
+     choose(options), with a function that lists them, and is handed a different one
+     on each pass. A yes beats a maybe and a maybe beats a no; between two alike, one
+     that deletes something, and then the first. */
+  function bestReading(read) {
+    const WORTH = { yes: 4, maybe: 2 }, trail = [];
+    let best = null, top = -1;
+    for (let n = 0; n < 500 && top < 5; n++) {
+      let depth = 0;
+      const r = read(options => {
+        if (depth === trail.length) trail.push({ list: options(), at: 0 });
+        const t = trail[depth++];
+        return t.list[t.at];
+      });
+      const worth = WORTH[r.verdict] || 0, score = worth && r.kills.length + r.zone.length ? worth + 1 : worth;
+      if (score > top) { best = r; top = score; }
+      while (trail.length && trail[trail.length - 1].at + 1 >= trail[trail.length - 1].list.length) trail.pop();
+      if (!trail.length) break;
+      trail[trail.length - 1].at++;
+    }
+    return best;
+  }
+
   root.SudokuCore = {
     ROWS, COLS, BOXES, UNITS, PEERS,
     rowOf, colOf, boxOf, cellName, unitName,
     parse, baseCandidates, seenAt, solve, step, cover, uncover, buried,
     squareLabel, relabel, rowsIn,
-    lineColours, drawGeo, picking
+    lineColours, drawGeo, picking, bestReading
   };
 })(typeof window !== 'undefined' ? window : globalThis);

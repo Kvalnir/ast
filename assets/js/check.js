@@ -354,6 +354,8 @@
        because shift+5 arrives as '%', and the numpad only while it types. */
     const dig = /^Digit([1-9])$/.exec(e.code || '') || /^([1-9])$/.exec(e.key);
     if (dig) {
+      /* A key held down repeats, and would put a mark on and off again. */
+      if (e.repeat) { e.preventDefault(); return; }
       const b = (e.shiftKey ? pad : padPen).children[+dig[1] - 1];
       pressing(b, () => { if (e.shiftKey) mark(+dig[1]); else pen(+dig[1], true); });
       if (!b.dataset.fx) Mo.play(b, 'press');
@@ -554,7 +556,7 @@
        so a bare text node would become a third item and wrap under the tick. */
     p.push('<ul class="conds">' + r.conditions.map(c =>
       '<li class="' + c.state + '"><span aria-hidden="true">' + ICON[c.state] + '</span>' +
-      '<span><span class="sr">' + (c.state === 'ok' ? 'checks out' : c.state === 'bad' ? 'fails' :
+      '<span><span class="sr-only">' + (c.state === 'ok' ? 'checks out' : c.state === 'bad' ? 'fails' :
         'not settled here') + ': </span>' + c.text + '</span></li>').join('') + '</ul>');
 
     if (stands(r)) {

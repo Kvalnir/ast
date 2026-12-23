@@ -57,6 +57,12 @@
   const pageTier = body.getAttribute('data-tier');
   let tier = pageTier || stored();
   if (pageTier) remember(pageTier);
+  /* Back and forward can put a page up as it was left, without running this
+     again: one with a tier sets the switch, and one without follows it. */
+  root.addEventListener('pageshow', e => {
+    if (!e.persisted) return;
+    if (pageTier) remember(pageTier); else go(stored());
+  });
 
   function paint() {
     body.setAttribute('data-tier', tier);
@@ -99,7 +105,7 @@
     root.dispatchEvent(new CustomEvent('tierchange', { detail: { tier } }));
   }
 
-  /* Built here rather than in five HTML files, three of which are generated.
+  /* Built here rather than in eight HTML files, six of which are generated.
      It goes in the site bar on every page, before the nav, so the two controls
      that decide what you are looking at sit together. */
   function build() {

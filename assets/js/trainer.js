@@ -1163,6 +1163,7 @@
   const KEPT = 'The puzzle you were on is kept: press Back to my puzzle, or find it under New game.';
   let lastDrill = null;
   function startDrill(id) {
+    if (S.capture) cancelCapture();
     stopReplay();
     if (S.quiz) stopQuiz();
     const aside = setAside(standing());
@@ -1191,7 +1192,6 @@
     return m && Object.prototype.hasOwnProperty.call(DRILL_FOR, m[1]) ? DRILL_FOR[m[1]] : null;
   }
   function drillFromLink(id) {
-    if (S.capture) cancelCapture();
     if (MASTER.includes(id) && !onMaster() && TIER) TIER.set('master');
     startDrill(id);
   }
@@ -1961,6 +1961,7 @@
       b.className = 'rowdo';
       b.textContent = made ? 'Play one' : 'Drill';
       b.setAttribute('aria-label', (made ? 'Play a puzzle that needs ' : 'Drill ') + article(NAMES[x.id]) + NAMES[x.id]);
+      b.disabled = S.capture;
       b.addEventListener('click', () => { if (made) makeFor(x.id); else startDrill(x.id); });
       row.append(a, b);
       return row;
@@ -2010,6 +2011,7 @@
       b.className = 'rowdo';
       b.textContent = 'Look back';
       b.setAttribute('aria-label', 'Look back at this ' + Ga.nameOf(g.level) + ' game, ' + shortDay(g.at) + ', ' + Ga.clock(g.ms));
+      b.disabled = S.capture;
       b.addEventListener('click', () => lookBack(g));
       wrap.append(row, b);
       return wrap;
@@ -2419,7 +2421,7 @@
     $('bQuiz').textContent = S.quiz && !S.quiz.done ? 'Stop naming' : 'Name it — ten in a row';
     $('bQuiz').setAttribute('aria-pressed', !!(S.quiz && !S.quiz.done));
     [...padMark.children].forEach(b => { b.disabled = S.capture; });
-    [...$('drills').querySelectorAll('.chip')].forEach(b => { b.disabled = S.capture; });
+    [...$('drills').querySelectorAll('.chip'), ...$('record').querySelectorAll('.rowdo')].forEach(b => { b.disabled = S.capture; });
 
     /* meta */
     const q = S.quiz, tag = S.capture ? S.grid.filter(v => v).length + ' entered'
@@ -3249,7 +3251,7 @@
        field, every key belongs to that field — otherwise typing 81 characters
        lands 1-9 on the grid and leaves only the 0s behind. */
     if (isTyping(e.target) || $('sheet').open) return;
-    if ((e.key === 'p' || e.key === 'P') && !e.metaKey && !e.ctrlKey && !S.capture) { pause(!S.paused); return; }
+    if ((e.key === 'p' || e.key === 'P') && !e.metaKey && !e.ctrlKey && !e.altKey && !S.capture) { pause(!S.paused); return; }
     if (S.paused) return;
     if (S.replay) { replayKey(e); return; }
     if (e.metaKey || e.ctrlKey) {
@@ -3259,6 +3261,7 @@
       else if (k === 'y') { e.preventDefault(); redo(); }
       return;
     }
+    if (e.altKey) return;   /* the browser's: Alt and an arrow goes back a page */
     /* e.code, not e.key: shift+5 arrives as '%'. Shift is the marking pad, so
        the two hands on screen are the two hands on the keyboard. The numpad
        counts only while it is typing digits: with NumLock off those same keys

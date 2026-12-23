@@ -7,7 +7,7 @@ const { execFileSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
 globalThis.window = globalThis;
 ['core', 'techniques', 'master', 'bank', 'import', 'gen', 'game', 'replay', 'keep'].forEach(f => require(path.join(ROOT, 'assets/js', f + '.js')));
-const C = SudokuCore, T = SudokuTech, Ke = SudokuKeep, BANK = SUDOKU_BANK;
+const C = SudokuCore, T = SudokuTech, M = SudokuMaster, Ke = SudokuKeep, BANK = SUDOKU_BANK;
 
 test('every puzzle in the bank is solved by the coach, and nothing it says is wrong', () => {
   let solved = 0, checked = 0;
@@ -34,6 +34,71 @@ test('every puzzle in the bank is solved by the coach, and nothing it says is wr
 
 test('the lessons’ boards are what the lessons say', () => {
   execFileSync('node', [path.join(ROOT, 'tools/check-lessons.js')], { stdio: 'pipe' });
+});
+
+/* The check board's end of it, both ways about: a pattern the coach finds is never
+   refused, and a yes never strikes a digit that is right. Puzzles with nothing left
+   to take out are where the harder patterns are, so these are made on the spot. */
+test('Check agrees with the coach about every pattern it finds', () => {
+  let seed = 11;
+  const any = n => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return Math.floor(seed / 4294967296 * n); };
+  const mixed = list => { for (let i = list.length - 1; i > 0; i--) { const j = any(i + 1); [list[i], list[j]] = [list[j], list[i]]; } return list; };
+  const met = {};
+  for (let n = 0; n < 40; n++) {
+    const start = new Array(81).fill(0);
+    [0, 4, 8].forEach(b => { const v = mixed([1, 2, 3, 4, 5, 6, 7, 8, 9]); C.BOXES[b].forEach((i, k) => { start[i] = v[k]; }); });
+    const [answer] = C.solve(start, 1), grid = answer.slice();
+    mixed([...grid.keys()]).forEach(i => { const d = grid[i]; grid[i] = 0; if (C.solve(grid, 2).length > 1) grid[i] = d; });
+    const notes = C.baseCandidates(grid);
+    for (let step = 0; step < 200; step++) {
+      const easy = T.findAll(grid, notes).findings, hard = M.findAll(grid, notes, { base: easy }).findings;
+      const [f] = easy.concat(hard);
+      if (!f) break;
+      if (!f.placement) easy.concat(hard).forEach(x => {
+        if (x.id === 'bug' || x.id === 'hidden_triple') return;   /* not on the page */
+        met[x.id] = (met[x.id] || 0) + 1;
+        const ask = marks => (M.NAME[x.id] ? M : T).audit(marks, x.id, x.cells, grid), full = ask(notes);
+        const alone = ask(notes.map((s, i) => (x.cells.includes(i) ? s : new Set())));
+        const which = x.id + ' at ' + x.cells.map(C.cellName).join(', ') + ' in ' + grid.join('');
+        assert.equal(full.verdict, x.id === 'unique_rect' ? 'maybe' : 'yes', which);
+        assert.notEqual(alone.verdict, 'no', which + ', on its own');
+        full.kills.forEach(k => assert.notEqual(answer[k.cell], k.digit, which));
+      });
+      if (f.placement) {
+        const { cell, digit } = f.placement;
+        grid[cell] = digit; notes[cell] = new Set();
+        C.PEERS[cell].forEach(p => notes[p].delete(digit));
+      } else f.elims.forEach(e => notes[e.cell].delete(e.digit));
+    }
+  }
+  const missing = Object.keys(T.NAME).concat(Object.keys(M.NAME)).filter(id => !/single|bug|hidden_triple/.test(id) && !met[id]);
+  assert.deepEqual(missing, [], 'none of these came up');
+});
+
+test('Check tries every reading before it says no, and counts a pattern’s own squares', () => {
+  const ask = (id, typed, picked) => {
+    const at = name => (name[0] - 1) * 9 + (name[1] - 1), notes = Array.from({ length: 81 }, () => new Set());
+    Object.entries(typed).forEach(([k, v]) => [...v].forEach(d => notes[at(k)].add(Number(d))));
+    return (M.NAME[id] ? M : T).audit(notes, id, (picked || Object.keys(typed)).map(at), new Array(81).fill(0));
+  };
+  /* A 2 elsewhere in the box says nothing about the 5s. */
+  const five = ask('pointing', { 11: '25', 12: '25', 33: '2' }, ['11', '12']);
+  assert.deepEqual([five.verdict, five.digits], ['maybe', [5]]);
+  assert.equal(ask('pointing', { 11: '25', 12: '25', 33: '25' }, ['11', '12']).verdict, 'no');
+  /* Hidden in the row, whatever else is in the box, and not in either. */
+  assert.equal(ask('hidden_pair', { 11: '123', 12: '124', 21: '19' }, ['11', '12']).verdict, 'maybe');
+  assert.equal(ask('hidden_pair', { 11: '123', 12: '124', 21: '19', 19: '2' }, ['11', '12']).verdict, 'no');
+  /* Three of a digit in the line, and one of the three is another square of the pattern. */
+  assert.equal(ask('kite', { 11: '3', 15: '3', 16: '3', 25: '3' }).verdict, 'no');
+  assert.equal(ask('w_wing', { 22: '59', 84: '59', 82: '5', 81: '5', 93: '5' }, ['22', '84', '82', '81']).verdict, 'no');
+  /* Five in the box and the two ends of the link. */
+  assert.equal(ask('empty_rect', { 14: '8', 15: '8', 16: '8', 25: '8', 35: '8', 13: '8', 93: '8' }).verdict, 'maybe');
+  /* A two-mark square on the weak side of a chain, and a ring that can't all be links. */
+  assert.equal(ask('aic', { 11: '123', 15: '13', 55: '35', 51: '356' }).verdict, 'maybe');
+  const ring = ask('colouring', { 11: '3', 15: '3', 55: '3', 52: '3', 32: '3' });
+  assert.deepEqual([ring.verdict, ring.kills], ['maybe', []]);
+  /* One mark in it is a digit to write in, not half of a pair. */
+  assert.equal(ask('naked_pair', { 11: '1', 12: '12' }).verdict, 'no');
 });
 
 test('two copies put together are the same whichever way round, and however often', () => {
