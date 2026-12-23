@@ -27,11 +27,16 @@
       const puzzle = v && I.tidy(v.puzzle), is81 = a => Array.isArray(a) && a.length === 81;
       if (!puzzle || !is81(v.grid) || !is81(v.notes)) return null;
       const digit = d => Number.isInteger(d) && d >= 1 && d <= 9;
-      const layer = a => (is81(a) ? a.map(x => (Array.isArray(x) ? x.filter(digit) : [])) : Array.from({ length: 81 }, () => []));
+      const layer = (a, ok) => (is81(a) ? a.map(x => (Array.isArray(x) ? x.filter(ok || digit) : [])) : Array.from({ length: 81 }, () => []));
+      /* Notes with a digit over them carry a mark of their own: see core.js. */
+      const covered = n => Number.isInteger(n) && n > 0 && n < 40 && n % 10 > 0;
+      const from = v.from && is81(v.from.grid) && is81(v.from.notes) ? v.from : null;
       const given = C.parse(puzzle.p), t = v.tally || {}, whole = n => Math.floor(count(n));
       return {
         puzzle, grid: v.grid.map((x, i) => given[i] || (digit(x) ? x : 0)),
-        notes: layer(v.notes), off: layer(v.off), hi: layer(v.hi), drill: v.drill === true,
+        notes: layer(v.notes), off: layer(v.off), hi: layer(v.hi), under: is81(v.under) ? layer(v.under, covered) : null,
+        drill: v.drill === true,
+        from: from && { grid: from.grid.map((x, i) => given[i] || (digit(x) ? x : 0)), notes: layer(from.notes) },
         tally: { hints: whole(t.hints), applied: whole(t.applied), slips: whole(t.slips), begun: whole(t.begun) },
         helped: Array.isArray(v.helped) ? v.helped.filter(x => typeof x === 'string').slice(0, 40) : [],
         log: Re.tidy(v.log), ms: count(v.ms), own: v.own === true, at: count(v.at)

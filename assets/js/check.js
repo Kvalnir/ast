@@ -17,24 +17,25 @@
   const boardEl = $('board'), geoEl = $('geo');
 
   const S = {
-    notes: [], grid: new Array(81).fill(0), sel: [], at: null, multi: false, erase: false,
+    notes: [], under: [], grid: new Array(81).fill(0), sel: [], at: null, multi: false, erase: false,
     id: null, report: null, focus: null, history: []
   };
   const blank = () => { const a = []; for (let i = 0; i < 81; i++) a.push(new Set()); return a; };
-  S.notes = blank();
+  S.notes = blank(); S.under = blank();
 
   /* ---------------- history ---------------- */
-  /* Marks and digits, because that is all there is here — no givens, no
-     solution. Two hundred steps, as the trainer keeps, and for a sharper
-     reason: Clear all is one press away from the pads, and nothing else on
-     this page could put those squares back. */
+  /* Marks, digits and the marks under the digits, because that is all there is
+     here — no givens, no solution. Two hundred steps, as the trainer keeps, and
+     for a sharper reason: Clear all is one press away from the pads, and nothing
+     else on this page could put those squares back. */
   function snapshot() {
-    S.history.push({ notes: S.notes.map(n => [...n]), grid: S.grid.slice() });
+    S.history.push({ notes: S.notes.map(n => [...n]), under: S.under.map(n => [...n]), grid: S.grid.slice() });
     if (S.history.length > 200) S.history.shift();
   }
   function undo() {
     const h = S.history.pop(); if (!h) return;
     S.notes = h.notes.map(a => new Set(a));
+    S.under = h.under.map(a => new Set(a));
     S.grid = h.grid;
     /* The report described the board that has just gone. Same rule as
        stale(): a verdict about a board that no longer exists is the one thing
@@ -213,10 +214,12 @@
   const cannot = (i, d) => C.cellName(i) + ' sees the ' + d + ' at ' + C.cellName(seenAt(i, d)) +
     ', so it can’t be ' + (String(d) === '8' ? 'an ' : 'a ') + d + '.';
 
-  /* The right pad, and the trainer's pen: one square at a time, the same digit
-     again takes it back out, and the marks it rules out go with it. A digit
-     that repeats one already in its row, column or box is refused rather than
-     drawn, because an audit of an impossible grid answers nothing.
+  /* The right pad, and the trainer's pen: one square at a time, and the same digit
+     again takes it back out. The marks it rules out go under it, and come back when
+     it goes or another is written over it: you copied those in by hand. See cover()
+     in core.js. A digit that repeats one already in its row, column or box is
+     refused rather than drawn, because an audit of an impossible grid answers
+     nothing.
 
      `keep` is for the keyboard, which moves with the arrows and has no next tap
      to save: the square stays selected, so a slip can be typed over. */
@@ -231,12 +234,10 @@
     const i = S.sel[0];
     if (S.grid[i] !== d && seenAt(i, d) >= 0) { say(cannot(i, d), 'warn'); return; }
     snapshot();
-    const off = [];
-    if (S.grid[i] === d) S.grid[i] = 0;
+    let off = [];
+    if (S.grid[i] === d) C.uncover(S, i);
     else {
-      S.grid[i] = d;
-      S.notes[i].clear();
-      C.PEERS[i].forEach(p => { if (S.notes[p].delete(d)) off.push(p); });
+      off = C.cover(S, i, d, true);
       /* The square is done, so the selection lets go of it. Arrows carry on
          from here. */
       if (!keep) S.sel = [];
@@ -252,7 +253,7 @@
     const full = S.sel.filter(i => S.grid[i]);
     if (!full.length) { say('No selected square has a digit to take back.', 'warn'); return; }
     snapshot();
-    full.forEach(i => { S.grid[i] = 0; });
+    full.forEach(i => C.uncover(S, i));
     stale();
     render();
   }
@@ -261,7 +262,8 @@
     if (!S.sel.length) { say('Nothing selected.', 'warn'); return; }
     if (!S.sel.some(i => S.grid[i] || S.notes[i].size)) { say('Nothing there to clear.', 'warn'); return; }
     snapshot();
-    S.sel.forEach(i => { S.notes[i].clear(); S.grid[i] = 0; });
+    S.sel.forEach(i => { if (S.grid[i]) C.uncover(S, i); });
+    S.sel.forEach(i => { S.notes[i].clear(); S.under[i].clear(); });
     stale();
     render();
   }
@@ -270,7 +272,7 @@
     /* An empty board has no undo step to spend on being emptied, unless the
        worked example is about to go on it. */
     if (demo === true || S.grid.some(v => v) || S.notes.some(x => x.size)) snapshot();
-    S.notes = blank(); S.grid = new Array(81).fill(0); S.sel = []; S.report = null; S.id = null;
+    S.notes = blank(); S.under = blank(); S.grid = new Array(81).fill(0); S.sel = []; S.report = null; S.id = null;
     say('');
     render();
   }

@@ -20,7 +20,7 @@ starts by itself.
   fire on its own.
 - **`git add` named paths, never `-A`.** Under WSL the root picks up dotfiles that must not be
   published. `.gitignore` covers the known ones; a blanket add is the wrong habit here.
-- **Run the tests if there is node**: `cd tests && npm ci && npm test`, about 20 seconds. Nothing runs them for
+- **Run the tests if there is node**: `cd tests && npm ci && npm test`, about 40 seconds. Nothing runs them for
   you: the workflow on GitHub is started by hand only, to save Actions minutes, and stays that way. README, *The tests*.
 - **Push to `main`.** That push is the deploy and the only way the site can be tested for real.
   No feature branches.
@@ -72,8 +72,14 @@ only at the end, so a killed run leaves `bank.json` intact.
 - **Two of a digit highlighted cross off the rest**: `ruleOut()` in `assets/js/trainer.js`, called only when a highlight
   goes on. The two have to be in one box: it clears that, and the row or column if they are in line, and never pairs a
   square with one in another box. It is given only what the press has just lit, and Autoclear follows it in that
-  box alone. An older highlight along the line doesn't save a note; being held with the pair does. `S.pairs` is its switch in Settings. On a board of your own notes (`S.own`) it rubs out, as nothing is
+  box alone. Two held together are the pair, and an older highlight saves nothing, in the box or along the line; being
+  held with the pair does. Held along a line across boxes, nothing goes. `S.pairs` is its switch in Settings. On a board of your own notes (`S.own`) it rubs out, as nothing is
   crossed off there.
+- **What a digit does to the notes**: `cover()` and `uncover()` in `assets/js/core.js`, for both boards. Nothing else
+  writes a digit into `S.grid` during play or takes one out, or the notes it covered can't come back. `S.under` holds
+  them, is saved with the position, and is worked out by `bury()` after anything that rebuilds the notes from the digits.
+- **What a press does**: `tests/rules.test.js` says it a second time, in its own words, and plays the two against each
+  other. Change a rule and that has to change with it. Say what every press should do before fixing one that doesn't.
 - **Connector colours**: `lines()` in `tools/mini.py` and `lineColours()` in `assets/js/core.js`.
   Both also put `pathLength="1"` on solid lines, which is what the drawing effect needs.
 - **Colours**: tokens in `assets/css/site.css`, set twice — `:root` is light, and

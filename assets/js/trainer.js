@@ -26,8 +26,11 @@
        subset of it you have crossed out and `hi` the subset you have marked.
        Crossing off is a real elimination — the coach reads notes minus off —
        but it is drawn rather than deleted, so it can be taken back by crossing
-       it again instead of by unwinding history. See live(). */
-    notes: [], off: [], hi: [], wrong: [], sel: [], at: null, pencil: 'off', wasPencil: 'off', multi: false, focus: null,
+       it again instead of by unwinding history. See live(). A note that was marked
+       when you crossed it off is still marked when you put it back. `under` is
+       what the digits have covered, which is what comes back if one is taken
+       out: cover() in core.js. */
+    notes: [], off: [], hi: [], under: [], wrong: [], sel: [], at: null, pencil: 'off', wasPencil: 'off', multi: false, focus: null,
     /* The other seek: every square down to two live notes, which is what an
        XY-Wing is made of. Not reset with the puzzle, unlike focus — you switch
        it on for a hunt, and a drill is several of those in a row. */
@@ -73,7 +76,8 @@
     /* Name it: ten drill positions in a row, the technique withheld and the
        coach's chips replaced by the answers. null when not playing. */
     quiz: null,
-    drill: false       // the board is a drill's, not a puzzle of yours
+    drill: false,      // the board is a drill's, not a puzzle of yours
+    from: null         // and where that drill started, for Restart
   };
 
   /* The detectors' own names, so the coach cannot call a technique something
@@ -310,7 +314,8 @@
     given: S.given.slice(), own: S.own, log: S.log, seen: S.seen,
     notes: S.notes.map(s => [...s]),
     off: S.off.map(s => [...s]),
-    hi: S.hi.map(s => [...s])
+    hi: S.hi.map(s => [...s]),
+    under: S.under.map(s => [...s])
   });
   /* Before every move. A new one is a new way forward, so whatever Redo was
      holding goes. */
@@ -330,6 +335,7 @@
     S.notes = h.notes.map(a => new Set(a));
     S.off = h.off.map(a => new Set(a));
     S.hi = h.hi.map(a => new Set(a));
+    S.under = h.under.map(a => new Set(a));
     S.solved = false; S.noteCheck = null;
     if (S.capture) { captureRefresh(); return; }
     judge();   // Autocheck may have been switched since that step was taken
@@ -396,25 +402,23 @@
     S.trail = [i];
     if (S.grid[i] === d) takeOut([i]);
     else {
-      S.grid[i] = d;
-      if (d !== S.sol[i]) S.tally.slips++;
-      S.notes[i] = new Set(); S.off[i] = new Set(); S.hi[i] = new Set();
-      S.wrong[i] = isWrong(i);
       /* News clears notes on entry, before judging whether the entry was right.
-         Deleted rather than crossed off: this is the board keeping itself, not
-         a deduction of yours, and a board wearing three dozen automatic
-         cross-offs would bury the handful you made yourself. */
-      if (S.autoRemove) C.PEERS[i].forEach(p => {
-        S.notes[p].delete(d); S.off[p].delete(d); S.hi[p].delete(d);
-      });
+         They go rather than being crossed off: this is the board keeping itself,
+         not a deduction of yours, and a board wearing three dozen automatic
+         cross-offs would bury the handful you made yourself. Whatever the digit
+         that was here had covered comes back first. */
+      C.cover(S, i, d, S.autoRemove);
+      if (d !== S.sol[i]) S.tally.slips++;
+      S.wrong[i] = isWrong(i);
       /* The square is done, so the selection lets go of it — which is also what
          keeps ordinary play at one tap per square. The arrow keys carry on
          from here. */
       if (!keep) S.sel = [];
       S.at = i;
       /* Inside the same snapshot as the entry that caused it: one thing you
-         did, one press of Undo to take it back. Its box only — see autoclear. */
-      if (clears()) autoclear(houseOf([i]));
+         did, one press of Undo to take it back. Its box only — see autoclear.
+         Nothing follows from a digit that has just been struck out as wrong. */
+      if (clears() && !S.wrong[i]) autoclear(houseOf([i]));
     }
     S.focus = S.grid[i] || null;
     S.noteCheck = null;
@@ -435,7 +439,7 @@
     if (S.capture || S.solved) return;
     const how = held ? 'hi' : S.pencil;
     if (S.own && how === 'off') { jot(d); return; }
-    const cells = S.sel.filter(i => !S.grid[i] && S.notes[i].has(d));
+    const cells = S.sel.filter(i => !S.grid[i] && (S.notes[i].has(d) || (how !== 'erase' && missed(i, d))));
     if (!cells.length) {
       flash(S.sel.length
         ? 'No selected square has ' + (String(d) === '8' ? 'an ' : 'a ') + d + ' to mark.'
@@ -446,8 +450,8 @@
     let ruled = null;
     /* Erase takes the note away rather than marking it. Same effect on the
        position as a cross-off — the candidate is gone either way — but nothing
-       is left on the square to press again, so getting it back is Undo or the
-       pen pad in this same mode. That is the trade for a board that stays
+       is left on the square to press again, so getting it back is Undo, or Check
+       my notes if it was the true one. That is the trade for a board that stays
        readable once you have finished reasoning about a square. */
     if (how === 'erase') {
       cells.forEach(i => {
@@ -458,24 +462,48 @@
       recompute();
       return;
     }
+    /* One that Check my notes has asked for goes back in, whichever way it went. */
+    const back = cells.filter(i => !S.notes[i].has(d)), fixed = cells.some(i => missed(i, d));
+    back.forEach(i => S.notes[i].add(d));
     if (how === 'hi') {
-      /* A square doesn't show a highlight on a note that is crossed off, so
-         highlighting one brings it back. Among several only the ones still in
-         are highlighted: the rest were ruled out, and stay ruled out. */
-      const still = cells.filter(i => !S.off[i].has(d)), at = still.length ? still : cells;
-      const allOn = violet(cells, d), lit = at.filter(i => S.off[i].has(d) || !S.hi[i].has(d));
+      const at = meant(cells, d), allOn = violet(cells, d), lit = at.filter(i => S.off[i].has(d) || !S.hi[i].has(d));
       at.forEach(i => { S.off[i].delete(d); if (allOn) S.hi[i].delete(d); else S.hi[i].add(d); });
       if (!allOn && S.pairs) ruled = ruleOut(lit, d, at);
     } else {
-      const allOn = cells.every(i => S.off[i].has(d));
+      const allOn = back.length > 0 || cells.every(i => S.off[i].has(d));
       cells.forEach(i => { if (allOn) S.off[i].delete(d); else S.off[i].add(d); });
       /* Crossing off changes the position, so anything it forces should fall out
          the same way it would after an entry. */
       if (!allOn && clears()) autoclear(houseOf(cells));
     }
-    S.noteCheck = null;
-    recompute();
+    putRight(fixed);
     if (ruled) flash(ruled, '');
+  }
+
+  /* Which of these squares a highlight is for. A note that is crossed off has to
+     come back to be highlighted, so with a lot of squares selected those are
+     passed over: a drag down a row is not asking for what you ruled out. One or
+     two were pointed at, and get what was asked for, whatever state they are in.
+     Without that, a pair you had changed your mind about could not be changed:
+     holding the one you were keeping and the one you had crossed off took the
+     highlight off the first and did nothing for the second. */
+  function meant(cells, d) {
+    const still = cells.filter(i => !S.off[i].has(d));
+    return S.sel.length > 2 && still.length ? still : cells;
+  }
+
+  /* What Check my notes has marked in red: d is the true digit of square i, and
+     its notes have lost it. */
+  const missed = (i, d) => !!S.noteCheck && S.noteCheck.includes(i) && S.sol[i] === d;
+  /* A square whose notes have lost its true digit. None at all counts, except on
+     a board of your own notes, where it means you haven't got to it. */
+  const astray = i => !S.grid[i] && (!S.own || S.notes[i].size > 0) && !live(i).has(S.sol[i]);
+  /* The end of a press on the notes. Putting one right leaves the others marked. */
+  function putRight(fixed) {
+    const left = fixed ? S.noteCheck.filter(astray) : [];
+    S.noteCheck = left.length ? left : null;
+    recompute();
+    if (fixed) flash(left.length ? plural(left.length, 'square') + ' still to put right.' : 'That’s all of them back.', left.length ? 'warn' : 'good');
   }
 
   /* Two of a digit highlighted in a box say it is one of those two, so the rest
@@ -487,9 +515,14 @@
      `at` is what has just been lit. A pair from before that is still selected is
      left alone, so a note you have put back since stays back.
 
-     A highlight from before doesn't save a note further along the line: the pair
-     just made is the later word, and two of a digit in the next box are often lit
-     from working that one out. Only what is held along with the pair is kept.
+     Two held together are the pair, whatever else is violet. One held on its own
+     makes a pair with what is violet in its box already. Either way the pair just
+     made is the later word, and a highlight from before saves nothing: not in the
+     box, and not further along the line, where two of a digit are often lit from
+     working that box out. Only what is held along with the pair is kept.
+
+     Several held along one line, in more boxes than one, are about the line. The
+     digit is in one of them, so no box can be told it has it, and nothing goes.
 
      Two in a line but in different boxes are not a pair. They used to be, and a
      pair in row 5 above one in row 7 was read as two more down the columns,
@@ -502,8 +535,10 @@
     const has = i => !S.grid[i] && S.notes[i].has(d) && !S.off[i].has(d);
     const shows = i => has(i) && S.hi[i].has(d);
     const gone = new Set(), where = new Set(), pairs = [];
-    C.BOXES.filter(b => b.some(i => at.includes(i))).forEach(b => {
-      const two = b.filter(shows);
+    const boxes = C.BOXES.filter(b => b.some(i => held.includes(i)));
+    if (boxes.length > 1 && C.ROWS.concat(C.COLS).some(u => held.every(i => u.includes(i)))) return null;
+    boxes.filter(b => b.some(i => at.includes(i))).forEach(b => {
+      const mine = b.filter(i => held.includes(i)), two = mine.length > 1 ? mine : b.filter(shows);
       if (two.length < 2) return;
       pairs.push(...two);
       [b].concat(C.ROWS, C.COLS).filter(u => two.every(i => u.includes(i))).forEach(u => {
@@ -522,10 +557,11 @@
       (S.own ? 'rubbed out' : 'crossed off') + '. Undo puts them back.';
   }
 
-  /* Whether d shows as highlighted in every one of these squares it is still in. */
+  /* Whether d is highlighted already in every one of these squares a highlight
+     would be for, which is when the press takes it off. */
   function violet(cells, d) {
-    const still = cells.filter(i => S.notes[i].has(d) && !S.off[i].has(d));
-    return still.length > 0 && still.every(i => S.hi[i].has(d));
+    const at = meant(cells.filter(i => S.notes[i].has(d)), d);
+    return at.length > 0 && at.every(i => S.hi[i].has(d) && !S.off[i].has(d));
   }
 
   /* The left pad on a board that started without notes: write one, or take it
@@ -538,25 +574,24 @@
       return;
     }
     snapshot();
-    const allOn = cells.every(i => S.notes[i].has(d));
+    const allOn = cells.every(i => S.notes[i].has(d)), fixed = cells.some(i => missed(i, d));
     cells.forEach(i => {
       if (allOn) { S.notes[i].delete(d); S.hi[i].delete(d); } else S.notes[i].add(d);
     });
-    S.noteCheck = null;
-    recompute();
+    putRight(fixed);
   }
 
-  /* Takes back a digit you wrote and gives the square its notes again — the
-     other half of Erase, the half the pen pad does.
+  /* Takes back a digit you wrote, and everything it had covered comes back: the
+     square's own notes, as you had them, and the digit in the squares round it.
+     What you had ruled out yourself stays ruled out, because uncover() in core.js
+     knows which was which. The other half of Erase, the half the pen pad does.
 
-     Only the emptied squares get their notes back, worked out from the digits
-     still on the board. Not their peers: a peer may have lost that candidate
-     to your own reasoning as easily as to the entry, and nothing on the board
-     says which, so putting it back everywhere would quietly undo your work.
-     Undo is the thing that restores a position exactly. */
+     What Autoclear went on to fill because of it stays. That is several digits
+     from one press, and Undo is the one press that takes them all back. */
   function erase() {
     if (!S.sel.length || S.solved) return;
     if (S.capture) {
+      if (!S.sel.some(i => S.grid[i])) return;
       snapshot();
       S.sel.forEach(i => { S.grid[i] = 0; S.given[i] = false; });
       captureRefresh();
@@ -574,13 +609,20 @@
     S.noteCheck = null;
     recompute();
   }
-  /* The same digit pressed again comes through here too. It used to leave the
-     square with no notes at all, which the coach read as one nothing can go in. */
+  /* The same digit pressed again comes through here too.
+
+     A digit is often there because the notes had come down to it. Give back those
+     same notes and Autoclear would write it straight in again, the next time
+     anything in the box changed, so then the square gets every note it could
+     have: taking the digit out said that what led to it was wrong. */
   function takeOut(cells) {
-    cells.forEach(i => { S.grid[i] = 0; S.wrong[i] = false; });
+    const was = cells.map(i => S.grid[i]);
+    cells.forEach(i => { C.uncover(S, i); S.wrong[i] = false; });
+    if (S.own) return;
     const base = C.baseCandidates(S.grid);
-    cells.forEach(i => {
-      S.notes[i] = S.own ? new Set() : base[i]; S.off[i] = new Set(); S.hi[i] = new Set();
+    cells.forEach((i, k) => {
+      if ([...live(i)].some(d => d !== was[k])) return;
+      S.notes[i] = base[i]; S.off[i] = new Set(); S.hi[i] = new Set();
     });
   }
 
@@ -600,6 +642,9 @@
      The digit still comes off its peers' notes across the whole board. That is
      the board staying honest about what is possible, not a deduction made on
      your behalf, and it is what leaves the next box forced for you to see.
+
+     It stops at a digit that Autocheck has just struck out, and never writes one
+     that is in the row, column or box already.
 
      It reads YOUR notes, not the solution. A candidate you wrongly rubbed out
      can leave a square holding one wrong digit, and this will write it in.
@@ -627,14 +672,12 @@
         const c = live(i);
         if (c.size !== 1) continue;
         const d = [...c][0];
-        S.grid[i] = d;
-        S.notes[i] = new Set(); S.off[i] = new Set(); S.hi[i] = new Set();
+        if (C.seenAt(S.grid, i, d) >= 0) continue;
+        C.cover(S, i, d, true);
         S.wrong[i] = isWrong(i);
-        C.PEERS[i].forEach(x => {
-          S.notes[x].delete(d); S.off[x].delete(d); S.hi[x].delete(d);
-        });
         S.trail.push(i);
         moved = true; placed++;
+        if (S.wrong[i]) return placed;
       }
       if (!moved) break;
     }
@@ -642,14 +685,17 @@
   }
   /* A lone note you wrote yourself is a thought, not the last one standing. */
   const clears = () => S.autoclear && !S.own;
-  const anyForced = () => S.grid.some((v, i) => !v && live(i).size === 1);
+  const anyForced = () => S.grid.some((v, i) => !v && live(i).size === 1 && C.seenAt(S.grid, i, [...live(i)][0]) < 0);
+  /* What the digits have covered, on a board whose notes have just been worked
+     out from them. */
+  const bury = () => C.buried(C.parse(S.puzzle.p), S.grid, S.notes);
 
   function autofill() {
     if (S.capture) return;
     snapshot();
     const base = C.baseCandidates(S.grid);
     for (let i = 0; i < 81; i++) S.notes[i] = S.grid[i] ? new Set() : base[i];
-    S.off = blank(); S.hi = blank();
+    S.off = blank(); S.hi = blank(); S.under = bury();
     S.noteCheck = null;
     const own = S.own;
     S.own = false;
@@ -686,6 +732,16 @@
     if (S.log) S.log = S.log.length > Re.LONGEST ? null : S.log.concat([m]);
   }
 
+  /* What the coach has to offer here. Nothing while a digit is struck out as
+     wrong: every move it found would be built on that one. */
+  function lookAgain() {
+    S.findings = S.wrong.some(Boolean) ? [] : allFindings(S.grid, reading(), onMaster());
+    if (!S.pick) return;
+    const still = S.findings.find(f => f.id === S.pick.id &&
+      f.cells.join() === S.pick.cells.join() && f.digits.join() === S.pick.digits.join());
+    if (still) S.pick = still; else { S.pick = null; S.level = 0; }
+  }
+
   function recompute() {
     if (S.capture) { captureRefresh(); return; }
     if (S.replay) { showMove(S.replay.at); return; }
@@ -693,12 +749,8 @@
     /* A move after round ten is somebody playing the board on. */
     if (S.quiz && S.quiz.done) S.quiz = null;
     if (S.paused) pause(false);
-    S.findings = allFindings(S.grid, reading(), onMaster());
-    if (S.pick) {
-      const still = S.findings.find(f => f.id === S.pick.id &&
-        f.cells.join() === S.pick.cells.join() && f.digits.join() === S.pick.digits.join());
-      if (still) S.pick = still; else { S.pick = null; S.level = 0; }
-    }
+    flash('');
+    lookAgain();
     const done = S.grid.every((v, i) => v && v === S.sol[i]);
     if (done && !S.solved) finish();
     S.solved = done;
@@ -812,30 +864,27 @@
     if (f.placement) {
       const { cell, digit } = f.placement;
       S.trail = [cell];
-      S.grid[cell] = digit;
-      S.notes[cell] = new Set(); S.off[cell] = new Set(); S.hi[cell] = new Set();
+      C.cover(S, cell, digit, S.autoRemove);
       /* The coach reads your notes, so a mistake in them can force a wrong
          digit. It is marked like one you wrote yourself, and explained, because
          a move the coach played is the last place you would look. */
       S.wrong[cell] = isWrong(cell);
       if (S.wrong[cell]) amiss = 'That ' + digit + ' is wrong. The coach reasons from the notes on the board, and one ' +
         'of them has lost its true digit. Press Undo, then Check my notes to find it.';
-      if (S.autoRemove) C.PEERS[cell].forEach(p => {
-        S.notes[p].delete(digit); S.off[p].delete(digit); S.hi[p].delete(digit);
-      });
     } else {
       if (S.own || !S.notes.some(s => s.size)) {
         const base = C.baseCandidates(S.grid);
         for (let i = 0; i < 81; i++) S.notes[i] = S.grid[i] ? new Set() : base[i];
         if (S.own) amiss = 'The notes are filled in now, in place of your own, because that move crosses some off.';
         S.own = false;
+        S.off = blank(); S.hi = blank(); S.under = bury();
       }
       /* Crossed off, not deleted — the same mark you would have made yourself,
          so Apply it leaves a board you can read back rather than one that has
          quietly lost candidates. */
       f.elims.forEach(e => { S.notes[e.cell].add(e.digit); S.off[e.cell].add(e.digit); });
     }
-    if (clears()) {
+    if (clears() && !(f.placement && S.wrong[f.placement.cell])) {
       autoclear(houseOf(f.placement ? [f.placement.cell] : f.elims.map(e => e.cell)));
     }
     S.pick = null; S.level = 0; S.noteCheck = null;
@@ -847,17 +896,17 @@
 
   function checkNotes() {
     if (!S.notes.some(s => s.size)) { flash(S.own ? 'You haven’t written any notes yet.' : 'No notes to check yet — press Autofill first.', 'warn'); return; }
-    const missing = [];
-    for (let i = 0; i < 81; i++) {
-      if (S.grid[i] || !S.notes[i].size) continue;
-      if (!live(i).has(S.sol[i])) missing.push(i);
-    }
-    S.noteCheck = missing;
+    const missing = S.grid.map((v, i) => i).filter(astray), many = missing.length > 1;
+    S.noteCheck = missing.length ? missing : null;
     render();
-    if (!missing.length) flash('Every note still contains its true digit. Nothing you eliminated was wrong.', 'good');
-    else flash(missing.length + ' square' + (missing.length > 1 ? 's have' : ' has') +
-      ' lost ' + (missing.length > 1 ? 'their true digits' : 'its true digit') + ' — marked in red. ' +
-      (S.own ? '' : 'Cross the digit again to put it back. ') + 'This is the one mistake News+ can’t catch for you.', 'warn');
+    if (!missing.length) { flash('Every note still contains its true digit. Nothing you eliminated was wrong.', 'good'); return; }
+    /* A wrong digit takes the true one off the squares round it, and gives it
+       back when it goes. */
+    const taken = missing.every(i => [...S.under[i]].some(n => n % 10 === S.sol[i]));
+    flash(missing.length + ' square' + (many ? 's have' : ' has') + ' lost ' + (many ? 'their true digits' : 'its true digit') +
+      ', marked in red. ' + (taken
+        ? 'A wrong digit on the board took ' + (many ? 'them' : 'it') + ' off. Take that out and ' + (many ? 'they come' : 'it comes') + ' back.'
+        : 'Select ' + (many ? 'one' : 'it') + ' and press the red digit on the left pad to put it back. This is the one mistake News+ can’t catch for you.'), 'warn');
   }
 
   function flash(msg, kind) {
@@ -925,10 +974,7 @@
     }
     const anyNotes = !S.own && S.notes.some(s => s.size);
     if (anyNotes) {
-      const missing = [];
-      for (let i = 0; i < 81; i++) {
-        if (!S.grid[i] && S.notes[i].size && !live(i).has(S.sol[i])) missing.push(i);
-      }
+      const missing = S.grid.map((v, i) => i).filter(astray);
       if (missing.length) {
         S.noteCheck = missing;
         render();
@@ -951,18 +997,17 @@
       return;
     }
     snapshot();
-    /* The walker hands back a plain candidate grid, so its eliminations are
-       folded in as cross-offs rather than swapped in wholesale — the marks you
-       made by hand survive, and everything it worked out is readable as the
-       same kind of mark. Done before S.grid moves, since a square it filled has
-       no notes left to compare. */
-    if (S.own) { S.notes = blank(); S.hi = blank(); S.own = false; }
-    for (let i = 0; i < 81; i++) {
-      if (w.grid[i]) { S.notes[i] = new Set(); S.off[i] = new Set(); S.hi[i] = new Set(); continue; }
-      if (!S.notes[i].size) S.notes[i] = new Set(w.notes[i]);
-      S.notes[i].forEach(d => { if (!w.notes[i].has(d)) S.off[i].add(d); });
+    /* The walker hands back a plain candidate grid. The digits it placed cover
+       notes as any digit does, and what it ruled out besides is folded in as
+       cross-offs, so the marks you made by hand survive and its reasoning can be
+       read back as the same kind of mark. */
+    if (anyNotes) {
+      w.grid.forEach((v, i) => { if (v && !S.grid[i]) C.cover(S, i, v, true); });
+      S.notes.forEach((s, i) => s.forEach(d => { if (!w.notes[i].has(d)) S.off[i].add(d); }));
+    } else {
+      S.grid = w.grid; S.notes = w.notes;
+      S.off = blank(); S.hi = blank(); S.under = bury(); S.own = false;
     }
-    S.grid = w.grid;
     S.wrong = new Array(81).fill(false);
     S.sel = []; S.pick = null; S.level = 0; S.noteCheck = null;
     S.report = null;
@@ -1104,11 +1149,12 @@
     S.grid = d.grid.slice();
     S.sol = d.sol.slice();
     S.notes = d.notes.map(s => new Set(s));
-    S.off = blank(); S.hi = blank();
+    S.off = blank(); S.hi = blank(); S.under = bury();
     S.wrong = new Array(81).fill(false);
     S.history = []; S.future = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0;
     S.solved = false; S.noteCheck = null; S.mark = []; S.report = null;
     S.tally = { hints: 0, applied: 0, slips: 0 };
+    S.from = { grid: d.grid.slice(), notes: d.notes.map(s => [...s]) };
     S.drill = true; S.own = false; S.result = null; S.ms = 0;
     S.replay = null; S.log = S.seen = null; S.moved = 0; S.helped = [];
     recompute();
@@ -1178,20 +1224,24 @@
     if (!d) { S.quiz = null; flash('Couldn’t find a drill position in the puzzle bank.', 'warn'); render(); return; }
     q.n++; q.target = id; q.answered = null; q.ok = false; q.last = d;
     placeDrill(d);
+    /* What is there to be named, before anything is done to the board. Crossing
+       off what the pattern removes leaves nothing for the coach to find, and the
+       right answer used to be marked wrong. */
+    q.found = S.findings;
     flash('');
     Mo.toTop();
   }
   function quizAnswer(id) {
     const q = S.quiz;
     if (!q || q.answered) return;
-    const present = new Set(S.findings.filter(f => f.rank > 2).map(f => f.id));
+    const present = new Set(q.found.filter(f => f.rank > 2).map(f => f.id));
     q.answered = id;
     q.ok = present.has(id);
     if (q.ok) q.score++; else q.misses.push(q.target);
     Ga.helped(q.ok ? 'alone' : 'missed', [q.ok ? id : q.target]);
     renderRecord();
     /* Draw what was there — the one you named if it was, otherwise the target. */
-    S.pick = S.findings.find(f => f.id === (q.ok ? id : q.target)) || null;
+    S.pick = q.found.find(f => f.id === (q.ok ? id : q.target)) || null;
     S.level = S.pick ? 3 : 0;
     if (S.pick && S.pick.soloDigit) S.focus = S.pick.soloDigit;
     render();
@@ -1266,6 +1316,7 @@
     return {
       puzzle: S.puzzle, grid: S.grid.slice(),
       notes: S.notes.map(x => [...x]), off: S.off.map(x => [...x]), hi: S.hi.map(x => [...x]),
+      under: S.under.map(x => [...x]), from: S.from,
       tally: S.tally, drill: !!S.drill, ms: Math.round(S.ms), own: S.own, at: S.moved,
       helped: S.helped, log: S.log
     };
@@ -1323,7 +1374,9 @@
     S.notes = v.notes.map(a => new Set(a));
     S.off = v.off.map(a => new Set(a));
     S.hi = v.hi.map(a => new Set(a));
-    S.tally = v.tally; S.ms = v.ms; S.own = v.own;
+    S.tally = v.tally; S.ms = v.ms; S.own = v.own; S.from = v.from;
+    /* One kept before what is under a digit was. */
+    S.under = v.under ? v.under.map(a => new Set(a)) : S.own ? blank() : bury();
     S.helped = v.helped; S.moved = v.at;
     /* One from before games were written down has no start to look back to. */
     S.log = v.log || (started(v) ? null : [[v.own ? 1 : 0]]);
@@ -1337,7 +1390,7 @@
 
   /* ---------------- puzzles ---------------- */
   function load(p) {
-    S.quiz = null; S.drill = false;
+    S.quiz = null; S.drill = false; S.from = null;
     S.puzzle = p;
     const g = C.parse(p.p);
     S.given = g.map(v => v > 0);
@@ -1350,7 +1403,7 @@
     const base = C.baseCandidates(g);
     S.own = !S.fill;
     S.notes = []; for (let i = 0; i < 81; i++) S.notes.push(g[i] || S.own ? new Set() : base[i]);
-    S.off = blank(); S.hi = blank();
+    S.off = blank(); S.hi = blank(); S.under = blank();
     S.wrong = new Array(81).fill(false);
     S.history = []; S.future = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0;
     S.solved = false; S.noteCheck = null; S.mark = []; S.report = null;
@@ -1364,8 +1417,20 @@
 
   /* Back to the digits it started with. The same go at the same puzzle, so the
      clock and the tally carry on, and Undo puts the board back; once it is
-     solved, or out of a drill, it is a new go. */
+     solved it is a new go. A drill goes back to where the drill started, which
+     is part of the way through its puzzle. */
   function restart() {
+    if (S.drill && S.from) {
+      const d = { puzzle: S.puzzle, sol: S.sol, grid: S.from.grid, notes: S.from.notes };
+      const as = a => JSON.stringify(a.map(x => [...x].sort()));
+      if (S.grid.join() === d.grid.join() && as(S.notes) === as(d.notes) && !S.off.concat(S.hi).some(x => x.size)) { flash('This is how it started.'); return; }
+      const over = S.solved;
+      if (!over) snapshot();
+      const history = S.history;
+      placeDrill(d);
+      if (!over) { S.history = history; render(); flash('Back to where the drill started. Undo puts your board back.'); }
+      return;
+    }
     if (S.solved || S.drill) { load(S.puzzle); wake(); return; }
     if (!started(standing())) { flash('This is how it started.'); return; }
     snapshot();
@@ -1703,6 +1768,7 @@
     S.replay = null;
     $('replay').hidden = true;
     POSITION.forEach(k => { S[k] = r.before[k]; });
+    judge();   // Autocheck may have been switched since
     S.sel = [];
     painted = null;   // put back, not played
     recompute();
@@ -2287,7 +2353,7 @@
     [...padMark.children].forEach((b, k) => {
       const d = k + 1;
       const writes = jots && S.pencil === 'off';
-      const cells = open.filter(i => writes || S.notes[i].has(d));
+      const cells = open.filter(i => writes || S.notes[i].has(d) || (S.pencil !== 'erase' && missed(i, d)));
       /* Nothing to light in Rub: the press takes the note away rather than
          toggling a mark, so there is no state to read back. */
       const among = jots ? open : cells;
@@ -2470,10 +2536,11 @@
     const q = S.quiz;
     $('bQuizNext').hidden = !q || !q.answered || q.done;
     $('bQuizNext').textContent = q && q.n >= ROUNDS ? 'Finish' : 'Next round';
-    $('bMore').disabled = S.solved || !!(q && !q.answered);
+    const amiss = !S.replay && S.wrong.some(Boolean);
+    $('bMore').disabled = S.solved || !total || !!(q && !q.answered);
     $('cCount').textContent = q ? 'Name it · round ' + Math.min(q.n, ROUNDS) + ' of ' + ROUNDS
       : S.solved ? 'solved' : S.coach === 'off' ? 'hidden'
-      : total ? total + ' move' + (total === 1 ? '' : 's') + ' available' : 'nothing available';
+      : total ? total + ' move' + (total === 1 ? '' : 's') + ' available' : amiss ? 'a wrong digit' : 'nothing available';
 
     if (q && q.done) {
       setChips(chipsEl, []);
@@ -2540,6 +2607,11 @@
       ladder('<span class="step">Not quite</span>Every square is filled, but something in it is wrong. ' +
         (S.autocheck ? 'The wrong digits are struck through.'
           : 'Look for a digit twice in one row, column or box, or turn on <b>Autocheck</b> in Settings to be shown.'));
+      return;
+    }
+    if (amiss) {
+      ladder('<span class="step">Put this right first</span>There’s a wrong digit on the board, struck through in red. ' +
+        'Anything the coach found would be built on it. Take it out, or write the right one over it, and the notes it took off come back.');
       return;
     }
     if (!total) {
@@ -2675,8 +2747,8 @@
   /* Everything that is on the board, so Cancel puts back the position and not
      just the puzzle. By reference: capture replaces every one of these rather
      than writing into it. */
-  const POSITION = ['puzzle', 'given', 'grid', 'sol', 'notes', 'off', 'hi', 'wrong', 'history', 'future',
-                    'solved', 'noteCheck', 'tally', 'drill', 'quiz', 'pick', 'level', 'focus',
+  const POSITION = ['puzzle', 'given', 'grid', 'sol', 'notes', 'off', 'hi', 'under', 'wrong', 'history', 'future',
+                    'solved', 'noteCheck', 'tally', 'drill', 'from', 'quiz', 'pick', 'level', 'focus',
                     'ms', 'own', 'result', 'told', 'log', 'seen', 'moved', 'helped'];
 
   function startCapture(seed) {
@@ -2699,7 +2771,7 @@
     S.grid = seed ? C.parse(seed) : new Array(81).fill(0);
     S.given = S.grid.map(v => v > 0);
     S.sol = new Array(81).fill(0);
-    S.notes = blank(); S.off = blank(); S.hi = blank();
+    S.notes = blank(); S.off = blank(); S.hi = blank(); S.under = blank();
     S.history = []; S.future = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0;
     S.solved = false; S.noteCheck = null; S.mark = [];
     /* Capture wants the board as a typing surface and the inspector wants it as
@@ -2737,6 +2809,7 @@
     S.mark = [];
     if (back && back.puzzle) {
       POSITION.forEach(k => { S[k] = back[k]; });
+      judge();
       S.sel = [];
       painted = null;   // put back, not played
       shelve(others(back.puzzle.p));
@@ -2824,6 +2897,7 @@
     S.own = !S.fill && !all;
     S.notes = S.grid.map((v, i) => (v ? new Set() : (all || S.own) && (q.notes[i] || S.own) ? new Set(Re.digits(q.notes[i])) : base[i]));
     S.off = S.grid.map((v, i) => new Set(v || !all ? [] : Re.digits(q.off[i])));
+    S.under = S.own ? blank() : bury();
     S.tally.begun = S.grid.filter((v, i) => v && !S.given[i]).length;
     S.log = [[S.own ? 1 : 0]];
     S.seen = Re.start(p.p, S.own);
@@ -2839,7 +2913,7 @@
     wake();
     Mo.toTop();
     const wrong = S.grid.filter((v, i) => v && v !== S.sol[i]).length;
-    const lost = S.own ? 0 : S.notes.filter((s, i) => !S.grid[i] && !live(i).has(S.sol[i])).length;
+    const lost = S.own ? 0 : S.grid.filter((v, i) => astray(i)).length;
     const hard = q.fixed.map(i => C.cellName(i) + ' as ' + S.grid[i]);
     flash('Read ' + plural(r.count, 'digit') + (r.lines ? '. There’s a hint drawn over the board in that picture, so its notes were left out and a digit under it may be missing. For all of it, put the hint away and take another.' : all ? ' and your notes.' : noted && !S.own ? '. Only some squares had notes, so they’ve all been filled in.' : '.') +
       (hard.length ? ' ' + listed(hard) + (hard.length > 1 ? ' were' : ' was') + ' hard to read, so check ' + (hard.length > 1 ? 'those.' : 'that one.') : '') +
@@ -2932,29 +3006,34 @@
     if (!S.puzzle) return;
     const given = C.parse(S.puzzle.p);
     const w = I.walk(given, null, I.ADV_RANK);
+    const played = w.played.map(x => x[1] + ' × ' + NAMES[x[0]]).join(', ') || 'nothing';
+    /* Nothing to catch up to. Playing it out would finish the puzzle for you, and
+       the board it would wipe is the one with the mistake in it. */
+    if (w.filled === 81) {
+      iSay('This one needs nothing advanced: ' + played + ' and it’s done. So if you’re stuck, you aren’t missing a pattern. ' +
+        'It’s a single you haven’t seen yet, or something on the board is wrong: <b>Autocheck</b>, in Settings, strikes out a wrong ' +
+        'digit, and <b>Check my notes</b> finds a note that shouldn’t have gone. Your board is as you left it.', 'good');
+      return;
+    }
+    const undoes = started(standing()) ? ' <b>Undo</b> puts your own board back.' : '';
+    if (S.solved) { S.history = []; S.future = []; } else snapshot();
     S.grid = w.grid;
     S.notes = w.notes;
-    S.off = blank(); S.hi = blank();
+    S.off = blank(); S.hi = blank(); S.under = bury();
     S.given = given.map(v => v > 0);
     S.wrong = new Array(81).fill(false);
-    S.history = []; S.future = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0;
+    S.sel = []; S.focus = null; S.pick = null; S.level = 0;
     S.solved = false; S.noteCheck = null; S.mark = [];
     S.own = false; S.result = null; S.tally.applied += moves(w);
     S.by = 1; S.moved = Date.now();
     recompute();
-    const played = w.played.map(x => x[1] + ' × ' + NAMES[x[0]]).join(', ') || 'nothing';
     if (w.stopped) {
       iSay('Played ' + played + ', and stopped at the first <b>' + NAMES[w.stopped.id] +
         '</b>, with ' + w.filled + ' of 81 squares filled and notes in. That’s where you’re stuck, and the ' +
-        'coach is ready: look for it yourself before you press <b>Show me more</b>.');
-    } else if (w.filled === 81) {
-      iSay('That solved it outright — ' + played + ' — without needing anything advanced. ' +
-        'So if you’re stuck on this puzzle, you aren’t missing a pattern: press ' +
-        '<b>Restart</b>, enter your own position again, and let Autocheck find the ' +
-        'wrong entry.', 'good');
+        'coach is ready: look for it yourself before you press <b>Show me more</b>.' + undoes);
     } else {
       iSay('Played ' + played + ', and then nothing else works, with ' + w.filled + ' of 81 ' +
-        'squares filled. This one needs something beyond the nine patterns this site teaches.', 'warn');
+        'squares filled. This one needs something beyond the nine patterns this site teaches.' + undoes, 'warn');
     }
     Mo.toTop();
   }
@@ -3088,7 +3167,11 @@
   $('sAutocheck').addEventListener('change', e => {
     S.autocheck = e.target.checked;
     saveSettings();
-    if (!S.capture) { judge(); render(); }
+    if (S.capture || S.replay) return;
+    judge();
+    lookAgain();
+    computeReport();
+    render();
   });
   $('sAutoRemove').addEventListener('change', e => { S.autoRemove = e.target.checked; saveSettings(); });
   $('sHighlightPeers').addEventListener('change', e => { S.peers = e.target.checked; saveSettings(); render(); });
@@ -3220,10 +3303,11 @@
     if (S.capture && e.key === 'Enter' && !(e.target.closest && e.target.closest('button, a, summary'))) {
       finishCapture(); e.preventDefault(); return; }
     /* Escape backs out one layer at a time: the squares you picked first, then
-       the reading mode. Leaving both at once loses a selection you may have
-       spent a minute assembling. */
+       the lit digit, then the reading mode. Leaving them all at once loses a
+       selection you may have spent a minute assembling. */
     if (e.key === 'Escape') {
       if (S.sel.length) deselect();
+      else if (S.focus) { S.focus = null; render(); }
       else if (S.inspect) setInspect(false);
       return;
     }

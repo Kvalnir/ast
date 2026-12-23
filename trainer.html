@@ -119,7 +119,7 @@
         <button class="tbtn" id="bUndo" title="Undo (also restores notes an entry removed)">Undo</button>
         <button class="tbtn" id="bRedo" aria-label="Redo" title="Redo: put back what Undo just took away" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 6.5H6.2a3.7 3.7 0 0 0 0 7.4h2.3M10 3.2l3.3 3.3L10 9.8"/></svg></button>
       </div>
-      <button class="tbtn" id="bErase" aria-pressed="false" title="Erase — the left pad removes a note, the right pad takes back a digit you wrote. Press again to go back to marking.">Erase</button>
+      <button class="tbtn" id="bErase" aria-pressed="false" title="Erase — the left pad removes a note, the right pad takes back a digit you wrote and gives back the notes it covered. Press again to go back to marking.">Erase</button>
       <!-- What a tap on the marking pad does when Erase is off; holding a key
            highlights whichever of the two is on. Six plain buttons on one
            grid rather than a joined pair among singles: the pair used to be
@@ -224,8 +224,8 @@
     <!-- What it needs is a hint, so it is behind a press. -->
     <p class="note facts"><span id="pFacts"></span> <button class="again" id="bNeeds" type="button" hidden>What does it need?</button></p>
     <div class="coachrow">
-      <button class="tbtn" id="bRestart" title="Clear the board back to the digits it started with. Undo puts it back.">Restart</button>
-      <button class="tbtn" id="bCheckNotes" title="The one thing News+ can’t check">Check my notes</button>
+      <button class="tbtn" id="bRestart" title="Clear the board back to how it started. Undo puts it back.">Restart</button>
+      <button class="tbtn" id="bCheckNotes" title="Marks any square whose notes have lost the true digit, which News+ can’t check">Check my notes</button>
       <button class="tbtn" id="bClearBase" title="Play out every single, pointing pair, claiming move, pair and triple, and stop at the first advanced pattern">Clear the basics</button>
       <button class="tbtn" id="bLink" title="The puzzle is stored in the link itself, so it opens on any device">Copy link</button>
     </div>
@@ -333,7 +333,7 @@
     </div>
 
     <div class="coachrow" id="iAfter" hidden>
-      <button class="tbtn" id="bCatchUp" title="Play every forced move from the printed digits and stop at the first advanced pattern">Catch me up</button>
+      <button class="tbtn" id="bCatchUp" title="Play every forced move from the printed digits and stop at the first advanced pattern. Undo puts your board back.">Catch me up</button>
     </div>
 
     <p class="note" id="iResult" role="status"></p>

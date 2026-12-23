@@ -57,6 +57,59 @@
     return -1;
   }
 
+  /* ---------------- a digit, and the notes under it ----------------
+     A digit going in covers notes: all of them in its own square, and that digit
+     in every square that can see it. They are covered, not thrown away. They used
+     to be, and a slip put right a second later had still cost the squares round it
+     a note each, often the true one, with nothing on the board to say so.
+
+     So a digit that comes out, or has another written over it, puts back what it
+     covered and nothing else. A note you rubbed out yourself was never under it.
+
+     A board here is anything with `grid`, `notes` and `under`, and on the Play page
+     `off` and `hi` as well. What is under a square is the digit of each note, with
+     10 added if it was crossed off and 20 if it was highlighted. */
+  function tuck(b, i, d) {
+    if (!b.notes[i].delete(d)) return false;
+    const off = !!b.off && b.off[i].delete(d), hi = !!b.hi && b.hi[i].delete(d);
+    [0, 10, 20, 30].forEach(k => b.under[i].delete(d + k));
+    b.under[i].add(d + (off ? 10 : 0) + (hi ? 20 : 0));
+    return true;
+  }
+  /* Whatever is under an empty square that no digit rules out any more. */
+  function surface(b, i) {
+    if (b.grid[i]) return;
+    [...b.under[i]].forEach(n => {
+      const d = n % 10, was = Math.floor(n / 10);
+      if (seenAt(b.grid, i, d) >= 0) return;
+      b.under[i].delete(n);
+      if (b.notes[i].has(d)) return;
+      b.notes[i].add(d);
+      if (was & 1) b.off[i].add(d);
+      if (was & 2) b.hi[i].add(d);
+    });
+  }
+  /* Write d in square i. `round` is whether it comes off the squares round it as
+     well as covering its own. Returns the ones it came off. */
+  function cover(b, i, d, round) {
+    if (b.grid[i]) uncover(b, i);
+    [...b.notes[i]].forEach(n => tuck(b, i, n));
+    b.grid[i] = d;
+    return round ? [...PEERS[i]].filter(p => tuck(b, p, d)) : [];
+  }
+  function uncover(b, i) {
+    b.grid[i] = 0;
+    surface(b, i);
+    PEERS[i].forEach(p => surface(b, p));
+  }
+  /* What must be under a board whose notes came from somewhere that didn't say:
+     every note the printed digits allow, that isn't showing, and that a digit
+     written since rules out. */
+  function buried(given, grid, notes) {
+    return baseCandidates(given).map((s, i) => new Set(given[i] ? [] :
+      [...s].filter(d => grid[i] || (!notes[i].has(d) && seenAt(grid, i, d) >= 0))));
+  }
+
   /* Backtracking solver. limit=2 lets us test uniqueness.
 
      Always the first empty square with the fewest digits that fit, tried in
@@ -371,7 +424,7 @@
   root.SudokuCore = {
     ROWS, COLS, BOXES, UNITS, PEERS,
     rowOf, colOf, boxOf, cellName, unitName,
-    parse, baseCandidates, seenAt, solve, step,
+    parse, baseCandidates, seenAt, solve, step, cover, uncover, buried,
     squareLabel, relabel, rowsIn,
     lineColours, drawGeo, picking
   };

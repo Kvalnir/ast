@@ -192,6 +192,164 @@ test('a digit taken out gives the notes back, whichever way it is done', async t
   assert.deepEqual(erased[2], same[2]);
 });
 
+/* Picks squares with the mouse, whatever is selected, and works one key of the left pad. */
+const pick = async (page, squares) => {
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  for (const i of squares) await page.click('#sq' + i, { modifiers: ['Shift'] });
+};
+const key = d => '#padMark .key:nth-child(' + d + ')';
+const hold = async (page, squares, d) => { await pick(page, squares); await page.locator(key(d)).click({ delay: 520 }); };
+const tap = async (page, squares, d) => { await pick(page, squares); await page.click(key(d)); };
+const board = async page => {
+  const { grid, notes, off, hi } = await stored(page, 'ast:position'), tidy = a => a.map(x => x.slice().sort());
+  return { grid, notes: tidy(notes), off: tidy(off), hi: tidy(hi) };
+};
+const having = (layer, d) => layer.map((v, i) => (v.includes(d) ? i : -1)).filter(i => i >= 0);
+
+test('a slip put right leaves the board as if it had never been made', async t => {
+  const page = await visit(t, GAME);
+  await tap(page, [3], 6);
+  await hold(page, [15], 3);
+  for (const [i, wrong] of [[2, 1], [2, 2], [8, 4], [30, 9], [57, 3], [66, 2]]) {
+    if ((await digits(page))[i] !== '0') continue;
+    await write(page, i, wrong);
+    await write(page, i, ANSWER[i]);
+    const after = await board(page);
+    await page.click('#bUndo');
+    await page.click('#bUndo');
+    await write(page, i, ANSWER[i]);
+    assert.deepEqual(after, await board(page), wrong + ' and then ' + ANSWER[i] + ' in square ' + i);
+    await page.click('#bUndo');
+  }
+});
+
+test('a digit taken out puts back what it covered, crossed off and highlighted as it was', async t => {
+  const page = await visit(t, GAME);
+  await page.click('#bAutoclear');
+  await tap(page, [2], 2);
+  await hold(page, [3], 6);
+  await hold(page, [7], 1);
+  const before = await board(page);
+  await write(page, 2, 1);
+  assert.deepEqual((await board(page)).notes[7].includes(1), false, 'the 1 came off along the row');
+  await page.click('#sq2');
+  await page.keyboard.press('Backspace');
+  assert.deepEqual(await board(page), before);
+});
+
+test('a pair held together is the pair, whatever else is highlighted in its box', async t => {
+  /* A 6 in r2c2 from before, then the two in r3c2 and r3c3. */
+  const page = await visit(t, 'trainer.html#p=090000060708030000000508001000410000940000000050006200500000028000004100200001395');
+  await page.click('#bAutoclear');
+  await hold(page, [10], 6);
+  await hold(page, [19, 20], 6);
+  const { off } = await board(page);
+  assert.ok(off[10].includes(6), 'the older one in the box goes');
+  assert.ok(off[18].includes(6) && off[22].includes(6), 'and so do the rest of row 3');
+});
+
+test('changing your mind about a pair: hold the one you keep and the one crossed off', async t => {
+  const page = await visit(t, GAME);
+  await page.click('#bAutoclear');
+  await hold(page, [10, 11], 2);
+  assert.ok((await board(page)).off[2].includes(2));
+  await hold(page, [11, 2], 2);
+  const { hi, off } = await board(page);
+  assert.ok(hi[2].includes(2) && !off[2].includes(2) && hi[11].includes(2) && !off[11].includes(2), 'both are highlighted');
+  assert.ok(off[10].includes(2), 'and the other half of the first pair is crossed off');
+});
+
+test('a run of highlights along a line, across boxes, crosses nothing off', async t => {
+  const page = await visit(t, GAME);
+  await page.click('#bAutoclear');
+  await pick(page, [2]);
+  await page.keyboard.press('Shift+1');
+  await page.keyboard.press('Shift+1');
+  const { grid, notes } = await board(page);
+  const along = [...Array(9).keys()].flatMap(r => [...Array(9).keys()].map(k => k + 1).map(d => ({ d, at: having(notes, d).filter(i => !grid[i] && Math.floor(i / 9) === r) })))
+    .find(x => x.at.filter(i => i % 9 < 3).length > 1 && x.at.some(i => i % 9 > 2));
+  assert.ok(along);
+  await hold(page, along.at, along.d);
+  const now = await board(page);
+  assert.deepEqual([having(now.hi, along.d), now.off.flat()], [along.at, []]);
+});
+
+test('nothing is built on a digit that is struck out', async t => {
+  const page = await visit(t, GAME);
+  const moves = await page.textContent('#cCount');
+  for (const [i, wrong] of [[2, 1], [2, 2], [20, 8], [6, 4]]) {
+    await write(page, i, wrong);
+    const now = await digits(page);
+    if (wrong === +ANSWER[i]) continue;
+    assert.deepEqual([...now].filter((v, k) => v !== PUZZLE[k]).length, 1, 'Autoclear leaves it there');
+    assert.match(await page.textContent('#ladder'), /Put this right first/);
+    assert.ok(await page.isDisabled('#bMore'));
+    await page.click('#bUndo');
+  }
+  assert.equal(await page.textContent('#cCount'), moves, 'and the coach is back once it has gone');
+});
+
+test('a note that Check my notes finds can be put back from the pad', async t => {
+  const page = await visit(t, GAME), red = () => page.$$eval('.sq', all => all.filter(q => q.querySelector('.miss')).map(q => Number(q.dataset.i)));
+  await page.click('#bAutoclear');
+  await tap(page, [3], ANSWER[3]);
+  await page.click('#bErase');
+  await tap(page, [2], ANSWER[2]);
+  await page.click('#bErase');
+  await page.click('#bCheckNotes');
+  assert.deepEqual(await red(), [2, 3]);
+  await tap(page, [2], ANSWER[2]);
+  assert.deepEqual(await red(), [3], 'one is back and the other still marked');
+  await tap(page, [3], ANSWER[3]);
+  assert.deepEqual(await red(), []);
+  await page.click('#bCheckNotes');
+  assert.match(await page.textContent('#cNote'), /Every note still contains its true digit/);
+  await page.click('#bErase');
+  for (const d of [1, 2, 4]) await tap(page, [2], d);
+  await page.click('#bCheckNotes');
+  assert.deepEqual(await red(), [2], 'a square with no notes left has lost its true one too');
+});
+
+test('Catch me up can be undone, and leaves a puzzle that needs nothing advanced alone', async t => {
+  const hard = await visit(t, 'trainer.html#p=100007090030020008009600500005300900010080002600004000300000010040000007007000300');
+  await write(hard, 1, 6);
+  const yours = await digits(hard);
+  await hard.click('#bCatchUp');
+  if (await digits(hard) !== yours) await hard.click('#bUndo');
+  assert.equal(await digits(hard), yours);
+  const easy = await visit(t, GAME);
+  await write(easy, 2, 4);
+  const before = await digits(easy);
+  await easy.click('#bCatchUp');
+  assert.equal(await digits(easy), before);
+  assert.match(await easy.textContent('#iResult'), /needs nothing advanced/);
+});
+
+test('Restart in a drill goes back to where the drill started', async t => {
+  const page = await visit(t, 'trainer.html#drill=x-wing'), start = await board(page);
+  const i = start.grid.indexOf(0);
+  await write(page, i, start.notes[i][0]);
+  await page.reload();
+  await page.click('#bRestart');
+  assert.deepEqual(await board(page), start);
+  assert.equal(await page.textContent('#mLevel'), 'Drill');
+  await page.click('#bUndo');
+  assert.equal((await board(page)).grid[i], start.notes[i][0]);
+});
+
+test('on the check board too, a digit gives back the marks it took', async t => {
+  const page = await visit(t, 'check.html'), marks = i => page.$eval('#sq' + i, q => [...q.querySelectorAll('.nt.on')].map(x => x.textContent).join(''));
+  await page.click('#sq0'); await page.keyboard.press('Shift+1'); await page.keyboard.press('Shift+3');
+  await page.click('#sq1'); await page.keyboard.press('Shift+3');
+  await page.click('#sq0'); await page.keyboard.press('3');
+  assert.equal(await marks(1), '');
+  await page.keyboard.press('5');
+  assert.equal(await marks(1), '3', 'written over');
+  await page.keyboard.press('5');
+  assert.equal(await marks(0), '13', 'taken out');
+});
+
 test('the coach finds a move, explains it and plays it', async t => {
   const page = await visit(t, GAME);
   assert.ok(await page.locator('#chips .chip').count() > 0);

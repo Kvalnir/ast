@@ -440,8 +440,8 @@ neither. The buttons are there to do it by hand, or for a run of highlights: the
 does, and the caption above the pad names it. A hold highlights whichever is on, so that it always
 means the one thing. A key wears both marks as the squares do, violet or struck through, so it shows what a tap
 and a hold would each undo. A square can't show a highlight on a note that is crossed off, so highlighting
-one brings the note back. With several squares selected that is only when it is crossed off in all of
-them; otherwise the ones still in are highlighted and the rest stay out.
+one brings the note back. One or two squares were pointed at, so both get it, whatever state they are in.
+With more selected, as after a drag down a row, those crossed off are passed over unless all of them are.
 
 It is `tapOrHold()` in `trainer.js`. A click is what counts as a tap, so <kbd>Enter</kbd> on a key is one too,
 and the click some phones send after a long press is ignored. The pads can't be selected as text, because
@@ -453,7 +453,7 @@ changing any of it.
 |------|-----------------------|---------------|
 | **Cross off** | Strikes a note out. A real elimination — the coach reads notes *minus* crossed-off — but drawn rather than deleted, so crossing it again puts it back | Writes the digit |
 | **Highlight** | Marks a note in violet. Two of a digit in one box cross off the rest of them there, and along the line they share | Writes the digit |
-| **Erase** | Removes the note outright | Takes back a digit you wrote and gives the square its notes again, as pressing the same digit twice does |
+| **Erase** | Removes the note outright | Takes back a digit you wrote, and the notes it covered come back, as pressing the same digit twice does |
 
 **Highlight two of a digit in a box and the rest of them there are crossed off.** The two say the digit is
 one of them. Where they are in one row or column, the rest along that go too, so it is a pointing pair and
@@ -465,9 +465,13 @@ checks that the two you chose were the only two, any more than when you cross no
 notes** will say if a true digit went. **Autoclear** goes on to fill what it forces in the pair's own box and
 no other: along the line the rule reaches into two boxes more, and a square that comes down to one there is
 left for you to find. Only what a press has just lit counts, so a note you have put back stays back while the
-pair is still selected with something else. The newest pair is the one that is believed: a note further along
-the line goes even if it is highlighted from before, unless it was selected along with the pair. Until v91 a
-highlight saved it, and a pair in one box left the violet 6 of an older pair standing in the next. The coach's note says which row, column or box was cleared. It is one
+pair is still selected with something else. **The newest pair is the one that is believed.** Two held together are
+the pair, and one held alone makes a pair with whatever is violet in its box already. A highlight from before
+saves nothing, in the box or further along the line, unless it was selected along with the pair. Until v91 a
+violet 6 from an older pair was left standing in the next box, and until v92 one in the same box made three of
+the two you had just held, so their row wasn't cleared. To change your mind, hold the one you are keeping and the
+one that was crossed off. Several held along one line and in more boxes than one are about the line: the digit is
+in only one of them, so no box is told anything. The coach's note says which row, column or box was cleared. It is one
 Undo, highlight and all. Taking a highlight off later brings nothing back, since you clear highlights when
 you've finished with them. On a board of your own notes the rest are rubbed out, as nothing is crossed off
 there. Highlighting to follow a chain is the case it doesn't suit, and *Two highlighted cross off the rest*
@@ -494,9 +498,19 @@ and it stops a mixed selection flickering half on and half off.
 **Crossing off rather than deleting is the point of the split.** An elimination you can see is an
 elimination you can check, argue with, and take back without unwinding history — and **Check my
 notes** can tell you that you struck a true digit while it is still one press from being restored.
-Automatic removal still deletes, because that is the board keeping itself rather than a deduction
-of yours, and a grid wearing three dozen automatic cross-offs would bury the handful you made by
-hand.
+Automatic removal doesn't leave a mark, because that is the board keeping itself rather than a
+deduction of yours, and a grid wearing three dozen automatic cross-offs would bury the handful you made
+by hand.
+
+**A digit covers notes, and gives them back.** Writing one hides the notes in its square and that digit in
+the squares round it. Take it out again, or write another over it, and exactly those come back, crossed off
+or highlighted as they were, so a slip put right leaves the board as if it had never been made. Until v92
+they were deleted. Five slips, each put right straight away, left ten squares without their true digit, and
+Autoclear would go on to write a wrong one from what was left. That is the fault the News+ page warns about.
+It is `cover()` and `uncover()` in `core.js`, for both boards, and what is under each square is kept with the
+position. One exception: where the notes that come back would only force the same digit again, the square
+gets every note it could have, since taking it out says that what led to it was wrong. What Autoclear went
+on to fill because of a digit stays, and Undo is what takes that back.
 
 **A lit digit sorts the squares by colour, not by fading the ink.** Its own squares and its chips among
 the notes are one strong green, the squares it can't go in turn grey, and the ones it can still go in stay
@@ -522,13 +536,20 @@ behind you. The entered digit still comes off its peers' notes across the whole 
 what leaves the next box forced for you to find. It reads *your* notes rather than the solution, so
 a candidate you wrongly rubbed out gets written in and Autocheck marks it red where it lands; the
 alternative is a helper that quietly knows better than you. The whole cascade sits inside the
-snapshot of the entry that caused it, so it is one press of Undo. Switching the toggle on is the
+snapshot of the entry that caused it, so it is one press of Undo. It stops at a digit that has been struck
+out, whoever wrote it, and never writes one that is in the row, column or box already. Switching the toggle on is the
 one pass that reads the whole board — a deliberate press, with no box it could call yours.
 
 **Clear the basics** plays out every single, pointing pair, claiming and subset from where you are
 and stops at the first advanced pattern. It refuses rather than guesses: a wrong digit on the
 board, or a note that has lost its true digit, stops it before it can prove a false single and
-build on it.
+build on it. The coach does the same: while a digit is struck out it has nothing to say except to put
+that right. With Autocheck off it can't know, and reads the board as it stands.
+
+**Check my notes** marks the squares whose notes have lost their true digit, and pressing that digit on the
+left pad puts it back, whether it was crossed off, rubbed out or never written. The others stay marked until they
+are done. A square with no notes left at all has lost its true one too, except on a board of your own notes, where
+it is one you haven't got to. If a wrong digit is what took them, it says so.
 
 **It is fully playable from the keyboard.** The board is one stop on the way through the page with
 <kbd>Tab</kbd>, not eighty-one, and a screen reader is told the row, the column, the digit and the
@@ -539,8 +560,8 @@ notes of the square you are on.
 | <kbd>1</kbd>–<kbd>9</kbd> | Write the digit, or light it if no square is selected (number row or numpad) |
 | <kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>9</kbd> | A tap on the left pad instead: cross off, highlight or erase the note, whichever button is on |
 | <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> | Move the selection, stopping at the edges. With nothing selected it starts from a corner |
-| <kbd>Esc</kbd> | Drop the selection; again to leave Read the board |
-| <kbd>Backspace</kbd> | Take back the digit and restore the square's notes |
+| <kbd>Esc</kbd> | Drop the selection, then the lit digit, then leave Read the board |
+| <kbd>Backspace</kbd> | Take back the digit, and the notes it covered come back |
 | <kbd>N</kbd> | Cycle Cross off → Highlight → Erase, which is how to highlight without a hold |
 | <kbd>M</kbd> | Select multiple on or off |
 | <kbd>T</kbd> | Two-mark on or off — every square not down to two notes steps back |
@@ -610,7 +631,7 @@ puts a puzzle you had done something to on one side first, under `ast:shelf`, wi
 and its hints. The last six are under **Unfinished** in New game, and after a drill **Back to my puzzle**
 is at the top of *This puzzle*. A drill is never kept, nor is a puzzle as dealt, nor a solved one, and
 the same puzzle is never there twice. Restart is the one thing that throws your work away, and Undo
-takes it back.
+takes it back. In a drill it goes back to where the drill started, not to the start of its puzzle.
 
 **Made to order.** Under *Pick the patterns it needs*, press the patterns the next puzzle must need — the
 four advanced ones and the hidden triple, and on the Master tier its nine as well — and a worker deals
@@ -710,11 +731,12 @@ nothing.
 
 **Catch me up** plays every forced move from the printed digits and stops at the first advanced
 pattern — the wall, which is where someone who is stuck already is. It runs from the givens rather
-than from your board, so it is sound even if the position you typed has a wrong digit in it. Three
-outcomes, and the middle one is the useful one: it stops at a pattern and the coach is on it; it
-stalls short of 81 because the puzzle wants something past the nine patterns here; or it solves the
-thing outright with nothing advanced needed — in which case what you are missing is not a pattern
-but an entry that is wrong, and **Check my notes** with Autocheck will find it.
+than from your board, so it is sound even if the position you typed has a wrong digit in it, and Undo puts your
+board back. Three outcomes, and the first is the useful one: it stops at a pattern and the coach is on it; it
+stalls short of 81 because the puzzle wants something past the nine patterns here; or the puzzle needs
+nothing advanced at all. Then it says so and leaves your board alone, because what you are missing is not a
+pattern but a single, or something on that board is wrong, and **Check my notes** with Autocheck will find
+it. It used to play the puzzle out to the end, which finished it for you and wiped the board with the mistake in it.
 
 Imported puzzles are kept in `localStorage` — the puzzle, which is 81 characters that survive
 anything — and, separately, **the position you were on** is kept too: grid, notes, cross-offs,
@@ -1042,20 +1064,22 @@ the figures above.
 
 ### The tests
 
-`tests/` is run by hand before a push, in about 20 seconds:
+`tests/` is run by hand before a push, in about 40 seconds:
 
 ```bash
 cd tests
 npm ci && npx playwright install chromium     # once
 npm test
 BASE=origin/main npm test                     # what to compare sw.js with; this is what it takes anyway
+SEED=9 PRESSES=200 node --test rules.test.js   # other presses, and more of them
 ```
 
 | | |
 |---|---|
 | `files.test.js` | `VERSION` went up if a kept file changed; the precache list is complete; every page has the same policy and nothing it blocks; no name used twice in a script; the colours are in both themes, and the one `scan.js` looks for is still the board's; the six generated pages match their generators |
 | `engine.test.js` | the bank, solved by the coach with every step checked; the lessons' boards; merging two copies |
-| `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on the left pad, two highlighted crossing off the rest and how far that goes, taking a digit out, the coach, coming back, looking back, copies, and picking squares by touch |
+| `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on the left pad, two highlighted crossing off the rest and how far that goes, a slip put right, Check my notes, Catch me up, Restart, the coach, coming back, looking back, copies, and picking squares by touch |
+| `rules.test.js` | the board against a second reading of its rules, on random presses: every square after each one, the left pad's keys before it, Undo, Redo and coming back |
 | `shot.test.js` | boards read out of pictures, drawn by the test in three styles, and this site's own: plain, marked up, as Windows draws it, and with a hint drawn on it |
 | `layout.test.js` | the measured sizes, nothing wider than the screen, and every page with no network |
 
