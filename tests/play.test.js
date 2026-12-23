@@ -140,6 +140,27 @@ test('what a highlighted pair forces is filled in its own box and no other', asy
   assert.deepEqual(filled.filter(i => box(i) !== 2), []);
 });
 
+test('a new pair crosses off what was highlighted before, further along the line', async t => {
+  /* Two 6s in the second box, then two in the first that share a row with one of them. */
+  const page = await visit(t, 'trainer.html#p=090000060708030000000508001000410000940000000050006200500000028000004100200001395');
+  const hold = async cells => {
+    await page.keyboard.press('Escape');
+    for (const i of cells) await page.click('#sq' + i, { modifiers: ['Shift'] });
+    await page.locator('#padMark .key:nth-child(6)').click({ delay: 520 });
+    return stored(page, 'ast:position');
+  };
+  await page.click('#bAutoclear');
+  let v = await hold([12, 22]);
+  assert.ok(v.hi[12].includes(6) && v.hi[22].includes(6));
+  v = await hold([19, 20]);
+  assert.ok(v.off[22].includes(6), 'the older one in the row goes');
+  assert.ok(!v.off[12].includes(6) && !v.off[19].includes(6) && !v.off[20].includes(6));
+  await page.click('#bUndo');
+  await page.waitForFunction(() => !JSON.parse(localStorage['ast:position']).off[22].includes(6));
+  v = await hold([19, 20, 22]);
+  assert.ok(!v.off[22].includes(6), 'but not one held along with the pair');
+});
+
 test('a note put back stays back when something else is highlighted', async t => {
   const page = await visit(t, GAME), pick = async cells => {
     await page.keyboard.press('Escape');

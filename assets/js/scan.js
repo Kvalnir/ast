@@ -289,14 +289,19 @@
   /* Two inks in one blob, one of them red: a note with a stroke through it. Red in
      itself, and redder than the square is: plain grey ink is redder than a green
      square, which had every note in the selected one down as crossed off. Red, too,
-     and not the amber of a note in a hint. */
+     and not the amber of a note in a hint.
+     Each pixel is taken with the ones beside it. Windows draws small text with its
+     left edges orange and its right edges blue, and together they are very nearly
+     plain ink: 21 at most of what `own` measures, where a stroke is 56 or more. */
   function struck(img, b, bg) {
     let red = 0, not = 0;
     b.px.forEach(q => {
       if (b.v[q] < 26) return;
-      const x = q % b.W, y = (q - x) / b.W, i = ((y + b.y0) * img.width + x + b.x0) * 4, p = img.data;
-      const own = p[i] - Math.max(p[i + 1], p[i + 2]), r = own - (bg[0] - Math.max(bg[1], bg[2]));
-      if (r > 22 && own > 10 && p[i + 1] - p[i + 2] < (p[i] - p[i + 2]) * 0.5) red++; else if (r < 12 || own < 6) not++;
+      const x = q % b.W, y = (q - x) / b.W, at = x + b.x0, row = (y + b.y0) * img.width, p = img.data;
+      const l = (row + Math.max(0, at - 1)) * 4, m = (row + at) * 4, n = (row + Math.min(img.width - 1, at + 1)) * 4;
+      const c = [0, 1, 2].map(k => (p[l + k] + p[m + k] + p[n + k]) / 3);
+      const own = c[0] - Math.max(c[1], c[2]), r = own - (bg[0] - Math.max(bg[1], bg[2]));
+      if (r > 22 && own > 36 && c[1] - c[2] < (c[0] - c[2]) * 0.5) red++; else if (r < 12 || own < 6) not++;
     });
     return red > (red + not) * 0.15 && not > (red + not) * 0.15;
   }

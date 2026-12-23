@@ -116,6 +116,42 @@ test('this site’s own board, with notes highlighted, a digit lit and squares s
   }
 });
 
+/* Windows sets small text by thirds of a pixel, so its left edges come out orange,
+   and every note in a picture from there was read as having a red stroke. */
+test('this site’s own board as Windows draws it, with coloured edges to the text', async t => {
+  for (const [theme, scale] of [['dark', 1], ['light', 1.25]]) {
+    const page = await visit(t, 'trainer.html#p=' + PUZZLE, { viewport: { width: 1280, height: 900 }, deviceScaleFactor: scale * 3, theme });
+    await page.click('#sq5');
+    await page.keyboard.press('Shift+4');
+    await page.keyboard.press('Escape');
+    await page.click('#sq40');
+    const was = await stored(page, 'ast:position'), play = await visit(t, 'trainer.html');
+    assert.ok(was.off[5].includes(4));
+    const picture = await play.evaluate(async b64 => {
+      const m = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))]));
+      const canvas = Object.assign(document.createElement('canvas'), { width: m.width, height: m.height }), g = canvas.getContext('2d');
+      g.drawImage(m, 0, 0);
+      const from = g.getImageData(0, 0, m.width, m.height).data, w = Math.floor(m.width / 3), h = Math.floor(m.height / 3), to = new ImageData(w, h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let k = 0; k < 4; k++) {
+        let sum = 0, n = 0;
+        for (let v = 0; v < 3; v++) [1, 2, 3, 2, 1].forEach((f, j) => {
+          const at = Math.min(m.width - 1, Math.max(0, x * 3 + (k < 3 ? k : 1) + j - 2));
+          sum += from[((y * 3 + v) * m.width + at) * 4 + k] * f; n += f;
+        });
+        to.data[(y * w + x) * 4 + k] = sum / n;
+      }
+      canvas.width = w; canvas.height = h;
+      g.putImageData(to, 0, 0);
+      return canvas.toDataURL().split(',')[1];
+    }, (await page.screenshot()).toString('base64'));
+    await bringIn(play, Buffer.from(picture, 'base64'));
+    const got = await stored(play, 'ast:position'), sorted = a => a.map(x => [...x].sort().join(''));
+    assert.equal(got.grid.join(''), was.grid.join(''), theme);
+    assert.deepEqual(sorted(got.notes), sorted(was.notes), theme);
+    assert.deepEqual(sorted(got.off), sorted(was.off), theme);
+  }
+});
+
 test('with a hint drawn over the board the notes are left out, and it says so', async t => {
   /* Drawn as the coach draws them: between open squares, and then through digits. */
   for (const [lines, where, says] of [

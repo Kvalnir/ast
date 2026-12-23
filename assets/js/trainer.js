@@ -465,7 +465,7 @@
       const still = cells.filter(i => !S.off[i].has(d)), at = still.length ? still : cells;
       const allOn = violet(cells, d), lit = at.filter(i => S.off[i].has(d) || !S.hi[i].has(d));
       at.forEach(i => { S.off[i].delete(d); if (allOn) S.hi[i].delete(d); else S.hi[i].add(d); });
-      if (!allOn && S.pairs) ruled = ruleOut(lit, d);
+      if (!allOn && S.pairs) ruled = ruleOut(lit, d, at);
     } else {
       const allOn = cells.every(i => S.off[i].has(d));
       cells.forEach(i => { if (allOn) S.off[i].delete(d); else S.off[i].add(d); });
@@ -487,6 +487,10 @@
      `at` is what has just been lit. A pair from before that is still selected is
      left alone, so a note you have put back since stays back.
 
+     A highlight from before doesn't save a note further along the line: the pair
+     just made is the later word, and two of a digit in the next box are often lit
+     from working that one out. Only what is held along with the pair is kept.
+
      Two in a line but in different boxes are not a pair. They used to be, and a
      pair in row 5 above one in row 7 was read as two more down the columns,
      which cleared a box at the top that nobody had looked at.
@@ -494,7 +498,7 @@
      Taking a highlight off brings nothing back. Clearing the highlights when you
      have finished with them is the usual reason to, and what they ruled out is
      still ruled out. Returns what to say about it, or nothing if nothing went. */
-  function ruleOut(at, d) {
+  function ruleOut(at, d, held) {
     const has = i => !S.grid[i] && S.notes[i].has(d) && !S.off[i].has(d);
     const shows = i => has(i) && S.hi[i].has(d);
     const gone = new Set(), where = new Set(), pairs = [];
@@ -503,14 +507,14 @@
       if (two.length < 2) return;
       pairs.push(...two);
       [b].concat(C.ROWS, C.COLS).filter(u => two.every(i => u.includes(i))).forEach(u => {
-        const rest = u.filter(i => has(i) && !shows(i));
+        const rest = u.filter(i => has(i) && !two.includes(i) && !held.includes(i));
         if (rest.length) where.add(C.unitName(u));
         rest.forEach(i => gone.add(i));
       });
     });
     if (!gone.size) return null;
     /* On a board of your own notes nothing is crossed off: see jot(). */
-    gone.forEach(i => { if (S.own) S.notes[i].delete(d); else S.off[i].add(d); });
+    gone.forEach(i => { if (S.own) { S.notes[i].delete(d); S.hi[i].delete(d); } else S.off[i].add(d); });
     /* In the pair's own box, as after an entry. Along the line it reaches into two
        boxes more, and what comes down to one there is yours to find. */
     if (clears()) autoclear(houseOf(pairs));

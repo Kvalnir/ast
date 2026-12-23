@@ -465,7 +465,9 @@ checks that the two you chose were the only two, any more than when you cross no
 notes** will say if a true digit went. **Autoclear** goes on to fill what it forces in the pair's own box and
 no other: along the line the rule reaches into two boxes more, and a square that comes down to one there is
 left for you to find. Only what a press has just lit counts, so a note you have put back stays back while the
-pair is still selected with something else. The coach's note says which row, column or box was cleared. It is one
+pair is still selected with something else. The newest pair is the one that is believed: a note further along
+the line goes even if it is highlighted from before, unless it was selected along with the pair. Until v91 a
+highlight saved it, and a pair in one box left the violet 6 of an older pair standing in the next. The coach's note says which row, column or box was cleared. It is one
 Undo, highlight and all. Taking a highlight off later brings nothing back, since you clear highlights when
 you've finished with them. On a board of your own notes the rest are rubbed out, as nothing is crossed off
 there. Highlighting to follow a chain is the case it doesn't suit, and *Two highlighted cross off the rest*
@@ -663,7 +665,8 @@ page. `scan.js` reads it in the browser, in about a tenth of a second, and the p
 - **Digits** are read by a network of 256, 40 and 10 (`digits.js`, 15 KB), trained by `tools/digits.py` on about
   ninety typefaces. **Notes** go by where they sit in the square, unless the app packs them together,
   and then by what they say. A pale one, or one with a red stroke through it, is crossed off. A lit one is
-  read off its chip, ring and all.
+  read off its chip, ring and all. Windows gives small text orange and blue edges, so a stroke has to be redder
+  than those come to when each pixel is taken with its neighbours.
 - **Printed or yours** goes by colour: the squares with no digit show what an open one looks like, so a
   digit on that colour is yours. Where every square is the same it goes by the ink.
 - **Then the rules check it.** The printed digits have to have one answer. If they don't, the least certain
@@ -678,7 +681,7 @@ page. `scan.js` reads it in the browser, in about a tenth of a second, and the p
 It was tried on real screenshots of two apps, both exact, and on some hundreds of boards drawn in six styles
 and ninety typefaces, dark, tinted, compressed and small on a desktop page: 98 in 100 or better came in
 exactly. This site's own boards come in exactly in either theme, with notes highlighted, a digit lit and
-squares selected. It wants a screenshot, not a photo of paper. A game that arrives part done is counted when you
+squares selected, on a phone or as Windows draws them. It wants a screenshot, not a photo of paper. A game that arrives part done is counted when you
 finish it, but not timed.
 
 Or press **Type it in**, beside it, and type or paste the grid as one run, 0 for each blank: the box lays it out nine to a line,
@@ -1053,7 +1056,7 @@ BASE=origin/main npm test                     # what to compare sw.js with; this
 | `files.test.js` | `VERSION` went up if a kept file changed; the precache list is complete; every page has the same policy and nothing it blocks; no name used twice in a script; the colours are in both themes, and the one `scan.js` looks for is still the board's; the six generated pages match their generators |
 | `engine.test.js` | the bank, solved by the coach with every step checked; the lessons' boards; merging two copies |
 | `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on the left pad, two highlighted crossing off the rest and how far that goes, taking a digit out, the coach, coming back, looking back, copies, and picking squares by touch |
-| `shot.test.js` | boards read out of pictures, drawn by the test in three styles, and this site's own: plain, marked up, and with a hint drawn on it |
+| `shot.test.js` | boards read out of pictures, drawn by the test in three styles, and this site's own: plain, marked up, as Windows draws it, and with a hint drawn on it |
 | `layout.test.js` | the measured sizes, nothing wider than the screen, and every page with no network |
 
 Nothing runs them by itself. `.github/workflows/test.yml` can, on a machine of GitHub's, but only when you press

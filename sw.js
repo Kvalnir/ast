@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v90';  // v90: screenshots of this site read right, and three rules that reached too far
+const VERSION = 'v91';  // v91: the newest highlighted pair wins along its line, and screenshots from Windows read right
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between
