@@ -58,7 +58,9 @@ only at the end, so a killed run leaves `bank.json` intact.
 - **What a game was, move by move**: `assets/js/replay.js`. `writeDown()` in `trainer.js` compares boards; a
   move the coach makes sets `S.by = 1` before `recompute()`.
 - **Reading a screenshot**: `assets/js/scan.js`, which touches nothing on the page; `readShot()` in `trainer.js`
-  puts the answer on the board. Other apps' screenshots are never committed, here or as test pictures.
+  puts the answer on the board. Other apps' screenshots are never committed, here or as test pictures. It knows a hint
+  on this site's board by `--b-pat`, repeated there as `HINTED`. After a change, read this site's own board back with
+  notes highlighted, a digit lit and squares selected, and other styles too: what helps one can break another.
 - **How a puzzle is dealt**: `assets/js/gen.js`. The day's puzzle is a seed through it, so any change to
   how it deals changes today's puzzle for everybody. Not a reason not to, but do it knowingly.
 - **How squares are selected**, on both boards: `picking()` in `assets/js/core.js`. Test a change to it with
@@ -68,7 +70,8 @@ only at the end, so a killed run leaves `bank.json` intact.
   always highlights and the buttons choose what a tap does.
 - **Two of a digit highlighted cross off the rest**: `ruleOut()` in `assets/js/trainer.js`, called only when a highlight
   goes on. The two have to be in one box: it clears that, and the row or column if they are in line, and never pairs a
-  square with one in another box. `S.pairs` is its switch in Settings. On a board of your own notes (`S.own`) it rubs out, as nothing is
+  square with one in another box. It is given only what the press has just lit, and Autoclear follows it in that
+  box alone. `S.pairs` is its switch in Settings. On a board of your own notes (`S.own`) it rubs out, as nothing is
   crossed off there.
 - **Connector colours**: `lines()` in `tools/mini.py` and `lineColours()` in `assets/js/core.js`.
   Both also put `pathLength="1"` on solid lines, which is what the drawing effect needs.

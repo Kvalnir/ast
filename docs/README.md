@@ -453,7 +453,7 @@ changing any of it.
 |------|-----------------------|---------------|
 | **Cross off** | Strikes a note out. A real elimination — the coach reads notes *minus* crossed-off — but drawn rather than deleted, so crossing it again puts it back | Writes the digit |
 | **Highlight** | Marks a note in violet. Two of a digit in one box cross off the rest of them there, and along the line they share | Writes the digit |
-| **Erase** | Removes the note outright | Takes back a digit you wrote and gives the square its notes again |
+| **Erase** | Removes the note outright | Takes back a digit you wrote and gives the square its notes again, as pressing the same digit twice does |
 
 **Highlight two of a digit in a box and the rest of them there are crossed off.** The two say the digit is
 one of them. Where they are in one row or column, the rest along that go too, so it is a pointing pair and
@@ -462,8 +462,10 @@ one box above a pair in another was read as two more pairs down the columns, whi
 nobody had looked at. Three or more do the same, selected together; one at a time, the second would
 cross the third off, and a hold on that brings it back. It is `ruleOut()`, and it takes your word for it: nothing
 checks that the two you chose were the only two, any more than when you cross notes off by hand. **Check my
-notes** will say if a true digit went. **Autoclear** goes on to fill what it forces, in the boxes the notes
-went from, as it does after any cross-off. The coach's note says which row, column or box was cleared. It is one
+notes** will say if a true digit went. **Autoclear** goes on to fill what it forces in the pair's own box and
+no other: along the line the rule reaches into two boxes more, and a square that comes down to one there is
+left for you to find. Only what a press has just lit counts, so a note you have put back stays back while the
+pair is still selected with something else. The coach's note says which row, column or box was cleared. It is one
 Undo, highlight and all. Taking a highlight off later brings nothing back, since you clear highlights when
 you've finished with them. On a board of your own notes the rest are rubbed out, as nothing is crossed off
 there. Highlighting to follow a chain is the case it doesn't suit, and *Two highlighted cross off the rest*
@@ -660,17 +662,23 @@ page. `scan.js` reads it in the browser, in about a tenth of a second, and the p
   likeliest place is read first, and the next only if what is there makes no sense as a Sudoku.
 - **Digits** are read by a network of 256, 40 and 10 (`digits.js`, 15 KB), trained by `tools/digits.py` on about
   ninety typefaces. **Notes** go by where they sit in the square, unless the app packs them together,
-  and then by what they say. A pale one, or one with a red stroke through it, is crossed off.
+  and then by what they say. A pale one, or one with a red stroke through it, is crossed off. A lit one is
+  read off its chip, ring and all.
 - **Printed or yours** goes by colour: the squares with no digit show what an open one looks like, so a
   digit on that colour is yours. Where every square is the same it goes by the ink.
 - **Then the rules check it.** The printed digits have to have one answer. If they don't, the least certain
   are tried as their second likeliest reading; if that fails too, what could be read goes on the board to
   be put right by hand, with the doubtful squares marked. A wrong digit of *yours* is left as it is and said,
   because finding that is half of what anyone brings a board here for.
+- **With a hint drawn on it**, only the digits come in, and it says so. The lines go through digits, a dash
+  looks like a 1, and the notes the hint isn't about are faded, so half of what is there would be a guess. It
+  knows by a thin line of one colour crossing from one square into the next, or on this site's own board by
+  a square in `--b-pat` among faded notes. A very short line can still be missed.
 
 It was tried on real screenshots of two apps, both exact, and on some hundreds of boards drawn in six styles
 and ninety typefaces, dark, tinted, compressed and small on a desktop page: 98 in 100 or better came in
-exactly. It wants a screenshot, not a photo of paper. A game that arrives part done is counted when you
+exactly. This site's own boards come in exactly in either theme, with notes highlighted, a digit lit and
+squares selected. It wants a screenshot, not a photo of paper. A game that arrives part done is counted when you
 finish it, but not timed.
 
 Or press **Type it in**, beside it, and type or paste the grid as one run, 0 for each blank: the box lays it out nine to a line,
@@ -1042,10 +1050,10 @@ BASE=origin/main npm test                     # what to compare sw.js with; this
 
 | | |
 |---|---|
-| `files.test.js` | `VERSION` went up if a kept file changed; the precache list is complete; every page has the same policy and nothing it blocks; no name used twice in a script; the colours are in both themes; the six generated pages match their generators |
+| `files.test.js` | `VERSION` went up if a kept file changed; the precache list is complete; every page has the same policy and nothing it blocks; no name used twice in a script; the colours are in both themes, and the one `scan.js` looks for is still the board's; the six generated pages match their generators |
 | `engine.test.js` | the bank, solved by the coach with every step checked; the lessons' boards; merging two copies |
-| `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on the left pad, two highlighted crossing off the rest, the coach, coming back, looking back, copies, and picking squares by touch |
-| `shot.test.js` | boards read out of pictures, drawn by the test in three styles, and this site's own |
+| `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on the left pad, two highlighted crossing off the rest and how far that goes, taking a digit out, the coach, coming back, looking back, copies, and picking squares by touch |
+| `shot.test.js` | boards read out of pictures, drawn by the test in three styles, and this site's own: plain, marked up, and with a hint drawn on it |
 | `layout.test.js` | the measured sizes, nothing wider than the screen, and every page with no network |
 
 Nothing runs them by itself. `.github/workflows/test.yml` can, on a machine of GitHub's, but only when you press

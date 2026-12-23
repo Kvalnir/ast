@@ -86,6 +86,10 @@ test('every colour is set in both themes', () => {
   /* The board is paper in both, so what is drawn on it is one ink. */
   const drawn = /^--(amber|red|link-\d)$/;
   assert.deepEqual([...light].filter(([k, v]) => colour(v) && !dark.has(k) && !drawn.test(k)).map(x => x[0]), [], 'only in light');
+  /* scan.js knows a hint on this site's own board by the colour of its squares. */
+  const hinted = [...read('assets/js/scan.js').match(/HINTED = (\[\[.*?\]\]);/)[1].matchAll(/(\d+), (\d+), (\d+)/g)]
+    .map(m => '#' + m.slice(1).map(v => (+v).toString(16).padStart(2, '0')).join('').toUpperCase());
+  assert.deepEqual(hinted, [light, dark].map(t => t.get('--b-pat').trim().toUpperCase()));
 });
 
 test('the six generated pages are what their generators write', async () => {

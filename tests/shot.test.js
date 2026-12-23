@@ -79,6 +79,67 @@ test('this site’s own board, with a note crossed off and a digit wrong', async
   }
 });
 
+/* A chip with a ring round it was read as another digit, and every note in the
+   selected square as crossed off. The smaller pictures are what a screenshot is
+   once it has been sent somewhere. */
+test('this site’s own board, with notes highlighted, a digit lit and squares selected', async t => {
+  for (const [width, theme, scale] of [[440, 'dark', 2.69], [390, 'light', 3], [390, 'dark', 2]]) {
+    const page = await visit(t, 'trainer.html#p=' + PUZZLE, { viewport: { width, height: 900 }, deviceScaleFactor: scale, theme });
+    await page.evaluate(() => { document.getElementById('settings').open = true; });
+    await page.uncheck('#sPairs');
+    await page.click('#bAutoclear');
+    await write(page, 9 * 7 + 1, 8);                /* one of yours, lit along with the printed ones */
+    const mark = async (cells, d, times) => {
+      await page.keyboard.press('Escape');
+      for (const i of cells) await page.click('#sq' + i, { modifiers: ['Shift'] });
+      for (let k = 0; k < times; k++) await page.keyboard.press('n');
+      await page.keyboard.press('Shift+' + d);
+      for (let k = 0; k < (3 - times) % 3; k++) await page.keyboard.press('n');
+    };
+    await mark([2, 10, 11, 28, 29], 2, 1);
+    await mark([37, 38], 2, 0);
+    await mark([5, 14, 23], 4, 0);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('2');
+    await page.click('#sq10');
+    await page.click('#sq11', { modifiers: ['Shift'] });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.mouse.move(2, 2);
+    const was = await stored(page, 'ast:position'), play = await visit(t, 'trainer.html');
+    assert.ok(was.hi.flat().length >= 5 && was.off.flat().length >= 4, 'there is something to misread');
+    await bringIn(play, await page.screenshot());
+    const got = await stored(play, 'ast:position'), sorted = a => a.map(x => [...x].sort().join(''));
+    assert.equal(got.grid.join(''), was.grid.join(''), theme + width);
+    assert.deepEqual(sorted(got.notes), sorted(was.notes), theme + width);
+    assert.deepEqual(sorted(got.off), sorted(was.off), theme + width);
+  }
+});
+
+test('with a hint drawn over the board the notes are left out, and it says so', async t => {
+  /* Drawn as the coach draws them: between open squares, and then through digits. */
+  for (const [lines, where, says] of [
+    [[[2.5, .5, 2.5, 1.5]], '#cNote', /^Read 30 digits\. There’s a hint drawn over the board/],
+    [[[1.5, 4.5, 7.5, 4.5], [3.5, 4.5, 3.5, 7.5]], '#capMsg', /There’s a hint drawn over the board/]
+  ]) {
+    const page = await visit(t, 'trainer.html#p=' + PUZZLE, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
+    await page.click('#sq2');
+    await page.keyboard.press('Shift+1');
+    await page.keyboard.press('Escape');
+    await page.evaluate(all => {
+      document.getElementById('geo').innerHTML = all.map(([a, b, c, d]) =>
+        `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#8a5a00" stroke-width=".05"/>`).join('');
+      window.scrollTo(0, 0);
+    }, lines);
+    const play = await visit(t, 'trainer.html'), picture = await page.screenshot();
+    await play.setInputFiles('#fShot', { name: 'shot.png', mimeType: 'image/png', buffer: picture });
+    await play.waitForFunction(([at, text]) => document.querySelector(at).textContent.includes(text), [where, 'a hint drawn']);
+    assert.match(await play.textContent(where), says);
+    const got = await stored(play, 'ast:position');
+    if (where === '#cNote') assert.deepEqual([got.grid.join(''), got.off.flat()], [PUZZLE, []]);
+  }
+});
+
 test('a picture with no board in it leaves yours alone', async t => {
   const page = await visit(t, 'cheatsheet.html'), play = await visit(t, 'trainer.html#p=' + PUZZLE);
   await bringIn(play, await page.screenshot());

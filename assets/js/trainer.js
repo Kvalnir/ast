@@ -394,7 +394,7 @@
     if (S.given[i]) { Mo.play(cells[i].val, 'refuse'); return; }
     snapshot();
     S.trail = [i];
-    if (S.grid[i] === d) { S.grid[i] = 0; S.wrong[i] = false; }
+    if (S.grid[i] === d) takeOut([i]);
     else {
       S.grid[i] = d;
       if (d !== S.sol[i]) S.tally.slips++;
@@ -463,9 +463,9 @@
          highlighting one brings it back. Among several only the ones still in
          are highlighted: the rest were ruled out, and stay ruled out. */
       const still = cells.filter(i => !S.off[i].has(d)), at = still.length ? still : cells;
-      const allOn = violet(cells, d);
+      const allOn = violet(cells, d), lit = at.filter(i => S.off[i].has(d) || !S.hi[i].has(d));
       at.forEach(i => { S.off[i].delete(d); if (allOn) S.hi[i].delete(d); else S.hi[i].add(d); });
-      if (!allOn && S.pairs) ruled = ruleOut(at, d);
+      if (!allOn && S.pairs) ruled = ruleOut(lit, d);
     } else {
       const allOn = cells.every(i => S.off[i].has(d));
       cells.forEach(i => { if (allOn) S.off[i].delete(d); else S.off[i].add(d); });
@@ -484,6 +484,9 @@
      them are in it. It takes your word for it, as crossing them off by hand
      would, and it is the same press to Undo.
 
+     `at` is what has just been lit. A pair from before that is still selected is
+     left alone, so a note you have put back since stays back.
+
      Two in a line but in different boxes are not a pair. They used to be, and a
      pair in row 5 above one in row 7 was read as two more down the columns,
      which cleared a box at the top that nobody had looked at.
@@ -494,10 +497,11 @@
   function ruleOut(at, d) {
     const has = i => !S.grid[i] && S.notes[i].has(d) && !S.off[i].has(d);
     const shows = i => has(i) && S.hi[i].has(d);
-    const gone = new Set(), where = new Set();
+    const gone = new Set(), where = new Set(), pairs = [];
     C.BOXES.filter(b => b.some(i => at.includes(i))).forEach(b => {
       const two = b.filter(shows);
       if (two.length < 2) return;
+      pairs.push(...two);
       [b].concat(C.ROWS, C.COLS).filter(u => two.every(i => u.includes(i))).forEach(u => {
         const rest = u.filter(i => has(i) && !shows(i));
         if (rest.length) where.add(C.unitName(u));
@@ -507,7 +511,9 @@
     if (!gone.size) return null;
     /* On a board of your own notes nothing is crossed off: see jot(). */
     gone.forEach(i => { if (S.own) S.notes[i].delete(d); else S.off[i].add(d); });
-    if (clears()) autoclear(houseOf([...gone]));
+    /* In the pair's own box, as after an entry. Along the line it reaches into two
+       boxes more, and what comes down to one there is yours to find. */
+    if (clears()) autoclear(houseOf(pairs));
     return 'The highlighted ' + d + 's have ' + listed([...where]) + ' covered, so the other ' + d + 's there are ' +
       (S.own ? 'rubbed out' : 'crossed off') + '. Undo puts them back.';
   }
@@ -560,13 +566,18 @@
       return;
     }
     snapshot();
+    takeOut(cells);
+    S.noteCheck = null;
+    recompute();
+  }
+  /* The same digit pressed again comes through here too. It used to leave the
+     square with no notes at all, which the coach read as one nothing can go in. */
+  function takeOut(cells) {
     cells.forEach(i => { S.grid[i] = 0; S.wrong[i] = false; });
     const base = C.baseCandidates(S.grid);
     cells.forEach(i => {
       S.notes[i] = S.own ? new Set() : base[i]; S.off[i] = new Set(); S.hi[i] = new Set();
     });
-    S.noteCheck = null;
-    recompute();
   }
 
   /* ---------------- autoclear ----------------
@@ -2788,7 +2799,8 @@
       stopReplay();
       if (S.capture) cancelCapture();
       refuse({ cells: q.doubt, message: 'Those are the ' + plural(seed.replace(/0/g, '').length, 'digit') + ' that could be read, and they don’t make a Sudoku with one answer. ' +
-        'Check them against your screenshot' + (q.doubt.length ? ', the red squares first.' : '.') }, seed);
+        (r.lines ? 'There’s a hint drawn over the board in that picture. Put it away and take another, or check' : 'Check') +
+        ' them against your screenshot' + (q.doubt.length ? ', the red squares first.' : '.') }, seed);
     }).catch(() => done('That isn’t a picture this browser can open.', 'warn'));
   }
   function acceptShot(r, res) {
@@ -2799,6 +2811,9 @@
     setAside(standing());
     shelve(others(p.p));                    // this is where you have got to with it
     load(p);
+    /* With a hint drawn on it the notes are part faded and part covered, and a
+       note misread is a mistake nobody would think to look for. */
+    if (r.lines) q.notes = q.notes.map(() => 0);
     const empty = q.grid.filter(v => !v).length, noted = q.notes.filter((m, i) => m && !q.grid[i]).length;
     const all = noted >= empty * 0.6, base = C.baseCandidates(q.grid);
     S.grid = q.grid.slice();
@@ -2822,7 +2837,7 @@
     const wrong = S.grid.filter((v, i) => v && v !== S.sol[i]).length;
     const lost = S.own ? 0 : S.notes.filter((s, i) => !S.grid[i] && !live(i).has(S.sol[i])).length;
     const hard = q.fixed.map(i => C.cellName(i) + ' as ' + S.grid[i]);
-    flash('Read ' + plural(r.count, 'digit') + (all ? ' and your notes.' : noted && !S.own ? '. Only some squares had notes, so they’ve all been filled in.' : '.') +
+    flash('Read ' + plural(r.count, 'digit') + (r.lines ? '. There’s a hint drawn over the board in that picture, so its notes were left out and a digit under it may be missing. For all of it, put the hint away and take another.' : all ? ' and your notes.' : noted && !S.own ? '. Only some squares had notes, so they’ve all been filled in.' : '.') +
       (hard.length ? ' ' + listed(hard) + (hard.length > 1 ? ' were' : ' was') + ' hard to read, so check ' + (hard.length > 1 ? 'those.' : 'that one.') : '') +
       (wrong ? S.autocheck ? ' ' + (wrong > 1 ? wrong + ' of the digits you put in are wrong, and struck' : 'One of the digits you put in is wrong, and struck') + ' through.'
         : ' One of the digits you put in is wrong: turn on Autocheck, in Settings, to see which.' : '') +

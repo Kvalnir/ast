@@ -231,12 +231,16 @@
 
   /* Everything drawn on that colour, as blobs of pixels that touch. */
   function blobs(img, x0, y0, x1, y1, bg) {
-    const { width: w, data: p } = img, W = x1 - x0, H = y1 - y0, v = new Float32Array(W * H), seen = new Uint8Array(W * H), out = [];
+    const { width: w, data: p } = img, W = x1 - x0, H = y1 - y0, v = new Float32Array(W * H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = ((y + y0) * w + x + x0) * 4;
       v[y * W + x] = Math.max(Math.abs(p[i] - bg[0]), Math.abs(p[i + 1] - bg[1]), Math.abs(p[i + 2] - bg[2]));
     }
-    const INK = 17, stack = [];
+    return touching(v, W, H, x0, y0);
+  }
+  const INK = 17;
+  function touching(v, W, H, x0, y0) {
+    const seen = new Uint8Array(W * H), out = [], stack = [];
     for (let s = 0; s < W * H; s++) {
       if (seen[s] || v[s] <= INK) continue;
       const px = [];
@@ -282,16 +286,67 @@
     });
     return sum.map(v => v / Math.max(1, n));
   }
-  /* Two inks in one blob, one of them red: a note with a stroke through it. */
+  /* Two inks in one blob, one of them red: a note with a stroke through it. Red in
+     itself, and redder than the square is: plain grey ink is redder than a green
+     square, which had every note in the selected one down as crossed off. Red, too,
+     and not the amber of a note in a hint. */
   function struck(img, b, bg) {
     let red = 0, not = 0;
     b.px.forEach(q => {
       if (b.v[q] < 26) return;
       const x = q % b.W, y = (q - x) / b.W, i = ((y + b.y0) * img.width + x + b.x0) * 4, p = img.data;
-      const r = (p[i] - Math.max(p[i + 1], p[i + 2])) - (bg[0] - Math.max(bg[1], bg[2]));
-      if (r > 22) red++; else if (r < 12) not++;
+      const own = p[i] - Math.max(p[i + 1], p[i + 2]), r = own - (bg[0] - Math.max(bg[1], bg[2]));
+      if (r > 22 && own > 10 && p[i + 1] - p[i + 2] < (p[i] - p[i + 2]) * 0.5) red++; else if (r < 12 || own < 6) not++;
     });
     return red > (red + not) * 0.15 && not > (red + not) * 0.15;
+  }
+
+  /* A chip has its note on a colour of its own, and with a ring round it as well it
+     can touch the note beside it or the edge of the square, and come out as one
+     shape too big to be a note. This finds the chip in one of those, by its fill,
+     and gives back where it is, what is on it, and the rest without it. A bold 3 is
+     as solid as a chip is, but a chip has its fill along every side of it. */
+  function takeChip(img, b, cw, ch) {
+    const colour = q => { const x = q % b.W, i = (((q - x) / b.W + b.y0) * img.width + x + b.x0) * 4; return [img.data[i], img.data[i + 1], img.data[i + 2]]; };
+    const n = new Map();
+    b.px.forEach(q => { const [r, g, u] = colour(q), k = (r >> 3) << 10 | (g >> 3) << 5 | u >> 3; n.set(k, (n.get(k) || 0) + 1); });
+    for (const [k] of [...n].sort((x, y) => y[1] - x[1]).slice(0, 4)) {
+      const fill = [(k >> 10 << 3) + 4, ((k >> 5 & 31) << 3) + 4, ((k & 31) << 3) + 4], v = new Float32Array(b.W * b.H);
+      b.px.forEach(q => { if (apart(colour(q), fill) < 26) v[q] = 255; });
+      const a = touching(v, b.W, b.H, b.x0, b.y0).sort((x, y) => y.n - x.n)[0];
+      if (!a || a.w < cw * 0.14 || a.w > cw * 0.42 || a.h < ch * 0.14 || a.h > ch * 0.42 || a.n < a.w * a.h * 0.4) continue;
+      const rim = Math.max(1, Math.round(a.h * 0.06)), cut = Math.round(a.h * 0.2);
+      const full = (x, y, dx, dy, len) => {
+        let c = 0;
+        for (let i = cut; i < len - cut; i++) if (v[(a.y + y + dy * i) * b.W + a.x + x + dx * i]) c++;
+        return c > (len - cut * 2) * 0.8;
+      };
+      /* One against the edge of the square can have that side of it cut away. */
+      const by = a.h * 0.15;
+      if (!((a.x < by || full(rim, 0, 0, 1, a.h)) && (a.x + a.w > b.W - by || full(a.w - 1 - rim, 0, 0, 1, a.h)) &&
+            (a.y < by || full(0, rim, 1, 0, a.w)) && (a.y + a.h > b.H - by || full(0, a.h - 1 - rim, 1, 0, a.w)))) continue;
+      const on = blobs(img, b.x0 + a.x, b.y0 + a.y, b.x0 + a.x + a.w, b.y0 + a.y + a.h, fill)
+        .filter(q => q.h > a.h * 0.35 && q.h < a.h).sort((x, y) => y.n - x.n)[0];
+      if (!on || glyph(on).sure * (1 - glyph(on).junk) < 0.5) continue;
+      /* The ring goes with it: a side at a time, for as long as there is mostly
+         something drawn there. */
+      let l = a.x, r = a.x + a.w - 1, t = a.y, m = a.y + a.h - 1;
+      const drawn = (x, y, dx, dy, len) => {
+        let c = 0;
+        for (let i = 0; i < len; i++) if (b.v[(y + dy * i) * b.W + x + dx * i] > INK) c++;
+        return c > len * 0.6;
+      };
+      for (let i = Math.ceil(cw * 0.07); i > 0; i--) {
+        if (l > 0 && drawn(l - 1, a.y, 0, 1, a.h)) l--;
+        if (r < b.W - 1 && drawn(r + 1, a.y, 0, 1, a.h)) r++;
+        if (t > 0 && drawn(a.x, t - 1, 1, 0, a.w)) t--;
+        if (m < b.H - 1 && drawn(a.x, m + 1, 1, 0, a.w)) m++;
+      }
+      const left = new Float32Array(b.W * b.H);
+      b.px.forEach(q => { const x = q % b.W, y = (q - x) / b.W; if (x < l || x > r || y < t || y > m) left[q] = b.v[q]; });
+      return { x: b.x0 + a.x + a.w / 2, y: b.y0 + a.y + a.h / 2, on, fill, rest: touching(left, b.W, b.H, b.x0, b.y0) };
+    }
+    return null;
   }
 
   function cell(img, box, r, c) {
@@ -314,7 +369,15 @@
       if (line(x0, y1 - 1, 1, 0, x1 - x0)) y1--;
     }
     let big = null;
+    const place = (x, y) => Math.min(2, Math.max(0, Math.floor((y - Y0) / ch * 3))) * 3 + Math.min(2, Math.max(0, Math.floor((x - X0) / cw * 3))) + 1;
+    const good = q => q.sure * (1 - q.junk), drawn = [];
     blobs(img, x0, y0, x1, y1, g.c).forEach(b => {
+      const chip = (b.h >= ch * 0.42 || b.w >= cw * 0.42) && good(glyph(b)) < 0.6 && takeChip(img, b, cw, ch);
+      if (!chip) { drawn.push(b); return; }
+      out.notes.push(Object.assign({ slot: place(chip.x, chip.y), peak: chip.on.peak, struck: struck(img, chip.on, chip.fill), lit: true }, glyph(chip.on)));
+      drawn.push(...chip.rest);
+    });
+    drawn.forEach(b => {
       const w = b.w / cw, h = b.h / ch;
       /* What is left of a line, a ring round the square, or a speck. */
       const l = b.x === 0, t = b.y === 0, e = b.x + b.w === b.W, f = b.y + b.h === b.H;
@@ -322,21 +385,35 @@
       if ((l || e) && w < 0.08) return;
       if ((t || f) && h < 0.08) return;
       /* A chip: a filled shape with the note on it, so look again inside. Its edge is
-         all one colour, or it fills the box round it. A bold 8 comes close to both,
-         so whichever reads better as a digit is what it is. */
+         all one colour, or it fills the box round it. There can be a ring round it
+         in another colour, so the edge is looked for a little way in as well. A bold
+         8 comes close to both, so whichever reads better as a digit is what it is. */
       let it = b, on = g.c, says = null;
-      if (h > 0.14 && h < 0.42 && w < 0.42 && b.h > 7 && b.w > b.h * 0.6) {
+      if (h > 0.14 && h < 0.47 && w < 0.47 && b.h > 7 && b.w > b.h * 0.6) {
         const bx = b.x0 + b.x, by = b.y0 + b.y, k = ground(img, bx, by, bx + b.w, by + b.h);
         if (apart(k.c, g.c) > 24 && k.part > 0.25) {
-          let rim = 0, all = 0;
-          const same = (x, y) => { const i = (y * img.width + x) * 4; all++; if (apart([img.data[i], img.data[i + 1], img.data[i + 2]], k.c) < 26) rim++; };
-          const m = Math.max(1, Math.round(b.h * 0.05));
-          for (let x = m + 2; x < b.w - m - 2; x++) { same(bx + x, by + m); same(bx + x, by + b.h - 1 - m); }
-          for (let y = m + 2; y < b.h - m - 2; y++) { same(bx + m, by + y); same(bx + b.w - 1 - m, by + y); }
-          if (rim > all * 0.75 || b.n > b.w * b.h * 0.9) {
-            const n = Math.max(1, Math.round(b.h * 0.07));
+          const least = Math.max(1, Math.round(b.h * 0.05)), small = h < 0.42 && w < 0.42;
+          let m = least - 1, rim = false;
+          const side = (x, y, dx, dy, len) => {
+            let c = 0;
+            for (let j = m + 2; j < len - m - 2; j++) {
+              const i = ((by + y + dy * j) * img.width + bx + x + dx * j) * 4;
+              if (apart([img.data[i], img.data[i + 1], img.data[i + 2]], k.c) < 26) c++;
+            }
+            return [c, Math.max(0, len - m * 2 - 4)];
+          };
+          while (!rim && m < Math.max(2, b.h * 0.17)) {
+            m++;
+            const all = [side(0, m, 1, 0, b.w), side(0, b.h - 1 - m, 1, 0, b.w), side(m, 0, 0, 1, b.h), side(b.w - 1 - m, 0, 0, 1, b.h)];
+            /* Further in, or as big as a digit, each side has to do by itself: a bold
+               3 has three that would. */
+            rim = m === least && small ? all.reduce((s, q) => s + q[0], 0) > all.reduce((s, q) => s + q[1], 0) * 0.75
+              : all.every(q => q[0] > q[1] * 0.7);
+          }
+          if (rim || b.n > b.w * b.h * 0.9) {
+            const n = Math.max(1, Math.round(b.h * 0.07), rim ? m : 0);
             const inside = blobs(img, bx + n, by + n, bx + b.w - n, by + b.h - n, k.c).filter(q => q.h > b.h * 0.35).sort((p, q) => q.n - p.n)[0];
-            const a = glyph(b), z = inside && glyph(inside), good = q => q.sure * (1 - q.junk);
+            const a = glyph(b), z = inside && glyph(inside);
             says = a;
             if (z && good(z) > good(a)) { it = inside; on = k.c; says = z; }
           }
@@ -346,29 +423,109 @@
       const mid = Math.abs((b.x0 + b.x + b.w / 2 - X0) / cw - 0.5) < 0.13 && Math.abs((b.y0 + b.y + b.h / 2 - Y0) / ch - 0.5) < 0.13;
       if (it === b && (h >= 0.4 && h < 0.92 || (h >= 0.285 && mid && h > w * 0.8))) {
         /* More than one is a digit and something left over from a line or a corner. */
-        const a = says || glyph(b), good = a.sure * (1 - a.junk);
-        if (!big || good > big.good) big = { b, a, good };
+        const a = says || glyph(b);
+        if (!big || good(a) > good(big.a)) big = { b, a, side: l || e || t || f };
         return;
       }
-      if (h < 0.1 || h >= 0.42 || w > 0.45) return;
-      const cx = (b.x0 + b.x + b.w / 2 - X0) / cw, cy = (b.y0 + b.y + b.h / 2 - Y0) / ch;
-      const slot = Math.min(2, Math.max(0, Math.floor(cy * 3))) * 3 + Math.min(2, Math.max(0, Math.floor(cx * 3))) + 1;
+      if (h < 0.1 || (it === b && (h >= 0.42 || w > 0.45))) return;
+      const slot = place(b.x0 + b.x + b.w / 2, b.y0 + b.y + b.h / 2);
       out.notes.push(Object.assign({ slot, peak: it.peak, struck: struck(img, it, on), lit: it !== b }, says || glyph(it)));
     });
     if (big) {
       Object.assign(out, big.a);
       out.digit = out.d;
       out.ink = ink(img, big.b);
+      out.side = big.side;
       out.notes = [];
     }
     return out;
   }
 
+  /* Whether anything is drawn from one square into the next, which is what a hint
+     is: one colour all the way over the line between them, for a short stretch of
+     it, and not the colour of that line. Two notes facing each other have it showing
+     in between. The lines go through digits and the notes round them are
+     often faded, so what is under one can't be trusted. Gives back the colour of
+     each place it happens. */
+  function drawnOver(img, box, all) {
+    const { width: w, height: h, data: p } = img, STEP = 0.035;
+    const at = (x, y) => { const i = (Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))) * 4; return [p[i], p[i + 1], p[i + 2]]; };
+    const found = [];
+    for (let k = 1; k < 9; k++) for (let j = 0; j < 9; j++) [0, 1].forEach(way => {
+      const line = way ? box.rows : box.cols, along = way ? box.cols : box.rows, from = along[j], size = along[j + 1] - from;
+      const mid = Math.round(line[k] - 0.5);
+      const one = all[way ? (k - 1) * 9 + j : j * 9 + k - 1].bg, two = all[way ? k * 9 + j : j * 9 + k].bg;
+      const own = [0, 1, 2].map(c => median(Array.from({ length: 41 }, (_, i) => {
+        const q = Math.round(from + size * (0.1 + i * 0.02));
+        return (way ? at(q, mid) : at(mid, q))[c];
+      })));
+      /* Where no line shows it may be a pixel or two from here, and the edge of a chip
+         on this side of it: so look further to each side. */
+      const deep = line[k + 1] - line[k], d = apart(own, one) < 12 || apart(own, two) < 12 ? Math.max(4, Math.round(deep * STEP * 2)) : Math.max(2, Math.round(deep * STEP));
+      /* One that starts or stops with the stretch looked at is the end of a thick
+         line going the other way, and one in pieces is as wide as they are together:
+         the edge of a chip, in a picture that has been squeezed. */
+      const first = Math.round(from + size * 0.1), gap = Math.max(2, size * 0.05);
+      let run = 0, far = 0, hue = null, since = 0, last = 0;
+      const end = () => {
+        const wide = last - since + 1;
+        if (run > 1 && run > size * 0.02 && wide < size * 0.15 && since > first) found.push(hue);
+        run = far = 0;
+      };
+      for (let q = first; q < from + size * 0.9; q++) {
+        /* Straight over, or at a slant. */
+        const on = way ? at(q, mid) : at(mid, q);
+        const over = apart(on, own) > 30 && [0, 1, -1, 2, -2].some(tilt => {
+          for (let s = -d; s <= d; s++) {
+            const z = Math.round(q + s * tilt), c = way ? at(z, mid + s) : at(mid + s, z);
+            if (apart(on, c) >= 30 || (s === -d && apart(c, one) <= 45) || (s === d && apart(c, two) <= 45)) return false;
+          }
+          return true;
+        });
+        if (over) {
+          if (!run++) since = q;
+          last = q;
+          if (apart(on, one) > far) { far = apart(on, one); hue = on; }
+        } else if (run && q - last > gap) end();
+      }
+    });
+    /* And from corner to corner, where four squares meet: all along one slant and
+       nowhere on the other, and not the colour of the lines that meet there. */
+    for (let r = 1; r < 9; r++) for (let c = 1; c < 9; c++) [1, -1].forEach(tilt => {
+      const x = Math.round(box.cols[c] - 0.5), y = Math.round(box.rows[r] - 0.5), size = box.cols[c + 1] - box.cols[c];
+      const on = at(x, y), near = Math.max(2, Math.round(size * 0.045)), to = Math.max(4, Math.round(size * 0.1)), off = Math.round(size / 4);
+      if ([at(x - off, y), at(x + off, y), at(x, y - off), at(x, y + off)].some(l => apart(l, on) < 30)) return;
+      const bg = (dx, dy) => all[(dy < 0 ? r - 1 : r) * 9 + (dx < 0 ? c - 1 : c)].bg;
+      for (let s = near; s <= to; s++) for (const m of [-s, s]) {
+        const mine = at(x + m, y + m * tilt), other = at(x + m, y - m * tilt);
+        if (apart(on, mine) >= 30 || apart(mine, bg(m, m * tilt)) <= 45 || apart(other, bg(m, -m * tilt)) > 45) return;
+      }
+      found.push(on);
+    });
+    return found;
+  }
+
   /* ---------------- the whole board ---------------- */
   const median = a => (a.length ? a.slice().sort((x, y) => x - y)[a.length >> 1] : 0);
+  const HINTED = [[251, 227, 166], [245, 223, 164]];    // --b-pat, light and dark
   function readAt(img, box) {
     const all = [];
     for (let i = 0; i < 81; i++) all.push(cell(img, box, Math.floor(i / 9), i % 9));
+    /* A line that ends in the middle of an open square reads as a 1, and so does one
+       dash of a broken line. A digit stands clear of the edges of its square, reads
+       as one, and is in the colour of the others and not of the line.
+       A line can be hard to see, with a chip at each end of it. This site also fades
+       the notes a hint is not about, on a board with squares in --b-pat. */
+    const drawn = drawnOver(img, box, all);
+    const faint = all.reduce((n, c) => n + c.notes.filter(q => !q.lit && q.peak < 34).length, 0);
+    const lines = drawn.length || (faint > 5 && all.some(c => HINTED.some(h => apart(h, c.bg) < 9)) ? 1 : 0);
+    if (lines) {
+      const inks = all.filter(c => c.digit > 1 && !c.side && c.sure * (1 - c.junk) >= 0.6).map(c => c.ink);
+      all.forEach(c => {
+        if (c.digit && (c.side || c.sure * (1 - c.junk) < 0.6 ||
+            (c.digit === 1 && (drawn.some(l => apart(l, c.ink) < 60) || !inks.some(o => apart(o, c.ink) < 40))))) c.digit = 0;
+      });
+    }
     const digits = all.filter(c => c.digit);
 
     /* Notes. Most apps keep each one in its own place in the square, and there the
@@ -392,8 +549,9 @@
     /* Printed, or put in by you. The squares with no digit in them show what an
        open square looks like, so a digit on one of those colours is yours and one
        on a colour of its own was printed. A digit that is lit up says nothing
-       either way. Where the squares are all one colour it is the ink: yours is in
-       colour and the printed ones aren't. null is not known. */
+       either way, unless the others show that yours are in coloured ink. Where the
+       squares are all one colour it is the ink too: yours is in colour and the
+       printed ones aren't. null is not known. */
     const open = [];
     all.forEach(c => { if (!c.digit && !open.some(o => apart(o, c.bg) < 5)) open.push(c.bg); });
     const tint = c => (open.length ? Math.min(...open.map(o => apart(o, c.bg))) : 0);
@@ -405,8 +563,12 @@
       const hue = all.map(c => c.digit && vivid(c.ink) > 60);
       given = all.map((c, i) => (!c.digit ? false : digits.some((o, k) => vivid(o.ink) > 60) && digits.some(o => vivid(o.ink) <= 60) ? !hue[i] : null));
     }
+    const inked = (want, hue) => all.some((c, i) => c.digit && given[i] === want && (vivid(c.ink) > 60) === hue);
+    if (inked(false, true) && inked(true, false) && !inked(false, false) && !inked(true, true)) {
+      given = given.map((g, i) => (g === null ? vivid(all[i].ink) <= 60 : g));
+    }
     return {
-      box, count: digits.length, noted: flat.length,
+      box, lines, count: digits.length, noted: flat.length,
       grid: all.map(c => c.digit), given, notes, off,
       sure: all.map(c => (c.digit ? c.sure * (1 - c.junk) : 1)), next: all.map(c => (c.digit ? c.next : 0))
     };
@@ -431,7 +593,9 @@
     const test = () => { for (const t of tries) { const p = t(), s = answer(p); if (s) return { p, s }; } return null; };
     let got = test();
     const fixed = [];
-    if (!got) {
+    /* Not under a hint, where digits can be missing: changing another to make up for
+       one gives the answer to some other puzzle. */
+    if (!got && !r.lines) {
       const weak = grid.map((v, i) => i).filter(i => grid[i] && r.sure[i] < 0.995).sort((a, b) => r.sure[a] - r.sure[b]).slice(0, 9);
       const swap = i => { const was = grid[i]; grid[i] = r.next[i]; return () => { grid[i] = was; }; };
       for (let a = 0; a < weak.length && !got; a++) {
@@ -453,11 +617,14 @@
   /* The board in a picture, or null if there isn't one. The likeliest grid first,
      and on to the next only if what is in that one makes no sense as a Sudoku. */
   function board(img) {
-    let best = null;
+    let best = null, top = null;
     for (const box of find(img)) {
       const r = readAt(img, box), p = puzzle(r);
       if (p.ok) return Object.assign(r, { puzzle: p });
-      const sense = r.sure.reduce((n, v, i) => n + (r.grid[i] ? v - 0.5 : 0), 0);
+      /* A box a row out can have more in it that reads as a digit than the right one
+         has, but its lines are not as good. */
+      if (top === null) top = box.score;
+      const sense = r.sure.reduce((n, v, i) => n + (r.grid[i] ? v - 0.5 : 0), 0) - (top - box.score) * 80;
       if (!best || sense > best.sense) best = Object.assign(r, { puzzle: p, sense });
     }
     return best && best.sense > 5 ? best : null;

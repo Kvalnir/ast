@@ -128,6 +128,49 @@ test('a pair in one box and a pair in the next, in the same columns, leave the t
   }
 });
 
+test('what a highlighted pair forces is filled in its own box and no other', async t => {
+  const page = await visit(t, GAME), box = i => Math.floor(i / 27) * 3 + Math.floor(i % 9 / 3);
+  await page.click('#sq6');
+  await page.keyboard.press('n');
+  await page.click('#sq15', { modifiers: ['Shift'] });
+  await page.keyboard.press('Shift+4');
+  const { grid, off, hi } = await stored(page, 'ast:position');
+  assert.ok(hi[6].includes(4) && hi[15].includes(4) && off.flat().length > 0);
+  const filled = grid.map((v, i) => i).filter(i => grid[i] && PUZZLE[i] === '0');
+  assert.deepEqual(filled.filter(i => box(i) !== 2), []);
+});
+
+test('a note put back stays back when something else is highlighted', async t => {
+  const page = await visit(t, GAME), pick = async cells => {
+    await page.keyboard.press('Escape');
+    for (const i of cells) await page.click('#sq' + i, { modifiers: ['Shift'] });
+  };
+  await page.click('#bAutoclear');
+  await pick([10, 11]);
+  await page.locator('#padMark .key:nth-child(2)').click({ delay: 520 });
+  assert.ok((await stored(page, 'ast:position')).off[2].includes(2));
+  await pick([2]);
+  await page.click('#padMark .key:nth-child(2)');
+  await pick([10, 11, 64]);
+  await page.locator('#padMark .key:nth-child(2)').click({ delay: 520 });
+  const { off, hi } = await stored(page, 'ast:position');
+  assert.ok(hi[64].includes(2));
+  assert.ok(!off[2].includes(2));
+});
+
+test('a digit taken out gives the notes back, whichever way it is done', async t => {
+  const page = await visit(t, GAME);
+  await page.click('#sq2');
+  await page.keyboard.press('4');
+  await page.keyboard.press('4');
+  const same = (await stored(page, 'ast:position') || {}).notes;
+  await page.keyboard.press('4');
+  await page.keyboard.press('Backspace');
+  const erased = (await stored(page, 'ast:position') || {}).notes;
+  assert.deepEqual(same && same[2], [1, 2, 4]);
+  assert.deepEqual(erased[2], same[2]);
+});
+
 test('the coach finds a move, explains it and plays it', async t => {
   const page = await visit(t, GAME);
   assert.ok(await page.locator('#chips .chip').count() > 0);
