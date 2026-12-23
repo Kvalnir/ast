@@ -34,7 +34,7 @@
     twos: false,
     /* What Undo goes back to, and what Redo goes forward to again. */
     history: [], future: [], findings: [], pick: null, level: 0,
-    autocheck: true, autoRemove: true, peers: true, coach: 'full', autoclear: true,
+    autocheck: true, autoRemove: true, peers: true, pairs: true, coach: 'full', autoclear: true,
     tier: 'challenging',
     solved: false, noteCheck: null,
     /* import: `capture` hands the board over to transcription, `mark` is the
@@ -430,7 +430,7 @@
      it, and it stops a mixed selection flickering half on and half off.
 
      The buttons say what a tap does. Holding a key highlights whichever of them
-     is on, so a hold can never cross anything off. */
+     is on, so a hold always means the one thing. */
   function mark(d, held) {
     if (S.capture || S.solved) return;
     const how = held ? 'hi' : S.pencil;
@@ -443,6 +443,7 @@
       return;
     }
     snapshot();
+    let ruled = null;
     /* Erase takes the note away rather than marking it. Same effect on the
        position as a cross-off — the candidate is gone either way — but nothing
        is left on the square to press again, so getting it back is Undo or the
@@ -464,15 +465,44 @@
       const still = cells.filter(i => !S.off[i].has(d)), at = still.length ? still : cells;
       const allOn = violet(cells, d);
       at.forEach(i => { S.off[i].delete(d); if (allOn) S.hi[i].delete(d); else S.hi[i].add(d); });
+      if (!allOn && S.pairs) ruled = ruleOut(at, d);
     } else {
       const allOn = cells.every(i => S.off[i].has(d));
       cells.forEach(i => { if (allOn) S.off[i].delete(d); else S.off[i].add(d); });
       /* Crossing off changes the position, so anything it forces should fall out
-         the same way it would after an entry. Highlighting changes nothing. */
+         the same way it would after an entry. */
       if (!allOn && clears()) autoclear(houseOf(cells));
     }
     S.noteCheck = null;
     recompute();
+    if (ruled) flash(ruled, '');
+  }
+
+  /* Two of a digit highlighted in a row, column or box say it is one of those
+     two, so the rest of them there go: every house the two share, which for two
+     in a line inside a box is both. Three or more say the same. Only a house one
+     of these squares has just been highlighted in is looked at, so a note you
+     have put back since stays back. It takes your word for it, as crossing them
+     off by hand would, and it is the same press to Undo.
+
+     Taking a highlight off brings nothing back. Clearing the highlights when you
+     have finished with them is the usual reason to, and what they ruled out is
+     still ruled out. Returns what to say about it, or nothing if nothing went. */
+  function ruleOut(at, d) {
+    const has = i => !S.grid[i] && S.notes[i].has(d) && !S.off[i].has(d);
+    const gone = new Set(), where = [];
+    C.UNITS.forEach(u => {
+      if (!u.some(i => at.includes(i)) || u.filter(i => has(i) && S.hi[i].has(d)).length < 2) return;
+      const rest = u.filter(i => has(i) && !S.hi[i].has(d));
+      if (rest.length) where.push(C.unitName(u));
+      rest.forEach(i => gone.add(i));
+    });
+    if (!gone.size) return null;
+    /* On a board of your own notes nothing is crossed off: see jot(). */
+    gone.forEach(i => { if (S.own) S.notes[i].delete(d); else S.off[i].add(d); });
+    if (clears()) autoclear(houseOf([...gone]));
+    return 'The highlighted ' + d + 's have ' + listed(where) + ' covered, so the other ' + d + 's there are ' +
+      (S.own ? 'rubbed out' : 'crossed off') + '. Undo puts them back.';
   }
 
   /* Whether d shows as highlighted in every one of these squares it is still in. */
@@ -1162,7 +1192,7 @@
      default, one setting at a time. */
   const SET_KEY = 'ast:settings';
   const SETTINGS = {
-    autocheck: v => typeof v === 'boolean', autoRemove: v => typeof v === 'boolean',
+    autocheck: v => typeof v === 'boolean', autoRemove: v => typeof v === 'boolean', pairs: v => typeof v === 'boolean',
     peers: v => typeof v === 'boolean', autoclear: v => typeof v === 'boolean',
     clock: v => typeof v === 'boolean', fill: v => typeof v === 'boolean', awake: v => typeof v === 'boolean',
     coach: v => [...$('sCoach').options].some(o => o.value === v),
@@ -1183,6 +1213,7 @@
     $('sAutocheck').checked = S.autocheck;
     $('sAutoRemove').checked = S.autoRemove;
     $('sHighlightPeers').checked = S.peers;
+    $('sPairs').checked = S.pairs;
     $('sCoach').value = S.coach;
     $('sClock').checked = S.clock;
     $('sFill').checked = S.fill;
@@ -3035,6 +3066,7 @@
   });
   $('sAutoRemove').addEventListener('change', e => { S.autoRemove = e.target.checked; saveSettings(); });
   $('sHighlightPeers').addEventListener('change', e => { S.peers = e.target.checked; saveSettings(); render(); });
+  $('sPairs').addEventListener('change', e => { S.pairs = e.target.checked; saveSettings(); });
   $('sCoach').addEventListener('change', e => { S.coach = e.target.value; saveSettings(); render(); });
   $('sClock').addEventListener('change', e => { S.clock = e.target.checked; saveSettings(); paintClock(); });
   $('sFill').addEventListener('change', e => { S.fill = e.target.checked; saveSettings(); });

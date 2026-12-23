@@ -71,6 +71,35 @@ test('on the left pad a tap crosses off and a hold highlights, and each takes it
   await press(600); assert.equal(await marks(), 'hi', 'and a hold still does');
 });
 
+test('two of a digit highlighted cross off the rest of them there, in one Undo', async t => {
+  const page = await visit(t, GAME);
+  await page.evaluate(() => { document.getElementById('settings').open = true; });
+  await page.click('#bAutoclear');
+  await page.click('#sq2');
+  await page.keyboard.press('n');
+  await page.keyboard.press('Shift+2');
+  const one = await stored(page, 'ast:position');
+  assert.deepEqual(one.off.flat(), [], 'one on its own crosses nothing off');
+  /* r1c3 and r2c3 share column 3 and box 1. */
+  const rest = [...Array(81).keys()].filter(i => i !== 2 && i !== 11 && one.notes[i].includes(2) &&
+    (i % 9 === 2 || (i % 9 < 3 && i < 27)));
+  assert.ok(rest.length > 0);
+  const second = async () => {
+    await page.keyboard.press('Escape');
+    await page.click('#sq11');
+    await page.keyboard.press('Shift+2');
+    const now = await stored(page, 'ast:position');
+    return { hi: now.hi[11], off: now.off.map((v, i) => (v.length ? i : -1)).filter(i => i >= 0) };
+  };
+  assert.deepEqual(await second(), { hi: [2], off: rest });
+  assert.match(await page.textContent('#cNote'), /The highlighted 2s have column 3 and box 1 covered/);
+  await page.click('#bUndo');
+  const back = await stored(page, 'ast:position');
+  assert.deepEqual([back.off.flat(), back.hi], [[], one.hi]);
+  await page.uncheck('#sPairs');
+  assert.deepEqual(await second(), { hi: [2], off: [] }, 'switched off');
+});
+
 test('the coach finds a move, explains it and plays it', async t => {
   const page = await visit(t, GAME);
   assert.ok(await page.locator('#chips .chip').count() > 0);

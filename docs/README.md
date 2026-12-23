@@ -437,8 +437,8 @@ undo. The left pad is the one that takes several at once.
 **On the left pad a tap crosses off and a hold highlights**, and the same again takes it back. The hold
 (400ms) lands while the finger is still down, so you see it; a finger that moves is scrolling and does
 neither. The buttons are there to do it by hand, or for a run of highlights: they choose what a *tap*
-does, and the caption above the pad names it. A hold highlights whichever is on, so that it can never cross
-something off. A key wears both marks as the squares do, violet or struck through, so it shows what a tap
+does, and the caption above the pad names it. A hold highlights whichever is on, so that it always
+means the one thing. A key wears both marks as the squares do, violet or struck through, so it shows what a tap
 and a hold would each undo. A square can't show a highlight on a note that is crossed off, so highlighting
 one brings the note back. With several squares selected that is only when it is crossed off in all of
 them; otherwise the ones still in are highlighted and the rest stay out.
@@ -446,8 +446,19 @@ them; otherwise the ones still in are highlighted and the rest stay out.
 | Mode | A tap on the left pad | The right pad |
 |------|-----------------------|---------------|
 | **Cross off** | Strikes a note out. A real elimination — the coach reads notes *minus* crossed-off — but drawn rather than deleted, so crossing it again puts it back | Writes the digit |
-| **Highlight** | Marks a note in violet, changing nothing about the position | Writes the digit |
+| **Highlight** | Marks a note in violet. Two of a digit in one row, column or box cross off the rest of them there | Writes the digit |
 | **Erase** | Removes the note outright | Takes back a digit you wrote and gives the square its notes again |
+
+**Highlight two of a digit in a row, column or box and the rest of them there are crossed off.** The two say
+the digit is one of them. It happens in everything the two share, so two in a line inside a box clear the
+line and the box, which is a pointing pair and a claiming one at once, and the corners of an X-Wing clear
+its lines as you mark them. Three or more do the same, selected together; one at a time, the second would
+cross the third off, and a hold on that brings it back. It is `ruleOut()`, and it takes your word for it: nothing
+checks that the two you chose were the only two, any more than when you cross notes off by hand. It is one
+Undo, highlight and all. Taking a highlight off later brings nothing back, since you clear highlights when
+you've finished with them. On a board of your own notes the rest are rubbed out, as nothing is crossed off
+there. Highlighting to follow a chain is the case it doesn't suit, and *Two highlighted cross off the rest*
+in Settings turns it off.
 
 **The pads show what the selected squares have.** Select one square or several and only the numbers noted
 in them stay lit, on both pads; the rest lose their key and fade to a trace, in the same places, because
