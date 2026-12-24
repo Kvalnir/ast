@@ -1314,7 +1314,8 @@ ring runs just inside the square's edge. A note's chip is its own ninth of the s
 **Printed digits are heavy and yours are light**, in the mat's colour, so they are told apart by weight first.
 
 **Each pattern has a sign**, drawn as what you look for: two dice with the same two pips, two towers of
-different heights, a rectangle with something wrong at one corner. It stands beside the name everywhere the name
+different heights, a rectangle with something wrong at one corner, a chain of dominoes. A hidden pair is the naked
+one turned inside out, and a hollow spot is the odd one out. It stands beside the name everywhere the name
 is, in the contents, on the coach's chips and on the cheat sheet, so the two are learned together. The signs and the
 icons on the buttons are in `tools/signs.py`, which says how they are drawn.
 
