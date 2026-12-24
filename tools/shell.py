@@ -1,5 +1,5 @@
 # The frame every generated page stands in: the head, the site bar, the rail of
-# contents, the row at the foot of a lesson, and the pattern cards. Six pages
+# contents, the row at the foot of a lesson, and the patterns by their signs. Six pages
 # used to carry a copy each of the first two.
 #
 # The page itself is a list of views, one on screen at a time. A view is a
@@ -11,7 +11,9 @@
 # bar. Change the bar here and it has to change there.
 
 import html
+import json
 import re
+import signs
 
 TIERS = {
     "advanced": dict(patterns="index.html", cheatsheet="cheatsheet.html", gallery="gallery.html"),
@@ -19,7 +21,7 @@ TIERS = {
 }
 # In the order you would use them: read about a pattern, learn to spot it, play
 # it on a live board, check one from a puzzle of your own.
-BAR = [("patterns", "Learn"), ("gallery", "Practise"), ("trainer", "Play"), ("check", "Check")]
+BAR = [("patterns", "Learn", "learn"), ("gallery", "Practise", "practise"), ("trainer", "Play", "board"), ("check", "Check", "check")]
 
 
 def plain(s):
@@ -42,7 +44,7 @@ def card(title, desc):
 <meta property="og:image" content="https://kvalnir.github.io/ast/assets/icons/card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A sudoku board with an X-Wing marked on it">
+<meta property="og:image:alt" content="A finished sudoku as a picture: nine rows of nine coloured shapes, one colour to each digit">
 <meta name="twitter:card" content="summary_large_image">'''
 
 
@@ -70,6 +72,7 @@ def head(title, desc, extra=""):
 <script src="assets/js/motion.js" data-wait="page-ready"></script>
 <script src="assets/js/views.js"></script>
 <link rel="stylesheet" href="assets/css/fonts.css">
+<link rel="stylesheet" href="assets/css/marks.css">
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="expect" href="#bar-ready" blocking="render">{extra}
 </head>'''
@@ -79,10 +82,10 @@ def bar(page, tier):
     """The site bar. `page` is the link that is lit, which on a cheat sheet is
        the lesson's: tier.js groups the two the same way."""
     files = dict(TIERS[tier], trainer="trainer.html", check="check.html")
-    links = "\n".join('      <a data-page="%s"%s href="%s">%s</a>'
-                      % (p, ' aria-current="page"' if p == page else "", files[p], name) for p, name in BAR)
+    links = "\n".join('      <a data-page="%s"%s href="%s">%s%s</a>'
+                      % (p, ' aria-current="page"' if p == page else "", files[p], signs.icon(ic), name) for p, name, ic in BAR)
     return f'''<header class="sitebar">
-    <span class="mark"><span class="mark-long">Advanced Sudoku <em>Techniques</em></span><span class="mark-short">AST</span></span>
+    <span class="mark"><img src="assets/icons/icon.svg" width="32" height="32" alt=""><span class="mark-long">Advanced Sudoku Techniques</span></span>
     <nav aria-label="Site">
 {links}
     </nav>
@@ -99,13 +102,19 @@ def switch(page, tier):
       </div>'''
 
 
+def sign(vid, cls=""):
+    """The sign of the pattern a view is about, or nothing for a view that isn't
+       about one."""
+    return signs.sign(vid, cls) if signs.key(vid) in signs.SIGNS else ""
+
+
 def rail(label, groups, top="", foot=""):
     """The contents: beside the page on a wide screen, and on a narrow one a
        strip under the site bar with a button that opens them. `groups` is
        [(heading or None, [(view id, name), ...]), ...]."""
     out = []
     for name, items in groups:
-        links = "".join('<li><a href="#%s">%s</a></li>' % it for it in items)
+        links = "".join('<li><a href="#%s">%s%s</a></li>' % (vid, sign(vid), what) for vid, what in items)
         out.append((('<p class="tocgroup">%s</p>' % name) if name else "") + "<ul>%s</ul>" % links)
     return f'''<aside class="rail" id="rail">
     <div class="railbar">
@@ -165,8 +174,8 @@ def triggers(rows):
     out = []
     for see, aid, then in rows:
         name, move = then.split(" &mdash; ", 1)
-        out.append('<li><span class="see">%s</span><span class="try">&rarr; <a href="%s">%s</a>. %s.</span></li>'
-                   % (see, aid if "#" in aid else "#" + aid, name, move[0].upper() + move[1:]))
+        out.append('<li><span class="see">%s</span><span class="try">%s<span><a href="%s">%s</a>. %s.</span></span></li>'
+                   % (see, sign(aid.split("#")[-1]), aid if "#" in aid else "#" + aid, name, move[0].upper() + move[1:]))
     return "".join(out)
 
 
@@ -175,18 +184,25 @@ def long(html):
     return " long" if len(plain(html)) > 330 else ""
 
 
-def cards(items):
-    """The patterns as pictures: [(href, figure, name, line under it), ...].
-       The figure is there to be recognised, and the name says what it is, so
-       the picture's own description is kept out of the link."""
-    return '<ul class="pcards">%s</ul>' % "".join(
-        '<li><a class="pcard" href="%s"><span class="pfig" aria-hidden="true">%s</span>'
-        '<span class="ptext"><b>%s</b>%s</span></a></li>'
-        % (href, fig, name, ' <span>%s</span>' % line if line else "") for href, fig, name, line in items)
+def cards(items, tier, title, note, small=False):
+    """The patterns by their signs, on their tier's colour:
+       [(href, pattern, name, line under it), ...]."""
+    return """<section class="signs mat%s" data-mat="%s">
+    <div class="signshead"><h3>%s</h3><p>%s</p></div>
+    <ul class="pcards">%s</ul>
+  </section>""" % (" small" if small else "", tier, title, note, "".join(
+        '<li><a class="pcard" href="%s">%s<b>%s</b>%s</a></li>'
+        % (href, sign(vid), name, " <span>%s</span>" % line if line else "") for href, vid, name, line in items))
+
+
+def hero(level):
+    """A finished puzzle, drawn by tools/hero.js."""
+    return '<figure class="heroprint">%s</figure>' % json.load(open("./heroes.json"))[level]
 
 
 def legend(rows):
-    """What the colours mean: [(swatch class, words), ...]."""
+    """What the colours mean: [(swatch class, words), ...]. The swatches are in
+       site.css, each the thing itself at the size of a square."""
     return '<div class="legend">%s</div>' % "".join(
         '<p><span class="swatch %s"></span> %s</p>' % r for r in rows)
 

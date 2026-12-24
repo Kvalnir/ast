@@ -14,7 +14,7 @@
 <meta property="og:image" content="https://kvalnir.github.io/ast/assets/icons/card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A sudoku board with an X-Wing marked on it">
+<meta property="og:image:alt" content="A finished sudoku as a picture: nine rows of nine coloured shapes, one colour to each digit">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#FFFFFF">
@@ -28,6 +28,7 @@
 <script src="assets/js/theme.js"></script>
 <script src="assets/js/motion.js" data-wait="board-ready"></script>
 <link rel="stylesheet" href="assets/css/fonts.css">
+<link rel="stylesheet" href="assets/css/marks.css">
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="expect" href="#bar-ready" blocking="render">
 </head>
@@ -35,37 +36,39 @@
 <div class="trainer">
 
   <header class="sitebar">
-    <span class="mark"><span class="mark-long">Advanced Sudoku <em>Techniques</em></span><span class="mark-short">AST</span></span>
+    <span class="mark"><img src="assets/icons/icon.svg" width="32" height="32" alt=""><span class="mark-long">Advanced Sudoku Techniques</span></span>
     <nav aria-label="Site">
-      <a data-page="patterns" href="index.html">Learn</a>
-      <a data-page="gallery" href="gallery.html">Practise</a>
-      <a data-page="trainer" aria-current="page" href="trainer.html">Play</a>
-      <a data-page="check" href="check.html">Check</a>
+      <a data-page="patterns" href="index.html"><i class="ic ic-learn" aria-hidden="true"></i>Learn</a>
+      <a data-page="gallery" href="gallery.html"><i class="ic ic-practise" aria-hidden="true"></i>Practise</a>
+      <a data-page="trainer" aria-current="page" href="trainer.html"><i class="ic ic-board" aria-hidden="true"></i>Play</a>
+      <a data-page="check" href="check.html"><i class="ic ic-check" aria-hidden="true"></i>Check</a>
     </nav>
   </header>
   <script src="assets/js/tier.js"></script>
 
   <main>
 
-  <header class="thead">
-    <h1 class="sr-only" id="bar-ready">Play sudoku</h1>
-    <div class="tmeta" id="tmeta">
-      <span class="badge lvl" id="mLevel">—</span>
-      <span class="badge" id="mNote" hidden></span>
-      <button class="badge clock" id="bPause" type="button" title="Pause, and cover the board (P)"><span id="mClock">0:00</span><svg viewBox="0 0 10 10" aria-hidden="true"><path id="mClockIcon" d="M3 2v6M7 2v6"/></svg></button>
-      <span class="tprog" title="Squares filled"><span class="tprog-bar"><span id="mProgBar"></span></span><span class="tprog-n" id="mProg">— / 81</span></span>
-      <button class="tbtn go" id="bNew" type="button" aria-haspopup="dialog">New game</button>
-    </div>
-    <!-- What Check it has to say, in the status line's place while a puzzle is
-         being typed in: the Import panel is a long scroll from the board. -->
-    <p class="note capmsg" id="capMsg" role="status" hidden></p>
-  </header>
+  <h1 class="sr-only" id="bar-ready">Play sudoku</h1>
 
   <!-- Two columns on a wide screen: the board and its controls stay put on the
        left while the coach scrolls on the right. Below 1040px this is a plain
        block and the order is unchanged. -->
   <div class="tgrid">
-  <div class="tplay">
+  <!-- The mat: the level's own colour, which trainer.js gives it as data-mat. -->
+  <div class="tplay mat" id="mat" data-mat="normal">
+
+  <div class="tmeta" id="tmeta">
+    <span class="lvl" id="mLevel">—</span>
+    <span class="tag" id="mNote" hidden></span>
+    <button class="clock" id="bPause" type="button" title="Pause, and cover the board (P)"><i class="ic ic-pause" id="mClockIcon" aria-hidden="true"></i><span id="mClock">0:00</span></button>
+    <span class="tprog-n" id="mProg">— of 81</span>
+    <button class="tbtn go" id="bNew" type="button" aria-haspopup="dialog"><i class="ic ic-newgame" aria-hidden="true"></i>New game</button>
+  </div>
+  <!-- What Check it has to say, in the status line's place while a puzzle is
+       being typed in: the Import panel is a long scroll from the board. -->
+  <p class="note capmsg" id="capMsg" role="status" hidden></p>
+  <!-- The puzzle so far as a row of 81, each digit in its own ink: prints.js. -->
+  <div class="tprog" id="mBar"></div>
 
   <div class="boardwrap" id="boardwrap">
     <!-- The grid lines are the svg inside the board, not borders on the squares:
@@ -105,7 +108,7 @@
     <div class="padside">
       <p class="padcap">
         <span id="capMark">Cross off</span>
-        <button class="minitog" id="bMulti" aria-pressed="false" title="On: each tap adds a square to the selection. Off: a tap moves it. Dragging across the board selects several either way.">multi</button>
+        <button class="minitog" id="bMulti" aria-pressed="false" title="On: each tap adds a square to the selection. Off: a tap moves it. Dragging across the board selects several either way.">Multi</button>
       </p>
       <div class="pad padmark" id="padMark"></div>
     </div>
@@ -116,10 +119,10 @@
       <button class="tbtn" id="bCapDone" hidden>Check it</button>
       <!-- One slot between them: Redo is only ever wanted straight after an Undo. -->
       <div class="undos">
-        <button class="tbtn" id="bUndo" title="Undo (also restores notes an entry removed)">Undo</button>
-        <button class="tbtn" id="bRedo" aria-label="Redo" title="Redo: put back what Undo just took away" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 6.5H6.2a3.7 3.7 0 0 0 0 7.4h2.3M10 3.2l3.3 3.3L10 9.8"/></svg></button>
+        <button class="tbtn" id="bUndo" aria-label="Undo" title="Undo (also restores notes an entry removed)"><i class="ic ic-undo" aria-hidden="true"></i></button>
+        <button class="tbtn" id="bRedo" aria-label="Redo" title="Redo: put back what Undo just took away" disabled><i class="ic ic-redo" aria-hidden="true"></i></button>
       </div>
-      <button class="tbtn" id="bErase" aria-pressed="false" title="Erase — the left pad removes a note, the right pad takes back a digit you wrote and gives back the notes it covered. Press again to go back to marking.">Erase</button>
+      <button class="tbtn" id="bErase" aria-pressed="false" title="Erase — the left pad removes a note, the right pad takes back a digit you wrote and gives back the notes it covered. Press again to go back to marking."><i class="ic ic-erase" aria-hidden="true"></i><span>Erase</span></button>
       <!-- What a tap on the marking pad does when Erase is off; holding a key
            highlights whichever of the two is on. Six plain buttons on one
            grid rather than a joined pair among singles: the pair used to be
@@ -127,10 +130,10 @@
            four beside them and their fill run edge to edge, so the same amber
            looked like two different sizes depending on which button wore it.
            aria-pressed already says which is live, on all three of these. -->
-      <button class="tbtn" id="bHi" aria-pressed="false" title="Highlight — a tap on the left pad marks a note. Mark two of a digit in one box and the rest of them there are crossed off, and along the row or column if the two are in line. Holding a key highlights whichever button is on.">Highlight</button>
-      <button class="tbtn" id="bOff" aria-pressed="true" title="Cross off — a tap on the left pad is a real elimination, drawn rather than deleted. Tap again to put it back. Hold a key to highlight.">Cross off</button>
-      <button class="tbtn" id="bAutofill" title="Fill every empty square with its possible numbers">Autofill</button>
-      <button class="tbtn" id="bAutoclear" aria-pressed="true" title="After every entry, fill any square in that box whose notes have come down to one">Autoclear</button>
+      <button class="tbtn" id="bHi" aria-pressed="false" title="Highlight — a tap on the left pad marks a note. Mark two of a digit in one box and the rest of them there are crossed off, and along the row or column if the two are in line. Holding a key highlights whichever button is on."><i class="ic ic-highlight" aria-hidden="true"></i><span>Highlight</span></button>
+      <button class="tbtn" id="bOff" aria-pressed="true" title="Cross off — a tap on the left pad is a real elimination, drawn rather than deleted. Tap again to put it back. Hold a key to highlight."><i class="ic ic-crossoff" aria-hidden="true"></i><span>Cross off</span></button>
+      <button class="tbtn" id="bAutofill" title="Fill every empty square with its possible numbers"><i class="ic ic-autofill" aria-hidden="true"></i><span>Autofill</span></button>
+      <button class="tbtn" id="bAutoclear" aria-pressed="true" title="After every entry, fill any square in that box whose notes have come down to one"><i class="ic ic-autoclear" aria-hidden="true"></i><span>Autoclear</span></button>
       <button class="tbtn" id="bCapClear" hidden>Clear grid</button>
       <button class="tbtn" id="bCapCancel" hidden>Cancel</button>
     </div>
@@ -144,7 +147,7 @@
            squares holding it stay bright — which is where its wings are. -->
       <p class="padcap">
         <span id="capPen">Pen</span>
-        <button class="minitog" id="bTwos" aria-pressed="false" title="On: every square that doesn’t have exactly two notes fades, leaving the squares an XY-Wing is built from. Highlight a digit as well and only the two-mark squares holding it stay bright.">two-mark</button>
+        <button class="minitog" id="bTwos" aria-pressed="false" title="On: every square that doesn’t have exactly two notes fades, leaving the squares an XY-Wing is built from. Highlight a digit as well and only the two-mark squares holding it stay bright.">Two-mark</button>
       </p>
       <div class="pad padpen" id="padPen"></div>
     </div>
@@ -153,16 +156,21 @@
   </div>
 
   <section class="finish" id="finish" aria-label="Solved" hidden>
-    <p class="bigtime"><span id="fHead">Solved</span><b id="fTime"></b></p>
-    <div class="fin">
-      <p id="fHow"></p>
-      <p id="fSay"></p>
-      <p id="fNeeds"></p>
+    <div class="finprint" id="fPrint"></div>
+    <div>
+      <p class="bigtime"><span id="fHead">Solved</span><b id="fTime"></b></p>
+      <ul class="finkey" id="fKey"></ul>
+      <div class="fin">
+        <p id="fHow"></p>
+        <p id="fSay"></p>
+        <p id="fNeeds"></p>
+      </div>
     </div>
     <div class="coachrow">
       <button class="tbtn go" id="bAnother" type="button">New game</button>
-      <button class="tbtn" id="bChoose" type="button" aria-haspopup="dialog">Choose a game</button>
       <button class="tbtn" id="bLookBack" type="button" hidden>Look back</button>
+      <button class="tbtn" id="bShare" type="button"><i class="ic ic-share" aria-hidden="true"></i>Share the print</button>
+      <button class="tbtn" id="bChoose" type="button" aria-haspopup="dialog">Choose a game</button>
       <button class="tbtn" id="bShelf2" type="button" hidden>Back to my puzzle</button>
     </div>
   </section>
@@ -194,11 +202,10 @@
   <div class="tside">
 
   <section class="coach" id="coach">
-    <div class="coachhead">
-      <h2>Coach</h2>
-      <span class="badge" id="cCount">—</span>
-      <span class="badge" id="cTally" hidden title="Hint levels you’ve opened, and moves the coach played for you, on this puzzle">—</span>
-    </div>
+    <!-- What it has found, by its sign. Filled in by trainer.js, and just the
+         word Coach when there is nothing to name. -->
+    <h2 class="found1" id="cHead"><span>Coach</span></h2>
+    <p class="coachmeta"><span id="cCount">—</span><span id="cTally" hidden title="Hint levels you’ve opened, and moves the coach played for you, on this puzzle">—</span></p>
     <div class="chips" id="chips"></div>
     <!-- Above the ladder rather than below it. Every press rewrites the
          paragraph and the six levels are nothing like the same length — level 0
@@ -207,7 +214,7 @@
          pressing repeatedly is never twice in the same place. Nothing above the
          row changes between presses, so up here it holds still. -->
     <div class="coachrow lead">
-      <button class="tbtn" id="bMore">Show me more</button>
+      <button class="tbtn go" id="bMore">Show me more</button>
       <button class="tbtn" id="bApply" disabled>Apply it</button>
       <button class="tbtn" id="bClearHint">Clear</button>
       <button class="tbtn" id="bQuizNext" hidden>Next round</button>
@@ -227,12 +234,24 @@
       <button class="tbtn" id="bRestart" title="Clear the board back to how it started. Undo puts it back.">Restart</button>
       <button class="tbtn" id="bCheckNotes" title="Marks any square whose notes have lost the true digit, which News+ can’t check">Check my notes</button>
       <button class="tbtn" id="bClearBase" title="Play out every single, pointing pair, claiming move, pair and triple, and stop at the first advanced pattern">Clear the basics</button>
-      <button class="tbtn" id="bLink" title="The puzzle is stored in the link itself, so it opens on any device">Copy link</button>
     </div>
+  </section>
+
+  <!-- The board as a picture: a square for each printed digit, a drop for each
+       of yours. prints.js draws it. -->
+  <section class="coach" id="sofar">
+    <div class="coachhead"><h2>Your print so far</h2><span class="aside" id="pAside">Finish it and it&rsquo;s kept</span></div>
+    <div class="printbox" id="pPrint"></div>
+  </section>
+
+  <section class="coach" id="bring">
+    <h2 class="sr-only">Links and other puzzles</h2>
     <p class="note" id="pStuck" role="status">Stuck on one in another app?</p>
-    <div class="ctas">
-      <button class="tbtn cta" id="bShot" type="button">Bring in a screenshot</button>
-      <button class="tbtn cta" id="bTypeIn" type="button">Type it in</button>
+    <div class="quick">
+      <button id="bShot" type="button" title="Bring in a screenshot of a puzzle"><i class="ic ic-shot" aria-hidden="true"></i>Screenshot</button>
+      <button id="bTypeIn" type="button"><i class="ic ic-typein" aria-hidden="true"></i>Type it in</button>
+      <button id="bLink" type="button" title="The puzzle is stored in the link itself, so it opens on any device"><i class="ic ic-share" aria-hidden="true"></i>Copy link</button>
+      <button id="bSettings" type="button"><i class="ic ic-settings" aria-hidden="true"></i>Settings</button>
     </div>
     <input type="file" id="fShot" accept="image/*" aria-label="A screenshot of a Sudoku" hidden>
     <!-- The quick way in: the printed grid as one run of characters. The box
@@ -261,8 +280,8 @@
         <tbody id="rRows"></tbody>
       </table>
       <p class="note" id="rDaily"></p>
-      <h3 class="reclabel">Lately</h3>
-      <div class="games small" id="rRecent"></div>
+      <h3 class="reclabel">Your prints</h3>
+      <ul class="prints" id="rRecent"></ul>
     </div>
     <div id="rHelpBox" hidden>
       <h3 class="reclabel">You&rsquo;ve needed help with</h3>
@@ -394,6 +413,8 @@
 <script src="assets/js/digits.js"></script>
 <script src="assets/js/scan.js"></script>
 <script src="assets/js/keep.js"></script>
+<script src="assets/js/signs.js"></script>
+<script src="assets/js/prints.js"></script>
 <script src="assets/js/trainer.js"></script>
 <i id="board-ready" hidden></i>
 <script src="assets/js/pwa.js" defer></script>

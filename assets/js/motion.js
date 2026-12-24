@@ -119,7 +119,7 @@
      the ladder from `from` up to `to`: 2 is where to look, 3 the pattern, 4
      what goes. The trainer and the check board both play from this.
 
-       a fish, a skyscraper   its squares, then its pairs, then the dashed
+       a fish, a skyscraper   its squares, then its pairs, then the dotted
                               lines across them: the order `lines` is already in
        an XY-Wing             the hinge, then out to each wing
        a chain                one link at a time, each square lighting as the

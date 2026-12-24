@@ -48,8 +48,7 @@ import random, itertools, html, json, re
 import engine
 from engine import ROWS, COLS, BOXES, UNITS, PEERS, row, col, box, name, State
 from mini import seg, mini, lines, trim
-import shell
-from cheatsheet import TECH as CRIB      # the small figures on the first view
+import shell, signs
 
 # How many labelled characters fit a gallery cell. Four is the wide breakpoint
 # (24px cells); anything longer prints as a dot, which is also the honest read
@@ -899,7 +898,7 @@ def section_html(t, figs):
     return """
   <section class="view galsec" id="%s" data-title="%s">
     <div class="galintro">
-      <span class="eyebrow"><i>%s</i> %s</span>
+      %s
       <h2>%s</h2>
       <p class="what">%s</p>
       <p class="guard"><span>Where it goes wrong</span>%s</p>
@@ -908,7 +907,7 @@ def section_html(t, figs):
     </div>
     <div class="spots">%s</div>
     %s
-  </section>""" % (t["id"], shell.plain(t["title"]), t["n"], t["family"], t["title"], t["what"], t["guard"], spots,
+  </section>""" % (t["id"], shell.plain(t["title"]), shell.sign(t["id"]), t["title"], t["what"], t["guard"], spots,
                    shell.foot(SEQ, t["id"], links))
 
 
@@ -929,9 +928,9 @@ def full_board(n, of, kind, cells, geo, said, steps):
        step, and the page's script reads them off data-next. The boards of a
        kind are dealt one at a time (.deal in site.css, and views.js)."""
     vid = {"wing": "xy-wing-board", "trip": "hidden-triple-board"}[kind]
-    after = '<a class="nextboard" href="#%s-%d">Next board &rarr;</a>' % (vid, n + 1) if n < of else ""
+    after = '<a class="nextboard" href="#%s-%d">Next board</a>' % (vid, n + 1) if n < of else ""
     return ("""
-      <figure class="fullboard %s" id="%s-%d" data-step="0" data-next="%s">
+      <figure class="fullboard mat %s" id="%s-%d" data-step="0" data-next="%s">
         <div class="gridwrap" role="img" aria-label="Board %d, every pencil mark in"><div class="grid">%s</div>""" % (kind, vid, n, "|".join(steps), n, "".join(cells))
             + '<svg class="geo" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true">%s</svg></div>' % geo
             + '<div class="boardside"><p class="boardno">Board %d of %d</p><button class="reveal" type="button">%s</button>' % (n, of, steps[0])
@@ -944,13 +943,6 @@ def deal(vid, boards):
     return """<nav class="picks" aria-label="Boards" data-picks>%s</nav>
     <div class="deal">%s
     </div>""" % ("".join('<a href="#%s-%d">%d</a>' % (vid, k + 1, k + 1) for k in range(len(boards))), "".join(boards))
-
-
-def border(i):
-    cls = ["cell"]
-    if col(i) in (3, 6): cls.append("bl")
-    if row(i) in (3, 6): cls.append("bt")
-    return cls
 
 
 def strip_word(b):
@@ -967,7 +959,7 @@ def board_html(n, of, b):
     p, wings, z = b["pivot"], b["wings"], b["digit"]
     out = []
     for i in range(81):
-        cls = border(i)
+        cls = ["cell"]
         if b["g"][i] != "0":
             out.append('<div class="%s given"><span class="dig">%s</span></div>' % (" ".join(cls), b["g"][i]))
             continue
@@ -1045,7 +1037,7 @@ def triple_board_html(n, of, b):
     struck = {int(k): v for k, v in b["struck"].items()}
     out = []
     for i in range(81):
-        cls = border(i)
+        cls = ["cell"]
         if i in unit: cls.append("unit")
         if b["g"][i] != "0":
             out.append('<div class="%s given"><span class="dig">%s</span></div>' % (" ".join(cls), b["g"][i]))
@@ -1109,20 +1101,21 @@ for t in TECH:
 CONTENTS = ([(None, [("overview", "Overview")])] + FAMILIES
             + [("Full boards", [("xy-wing-boards", "XY-Wing boards"), ("hidden-triple-boards", "Hidden triple boards")])])
 SEQ = shell.order(CONTENTS)
-PCARDS = shell.cards([("#" + t["id"], mini(t["fig"]), t["title"], "") for t in CRIB])
+PCARDS = shell.cards([("#" + t["id"], t["id"], t["title"], "") for t in TECH], "advanced",
+                     "Is this one?", "Pick a pattern to practise.")
 
 NOSCRIPT = """
 <noscript><style>.spot .warm{display:block}.spot .cold{display:none}.spotbtn{cursor:default}
-.spot .mini i.b{background:var(--b-pat);color:var(--amber-ink)}
-.spot .mini i.x{background:var(--b-xtint);color:var(--red-ink);text-decoration:line-through}
+.spot .mini i:is(.b,.r){background:var(--b-pat);color:var(--amber-ink)}.spot .mini i:is(.b,.r) .lab{background:none}
+.spot .mini :is(i.x .lab,s){background:var(--b-go);color:var(--b-go-ink)}
 .spot .geo3{display:block}
 .fullboard .reveal,.fullboard .boardcap [data-s]{display:none}.fullboard .boardcap [data-s="3"]{display:block}</style></noscript>"""
 
 LEGEND = shell.legend([
     ("b", "Amber squares are the pattern you were asked about"),
     ("p", "Ringed squares are its ends: loose ends and wings"),
-    ("l", "Solid lines join squares that belong together, and dashed lines show where two of those meet"),
-    ("k", "Red digits with a line through them are the marks it removes"),
+    ("l", "Solid lines join squares that belong together, and dotted lines show where two of those meet. Four that make a rectangle are one frame"),
+    ("k", "Digits on a red tile, in a hatched square, are the marks it removes"),
     ("f", "A red ring is the mark that breaks it"),
     ("n", "Grey is the rest of the board, and a dot is a square with more marks than fit")])
 
@@ -1131,23 +1124,22 @@ def page(sections):
     return shell.head("Pattern gallery &mdash; Advanced Sudoku Techniques",
                       "Nine positions per technique, six real and three near misses, with the answer hidden until you ask. Recognition practice for the nine patterns.", NOSCRIPT) + f"""
 <body data-page="gallery" data-tier="advanced">
+{signs.sheet([t["id"] for t in TECH])}
 <div class="gal">
 
   {shell.bar("gallery", "advanced")}
   <script src="assets/js/tier.js"></script>
 <div class="paper">
-  {shell.rail("Drills", CONTENTS, "", '<p class="tocmore"><a href="master-gallery.html">Master tier: eight more &rarr;</a></p>')}
+  {shell.rail("Drills", CONTENTS, "", '<p class="tocmore"><a href="master-gallery.html">Master tier: eight more</a></p>')}
 <main>
 <h1 class="sr-only" id="bar-ready">Practise the nine patterns</h1>
 
   <section class="view home" id="overview" data-home data-title="Pattern gallery &mdash; Advanced Sudoku Techniques">
     <header class="hero">
-      <p class="kicker">Recognition drill</p>
-      <h2 class="headline">Nine of each. <em>Three are lying.</em></h2>
+      <h2 class="headline">Nine of each. Three are lying.</h2>
       <p class="lede">One clean example isn&rsquo;t enough to train your eye. Here each pattern is on nine figures: <b>six are the real thing and three aren&rsquo;t</b>, shuffled, with the answers hidden. Pick a pattern, look at a figure, decide, then tap it.</p>
     </header>
 
-    <h3 class="sub">Is this one?</h3>
     {PCARDS}
 
     <h3 class="sub">Where is it?</h3>

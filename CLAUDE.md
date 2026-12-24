@@ -28,7 +28,8 @@ starts by itself.
 ## Generated pages
 
 `index.html`, `cheatsheet.html`, `gallery.html`, `master.html`, `master-cheatsheet.html` and
-`master-gallery.html` are **outputs of `tools/*.py`**. Edit the generator (or `tools/lesson_data.py`
+`master-gallery.html` are **outputs of `tools/*.py`**, and so are `assets/js/signs.js` and `assets/css/marks.css`
+(`tools/signs.py`). Edit the generator (or `tools/lesson_data.py`
 and `tools/master_lesson_data.py` for what a lesson says, `tools/lesson.py` for how one is laid out,
 `tools/template.html` for the views that aren't lessons, or `tools/shell.py` for the head, bar,
 contents and foot all six share) and regenerate — a hand edit to the page is reverted the next time
@@ -62,7 +63,7 @@ only at the end, so a killed run leaves `bank.json` intact.
   move the coach makes sets `S.by = 1` before `recompute()`.
 - **Reading a screenshot**: `assets/js/scan.js`, which touches nothing on the page; `readShot()` in `trainer.js`
   puts the answer on the board. Other apps' screenshots are never committed, here or as test pictures. It knows a hint
-  on this site's board by `--b-pat`, repeated there as `HINTED`. After a change, read this site's own board back with
+  on this site's board by `--b-pat`, repeated there as `HINTED`, and it relies on the squares being even ninths. After a change, read this site's own board back with
   notes highlighted, a digit lit and squares selected, and other styles too: what helps one can break another. The
   browser here draws text in plain grey and Windows doesn't: `shot.test.js` shows how to make a picture like one from there.
 - **How a puzzle is dealt**: `assets/js/gen.js`. The day's puzzle is a seed through it, so any change to
@@ -84,20 +85,31 @@ only at the end, so a killed run leaves `bank.json` intact.
 - **What a press does**: `tests/rules.test.js` says it a second time, in its own words, and plays the two against each
   other. Change a rule and that has to change with it. Say what every press should do before fixing one that doesn't.
 - **Connector colours**: `lines()` in `tools/mini.py` and `lineColours()` in `assets/js/core.js`.
-  Both also put `pathLength="1"` on solid lines, which is what the drawing effect needs.
+  Both also put `pathLength="1"` on solid lines, which is what the drawing effect needs, and both turn four links
+  that make a rectangle into one frame.
+- **The look**: README, *The look*. Amber is the pattern and nothing else; buttons and what is selected are ink; what
+  goes is a digit on a red tile in a hatched square, never struck through; corners are turned by about a third of the
+  thing's height. One typeface, Rubik. The old ones in `tests/fonts` are for drawing test pictures and no page loads them.
+- **The board's squares** are even ninths and the gaps between boxes are painted over them (`--gaps` in `site.css`).
+  Never lay the gaps out: `picking()`, the lines and `scan.js` all divide by nine. A finding is a tile (`::before`),
+  a place to look is a wash (the square's own background), and a ring goes outside the tile.
+- **A pattern's sign, and the icons on the buttons**: `tools/signs.py`. A sign is `SudokuSigns.sign(id)` in a script and
+  `sign(id)` from `signs.py` in a generator; an icon is `<i class="ic ic-undo">`.
+- **A puzzle as a picture**: `assets/js/prints.js`, which touches nothing on the page. The inks are for each level, on its
+  own colour, and the same day and night. The first pages' prints are `tools/heroes.json`, from `node tools/hero.js`.
+- **A mat's colour**: `data-mat`, or the tier on `<body>`; *The mats* in `site.css`. `--mine`, your own digits' ink, goes with it.
 - **Colours**: tokens in `assets/css/site.css`, set twice — `:root` is light, and
   `:root[data-theme="dark"]` is dark. A new colour goes in both; a literal in a rule shows in only
-  one theme. Amber text is `--accent-text`, never `--amber`. The board's tints are `--paper`,
+  one theme. Links and small headings are `--accent-text`; amber is never text. The board's tints are `--paper`,
   `--rule*` and `--b-*`, and the `--b-*` ones are solid, never `rgba`. Notes are `--pencil`; one set
-  back is `--pencil-2`, never opacity, and one crossed off is `--b-off`. A rule about how the light theme *looks* is prefixed
-  `:where(html:not([data-theme="dark"]))`. `assets/js/theme.js` picks the theme and repeats the bar
+  back is `--pencil-2`, never opacity, and one crossed off is `--b-off`. `assets/js/theme.js` picks the theme and repeats the bar
   colour for `theme-color` and the iOS status-bar style; each page head loads it before the
   stylesheet, after both metas.
 - **Motion**: durations, curve and effects are the Motion section at the foot of `site.css`; what
   plays and when is `assets/js/motion.js`. Nothing else holds a duration or a keyframe. Never put
   opacity or a transform on `.sq` (its notes drop under the connector lines). `tier.js` loads right
   after the bar on every page, not at the foot. README, *Motion*.
-- **Icon geometry**: `tools/icons.py` and `assets/icons/icon.svg`.
+- **The app's icon**: `MARK` in `tools/icons.py`, which writes every size of it and `icon.svg`.
 - **What a shared link shows**: `card()` in `tools/shell.py`, repeated by hand in `trainer.html` and `check.html`; the
   picture is `tools/card.js`.
 - **What a master technique is, in short**: `tools/master_data.py`, shared by three pages. Its lesson
@@ -111,16 +123,16 @@ only at the end, so a killed run leaves `bank.json` intact.
 
 ## Layout constants that were measured, not derived
 
-`.tplay` (trainer) and `.check .tplay` (check page) in `site.css` size the board against the
-viewport height with a constant that was measured in a browser at a 900px window. If anything
-in that column changes height — the standfirst, the hint line, the pads, the tools — re-measure:
+`--rest` on `.tplay` in `site.css` sizes the board against the
+viewport height, on the trainer and the check page both, and was measured in a browser at a 900px window. If anything
+in that column changes height — the status line, the hint line, the pads, the tools — re-measure:
 the column's bottom should land just above the viewport bottom. Over, and `position:sticky`
 stops working; short, and the board is smaller than it could be.
 
-The column sticks at `var(--bar) + 14px`, under the sticky site bar, and on desktop `.tside`
-carries 32px of the page's foot so the grid ends close enough to the page bottom for the board
-to stay stuck to the end. Change the bar's height, the page's bottom padding or the 14px, and
-check the board's top after scrolling to the end of the page (it should be 62px at a 900px
+The mat sticks at `var(--bar) + 6px`, under the sticky site bar, and on desktop `.tside`
+carries 46px of the page's foot so the grid ends close enough to the page bottom for the board
+to stay stuck to the end. Change the bar's height, the page's bottom padding or the 6px, and
+check the mat's top after scrolling to the end of the page (it should be 58px at a 900px
 window).
 
 The finished card sits in the pads' own grid area (`.deck.done`), so the page doesn't jump when a
@@ -136,8 +148,8 @@ A class on those pages can also be one the trainer or the check board uses (`.lo
 were, and `.picks`, which is the gallery's list of boards, so New game's lists are `.games` and `.game`).
 After adding a rule, measure the two boards again.
 
-The trainer has no entry text, just the status line (level, clock, progress, New game); the check board's
-entry text is one sentence on purpose. Every line of prose above the board is a line taken from
+The trainer has no entry text, just the status line (level, clock, progress, New game) and the row of 81; the check
+board's entry text is one sentence on purpose, beside the board. Every line of prose above the board is a line taken from
 the grid on every visit, on every phone.
 
 ## Verifying

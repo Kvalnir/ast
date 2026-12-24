@@ -7,10 +7,11 @@
 #
 # Run:  python3 master_build.py
 
-import lesson
+import lesson, signs
 from master_data import TECH, ORDER
 from master_lesson_data import LESSONS, pic
-from mini import mini, seg
+from lesson_data import LESSONS as ADVANCED
+from mini import seg
 import shell
 
 
@@ -41,6 +42,7 @@ CONTENTS = ([(None, [("overview", "Overview")]),
             + [("At the board", [("order", "The order to work in"), ("uniqueness", "The two that trust the puzzle")])])
 SEQ = shell.order(CONTENTS)
 
+FIRST_NINE = [c for c in ADVANCED if not c.get("extra_one")]
 GIST = {
     "unique-rectangle": "The same two marks on four corners, in two boxes.",
     "bug": "Every square is down to two marks but one.",
@@ -52,16 +54,18 @@ GIST = {
     "xy-chain": "Two-mark squares, passing a digit along.",
     "aic": "Is, isn&rsquo;t, is: the one behind the rest.",
 }
-PCARDS = shell.cards([("#" + TECH[k]["id"], mini(LESSONS[k]["small"]), TECH[k]["title"], GIST[k])
-                      for k in ORDER])
+PCARDS = shell.cards([("#" + TECH[k]["id"], TECH[k]["id"], TECH[k]["title"], GIST[k]) for k in ORDER], "master",
+                     "The nine, by sight", "Learn the sign and you&rsquo;ll know what to look for.")
+FIRST = shell.cards([("index.html#" + c["id"], c["id"], c.get("short", c["title"]), "") for c in FIRST_NINE], "advanced",
+                    "The first nine, at Advanced", "They still come first, in every puzzle.", small=True)
 SECTIONS = "".join(section(TECH[k]) for k in ORDER)
 
 LEGEND = shell.legend([
     ("b", "Amber squares are the pattern"),
     ("a", "Blue squares are the second colour, in colouring"),
     ("p", "Ringed squares are its ends, fins and links"),
-    ("l", "Solid lines are strong links, and dashed lines show where two of them meet"),
-    ("k", "Red digits with a line through them are the marks it removes")])
+    ("l", "Solid lines are strong links, and dotted lines show where two of them meet. Four links in a rectangle are one frame"),
+    ("k", "Digits on a red tile, in a hatched square, are the marks it removes")])
 
 # The two links and the chain, for the view that explains them. The third is the
 # Advanced tier's skyscraper, seen as what it is.
@@ -79,27 +83,30 @@ LINKS = '<ul class="trio">%s</ul>' % "".join(
 PAGE = shell.head("Master techniques &mdash; Advanced Sudoku Techniques",
                   "The tier above the nine: unique rectangles, BUG+1, finned fish, kites, empty rectangles, colouring, W-Wings, XY-chains and the alternating inference chain that generates most of them.") + f"""
 <body data-page="patterns" data-tier="master">
+{signs.sheet([TECH[k]["id"] for k in ORDER] + [c["id"] for c in FIRST_NINE])}
 <div class="wrap">
 
   {shell.bar("patterns", "master")}
   <script src="assets/js/tier.js"></script>
 <div class="paper">
   {shell.rail("Lessons", CONTENTS, shell.switch("patterns", "master"),
-              '<p class="tocmore"><a href="index.html">&larr; Advanced tier: the first nine</a></p>')}
+              '<p class="tocmore"><a href="index.html">Advanced tier: the first nine</a></p>')}
 <main>
 <h1 class="sr-only" id="bar-ready">The nine master patterns, a lesson each</h1>
 
 <section class="view home" id="overview" data-home data-title="Master techniques &mdash; Advanced Sudoku Techniques">
-  <header class="hero">
-    <p class="kicker">Master tier &middot; beyond the News+ challenging grid</p>
-    <h2 class="headline">Nine more, and really <em>one idea</em>.</h2>
+  <header class="hero two">
+    <div class="herowords">
+    <p class="kicker">Master tier</p>
+    <h2 class="headline">Nine more, and really one idea.</h2>
     <p class="lede">The <a href="index.html">first nine</a> will get you through every News+ challenging puzzle. Beyond that, a puzzle will now and then reach a point where none of them can find a move. These can, and seven of them are one idea laid out in different ways: the <b>strong link</b>, a row, column or box where a digit has exactly two spots, so one of them must be right.</p>
     <p class="ways"><a class="button" href="#links">Start with strong links</a> <a class="button quiet" href="master-cheatsheet.html">Open the cheat sheet</a> <a class="button quiet carryon" hidden>Carry on: <b></b></a></p>
-    <p class="waysnote">New to these? Take the lessons in order; each pattern ends with boards to practise it on. Here to refresh one? Pick it below.</p>
+    </div>
+    {shell.hero("master")}
   </header>
 
-  <h3 class="sub">The patterns</h3>
   {PCARDS}
+  {FIRST}
 
   <div class="cols three">
     <div>

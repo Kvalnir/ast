@@ -28,6 +28,8 @@
     ? '.view:not(#' + root.CSS.escape(id0) + '):not(:has(#' + root.CSS.escape(id0) + ')){display:none!important}'
     : '.view:not([data-home]){display:none!important}';
   doc.head.appendChild(first);
+  /* The first view is laid out without the contents beside it: see .at-home. */
+  html.classList.toggle('at-home', !id0);
 
   let views = [], home = null, now = null, rail = null, opener = null;
   const site = 'Advanced Sudoku Techniques';
@@ -68,6 +70,7 @@
       views.forEach(v => { if (v === view) v.removeAttribute('hidden'); else v.setAttribute('hidden', HIDE); });
       if (first.isConnected) first.remove();
       now = view;
+      html.classList.toggle('at-home', view === home);
       if (view !== home) doc.title = view.dataset.title + ' — ' + site;
       else doc.title = home.dataset.title;
       mark(view);

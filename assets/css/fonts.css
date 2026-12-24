@@ -1,28 +1,14 @@
-/* The three typefaces, served from here. They used to come from Google Fonts,
-   which was the only request this site made to anybody else, and the one thing
-   missing from the first visit when it was opened again with no network.
+/* The typeface, served from here: Rubik, for everything. Its corners are turned the
+   way the site's are, and one face at several weights does what three used to.
 
-   These are Google's own files, the Latin part of each, so a letter with a
-   Latin accent is covered and anything else falls to the next font in the
-   stack. The arrows, ticks and crosses always did. Two of the three are
-   variable: one file, and the weights are a range. font-stretch on the first
-   is what "wdth" 88 on an h1 moves along.
+   It is Google's own file, the Latin part of it, so a letter with a Latin accent
+   is covered and anything else falls to the next font in the stack. It is variable:
+   one file, and the weights are a range. The digits on a board are the reason for
+   the range: a printed one is heavy and one of yours is light.
 
-   Licensed under the SIL Open Font License, assets/fonts/OFL.txt. All of it is
-   in the precache list in sw.js. */
+   Licensed under the SIL Open Font License, assets/fonts/OFL.txt, and in the
+   precache list in sw.js. */
 @font-face{
-  font-family:"Bricolage Grotesque";font-style:normal;font-weight:200 800;font-stretch:75% 100%;
-  font-display:swap;src:url(../fonts/bricolage-grotesque.woff2) format("woff2");
-}
-@font-face{
-  font-family:"Instrument Sans";font-style:normal;font-weight:400 700;
-  font-display:swap;src:url(../fonts/instrument-sans.woff2) format("woff2");
-}
-@font-face{
-  font-family:"DM Mono";font-style:normal;font-weight:400;
-  font-display:swap;src:url(../fonts/dm-mono-400.woff2) format("woff2");
-}
-@font-face{
-  font-family:"DM Mono";font-style:normal;font-weight:500;
-  font-display:swap;src:url(../fonts/dm-mono-500.woff2) format("woff2");
+  font-family:Rubik;font-style:normal;font-weight:300 900;
+  font-display:swap;src:url(../fonts/rubik.woff2) format("woff2");
 }

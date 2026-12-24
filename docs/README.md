@@ -126,8 +126,9 @@ master-gallery.html     master-tier drill (generated — see tools/)
 manifest.webmanifest    PWA metadata: name, icons, start URL
 sw.js                   service worker — precache, offline, update prompt
 assets/css/site.css     shared design tokens and all page styles
-assets/css/fonts.css    the three typefaces, and nothing else
-assets/fonts/           their files, unmodified from Google Fonts, and the licence they come under
+assets/css/fonts.css    the typeface, and nothing else
+assets/css/marks.css    the icons on the buttons, as masks (generated — see tools/signs.py)
+assets/fonts/           Rubik, one variable file cut down to the letters the site uses, and its licence
 assets/js/core.js       units, peers, candidates, backtracking solver
 assets/js/techniques.js the nine detectors, verify() and audit() — see "Three questions" below —
                         and NAME, the display names every page reads
@@ -139,12 +140,14 @@ assets/js/gen.js        make a puzzle: a worker that deals until the walk needed
 assets/js/game.js       what there is to play and how you have done: the five levels, the puzzle in hand
                         for each, today's, and the record
 assets/js/replay.js     a game as it was played: writing the moves down, and playing them back
+assets/js/prints.js     a puzzle as a picture: who filled each square, and how that is drawn
 assets/js/keep.js       everything this browser remembers, as one parcel: copies of it, and merging two
 assets/js/scan.js       a board out of a screenshot: the grid, the digits, the notes
 assets/js/digits.js     which digit a small picture is (generated — see tools/digits.py)
 assets/js/trainer.js    board UI, News+ behaviours, the clock, New game, hint ladder, the two pads
 assets/js/check.js      the scratch board: marks in, conditions out
 assets/js/master.js     the master tier's nine detectors, plus its audits
+assets/js/signs.js      a sign for each pattern (generated — see tools/signs.py)
 assets/js/tier.js       the Advanced/Master switch, and which page is which
 assets/js/theme.js      System, Light or Dark, set before the first paint
 assets/js/motion.js     when things move: pages, moves on the board, hints — see "Motion"
@@ -153,16 +156,14 @@ assets/js/reveal.js     the buttons that show an answer, on the lessons and the 
 assets/js/pwa.js        service worker registration, update and install prompts
 assets/icons/*.png      app icons (generated — see tools/icons.py), and card.png, the picture a shared link
                         shows (tools/card.js, tags in tools/shell.py and by hand in the two other pages)
-assets/icons/icon.svg   the same mark as vector, for the tab favicon (hand-written)
+assets/icons/icon.svg   the same mark as vector, for the tab and the bar (from tools/icons.py too)
 tests/                  what to check before a push (Node and a browser; nothing the site needs)
 tools/                  Python generators (only needed to rebuild content)
 CLAUDE.md               the rules that bite if skipped, for an assistant working in the repo
 ```
 
-Three things here have two sources of truth, and all three are worth knowing about:
+Two things here have two sources of truth, and both are worth knowing about:
 
-- `icon.svg` carries the same 24-unit geometry as `tools/icons.py`, because a nine-cell grid does
-  not survive a 16px downsample and browsers that support SVG favicons should get the vector.
 - The **difficulty tiers** are decided by `tier_of()` in `tools/bank.py`, which stocks the bank,
   and by `SudokuImport.tierOf()` in `assets/js/import.js`, which tiers an imported or made puzzle
   by the same rule (the trainer and the maker's worker both read it). Derived rather than read off
@@ -203,7 +204,9 @@ one on screen.
 - **The contents are a column on a wide screen** and, under 1,000px, a strip below the site bar with
   the lesson's name, an arrow each way and the rest behind a press. The strip's height is `--strip`
   in `site.css`. `--bar` and `--strip` are what every landing offset is computed from. The column has
-  to fit a laptop without scrolling: at a 900px window the Advanced one has about 70px to spare.
+  to fit a laptop without scrolling, at a 900px window.
+- **The first view opens with a finished puzzle** as a print, and then the patterns by their signs. Both
+  are in *The look* below.
 - **A lesson is a board and its argument side by side** (`.pair`), because a paragraph that says r6c2
   is no use with r6c2 off the top of the screen. The way it goes wrong sits under the board, in the
   room the longer column leaves.
@@ -238,7 +241,8 @@ All nineteen are the same page with different words: `lesson.py` lays one out, `
   squares, a line goes through every digit it passes and looks like crossing out, which is what this
   site uses to mean *removed*. So pairs, triples, pointing and claiming have none, and where there is
   a line each digit cuts it. A segment marked `plain` is grey, for colouring, where the colours are
-  the squares'.
+  the squares'. Four links that are the sides of a rectangle are drawn as one frame round the outside of
+  its corners, which crosses nothing.
 - **A tip has to help you find it.** Where to look first, what rules a digit out quickly, which squares
   can lose anything at all. The ones with numbers in them are counted, not remembered: from
   `census.py` over 9,600 puzzles, and for the master tier over the 1,135 of 4,000 that the first nine
@@ -255,8 +259,8 @@ the network off. Hold the icon down for **New game** (`trainer.html#new`), **Tod
 
 Two things worth knowing:
 
-- **Everything is precached on the first visit** — all eight pages, the two stylesheets, the four
-  font files, all nineteen scripts, the manifest and the seven icons: 41 files. Both tiers work
+- **Everything is precached on the first visit** — all eight pages, the three stylesheets, the
+  font, all twenty-one scripts, the manifest and the seven icons: 41 files. Both tiers work
   offline, and so do new puzzles, which are made on the device; there is no lazy loading to go wrong later.
 - **A visit is one version from end to end.** Pages come out of that cache like everything else,
   not off the network. They used to be fetched fresh while the scripts and styles came from the
@@ -279,7 +283,7 @@ way a mistake in reading one stays a mistake. Three consequences when you edit:
 - **No inline `<script>` and no `onclick`.** Both are blocked, without a word on the page. A script
   goes in a file, and the file in the precache list. Inline *styles* are allowed, because the
   figures carry their timing in `style` attributes.
-- **The fonts are in `assets/fonts`**, not on Google's servers.
+- **The font is in `assets/fonts`**, not on Google's servers.
 - **The policy is in three heads**: `trainer.html`, `check.html` and `tools/shell.py`, which writes
   the six generated ones. Change one and change them all.
 
@@ -322,12 +326,20 @@ five minutes with nothing pressed. Press it, or <kbd>P</kbd>, to pause: the boar
 clock you can stop with the grid in view times nothing. It is off for a drill or a round of Name it,
 and *Show the clock* puts it away for good.
 
-**Finishing puts a card where the pads were**: the time, the hints and mistakes, how it compares with
-your best and your average, what the puzzle needed, and another at the same level. It takes the pads'
+**Finishing puts a card where the pads were**: the puzzle as a print, the time, the hints and mistakes, how
+it compares with your best and your average, what the puzzle needed, and another at the same level. It takes the pads'
 own room so the page doesn't jump, and can grow past it on a phone when there is a lot to say.
 
+**Every puzzle makes a print.** `prints.js` turns the board into a picture: each digit is an ink, and each
+square a shape that says who filled it. A printed digit is a rounded square, one of yours a drop, one the
+coach played a dot. The drop's point turns a quarter with each quarter of the game, so two people who
+solve the same puzzle in a different order make different pictures. *Your print so far* is beside the board
+as you play, the row of 81 above the board is the same inks in the order they went in, and *Share the
+print* on the finished card makes a file of it. It says nothing about the answer that the board doesn't
+already show. A print keeps its own colours day and night: it is a thing you made, not a part of the page.
+
 **Your record** counts what you solved at each level, how many without a hint, your average and best, the
-days in a row you did today's puzzle, and the last few you finished. It is `ast:record` in this browser.
+days in a row you did today's puzzle, and the last few you finished, as their prints. It is `ast:record` in this browser.
 A time counts only the first time you solve a puzzle and only if the coach played none of it:
 a restart is a puzzle you know, and a time with moves played for you isn't yours.
 
@@ -344,7 +356,7 @@ else, and *Bring one back* merges it with what is there. Settings come back only
 Safari clears what a site has stored after a week without a visit, unless the site is on the Home
 Screen, which is the reason to have one. `keep.js` does all of it.
 
-**Look back** plays a finished game again a move at a time, from the finished card or from *Lately*, with
+**Look back** plays a finished game again a move at a time, from the finished card or from *Your prints*, with
 the coach reading each board as it was. It picks out the three places you stopped longest (twenty seconds
 or more) and says what was there to find at the time, or that a wrong digit or a lost note was the
 reason. The moves are written down by comparing the board with the last one (`replay.js`), so nothing that
@@ -362,18 +374,18 @@ the thing you were there to find. **What does it need?** in *This puzzle* says, 
 says anyway.
 
 **The board is on the first screen.** The trainer has no entry text, only a status line (level,
-clock, squares filled, New game; on a phone the count without the bar, so the line stays one
-line); the check board keeps its one sentence. The hint line
+clock, squares filled, New game; on a phone without the count, so it stays one
+line) and the row of 81 under it. The check board's heading and its one sentence are at the top of the
+column beside it, or above it on a phone. The hint line
 under the pads is kept to one line down to the 320px board floor, so that on a phone the whole
 board and both pads fit above the fold and on a laptop the board is as large as the window
 allows. The explanation of *why* the controls are the way they are lives here and in the
 tooltips, not above the board — every line of prose up there is a line taken from the grid on
-every visit. The board's size on a wide screen is a measured constant in `site.css` (`.tplay`,
-currently `100vh - 342px`, and `.check .tplay` for the check page, whose header and controls are
-not the same height); re-measure it if anything in the column changes height, and the comment
-there says how. Under a window about 790px tall (890px on the check page) the column holds at 450px, so
-the two pads and the tools stay in one row, and only the board shrinks, against a second constant. The
-board column sticks 14px under the site bar, not under the window's edge, and the grid keeps 32px
+every visit. The board's size on a wide screen is a measured constant in `site.css` (`--rest` on `.tplay`,
+currently 344px, which is right for the check page too); re-measure it if anything in the column changes
+height, and the comment there says how. Under a window about 790px tall the column holds at 450px, so
+the two pads and the tools stay in one row, and only the board shrinks. The
+board's mat sticks 6px under the site bar, not under the window's edge, and the grid keeps 46px
 of the page's foot inside it so the board can stay stuck to the last screen of scrolling.
 
 **It keeps the News+ reflexes that matter.** Autofill, per-square Autocheck, notes in fixed 3×3
@@ -438,7 +450,7 @@ undo. The left pad is the one that takes several at once.
 (400ms) lands while the finger is still down, so you see it; a finger that moves is scrolling and does
 neither. The buttons are there to do it by hand, or for a run of highlights: they choose what a *tap*
 does, and the caption above the pad names it. A hold highlights whichever is on, so that it always
-means the one thing. A key wears both marks as the squares do, violet or struck through, so it shows what a tap
+means the one thing. A key wears both marks as the squares do, amber or struck through, so it shows what a tap
 and a hold would each undo. A square can't show a highlight on a note that is crossed off, so highlighting
 one brings the note back. One or two squares were pointed at, so both get it, whatever state they are in.
 With more selected, as after a drag down a row, those crossed off are passed over unless all of them are.
@@ -452,7 +464,7 @@ changing any of it.
 | Mode | A tap on the left pad | The right pad |
 |------|-----------------------|---------------|
 | **Cross off** | Strikes a note out. A real elimination — the coach reads notes *minus* crossed-off — but drawn rather than deleted, so crossing it again puts it back | Writes the digit |
-| **Highlight** | Marks a note in violet. Two of a digit in one box cross off the rest of them there, and along the line they share | Writes the digit |
+| **Highlight** | Marks a note in amber. Two of a digit in one box cross off the rest of them there, and along the line they share | Writes the digit |
 | **Erase** | Removes the note outright | Takes back a digit you wrote, and the notes it covered come back, as pressing the same digit twice does |
 
 **Highlight two of a digit in a box and the rest of them there are crossed off.** The two say the digit is
@@ -466,9 +478,9 @@ notes** will say if a true digit went. **Autoclear** goes on to fill what it for
 no other: along the line the rule reaches into two boxes more, and a square that comes down to one there is
 left for you to find. Only what a press has just lit counts, so a note you have put back stays back while the
 pair is still selected with something else. **The newest pair is the one that is believed.** Two held together are
-the pair, and one held alone makes a pair with whatever is violet in its box already. A highlight from before
+the pair, and one held alone makes a pair with whatever is amber in its box already. A highlight from before
 saves nothing, in the box or further along the line, unless it was selected along with the pair. Until v91 a
-violet 6 from an older pair was left standing in the next box, and until v92 one in the same box made three of
+highlighted 6 from an older pair was left standing in the next box, and until v92 one in the same box made three of
 the two you had just held, so their row wasn't cleared. To change your mind, hold the one you are keeping and the
 one that was crossed off. Several held along one line and in more boxes than one are about the line: the digit is
 in only one of them, so no box is told anything. The coach's note says which row, column or box was cleared. It is one
@@ -513,15 +525,15 @@ gets every note it could have, since taking it out says that what led to it was 
 on to fill because of a digit stays, and Undo is what takes that back.
 
 **A lit digit sorts the squares by colour, not by fading the ink.** Its own squares and its chips among
-the notes are one strong green, the squares it can't go in turn grey, and the ones it can still go in stay
-white. The two apps this was compared with each do half of that: News+ has the one green and leaves
+the notes are one blue, the squares it can't go in turn grey, and the ones it can still go in stay
+white. The two apps this was compared with each do half of that: News+ has one green and leaves
 everything else alone, and Good Sudoku shades the squares that are ruled out. This used to fade the
 ruled-out squares' notes to a quarter, and you couldn't read the ones you were looking past, which are
 half of any pattern. They only step back a little now, and the squares you have selected not at all.
 
-**A chip means the lit digit, and only that.** A highlight is bold violet ink. It has been a solid violet
-chip, and that made two things to scan the board for instead of one. Where the note is also the lit
-digit, or one the coach is pointing at, its chip stays and the highlight is a violet ring round it.
+**A blue chip means the lit digit, and only that. An amber one is your highlight**: you are marking a pattern,
+and amber is the pattern everywhere on the site. Where the note is also the lit
+digit, or one the coach is pointing at, its chip stays and the highlight is an amber ring round it.
 A crossed-off note is pale grey under a soft red stroke: out of the way of the ones still in, and not
 the coach's hard red on a red square.
 
@@ -697,7 +709,11 @@ page. `scan.js` reads it in the browser, in about a tenth of a second, and the p
 - **With a hint drawn on it**, only the digits come in, and it says so. The lines go through digits, a dash
   looks like a 1, and the notes the hint isn't about are faded, so half of what is there would be a guess. It
   knows by a thin line of one colour crossing from one square into the next, or on this site's own board by
-  a square in `--b-pat` among faded notes. A very short line can still be missed.
+  a square in `--b-pat` among faded notes. A very short line can still be missed, and so can a digit with a
+  line close beside it.
+- **Rounded boards.** This site's own has turned corners and gaps between its boxes, and so do others. A long
+  edge can be broken where a corner turns, the squares beside a gap are placed by the even spacing of the
+  lines inside the boxes, and what is left of a corner or a ring is cleared before a digit is looked for.
 
 It was tried on real screenshots of two apps, both exact, and on some hundreds of boards drawn in six styles
 and ninety typefaces, dark, tinted, compressed and small on a desktop page: 98 in 100 or better came in
@@ -763,8 +779,8 @@ triage table, and every card title links back to its own write-up.
 stuck, and the words. The nine cards are under two screens on a laptop. On a phone the names are a
 row of buttons over them, since the ninth is nearly four screens down.
 
-**The figures are the same positions the lesson works through**, drawn small: same paper ground,
-same amber pattern cells, same struck-red eliminations, same connecting lines from the same
+**The figures are the same positions the lesson works through**, drawn small: the same amber squares,
+the same red tiles on what goes, the same connecting lines from the same
 coordinates. A card that showed a different position, or an elimination the lesson does not claim,
 would quietly break the promise made at the top of this file, so the cards don't have positions of
 their own: each draws its lesson's `small` figure, which `board.py` makes from the lesson's board.
@@ -906,6 +922,10 @@ python3 harvest_wings.py  # only to change the twelve XY-Wing boards: several mi
                        # writes wing-examples.json for gallery.py to draw
 python3 harvest_triples.py  # the same for the twelve hidden-triple boards: triple-examples.json,
                        # which gallery.py draws and lesson_data.py takes one of for the lesson
+python3 signs.py       # after changing a sign or an icon: ../assets/js/signs.js and ../assets/css/marks.css
+python3 icons.py       # after changing the app's icon: every size of it, and icon.svg
+node hero.js           # the prints the first pages open with: heroes.json, which the builds put in
+node card.js           # the picture a shared link shows: ../assets/icons/card.png
 python3 digits.py FONTS   # only to retrain the screenshot reader: needs numpy, Pillow, fontTools and a
                           # folder of fonts, writes ../assets/js/digits.js
 python3 census.py      # writes nothing: prints where each pattern sits when it is the move,
@@ -945,7 +965,8 @@ then run `check-lessons.js`.
 `mini.py` is the small 9×9 figure, shared by the cards, the galleries and the pictures beside the
 tips. One renderer, so the pages cannot drift into two dialects of the same picture. Its `lines()` also colours the overlay for every generated
 figure, full-size ones included: each solid line (a pair, or a strong link) gets its own ink in
-drawing order, and a dashed crossing line is drawn half in the ink of each pair it joins. The
+drawing order, a dotted crossing line is drawn half in the ink of each pair it joins, and four that
+make a rectangle become one frame. The
 trainer and the check board draw with the same rule in `core.js` — change one, change the other.
 The pictures beside the tips, on *Pencil marks* and on *Strong and weak links* are diagrams, drawn by
 hand to show one thing, as is the uniqueness figure in the last lesson. Nothing checks those. If you
@@ -1077,7 +1098,7 @@ SEED=9 PRESSES=200 node --test rules.test.js   # other presses, and more of them
 
 | | |
 |---|---|
-| `files.test.js` | `VERSION` went up if a kept file changed; the precache list is complete; every page has the same policy and nothing it blocks; no name used twice in a script; the colours are in both themes, and the one `scan.js` looks for is still the board's; the six generated pages match their generators |
+| `files.test.js` | `VERSION` went up if a kept file changed; the precache list is complete; every page has the same policy and nothing it blocks; no name used twice in a script; the colours are in both themes, and the one `scan.js` looks for is still the board's; the six generated pages, the signs and the icons match their generators |
 | `engine.test.js` | the bank, solved by the coach with every step checked; the check board's audits against what the coach finds; the lessons' boards; merging two copies |
 | `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on the left pad, two highlighted crossing off the rest and how far that goes, a slip put right, Check my notes, Catch me up, Restart, the coach, coming back, looking back, copies, and picking squares by touch |
 | `rules.test.js` | the board against a second reading of its rules, on random presses: every square after each one, the left pad's keys before it, Undo, Redo and coming back |
@@ -1102,8 +1123,8 @@ push. All of them are grep; none needs node or Python beyond the generators them
   `grep -oP 'id="\K[A-Za-z]+(?=")' trainer.html`, and the same for the check page. Ids only in
   the HTML are containers and harmless; an id only in the JS is a dead control.
 - **Every class the stylesheet styles is used somewhere.** Pull the class names out of
-  `site.css` and grep each against the pages, scripts and generators. Two will show up as
-  unused and are not: `c0`–`c5` are built as `'c' + ink` in `core.js` and `mini.py`. Anything
+  `site.css` and grep each against the pages, scripts and generators. `c0`–`c5` will show up as
+  unused and are not: they are built as `'c' + ink` in `core.js` and `mini.py`. Anything
   else is a rule nobody wears — one was, until this pass.
 
 The same pass turned up a listener that had outlived the button it was written for: Erase was a
@@ -1232,7 +1253,38 @@ Still deliberately absent, on both tiers: almost locked sets, Sue de Coq, death 
 and finned chains, forcing chains and Nishio. They are past what any generator's hardest tier
 asks for, and each is rarer than the mistake you would make hunting it.
 
-## Colour
+## The look
+
+One typeface, a handful of flat colours, and corners that are turned. Four things run through all of it:
+
+- **A mat** is a large rounded block of one colour with a board on it. Its colour says what the board is: cobalt
+  for Advanced and violet for Master on the reading pages, and the puzzle's level on the Play page (`data-mat`).
+  On a mat everything else is white. A part asks for a colour by its job, and `.mat` sets what each job is there.
+- **Amber is the pattern and nothing else**: the squares that make it, your own highlights, and the amber parts of
+  its sign. Whatever is selected, and every button that matters, is ink: black by day, white by night.
+- **What goes is a digit reversed out of a red tile**, in a hatched square, so it can be told by its shape as well as
+  its colour. It used to be struck through, which turns a 6 into an 8 at this size.
+- **Corners are turned by about a third of the thing's own height**, whatever its size.
+
+**The board** is nine equal ninths, because picking, the lines and the screenshot reader all divide by nine. So the
+gaps between the boxes are not laid out: they are painted over the squares in the mat's colour, by one mask
+(`--gaps`), and the squares beside a gap move their digit over by half of it. **A wash** fills a square to its edges
+and says where to look, so a row reads as a row. **A tile** stands inside its square and says something about that
+one. A ring goes round the outside of the tile, so it never touches a note.
+
+**Printed digits are heavy and yours are light**, in the mat's colour, so they are told apart by weight first.
+
+**Each pattern has a sign**, drawn as what you look for: two dice with the same two pips, two towers of
+different heights, a rectangle with something wrong at one corner. It stands beside the name everywhere the name
+is, in the contents, on the coach's chips and on the cheat sheet, so the two are learned together. The signs and the
+icons on the buttons are in `tools/signs.py`, which says how they are drawn.
+
+**The app's icon is a box of a board**, four bars going round the square you are looking for. `tools/icons.py`.
+
+The typeface is Rubik, for everything. The four the site had before are in `tests/fonts`, where the screenshot tests
+draw their boards with them.
+
+### Colour
 
 There are two themes and a button in the site bar choosing **System**, **Light** or **Dark**;
 System follows the device, live. `theme.js` runs in the head, ahead of the stylesheet, and writes
@@ -1242,29 +1294,28 @@ browser's `theme-color` and, for an installed iPhone app, `apple-mobile-web-app-
 head. With JS off the site
 is light.
 
-Light is an off-white page, white surfaces and a white board, near-black for text and for whatever
-is selected, with amber kept for what it means on the board: the pattern. Amber *text* is the darker
-`--accent-text`, because the bright hue cannot be read on white. Dark is the site as it was first
-drawn, including its pale board: amber for what is selected, and a board tinted the same way it
-always was.
+Light is a white page and a white board on its mat. Dark is the same thing at night: the board goes dark
+too, the mats go down to a deep shade of themselves, and white takes over from black as the ink. Links and small
+headings are `--accent-text`, which is the tier's colour. Amber is never text: it cannot be read on white.
 
-Every colour that differs is a token set twice in `site.css`. The board's tints (`--b-*`) are each a
-light wash of one hue, chosen against each other rather than against the page, and each is a solid
+Every colour that differs is a token set twice in `site.css`. The board's tints (`--b-*`) are chosen against
+each other rather than against the page, and each is a solid
 colour rather than a transparent one: a digit with a connector behind it sits on a chip of its own
-square's tint, and the two have to be the same colour. The icons are the dark tile in both.
+square's tint, and the two have to be the same colour. The mats are set once for each level and theme, under
+*The mats*. A print carries its own colours, in `prints.js`, and has one set for both themes.
 
 Text is 4.5:1 or better on whatever it can land on, which for a note is any of those tints. There
-are two pencils for that reason: `--pencil`, and `--pencil-2` for a mark that is set back, as one
-you have crossed off is. Set a mark back with the second pencil and not with opacity, which is what
-took them down to 3:1. The exception is a square stepping back while you hunt one digit, which is
+are two pencils for that reason: `--pencil`, and `--pencil-2` for a mark that is set back. Set a mark back with
+the second pencil and not with opacity, which is what
+took them down to 3:1. The exceptions are a mark you have crossed off, which is out of the game until you change
+your mind, and a square stepping back while you hunt one digit, which is
 meant to be hard to read and is one press from coming back.
 
 **The small figures work their type size out.** `mini()` counts the longest label in a figure into
 `--n`, the page sets the square in `--gcell`, and the rule on `.mini i` does the rest. On a phone
 the galleries go two across; a section with four marks in a square goes one across at full size.
 
-On a phone the theme button takes the place of the **AST** initials, which were not a link; the bar
-has no room for both and four destinations.
+On a phone the site's name leaves the bar, which has no room for it and four destinations.
 
 ## Motion
 

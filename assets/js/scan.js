@@ -121,17 +121,24 @@
     }
     return { width: w, height: h, data: d };
   }
-  /* The longest stretch along each row (or column) with no real gap in it. */
+  /* The longest stretch along each row (or column) with no real gap in it. Boxes
+     with round corners and a space between them break the lines they are on, so three
+     long pieces with less than a third of one between them are a stretch as well. */
   function longLines(sum, rows, len) {
     const gap = Math.max(3, Math.round(len * 0.012)), runs = [];
     for (let r = 0; r < rows; r++) {
-      const at = r * (len + 1);
+      const at = r * (len + 1), bits = [];
       let best = 0, from = -1, last = -1;
       for (let i = 0; i < len; i++) {
         if (sum[at + i + 1] === sum[at + i]) continue;
-        if (from < 0 || i - last > gap) from = i;
+        if (from < 0 || i - last > gap) { if (from >= 0) bits.push([from, last]); from = i; }
         last = i;
         best = Math.max(best, last - from + 1);
+      }
+      if (from >= 0) bits.push([from, last]);
+      for (let k = 2; k < bits.length; k++) {
+        const [a, b, c] = bits.slice(k - 2, k + 1), long = [a, b, c].map(q => q[1] - q[0] + 1), least = Math.min(...long);
+        if (least > 30 && least > Math.max(...long) * 0.7 && Math.max(b[0] - a[1], c[0] - b[1]) < least * 0.34) best = Math.max(best, c[1] - a[0] + 1);
       }
       runs.push(best);
     }
@@ -203,9 +210,43 @@
          it can't. */
       const got = lines(best.y, best.x, best.s, Math.max(2, Math.round(best.s * 0.012)));
       const place = (list, from, size) => list.map(([n, at], k) => (n > 0.6 ? at + 0.5 : from + k * size / 9) * f);
+      const rows = place(got.rows, best.y, best.h), cols = place(got.cols, best.x, best.w);
       return { score: best.score, x: best.x * f, y: best.y * f, size: best.s * f,
-               rows: place(got.rows, best.y, best.h), cols: place(got.cols, best.x, best.w) };
+               rows, cols, tall: boxed(rows, f), wide: boxed(cols, f) };
     });
+  }
+  /* Where each square starts and stops along one side, from the two lines inside each
+     box. They are the ones to go by: there can be a space between one box and the next,
+     and a ring round the board that is a better line than its edge. Nearly always they
+     are evenly spaced, and the best even spacing through them is nearer than any one
+     is, which is only as good as the small copy it was found in. One or two can be
+     some other line altogether, so those that are nothing like it are left out. Where
+     no spacing fits, each box has its own place. The line between two boxes goes to the
+     middle of whatever is there. */
+  function boxed(at, f) {
+    const size = (at[9] - at[0]) / 9, slack = f * 1.3 + size * 0.02;
+    const fit = ks => {
+      const n = ks.length, k0 = ks.reduce((s, k) => s + k, 0) / n, mean = ks.reduce((s, k) => s + at[k], 0) / n;
+      const step = ks.reduce((s, k) => s + (k - k0) * (at[k] - mean), 0) / ks.reduce((s, k) => s + (k - k0) ** 2, 0);
+      return { step, from: mean - k0 * step, off: Math.max(...ks.map(k => Math.abs(mean + (k - k0) * step - at[k]))) };
+    };
+    const all = [1, 2, 4, 5, 7, 8], out = [];
+    let even = fit(all);
+    for (let n = 1; n < 3 && even.off > slack; n++) {
+      all.forEach(p => all.forEach(q => {
+        if (n === 1 ? p !== q : p >= q) return;
+        const got = fit(all.filter(k => k !== p && k !== q));
+        if (got.off < even.off) even = got;
+      }));
+    }
+    const sound = even.off <= slack, one = sound ? even.step : (at[2] - at[1] + at[5] - at[4] + at[8] - at[7]) / 3;
+    if (Math.abs(one - size) > size * 0.12) return at.slice(1).map((to, k) => [at[k], to]);
+    for (let k = 0; k < 9; k++) {
+      const b = k - k % 3, from = sound ? even.from + k * one : (at[b + 1] + at[b + 2]) / 2 + (k % 3 - 1.5) * one;
+      out.push([from, from + one]);
+    }
+    for (let k = 0; k <= 9; k++) at[k] = !k ? out[0][0] : k === 9 ? out[8][1] : (out[k - 1][1] + out[k][0]) / 2;
+    return out;
   }
 
   /* ---------------- one square ---------------- */
@@ -230,13 +271,38 @@
   const apart = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
 
   /* Everything drawn on that colour, as blobs of pixels that touch. */
-  function blobs(img, x0, y0, x1, y1, bg) {
+  function blobs(img, x0, y0, x1, y1, bg, round) {
     const { width: w, data: p } = img, W = x1 - x0, H = y1 - y0, v = new Float32Array(W * H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = ((y + y0) * w + x + x0) * 4;
       v[y * W + x] = Math.max(Math.abs(p[i] - bg[0]), Math.abs(p[i + 1] - bg[1]), Math.abs(p[i + 2] - bg[2]));
     }
+    if (round) corners(v, W, H, round);
     return touching(v, W, H, x0, y0);
+  }
+  /* What shows round a square with round corners isn't in it, and nor is the bend of a
+     ring round it or round the board: whatever is met first going in from a corner, if
+     it runs from one side to the other at full strength, which the soft edge of a note
+     does not. No further in than `far`. */
+  function corners(v, W, H, far) {
+    const seen = new Uint8Array(W * H);
+    [[0, 0], [W - 1, 0], [0, H - 1], [W - 1, H - 1]].forEach(([cx, cy]) => {
+      const dx = cx ? -1 : 1, dy = cy ? -1 : 1;
+      for (let k = 0; k < far * 0.22; k++) {
+        const stack = [(cy + dy * k) * W + cx + dx * k], all = [];
+        let up = 0, side = 0, peak = 0;
+        while (stack.length) {
+          const q = stack.pop(), x = q % W, y = (q - x) / W;
+          if (seen[q] || v[q] <= INK || Math.abs(x - cx) + Math.abs(y - cy) > far) continue;
+          seen[q] = 1; all.push(q);
+          peak = Math.max(peak, v[q]);
+          if (x === cx) side = Math.max(side, v[q]);
+          if (y === cy) up = Math.max(up, v[q]);
+          for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (x + i >= 0 && x + i < W && y + j >= 0 && y + j < H) stack.push((y + j) * W + x + i);
+        }
+        if (Math.min(up, side) > peak * 0.6) all.forEach(q => { v[q] = 0; });
+      }
+    });
   }
   const INK = 17;
   function touching(v, W, H, x0, y0) {
@@ -274,6 +340,15 @@
       if (x >= l && x <= r && y >= t && y <= m) v[(y - t) * w + x - l] = Math.min(1, b.v[q] / b.peak);
     });
     return name(shrink(v, w, h));
+  }
+  /* A plain bar, at any slant: a piece of a line, where a 1 has a flag or a foot. By
+     how far its ink is spread across it against how far along. */
+  function bar(b) {
+    let n = 0, mx = 0, my = 0, xx = 0, yy = 0, xy = 0;
+    b.px.forEach(q => { const f = b.v[q], x = q % b.W, y = (q - x) / b.W; n += f; mx += f * x; my += f * y; xx += f * x * x; yy += f * y * y; xy += f * x * y; });
+    mx /= n; my /= n;
+    const a = xx / n - mx * mx, d = yy / n - my * my, c = xy / n - mx * my, r = Math.sqrt((a - d) ** 2 / 4 + c * c);
+    return ((a + d) / 2 - r) / ((a + d) / 2 + r) < 0.18 ** 2;
   }
   /* The colour of the ink, from where it is strongest. */
   function ink(img, b) {
@@ -319,20 +394,23 @@
       const fill = [(k >> 10 << 3) + 4, ((k >> 5 & 31) << 3) + 4, ((k & 31) << 3) + 4], v = new Float32Array(b.W * b.H);
       b.px.forEach(q => { if (apart(colour(q), fill) < 26) v[q] = 255; });
       const a = touching(v, b.W, b.H, b.x0, b.y0).sort((x, y) => y.n - x.n)[0];
-      if (!a || a.w < cw * 0.14 || a.w > cw * 0.42 || a.h < ch * 0.14 || a.h > ch * 0.42 || a.n < a.w * a.h * 0.4) continue;
+      if (!a || a.w < cw * 0.14 || a.w > cw * 0.42 || a.h < ch * 0.14 || a.h > ch * 0.42 || a.n < a.w * a.h * 0.36) continue;
       const rim = Math.max(1, Math.round(a.h * 0.06)), cut = Math.round(a.h * 0.2);
-      const full = (x, y, dx, dy, len) => {
+      /* On the edge or just inside it: the note can come very near one side. */
+      const full = (x, y, dx, dy, len) => [rim, rim >> 1, 0].some(m => {
         let c = 0;
-        for (let i = cut; i < len - cut; i++) if (v[(a.y + y + dy * i) * b.W + a.x + x + dx * i]) c++;
+        for (let i = cut; i < len - cut; i++) if (v[(a.y + (y ? y - m : m * dx) + dy * i) * b.W + a.x + (x ? x - m : m * dy) + dx * i]) c++;
         return c > (len - cut * 2) * 0.8;
-      };
+      });
       /* One against the edge of the square can have that side of it cut away. */
       const by = a.h * 0.15;
-      if (!((a.x < by || full(rim, 0, 0, 1, a.h)) && (a.x + a.w > b.W - by || full(a.w - 1 - rim, 0, 0, 1, a.h)) &&
-            (a.y < by || full(0, rim, 1, 0, a.w)) && (a.y + a.h > b.H - by || full(0, a.h - 1 - rim, 1, 0, a.w)))) continue;
-      const on = blobs(img, b.x0 + a.x, b.y0 + a.y, b.x0 + a.x + a.w, b.y0 + a.y + a.h, fill)
+      if (!((a.x < by || full(0, 0, 0, 1, a.h)) && (a.x + a.w > b.W - by || full(a.w - 1, 0, 0, 1, a.h)))) continue;
+      const ends = (a.y < by || full(0, 0, 1, 0, a.w)) && (a.y + a.h > b.H - by || full(0, a.h - 1, 1, 0, a.w));
+      const on = blobs(img, b.x0 + a.x, b.y0 + a.y, b.x0 + a.x + a.w, b.y0 + a.y + a.h, fill, a.h * 0.36)
         .filter(q => q.h > a.h * 0.35 && q.h < a.h).sort((x, y) => y.n - x.n)[0];
-      if (!on || glyph(on).sure * (1 - glyph(on).junk) < 0.5) continue;
+      /* A note as tall as its chip can break the top and bottom of it, and then it has to
+         be a clear one. */
+      if (!on || glyph(on).sure * (1 - glyph(on).junk) < (ends ? 0.5 : 0.9)) continue;
       /* The ring goes with it: a side at a time, for as long as there is mostly
          something drawn there. */
       let l = a.x, r = a.x + a.w - 1, t = a.y, m = a.y + a.h - 1;
@@ -355,7 +433,7 @@
   }
 
   function cell(img, box, r, c) {
-    const X0 = box.cols[c], X1 = box.cols[c + 1], Y0 = box.rows[r], Y1 = box.rows[r + 1], cw = X1 - X0, ch = Y1 - Y0;
+    const [X0, X1] = box.wide[c], [Y0, Y1] = box.tall[r], cw = X1 - X0, ch = Y1 - Y0;
     let x0 = Math.max(0, Math.round(X0 + cw * 0.055)), x1 = Math.min(img.width, Math.round(X1 - cw * 0.055)),
         y0 = Math.max(0, Math.round(Y0 + ch * 0.055)), y1 = Math.min(img.height, Math.round(Y1 - ch * 0.055));
     if (x1 - x0 < 8 || y1 - y0 < 8) return { bg: [0, 0, 0], digit: 0, notes: [] };
@@ -376,7 +454,7 @@
     let big = null;
     const place = (x, y) => Math.min(2, Math.max(0, Math.floor((y - Y0) / ch * 3))) * 3 + Math.min(2, Math.max(0, Math.floor((x - X0) / cw * 3))) + 1;
     const good = q => q.sure * (1 - q.junk), drawn = [];
-    blobs(img, x0, y0, x1, y1, g.c).forEach(b => {
+    blobs(img, x0, y0, x1, y1, g.c, cw * 0.3).forEach(b => {
       const chip = (b.h >= ch * 0.42 || b.w >= cw * 0.42) && good(glyph(b)) < 0.6 && takeChip(img, b, cw, ch);
       if (!chip) { drawn.push(b); return; }
       out.notes.push(Object.assign({ slot: place(chip.x, chip.y), peak: chip.on.peak, struck: struck(img, chip.on, chip.fill), lit: true }, glyph(chip.on)));
@@ -401,11 +479,12 @@
           let m = least - 1, rim = false;
           const side = (x, y, dx, dy, len) => {
             let c = 0;
-            for (let j = m + 2; j < len - m - 2; j++) {
+            const turn = Math.max(m + 2, Math.round(len * 0.27));      // its corners are round
+            for (let j = turn; j < len - turn; j++) {
               const i = ((by + y + dy * j) * img.width + bx + x + dx * j) * 4;
               if (apart([img.data[i], img.data[i + 1], img.data[i + 2]], k.c) < 26) c++;
             }
-            return [c, Math.max(0, len - m * 2 - 4)];
+            return [c, Math.max(0, len - turn * 2)];
           };
           while (!rim && m < Math.max(2, b.h * 0.17)) {
             m++;
@@ -441,6 +520,7 @@
       out.digit = out.d;
       out.ink = ink(img, big.b);
       out.side = big.side;
+      out.bar = out.digit === 1 && bar(big.b);
       out.notes = [];
     }
     return out;
@@ -512,13 +592,14 @@
 
   /* ---------------- the whole board ---------------- */
   const median = a => (a.length ? a.slice().sort((x, y) => x - y)[a.length >> 1] : 0);
-  const HINTED = [[251, 227, 166], [245, 223, 164]];    // --b-pat, light and dark
+  const HINTED = [[247, 197, 46], [242, 188, 43]];      // --b-pat, light and dark
   function readAt(img, box) {
     const all = [];
     for (let i = 0; i < 81; i++) all.push(cell(img, box, Math.floor(i / 9), i % 9));
     /* A line that ends in the middle of an open square reads as a 1, and so does one
        dash of a broken line. A digit stands clear of the edges of its square, reads
-       as one, and is in the colour of the others and not of the line.
+       as one, and is in the colour of the others and not of the line. Where the line
+       is in that colour too, as it is here, a 1 has more to it than a plain bar has.
        A line can be hard to see, with a chip at each end of it. This site also fades
        the notes a hint is not about, on a board with squares in --b-pat. */
     const drawn = drawnOver(img, box, all);
@@ -528,7 +609,8 @@
       const inks = all.filter(c => c.digit > 1 && !c.side && c.sure * (1 - c.junk) >= 0.6).map(c => c.ink);
       all.forEach(c => {
         if (c.digit && (c.side || c.sure * (1 - c.junk) < 0.6 ||
-            (c.digit === 1 && (drawn.some(l => apart(l, c.ink) < 60) || !inks.some(o => apart(o, c.ink) < 40))))) c.digit = 0;
+            (c.digit === 1 && (drawn.some(l => apart(l, c.ink) < 60 && (c.bar || !inks.some(o => apart(o, l) < 60))) ||
+              !inks.some(o => apart(o, c.ink) < 40))))) c.digit = 0;
       });
     }
     const digits = all.filter(c => c.digit);
@@ -556,7 +638,9 @@
        on a colour of its own was printed. A digit that is lit up says nothing
        either way, unless the others show that yours are in coloured ink. Where the
        squares are all one colour it is the ink too: yours is in colour and the
-       printed ones aren't. null is not known. */
+       printed ones aren't. They are if fewer than seventeen have a colour of their
+       own, because no puzzle has fewer printed than that: those are lit, or wrong.
+       null is not known. */
     const open = [];
     all.forEach(c => { if (!c.digit && !open.some(o => apart(o, c.bg) < 5)) open.push(c.bg); });
     const tint = c => (open.length ? Math.min(...open.map(o => apart(o, c.bg))) : 0);
@@ -564,7 +648,7 @@
     const lit = c => c.digit && tint(c) > 34 && vivid(c.bg) > 60 &&
       digits.every(o => apart(o.bg, c.bg) > 6 || o.digit === c.digit);
     let given = all.map(c => (!c.digit ? false : lit(c) ? null : tint(c) > 5));
-    if (digits.every(c => lit(c) || tint(c) <= 5)) {
+    if (digits.filter(c => tint(c) > 5).length < 17) {
       const hue = all.map(c => c.digit && vivid(c.ink) > 60);
       given = all.map((c, i) => (!c.digit ? false : digits.some((o, k) => vivid(o.ink) > 60) && digits.some(o => vivid(o.ink) <= 60) ? !hue[i] : null));
     }

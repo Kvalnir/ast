@@ -8,7 +8,7 @@
 #
 # Run:  python3 cheatsheet.py
 
-import shell
+import shell, signs
 from lesson_data import LESSONS
 from mini import mini
 
@@ -108,7 +108,8 @@ def card(t):
     return f"""
   <article class="card" id="{t['id']}">
     <div class="cardhead">
-      <span class="eyebrow"><i>{t['n']}</i> {t['family']}</span>
+      {shell.sign(t['id'])}
+      <span class="eyebrow">{t['family']}</span>
       <h2><a href="index.html#{t['id']}">{t['title']}</a></h2>
     </div>
     <div class="cardfig">
@@ -131,12 +132,13 @@ def page():
     LEGEND = shell.legend([
         ("b", "Amber squares are the pattern"),
         ("p", "Ringed squares are its ends: a skyscraper&rsquo;s loose ends, an XY-Wing&rsquo;s wings"),
-        ("l", "Solid lines join squares that belong together, and dashed lines show where two of those meet"),
-        ("k", "Red digits with a line through them are the marks it removes"),
+        ("l", "Solid lines join squares that belong together, and dotted lines show where two of those meet. Four that make a rectangle are one frame"),
+        ("k", "Digits on a red tile, in a hatched square, are the marks it removes"),
         ("n", "Grey is what&rsquo;s left: the digit&rsquo;s other spots, or the other marks in the row")])
     return shell.head("Cheat sheet &mdash; Advanced Sudoku Techniques",
                       "The nine patterns on one sheet: what to look for, what each one lets you cross off, and where it goes wrong.") + f"""
 <body data-page="cheatsheet" data-tier="advanced">
+{signs.sheet([t["id"] for t in TECH] + ["hidden-triple"])}
 <div class="crib">
 
   {shell.bar("patterns", "advanced")}

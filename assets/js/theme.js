@@ -13,17 +13,13 @@
   const KEY = 'ast:theme';
   const CHOICES = ['system', 'light', 'dark'];
   /* The browser's own chrome follows the top of the page, which is the bar. */
-  const BAR = { light: '#FFFFFF', dark: '#0A1014' };
+  const BAR = { light: '#FFFFFF', dark: '#121317' };
   /* An installed iPhone app colours its status bar from this instead, and only
      knows two useful values: white with dark text, or black with light. Set
      while the head is still being parsed, which is when iOS reads it, so the
      dark theme does not open under a white strip. */
   const STATUS = { light: 'default', dark: 'black' };
-  const ICONS = {
-    system: '<rect x="2" y="3" width="12" height="8" rx="1.5"/><path d="M5.5 13.5h5M8 11v2.5"/>',
-    light: '<circle cx="8" cy="8" r="2.8"/><path d="M8 1.5v1.8M8 12.7v1.8M1.5 8h1.8M12.7 8h1.8M3.4 3.4l1.3 1.3M11.3 11.3l1.3 1.3M3.4 12.6l1.3-1.3M11.3 4.7l1.3-1.3"/>',
-    dark: '<path d="M13 9.6A5.4 5.4 0 0 1 6.4 3a5.4 5.4 0 1 0 6.6 6.6z"/>'
-  };
+  const ICONS = { system: 'system', light: 'day', dark: 'night' };   // marks.css
   const doc = root.document;
   const dark = root.matchMedia ? root.matchMedia('(prefers-color-scheme: dark)') : null;
 
@@ -46,7 +42,7 @@
     if (ios) ios.setAttribute('content', STATUS[theme]);
     if (pick) {
       pick.value = choice;
-      icon.innerHTML = ICONS[choice];
+      icon.className = 'ic ic-' + ICONS[choice];
     }
   }
 
@@ -58,12 +54,12 @@
     const wrap = doc.createElement('span');
     wrap.className = 'themepick';
     wrap.title = 'Appearance';
-    wrap.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"></svg>' +
+    wrap.innerHTML = '<i class="ic" aria-hidden="true"></i>' +
       '<select aria-label="Appearance">' +
       '<option value="system">System</option>' +
       '<option value="light">Light</option>' +
       '<option value="dark">Dark</option></select>';
-    icon = wrap.querySelector('svg');
+    icon = wrap.querySelector('.ic');
     pick = wrap.querySelector('select');
     pick.addEventListener('change', () => {
       choice = pick.value;

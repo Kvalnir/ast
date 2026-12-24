@@ -21,7 +21,7 @@ test('the board fits beside the pads, and stays put to the end of the page', asy
   const page = await visit(t, 'trainer.html');
   await page.evaluate(() => window.scrollTo(0, 1e6));
   await page.waitForTimeout(100);
-  assert.equal(await page.$eval('.tplay', e => Math.round(e.getBoundingClientRect().top)), 62);
+  assert.equal(await page.$eval('.tplay', e => Math.round(e.getBoundingClientRect().top)), 58);
 });
 
 test('nothing is wider than the screen, on any page', async t => {

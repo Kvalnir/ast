@@ -9,9 +9,10 @@
 # Run:  python3 build.py
 
 import json, re
-import shell, lesson
+import shell, lesson, signs
 from lesson_data import LESSONS, pic
-from mini import seg as mseg, mini as minifig
+from master_data import TECH, ORDER
+from mini import seg as mseg
 
 CASES = LESSONS
 
@@ -91,8 +92,6 @@ pcells = []
 for i in range(81):
     r, c = divmod(i, 9)
     cls = ["cell"]
-    if c % 3 == 0 and c: cls.append("bl")
-    if r % 3 == 0 and r: cls.append("bt")
     if pr["puzzle"][i]:
         cls.append("given")
         pcells.append('<div class="%s"><span class="dig">%d</span></div>' % (" ".join(cls), pr["puzzle"][i]))
@@ -110,10 +109,12 @@ PRACTICE = """
     <p>24 givens, at about the level of a News+ challenging puzzle. Singles alone won&rsquo;t finish it. Take the easiest move there is each time and you&rsquo;ll use a pointing pair, a claiming move, naked pairs, an XY-Wing and skyscrapers, roughly in that order.</p>
   </header>
   <div class="pair">
-    <figure class="fig" data-state="hidden">
+    <figure class="fig mat" data-state="hidden">
       <div class="gridwrap"><div class="grid">%s</div></div>
-      <p class="only">Press only when you want to check your work.</p>
-      <button class="reveal" type="button" data-other="Hide the solution">Show the solution</button>
+      <div class="figfoot">
+        <p class="only">Press only when you want to check your work.</p>
+        <button class="reveal" type="button" data-other="Hide the solution">Show the solution</button>
+      </div>
     </figure>
     <div class="say">
       <p>Copy it onto paper, type the givens into any app, or play it on this site. Take your time: the point is the search, not the finish.</p>
@@ -158,19 +159,24 @@ GIST = {
     "skyscraper": "Two rows that line up at one end only.",
     "xy-wing": "A hinge and two wings, two marks each.",
 }
-PCARDS = shell.cards([("#" + c["id"], minifig(c["small"]), short(c), GIST[c["id"]]) for c in CASES])
+PCARDS = shell.cards([("#" + c["id"], c["id"], short(c), GIST[c["id"]]) for c in CASES], "advanced",
+                     "The patterns, by sight", "Learn the sign and you&rsquo;ll know what to look for.")
+MORE = shell.cards([("master.html#" + TECH[k]["id"], TECH[k]["id"], TECH[k]["title"], "") for k in ORDER], "master",
+                   "Nine more, at Master", "For the puzzles where the first set finds nothing.", small=True)
 
 OVERVIEW = f"""<section class="view home" id="overview" data-home data-title="Advanced Sudoku Techniques &mdash; cracking the News+ Challenging tier">
-  <header class="hero">
-    <p class="kicker">Apple News+ Sudoku &middot; the Challenging tier</p>
-    <h2 class="headline">You&rsquo;re not missing a number. You&rsquo;re missing a <em>pattern</em>.</h2>
-    <p class="lede">Hard puzzles are built so that at some point no square can be filled in directly. The only way forward is to prove that a digit <i>can&rsquo;t</i> go somewhere, and that proof is always a pattern. Here are the nine that matter, each shown on a real board, with a way to find it and tips for spotting it.</p>
-    <p class="ways"><a class="button" href="#marks">Start with pencil marks</a> <a class="button quiet" href="cheatsheet.html">Open the cheat sheet</a> <a class="button quiet carryon" hidden>Carry on: <b></b></a></p>
-    <p class="waysnote">New to these? Take the lessons in order; each pattern ends with boards to practise it on. Here to refresh one? Pick it below.</p>
+  <header class="hero two">
+    <div class="herowords">
+      <h2 class="headline">You&rsquo;re not missing a number. You&rsquo;re missing a pattern.</h2>
+      <p class="lede">Hard puzzles are built so that at some point no square can be filled in directly. The only way forward is to prove that a digit can&rsquo;t go somewhere, and that proof is always a pattern.</p>
+      <p class="ways"><a class="button" href="#marks">Start with pencil marks</a> <a class="button quiet" href="trainer.html#daily">{signs.icon("board")}Play today&rsquo;s puzzle</a> <a class="button quiet carryon" hidden>Carry on: <b></b></a></p>
+      <p class="waysnote">The picture is a finished puzzle. The squares were printed. The drops were worked out.</p>
+    </div>
+    {shell.hero("challenging")}
   </header>
 
-  <h3 class="sub">The patterns</h3>
   {PCARDS}
+  {MORE}
 
   <div class="cols three">
     <div>
@@ -192,10 +198,10 @@ OVERVIEW = f"""<section class="view home" id="overview" data-home data-title="Ad
     <div>
       <h3 class="sub">Put it to work</h3>
       <ul class="onward">
+        <li><a href="cheatsheet.html"><b>Cheat sheet</b> <span>The nine on one page, to keep open while you play.</span></a></li>
         <li><a href="gallery.html"><b>Practise</b> <span>Each pattern on nine boards, three of them fakes.</span></a></li>
         <li><a href="trainer.html"><b>Play</b> <span>A new puzzle whenever you want one, with a coach for when you&rsquo;re stuck.</span></a></li>
         <li><a href="check.html"><b>Check</b> <span>Copy in squares from another screen and test them.</span></a></li>
-        <li><a href="master.html"><b>Master tier</b> <span>Nine more, for the hardest puzzles an app can make.</span></a></li>
       </ul>
     </div>
   </div>
@@ -203,20 +209,21 @@ OVERVIEW = f"""<section class="view home" id="overview" data-home data-title="Ad
   <h3 class="sub">Reading the figures</h3>
   {shell.legend([("b", "Amber squares are the pattern"),
                  ("p", "Ringed squares are the ends of the pattern, the ones that decide what goes"),
-                 ("l", "Solid lines join squares that belong together, and dashed lines show where two of those meet"),
-                 ("k", "Red digits with a line through them are the marks it removes")])}
+                 ("l", "Solid lines join squares that belong together, and dotted lines show where two of those meet. Four that make a rectangle are one frame"),
+                 ("k", "Digits on a red tile, in a hatched square, are the marks it removes")])}
 </section>"""
 
 TOP = shell.head("Advanced Sudoku Techniques &mdash; cracking the News+ Challenging tier",
                  "The nine patterns behind hard sudoku, one lesson each: a real position, why it works, how to find it, and where it goes wrong.") + f"""
 <body data-page="patterns" data-tier="advanced">
+{signs.sheet([c["id"] for c in CASES] + [TECH[k]["id"] for k in ORDER])}
 <div class="wrap">
 
   {shell.bar("patterns", "advanced")}
   <script src="assets/js/tier.js"></script>
 <div class="paper">
   {shell.rail("Lessons", CONTENTS, shell.switch("patterns", "advanced"),
-              '<p class="tocmore"><a href="master.html">Master tier: nine more &rarr;</a></p>')}
+              '<p class="tocmore"><a href="master.html">Master tier: nine more</a></p>')}
 <main>
 <h1 class="sr-only" id="bar-ready">The nine patterns, a lesson each</h1>
 
@@ -244,6 +251,7 @@ HTML = (HTML.replace("<!--TOP-->", TOP)
             .replace("<!--MARKSFIGS-->", MARKS_FIGS)
             .replace("<!--OFTEN-->", OFTEN)
             .replace("<!--UNIQUE-->", UNIQUE)) + END
+HTML = re.sub(r"<!--SIGN:([\w-]+)-->", lambda m: shell.sign(m[1]), HTML)
 HTML = re.sub(r"<!--FOOT:([\w-]+)-->", lambda m: shell.foot(SEQ, m[1], ONWARD.get(m[1], ())), HTML)
 open("../index.html", "w").write(HTML)
 print("ok", len(HTML))

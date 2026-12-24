@@ -3,6 +3,7 @@
    are game.js. */
 (function () {
   'use strict';
+  const Sg = window.SudokuSigns, Pr = window.SudokuPrints;
   const C = window.SudokuCore, T = window.SudokuTech, BANK = window.SUDOKU_BANK,
         I = window.SudokuImport, M = window.SudokuMaster, TIER = window.SudokuTier,
         Mo = window.SudokuMotion, Ga = window.SudokuGame, Re = window.SudokuReplay, Ke = window.SudokuKeep,
@@ -125,17 +126,15 @@
       : LESSON[id] ? 'index.html#' + LESSON[id] : null;
 
   /* ---------------- build DOM once ---------------- */
-  /* The eight rules each way, drawn once into the overlay that sits on the
-     board. The viewBox is 9x9, one unit per square, so a rule is simply at
-     x=k — and every third one is a box rule and heavier. The squares carry no
-     borders at all now: see .grid2 in the stylesheet for what borders did at
-     125% scaling and why this is drawn rather than laid out. */
+  /* The hairlines between squares, drawn once into the overlay that sits on the
+     board. The viewBox is 9x9, one unit per square, so a rule is simply at x=k.
+     None between boxes: that is the gap, which the stylesheet paints. The squares
+     carry no borders: see .grid2 there for what borders did at 125% scaling and
+     why this is drawn rather than laid out. */
   const gridEl = $('gridlines');
   let rules = '';
-  for (let k = 1; k < 9; k++) {
-    const box = k % 3 === 0 ? ' class="box"' : '';
-    rules += '<line' + box + ' x1="' + k + '" y1="0" x2="' + k + '" y2="9"/>' +
-             '<line' + box + ' x1="0" y1="' + k + '" x2="9" y2="' + k + '"/>';
+  for (const k of [1, 2, 4, 5, 7, 8]) {
+    rules += '<line x1="' + k + '" y1="0" x2="' + k + '" y2="9"/><line x1="0" y1="' + k + '" x2="9" y2="' + k + '"/>';
   }
   gridEl.innerHTML = rules;
 
@@ -206,7 +205,7 @@
   for (let d = 1; d <= 9; d++) {
     const pen = document.createElement('button');
     pen.className = 'key'; pen.type = 'button';
-    pen.innerHTML = d + '<span class="left" data-left="' + d + '"></span>';
+    pen.innerHTML = d + '<span class="left"></span>';
     pen.addEventListener('click', () => pressing(pen, () => press(d)));
     padPen.appendChild(pen);
 
@@ -466,7 +465,7 @@
     const back = cells.filter(i => !S.notes[i].has(d)), fixed = cells.some(i => missed(i, d));
     back.forEach(i => S.notes[i].add(d));
     if (how === 'hi') {
-      const at = meant(cells, d), allOn = violet(cells, d), lit = at.filter(i => S.off[i].has(d) || !S.hi[i].has(d));
+      const at = meant(cells, d), allOn = lighted(cells, d), lit = at.filter(i => S.off[i].has(d) || !S.hi[i].has(d));
       at.forEach(i => { S.off[i].delete(d); if (allOn) S.hi[i].delete(d); else S.hi[i].add(d); });
       if (!allOn && S.pairs) ruled = ruleOut(lit, d, at);
     } else {
@@ -515,8 +514,8 @@
      `at` is what has just been lit. A pair from before that is still selected is
      left alone, so a note you have put back since stays back.
 
-     Two held together are the pair, whatever else is violet. One held on its own
-     makes a pair with what is violet in its box already. Either way the pair just
+     Two held together are the pair, whatever else is highlighted. One held on its own
+     makes a pair with what is highlighted in its box already. Either way the pair just
      made is the later word, and a highlight from before saves nothing: not in the
      box, and not further along the line, where two of a digit are often lit from
      working that box out. Only what is held along with the pair is kept.
@@ -559,7 +558,7 @@
 
   /* Whether d is highlighted already in every one of these squares a highlight
      would be for, which is when the press takes it off. */
-  function violet(cells, d) {
+  function lighted(cells, d) {
     const at = meant(cells.filter(i => S.notes[i].has(d)), d);
     return at.length > 0 && at.every(i => S.hi[i].has(d) && !S.off[i].has(d));
   }
@@ -816,7 +815,7 @@
     had.forEach(w => w.remove());
     list.forEach((it, k) => {
       const w = it.wrap || makeChip(it.id), b = w.firstChild;
-      const label = NAMES[it.id] + (it.count ? '<span class="n">' + it.count + '</span>' : '');
+      const label = Sg.sign(it.id) + NAMES[it.id] + (it.count ? '<span class="n">' + it.count + '</span>' : '');
       if (b.dataset.label !== label) { b.dataset.label = label; b.innerHTML = label; }
       if (it.pressed === undefined) b.removeAttribute('aria-pressed');
       else b.setAttribute('aria-pressed', !!it.pressed);
@@ -1611,7 +1610,7 @@
     b.hidden = !S.clock || !onClock() || S.solved;
     $('mClock').textContent = t;
     C.relabel(b, t + '. ' + (runs ? 'Pause' : S.paused ? 'Carry on' : 'Start'));
-    $('mClockIcon').setAttribute('d', runs ? 'M3 2v6M7 2v6' : 'M3 1.6v6.8L8.4 5z');
+    $('mClockIcon').className = 'ic ic-' + (runs ? 'pause' : 'play');
   }
   /* ---------------- the screen ----------------
      A phone dims after thirty seconds without a touch, which is about how long
@@ -1647,7 +1646,7 @@
     S.paused = on;
     $('cover').hidden = !on;
     $('cTime').textContent = S.clock ? Ga.clock(S.ms) : '';
-    ['board', 'deck', 'coach', 'puzzle'].forEach(id => { $(id).inert = on; });
+    ['board', 'deck', 'coach', 'puzzle', 'bring'].forEach(id => { $(id).inert = on; });
     if (on) { savePosition(); $('bResume').focus({ preventScroll: true }); }
     else { wake(); boardEl.focus({ preventScroll: true }); }
     paintClock();
@@ -1690,6 +1689,10 @@
     if (!on) return;
     const level = Ga.nameOf(tierOf(S.puzzle));
     $('fTime').textContent = r ? Ga.clock(r.game.ms) : '';
+    const d = drawn(), n = Pr.tally(d);
+    $('fPrint').innerHTML = Pr.picture(tierOf(S.puzzle), d, 'The print of this game');
+    $('fKey').innerHTML = [[Pr.PRINTED, n.printed + ' printed'], [0, n.yours + ' yours'], [Pr.COACH, n.coach && n.coach + ' the coach’s']]
+      .filter(x => x[1]).map(x => '<li>' + Pr.key(x[0]) + x[1] + '</li>').join('');
     $('fHow').textContent = (r ? (S.puzzle.daily ? dayName(S.puzzle.daily) + ', ' : '') + level : 'A drill, played to the end') + ': ' + took() + '.';
     let say = '';
     if (r) {
@@ -1715,6 +1718,37 @@
     /* The coach can play the last move, and on a phone it is a scroll away. */
     const at = $('finish').getBoundingClientRect();
     if (at.top < 48 || at.top > window.innerHeight - 80) Mo.toTop();
+  }
+
+  /* ---------------- the print ----------------
+     The board as a picture: prints.js draws it, and this says what from. */
+  function drawn() {
+    const r = S.replay;
+    return Pr.read(S.puzzle.p, r ? r.log.slice(0, r.at + 1) : S.log, S.grid);
+  }
+  function sharePrint() {
+    const level = tierOf(S.puzzle), name = 'sudoku-' + Ga.today().key + '.png';
+    Pr.png(level, drawn(), 1200).then(blob => {
+      const file = new File([blob], name, { type: 'image/png' });
+      giveFile(file, () => flash('Saved as ' + name + '.', 'good'));
+    }, () => flash('The picture couldn’t be made here.', 'warn'));
+  }
+  let printed = '';
+  function renderPrint() {
+    const off = S.capture || !S.puzzle, level = off ? 'normal' : tierOf(S.puzzle);
+    $('mat').dataset.mat = level;
+    $('sofar').hidden = off || !!S.quiz;
+    /* Drawn again only when a digit has gone in or come out. */
+    const now = level + (off ? '' : S.puzzle.p) + S.grid.join('') + (S.replay ? S.replay.at : '');
+    if (now === printed) return;
+    printed = now;
+    /* A puzzle being typed in has nothing printed yet: it is all what you typed. */
+    const d = off ? Pr.read('0'.repeat(81), null, S.grid) : drawn();
+    $('mBar').innerHTML = Pr.bar(level, d);
+    if (off) return;
+    $('pPrint').innerHTML = Pr.picture(level, d);
+    $('sofar').querySelector('h2').textContent = S.solved ? 'The print' : 'Your print so far';
+    $('pAside').textContent = S.drill || S.replay ? '' : S.solved ? 'Kept in your record' : 'Finish it and it’s kept';
   }
 
   /* ---------------- looking back ----------------
@@ -1890,15 +1924,19 @@
     Ke.hold();
     const name = 'sudoku-' + Ga.today().key + '.json', type = 'application/json';
     const file = new File([Ke.toFile()], name, { type });
+    giveFile(file, () => keepSay('Saved as ' + name + '.', 'good'), () => keepSay('Saved.', 'good'));
+  }
+  /* A file of yours, handed over: the share sheet on a phone, a download elsewhere. */
+  function giveFile(file, saved, shared) {
     const down = () => {
       const a = document.createElement('a'), url = URL.createObjectURL(file);
-      a.href = url; a.download = name;
+      a.href = url; a.download = file.name;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
-      keepSay('Saved as ' + name + '.', 'good');
+      saved();
     };
     if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file] }).then(() => keepSay('Saved.', 'good'), e => { if (e.name !== 'AbortError') down(); });
+      navigator.share({ files: [file] }).then(shared || (() => {}), e => { if (e.name !== 'AbortError') down(); });
     } else down();
   }
   function restoreCopy(file) {
@@ -1938,6 +1976,7 @@
     b.type = 'button';
     b.className = 'game';
     const part = (tag, text) => { const e = document.createElement(tag); e.textContent = text; b.appendChild(e); };
+    if (opts && opts.level) { part('i', ''); b.firstChild.className = 'dab'; b.firstChild.style.background = Pr.GROUND[opts.level]; }
     part('b', name); part('span', about); part('em', end);
     b.disabled = !!(opts && opts.off);
     if (opts && opts.on) b.setAttribute('aria-current', 'true');
@@ -1995,27 +2034,33 @@
       ? 'Today’s puzzle: ' + plural(r.days.length, 'day') + ' done, ' +
         (run.now ? run.now + ' in a row now' : 'none in a row now') + ', ' + run.best + ' at best.'
       : 'Times count for a first go with no move played by the coach.';
-    $('rRecent').replaceChildren(...r.recent.slice(0, 8).map(g => {
-      const row = pick(Ga.nameOf(g.level), [shortDay(g.at), g.hints ? plural(g.hints, 'hint') : '',
-        g.applied ? g.applied + ' played for you' : ''].filter(Boolean).join(', '), Ga.clock(g.ms), () => {
-        const p = known(g.p, g.level === 'master' ? M : null);
-        if (!p) return;
-        if (g.daily) p.daily = g.daily;
-        begin(p);
-      });
-      row.title = 'Play it again';
-      if (!g.log) return row;
-      const wrap = document.createElement('div'), b = document.createElement('button');
-      wrap.className = 'gamerow';
-      b.type = 'button';
-      b.className = 'rowdo';
-      b.textContent = 'Look back';
-      b.setAttribute('aria-label', 'Look back at this ' + Ga.nameOf(g.level) + ' game, ' + shortDay(g.at) + ', ' + Ga.clock(g.ms));
-      b.disabled = S.capture;
-      b.addEventListener('click', () => lookBack(g));
-      wrap.append(row, b);
-      return wrap;
-    }));
+    $('rRecent').replaceChildren(...r.recent.slice(0, 8).map(shelfPrint));
+  }
+  /* One finished game, as its print. The picture opens it to look back over, where
+     the moves were kept, and under it is the way to play it again. */
+  function shelfPrint(g) {
+    const li = document.createElement('li'), look = document.createElement('button'), more = document.createElement('button');
+    const name = Ga.nameOf(g.level), time = Ga.clock(g.ms);
+    const how = [shortDay(g.at), g.hints ? plural(g.hints, 'hint') : '', g.applied ? g.applied + ' played for you' : ''].filter(Boolean).join(', ');
+    const full = g.log ? null : C.solve(C.parse(g.p), 1)[0];
+    look.type = more.type = 'button';
+    look.className = 'rowdo look1';
+    look.innerHTML = Pr.picture(g.level, Pr.read(g.p, g.log, full)) +
+      '<span class="pname"><b>' + name + '</b><span>' + time + '</span></span><span class="pwhen">' + how + '</span>';
+    look.setAttribute('aria-label', 'Look back at this ' + name + ' game, ' + shortDay(g.at) + ', ' + time);
+    look.disabled = S.capture || !g.log;
+    if (g.log) look.addEventListener('click', () => lookBack(g)); else look.dataset.none = '';
+    more.className = 'rowdo again';
+    more.textContent = 'Play it again';
+    more.disabled = S.capture;
+    more.addEventListener('click', () => {
+      const p = known(g.p, g.level === 'master' ? M : null);
+      if (!p) return;
+      if (g.daily) p.daily = g.daily;
+      begin(p);
+    });
+    li.append(look, more);
+    return li;
   }
   /* Twice, because there is no getting it back. */
   let sure = null;
@@ -2064,9 +2109,10 @@
       busy('today') ? 'Making it\u2026' : upNow(day.puzzle) || aside ? 'Carry on'
         : done ? 'Solved' + (last ? ' ' + Ga.clock(last.ms) : '') : 'Play',
       playToday, { off: !!wait })));
+    $('pToday').firstChild.dataset.mat = day.level;
     $('pLevels').replaceChildren(...Ga.LEVELS.map(l => row(l.id, pick(l.name, l.asks,
       busy(l.id) ? 'Making it\u2026' : r.levels[l.id].best ? 'Best ' + Ga.clock(r.levels[l.id].best) : '',
-      () => deal(l.id), { off: !!wait, on: l.id === S.tier }))));
+      () => deal(l.id), { off: !!wait, on: l.id === S.tier, level: l.id }))));
 
     const list = shelf();
     $('pShelfBox').hidden = !list.length;
@@ -2079,7 +2125,7 @@
       x.type = 'button'; x.className = 'sheetx'; x.textContent = '×';
       x.setAttribute('aria-label', 'Throw away ' + name + ', ' + at);
       x.addEventListener('click', () => { Ke.drop('g', v.puzzle.p); shelve(others(v.puzzle.p)); renderPlay(); $('bSheetX').focus(); });
-      wrap.append(row('s' + v.puzzle.p, pick(name, at, 'Carry on', () => { closeSheet(); takeBack(v.puzzle.p); }, { off: !!wait })), x);
+      wrap.append(row('s' + v.puzzle.p, pick(name, at, 'Carry on', () => { closeSheet(); takeBack(v.puzzle.p); }, { off: !!wait, level: tierOf(v.puzzle) })), x);
       return wrap;
     }));
     fillNeeds();
@@ -2340,7 +2386,9 @@
       b.classList.toggle('done', focusing && placed >= 9);
       b.classList.toggle('out', !focusing && (placed >= 9 || (!!inSel && !inSel.has(d))));
       b.classList.toggle('focused', focusing && S.focus === d);
-      b.querySelector('.left').textContent = placed >= 9 ? '' : (9 - placed);
+      /* How many are left, as that many dots: see .left in the stylesheet. */
+      b.querySelector('.left').style.setProperty('--n', Math.max(0, 9 - placed));
+      b.setAttribute('aria-label', d + (placed >= 9 ? ', all placed' : ', ' + (9 - placed) + ' left'));
     });
     /* The marking pad reads back the selection: a key wears a mark when every
        selected square that has that note already carries it, which is also
@@ -2361,7 +2409,7 @@
       const among = jots ? open : cells;
       b.classList.toggle('noted', S.pencil !== 'erase' &&
         among.length > 0 && among.every(i => (jots ? S.notes : S.off)[i].has(d)));
-      b.classList.toggle('hi', S.pencil !== 'erase' && violet(cells, d));
+      b.classList.toggle('hi', S.pencil !== 'erase' && lighted(cells, d));
       b.classList.toggle('done', focusing);
       b.classList.toggle('out', !focusing && !cells.length);
       b.setAttribute('aria-disabled', !focusing && !cells.length);
@@ -2369,7 +2417,7 @@
     /* On a board that started without notes the third mode writes them instead,
        Autofill takes the room Autoclear leaves, and Autoclear has nothing to
        go on. */
-    $('bOff').textContent = jots ? 'Write' : 'Cross off';
+    $('bOff').lastElementChild.textContent = jots ? 'Write' : 'Cross off';
     $('bOff').title = jots ? 'Write — a tap on the left pad puts a note in a square, or takes it out again. Hold a key to highlight.'
       : 'Cross off — a tap on the left pad is a real elimination, drawn rather than deleted. Tap again to put it back. Hold a key to highlight.';
     $('bAutofill').classList.toggle('stretch', jots);
@@ -2416,12 +2464,12 @@
     /* The tool column swaps over for capture; Undo is the one both share. */
     ['bErase', 'bHi', 'bOff', 'bAutofill'].forEach(id => { $(id).hidden = S.capture; });
     ['bCapDone', 'bCapClear', 'bCapCancel'].forEach(id => { $(id).hidden = !S.capture; });
-    /* While typing, the "entered" badge already counts the squares filled. */
-    $('mProg').parentElement.hidden = S.capture;
+    /* While typing, the "entered" tag already counts the squares filled. */
+    $('mProg').hidden = S.capture;
     $('bQuiz').textContent = S.quiz && !S.quiz.done ? 'Stop naming' : 'Name it — ten in a row';
     $('bQuiz').setAttribute('aria-pressed', !!(S.quiz && !S.quiz.done));
     [...padMark.children].forEach(b => { b.disabled = S.capture; });
-    [...$('drills').querySelectorAll('.chip'), ...$('record').querySelectorAll('.rowdo')].forEach(b => { b.disabled = S.capture; });
+    [...$('drills').querySelectorAll('.chip'), ...$('record').querySelectorAll('.rowdo')].forEach(b => { b.disabled = S.capture || 'none' in b.dataset; });
 
     /* meta */
     const q = S.quiz, tag = S.capture ? S.grid.filter(v => v).length + ' entered'
@@ -2431,13 +2479,12 @@
     $('mNote').textContent = tag;
     $('mNote').hidden = !tag;
     $('bNew').hidden = S.capture;
-    const filled = S.grid.filter(v => v).length;
-    $('mProg').textContent = filled + ' / 81';
-    $('mProgBar').style.width = (filled / 81 * 100).toFixed(1) + '%';
+    $('mProg').textContent = S.grid.filter(v => v).length + ' of 81';
     $('boardwrap').classList.toggle('inspecting', S.inspect);
     renderCoach();
     renderInspector();
     renderFacts();
+    renderPrint();
     renderFinish();
     paintClock();
   }
@@ -2512,8 +2559,27 @@
   }
 
   const AGAIN = '<button class="again" type="button">Show it again</button>';
+  /* The head of the coach's column: the pattern it has in hand, by its sign, or the
+     simplest there is, or only its own name. What it says there it has already said
+     in the ladder under it. */
+  function coachHead(id, words) {
+    const el = $('cHead'), now = id ? words + id : '';
+    if (el.dataset.now === now) return;
+    el.dataset.now = now;
+    el.innerHTML = !id ? '<span>Coach</span>'
+      : '<span class="signtile" data-mat="' + (MASTER.includes(id) ? 'master' : 'advanced') + '">' + Sg.sign(id) + '</span>' +
+        '<span><small>' + words + ' ' + article(NAMES[id]).trim() + '</small> <b>' + NAMES[id] + '</b></span>';
+  }
   function renderCoach() {
     const g = groups(), chipsEl = $('chips');
+    const f = S.pick, on = !S.capture && !S.quiz && !S.solved && S.findings.length > 0 && !(!S.replay && S.wrong.some(Boolean));
+    if (on && f && S.level > 0) coachHead(f.id, S.replay ? 'There was' : 'The coach sees');
+    else if (on && S.coach !== 'off') coachHead(chooseDefault().id, S.replay ? 'The simplest move was' : 'The simplest move is');
+    else coachHead(null);
+    /* The way on is the button in ink: more of the hint, and then the move. */
+    const last = !!f && S.level >= 4;
+    $('bMore').classList.toggle('go', !last);
+    $('bApply').classList.toggle('go', last);
     /* `part` is what is new in it, when some of it was already there. */
     const ladder = (markup, part) => Mo.write($('ladder'), markup, part);
     if (S.capture) {
@@ -2626,7 +2692,6 @@
           : 'Press <b>Autofill</b> to fill in the notes, and the coach can start reading your position.'));
       return;
     }
-    const f = S.pick;
     if (!f || S.level === 0) {
       const hardest = chooseDefault();
       const harder = ADVANCED.concat(MASTER);
@@ -2635,9 +2700,9 @@
       ladder('<span class="step">Level 0 — what exists</span>' +
         (S.coach === 'off'
           ? 'Coach is off. Turn it on in Settings, or press <b>Show me more</b> for one nudge.'
-          : 'Simplest move on the board: ' + article(NAMES[hardest.id]) + '<em>' + NAMES[hardest.id] + '</em>.' +
+          : '<span class="sr-only">Simplest move on the board: ' + article(NAMES[hardest.id]) + '<em>' + NAMES[hardest.id] + '</em>. </span>' +
             (adv.length
-              ? ' Also there, if you want a harder search: <em>' + adv.map(x => NAMES[x]).join('</em>, <em>') + '</em>.'
+              ? 'Also there, if you want a harder search: <em>' + adv.map(x => NAMES[x]).join('</em>, <em>') + '</em>.'
               : '') +
             ' Find it yourself first, then press <b>Show me more</b>.' +
             (S.own && !hardest.placement ? ' The coach works from the digits, not from notes you write. To have it follow what you rule out, press <b>Autofill</b>.' : '') +
@@ -3142,6 +3207,12 @@
   $('bResume').addEventListener('click', () => pause(false));
   $('bNeeds').addEventListener('click', () => { S.told = true; renderFacts(); });
   $('bLink').addEventListener('click', copyLink);
+  $('bShare').addEventListener('click', sharePrint);
+  $('bSettings').addEventListener('click', () => {
+    $('settings').open = true;
+    $('settings').scrollIntoView({ block: 'nearest' });
+    $('sCoach').focus({ preventScroll: true });
+  });
   $('bClearRecord').addEventListener('click', clearRecord);
   /* The sheet closes on its button, on Escape, and on a press outside it, which
      lands on the dialog itself. Whatever it was still looking for is dropped. */

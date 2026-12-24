@@ -92,14 +92,16 @@ test('every colour is set in both themes', () => {
   assert.deepEqual(hinted, [light, dark].map(t => t.get('--b-pat').trim().toUpperCase()));
 });
 
-test('the six generated pages are what their generators write', async () => {
+test('the six generated pages, the signs and the icons are what their generators write', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ast-pages-'));
   try {
     fs.cpSync(path.join(ROOT, 'tools'), path.join(dir, 'tools'), { recursive: true });
+    ['js', 'css'].forEach(d => fs.mkdirSync(path.join(dir, 'assets', d), { recursive: true }));
+    const run = script => new Promise((done, fail) =>
+      execFile('python3', [script + '.py'], { cwd: path.join(dir, 'tools') }, (e, out, err) => (e ? fail(new Error(script + ': ' + err)) : done())));
+    const same = f => assert.ok(fs.readFileSync(path.join(dir, f), 'utf8') === read(f), f + ' was edited by hand, or its generator was changed and not run');
     const pages = { build: 'index', cheatsheet: 'cheatsheet', gallery: 'gallery', master_build: 'master', master_cheatsheet: 'master-cheatsheet', master_gallery: 'master-gallery' };
-    await Promise.all(Object.keys(pages).map(script => new Promise((done, fail) =>
-      execFile('python3', [script + '.py'], { cwd: path.join(dir, 'tools') }, (e, out, err) => (e ? fail(new Error(script + ': ' + err)) : done())))));
-    Object.values(pages).forEach(p => assert.ok(fs.readFileSync(path.join(dir, p + '.html'), 'utf8') === read(p + '.html'),
-      p + '.html was edited by hand, or its generator was changed and not run'));
+    await Promise.all(Object.keys(pages).concat('signs').map(run));
+    Object.values(pages).map(p => p + '.html').concat('assets/js/signs.js', 'assets/css/marks.css').forEach(same);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

@@ -14,7 +14,7 @@
 from master_data import TECH, ORDER
 from master_lesson_data import LESSONS
 from mini import mini
-import shell
+import shell, signs
 
 def card(t):
     fig = '%s\n      <p class="figcap">%s</p>' % (mini(LESSONS[t["id"]]["small"]), shell.type(LESSONS[t["id"]]["tag"]))
@@ -24,7 +24,8 @@ def card(t):
     return '''
   <article class="card mcard" id="%(id)s">
     <div class="cardhead">
-      <span class="eyebrow"><i>%(n)s</i> %(family)s</span>
+      %(sign)s
+      <span class="eyebrow">%(family)s</span>
       <h2><a href="master.html#%(id)s">%(title)s</a></h2>
       <p class="what">%(what)s</p>
     </div>
@@ -36,7 +37,7 @@ def card(t):
     </dl>
     <p class="guard"><span>Where it goes wrong</span>%(guard)s</p>
     <details class="because"><summary>Why it works</summary><p>%(why)s</p></details>
-  </article>''' % dict(t, fig=fig)
+  </article>''' % dict(t, fig=fig, sign=shell.sign(t["id"]))
 
 
 CARDS = "".join(card(TECH[k]) for k in ORDER)
@@ -95,13 +96,14 @@ LEGEND = shell.legend([
     ("b", "Amber squares are the pattern"),
     ("a", "Blue squares are the second colour, in colouring"),
     ("p", "Ringed squares are its ends, fins and links"),
-    ("l", "Solid lines are strong links, and dashed lines show where two of them meet"),
-    ("k", "Red digits with a line through them are the marks it removes"),
+    ("l", "Solid lines are strong links, and dotted lines show where two of them meet. Four links in a rectangle are one frame"),
+    ("k", "Digits on a red tile, in a hatched square, are the marks it removes"),
     ("n", "Grey is the digit&rsquo;s other spots")])
 
 HTML = shell.head("Master cheat sheet &mdash; Advanced Sudoku Techniques",
                   "The master tier on one sheet: what to look for, what each technique lets you cross off, why it works, and where it goes wrong.") + f"""
 <body data-page="cheatsheet" data-tier="master">
+{signs.sheet([TECH[k]["id"] for k in ORDER])}
 <div class="crib">
 
   {shell.bar("patterns", "master")}

@@ -198,7 +198,7 @@
             if (cand[i].has(d)) elims.push({ cell: i, digit: d });
           }));
           if (!elims.length) continue;
-          /* base lines solid, crossing lines dashed — same geometry as the lesson figures */
+          /* base lines solid, crossing lines dotted — same geometry as the lesson figures */
           const segs = [];
           combo.forEach(x => segs.push([x.spots[0], x.spots[x.spots.length - 1], 'lead']));
           cross.forEach(x => {

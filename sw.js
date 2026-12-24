@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v93';  // v93: Check tries every reading of a pattern before it says no, and its W-Wing no longer says yes to a false one
+const VERSION = 'v94';  // v94: a new look for everything: rounder, a sign for each pattern, and a print of every puzzle you finish
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between
@@ -36,22 +36,22 @@ const PRECACHE = [
   './manifest.webmanifest',
   './assets/css/fonts.css',
   './assets/css/site.css',
-  './assets/fonts/bricolage-grotesque.woff2',
-  './assets/fonts/instrument-sans.woff2',
-  './assets/fonts/dm-mono-400.woff2',
-  './assets/fonts/dm-mono-500.woff2',
+  './assets/css/marks.css',
+  './assets/fonts/rubik.woff2',
   './assets/js/theme.js',
   './assets/js/motion.js',
   './assets/js/core.js',
   './assets/js/techniques.js',
   './assets/js/master.js',
   './assets/js/tier.js',
+  './assets/js/signs.js',
   './assets/js/views.js',
   './assets/js/bank.js',
   './assets/js/import.js',
   './assets/js/gen.js',
   './assets/js/game.js',
   './assets/js/replay.js',
+  './assets/js/prints.js',
   './assets/js/digits.js',
   './assets/js/scan.js',
   './assets/js/keep.js',

@@ -471,7 +471,7 @@ test('drag a finger to pick squares, on both boards', async t => {
     assert.deepEqual(await picked(), [29, 30, 31, 32, 33], where);
     await drag(31);
     assert.deepEqual(await picked(), [29, 30, 32, 33], 'a tap takes one off');
-    await drag({ x: 3, y: 300 });
+    await drag({ x: 200, y: 60 });
     assert.deepEqual(await picked(), [], 'a tap anywhere else clears');
     await drag(11, 56);
     assert.deepEqual(await picked(), [11, 20, 29, 38, 47, 56], 'down a column');

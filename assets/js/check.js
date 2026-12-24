@@ -95,10 +95,8 @@
 
   /* ---------------- board ---------------- */
   let rules = '';
-  for (let k = 1; k < 9; k++) {
-    const box = k % 3 === 0 ? ' class="box"' : '';
-    rules += '<line' + box + ' x1="' + k + '" y1="0" x2="' + k + '" y2="9"/>' +
-             '<line' + box + ' x1="0" y1="' + k + '" x2="9" y2="' + k + '"/>';
+  for (const k of [1, 2, 4, 5, 7, 8]) {       // the gaps between boxes are the stylesheet's
+    rules += '<line x1="' + k + '" y1="0" x2="' + k + '" y2="9"/><line x1="0" y1="' + k + '" x2="9" y2="' + k + '"/>';
   }
   $('gridlines').innerHTML = rules;
 
@@ -294,7 +292,7 @@
       const b = document.createElement('button');
       b.className = 'chip' + (onMaster() ? ' mst' : ''); b.type = 'button'; b.dataset.id = id;
       b.setAttribute('aria-pressed', 'false');
-      b.textContent = name;
+      b.innerHTML = window.SudokuSigns.sign(id) + name;
       b.title = 'Mark ' + need + ', then press this.';
       b.addEventListener('click', () => ask(id));
       chips.appendChild(b);
@@ -525,7 +523,9 @@
     return n;
   }
 
-  const ICON = { ok: '✓', bad: '✗', assume: '?' };
+  /* An answer and a condition wear the same three marks. */
+  const ICON = { ok: 'settled', bad: 'fails', assume: 'yours', yes: 'settled', no: 'fails', maybe: 'yours' };
+  const icon = state => '<i class="ic ic-' + ICON[state] + '" aria-hidden="true"></i>';
 
   function renderReport() {
     const out = $('report'), r = S.report;
@@ -550,12 +550,12 @@
     if (r.verdict === 'yes') head = 'Yes, that’s ' + article + name + '.';
     else if (r.verdict === 'no') head = 'No, that’s not ' + article + name + '.';
     else head = 'Everything your marks can show checks out. What’s left is a count only your own grid can settle.';
-    p.push('<p class="verdict ' + r.verdict + '">' + head + '</p>');
+    p.push('<p class="verdict ' + r.verdict + '">' + icon(r.verdict) + '<span>' + head + '</span></p>');
 
-    /* Two children exactly, glyph then sentence: the list is a two-column grid,
-       so a bare text node would become a third item and wrap under the tick. */
+    /* Two children exactly, icon then sentence: the list is a two-column grid,
+       so a bare text node would become a third item and wrap under the icon. */
     p.push('<ul class="conds">' + r.conditions.map(c =>
-      '<li class="' + c.state + '"><span aria-hidden="true">' + ICON[c.state] + '</span>' +
+      '<li class="' + c.state + '">' + icon(c.state) +
       '<span><span class="sr-only">' + (c.state === 'ok' ? 'checks out' : c.state === 'bad' ? 'fails' :
         'not settled here') + ': </span>' + c.text + '</span></li>').join('') + '</ul>');
 

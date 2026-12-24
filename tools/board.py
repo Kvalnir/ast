@@ -5,7 +5,7 @@
 # numbered so that r5c3 in the text can be found without counting.
 #
 # A figure has two faces. As the page opens it shows the pattern: its squares in
-# amber, the lines that join them, and what it removes struck in red. A button
+# amber, the lines that join them, and what it removes on red in a hatched square. A button
 # turns that back into the board as you'd meet it in a game, to look for it
 # yourself. Which face is up is data-state on the figure, and all the difference
 # between them is in site.css.
@@ -15,6 +15,7 @@
 # the board doesn't agree. So a different example can't leave the old words
 # standing.
 
+import re
 from engine import ROWS, COLS, BOXES
 import mini
 from mini import plain
@@ -97,10 +98,7 @@ class Board:
                '<div class="ax side" aria-hidden="true">%s</div>' % "".join("<i>r%d</i>" % n for n in range(1, 10)),
                '<div class="gridwrap"><div class="grid%s" role="img" aria-label="%s">' % (" solo" if solo else "", plain(cap))]
         for i in range(81):
-            r, c = divmod(i, 9)
             cls = ["cell"]
-            if c % 3 == 0 and c: cls.append("bl")
-            if r % 3 == 0 and r: cls.append("bt")
             if i in washed: cls.append("unitline")
             if i in base: cls.append("base")
             if i in alt: cls.append("alt")
@@ -154,13 +152,31 @@ class Board:
         return dict(cap=plain(cap), cells=out, tint=tint, geo=list(geo))
 
 
+KEY = {"Amber": "b", "Amber and blue": "b a", "Ringed": "p", "Red": "k"}
+
+
+def key(cap):
+    """A caption that names its colours, "Amber: these. Red: those.", as a list with
+       a sample of each. The word is still there for whoever can't see the sample."""
+    bits = re.split(r"(Amber and blue|Amber|Ringed|Red): ", cap)
+    if len(bits) < 3: return cap
+    out = []
+    for word, text in zip(bits[1::2], bits[2::2]):
+        out.append('<span class="ck">%s<span><span class="sr-only">%s: </span>%s</span></span>'
+                   % ("".join('<i class="swatch %s"></i>' % k for k in KEY[word].split()), word,
+                      text[0].upper() + text[1:].strip()))
+    return "".join(out)
+
+
 def figure(picture, cap, solo=None):
     """The board, the line that says what the colours are, and the button that
        turns it over."""
-    cap = cap.replace("'", "&rsquo;")
+    cap = key(cap.replace("'", "&rsquo;"))
     bare = ("Every place the %d can still go, the way the News+ highlight shows it." % solo) if solo else "The board as you&rsquo;d meet it in a game. Can you see it?"
-    return f'''<figure class="fig" data-state="shown">
+    return f'''<figure class="fig mat" data-state="shown">
       {picture}
-      <p class="only"><span class="pat">{cap}</span><span class="raw">{bare}</span></p>
-      <button class="reveal" type="button" data-other="Show the pattern">Hide the pattern and try to find it</button>
+      <div class="figfoot">
+        <p class="only"><span class="pat">{cap}</span><span class="raw">{bare}</span></p>
+        <button class="reveal" type="button" data-other="Show the pattern">Hide it and try</button>
+      </div>
     </figure>'''

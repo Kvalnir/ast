@@ -1,11 +1,7 @@
-The fonts in this directory, each unmodified from Google Fonts:
+The font in this directory, unmodified from Google Fonts:
 
-bricolage-grotesque.woff2
-  Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
-instrument-sans.woff2
-  Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)
-dm-mono-400.woff2, dm-mono-500.woff2
-  Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono)
+rubik.woff2
+  Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

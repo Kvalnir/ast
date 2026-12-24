@@ -35,7 +35,8 @@ function draw(s) {
     if (!colour || (!s.line && (q === 0 || q === 9))) continue;
     html += box(q * c - w / 2, 0, w, size, 'background:' + colour) + box(0, q * c - w / 2, size, w, 'background:' + colour);
   }
-  return `<!DOCTYPE html><link rel="stylesheet" href="assets/css/fonts.css"><style>body{margin:0;background:${s.page};color:${s.ink};font-family:"${s.font}"}</style>
+  const face = (name, file) => `@font-face{font-family:"${name}";src:url(tests/fonts/${file}.woff2)}`;
+  return `<!DOCTYPE html><style>${face('Instrument Sans', 'instrument-sans') + face('Bricolage Grotesque', 'bricolage-grotesque') + face('DM Mono', 'dm-mono-400')}body{margin:0;background:${s.page};color:${s.ink};font-family:"${s.font}"}</style>
     <p style="padding:30px 12px">Puzzle 144 &nbsp; 12:41</p>
     <div style="position:relative;width:${size}px;height:${size}px;margin:0 auto;overflow:hidden">${html}</div>
     <p style="text-align:center;font-size:30px;letter-spacing:14px">123456789</p>`;
@@ -153,20 +154,24 @@ test('this site’s own board as Windows draws it, with coloured edges to the te
 });
 
 test('with a hint drawn over the board the notes are left out, and it says so', async t => {
-  /* Drawn as the coach draws them: between open squares, and then through digits. */
-  for (const [lines, where, says] of [
-    [[[2.5, .5, 2.5, 1.5]], '#cNote', /^Read 30 digits\. There’s a hint drawn over the board/],
-    [[[1.5, 4.5, 7.5, 4.5], [3.5, 4.5, 3.5, 7.5]], '#capMsg', /There’s a hint drawn over the board/]
+  /* Between open squares, then along a row where the line gives way to the digits it
+     meets, as it does here, and then with it going through them, as it does elsewhere. */
+  const long = [[1.5, 4.5, 7.5, 4.5], [3.5, 4.5, 3.5, 7.5]], fine = /^Read 30 digits\. There’s a hint drawn over the board/;
+  for (const [lines, over, where, says] of [
+    [[[2.5, .5, 2.5, 1.5]], 4, '#cNote', fine],
+    [long, 4, '#cNote', fine],
+    [long, 9, '#capMsg', /There’s a hint drawn over the board/]
   ]) {
     const page = await visit(t, 'trainer.html#p=' + PUZZLE, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
     await page.click('#sq2');
     await page.keyboard.press('Shift+1');
     await page.keyboard.press('Escape');
-    await page.evaluate(all => {
+    await page.evaluate(([all, over]) => {
+      document.getElementById('geo').style.zIndex = over;
       document.getElementById('geo').innerHTML = all.map(([a, b, c, d]) =>
         `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#8a5a00" stroke-width=".05"/>`).join('');
       window.scrollTo(0, 0);
-    }, lines);
+    }, [lines, over]);
     const play = await visit(t, 'trainer.html'), picture = await page.screenshot();
     await play.setInputFiles('#fShot', { name: 'shot.png', mimeType: 'image/png', buffer: picture });
     await play.waitForFunction(([at, text]) => document.querySelector(at).textContent.includes(text), [where, 'a hint drawn']);

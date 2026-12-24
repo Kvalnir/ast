@@ -20,10 +20,9 @@ import json
 import random
 import re
 from master_data import TECH, ORDER
-from master_lesson_data import LESSONS
 from masterfig import figure, killed, cold_cap, cellname
 from mini import mini
-import shell
+import shell, signs
 
 EX = json.load(open("./master-examples.json"))
 SKIP = {"bug"}
@@ -92,7 +91,7 @@ def section_html(t, figs):
     return """
   <section class="view galsec" id="%s" data-title="%s">
     <div class="galintro">
-      <span class="eyebrow"><i>%s</i> %s</span>
+      %s
       <h2>%s</h2>
       <p class="what">%s</p>
       <p class="guard"><span>Where it goes wrong</span>%s</p>
@@ -101,14 +100,14 @@ def section_html(t, figs):
     </div>
     <div class="spots">%s</div>
     %s
-  </section>""" % (t["id"], shell.plain(t["title"]), t["n"], t["family"], t["title"], t["what"], t["guard"], spots,
+  </section>""" % (t["id"], shell.plain(t["title"]), shell.sign(t["id"]), t["title"], t["what"], t["guard"], spots,
                    shell.foot(SEQ, t["id"], leads(t)))
 
 
 BUG_SECTION = """
   <section class="view galsec" id="bug" data-title="BUG+1">
     <div class="galintro">
-      <span class="eyebrow"><i>%s</i> Uniqueness</span>
+      %s
       <h2>BUG+1</h2>
       <p class="what">%s</p>
     </div>
@@ -125,7 +124,7 @@ BUG_SECTION = """
       to exactly one solution.</p>
     </div>
     %s
-  </section>""" % (TECH["bug"]["n"], TECH["bug"]["what"], shell.foot(SEQ, "bug", leads(TECH["bug"])))
+  </section>""" % (shell.sign("bug"), TECH["bug"]["what"], shell.foot(SEQ, "bug", leads(TECH["bug"])))
 
 
 def build(seed=20260909, positives=6, misses=3):
@@ -153,43 +152,43 @@ def build(seed=20260909, positives=6, misses=3):
 
 NOSCRIPT = """
 <noscript><style>.spot .warm{display:block}.spot .cold{display:none}.spotbtn{cursor:default}
-.spot .mini i.b{background:var(--b-pat);color:var(--amber-ink)}
-.spot .mini i.x{background:var(--b-xtint);color:var(--red-ink);text-decoration:line-through}
+.spot .mini i:is(.b,.r){background:var(--b-pat);color:var(--amber-ink)}.spot .mini i:is(.b,.r) .lab{background:none}
+.spot .mini :is(i.x .lab,s){background:var(--b-go);color:var(--b-go-ink)}
 .spot .geo3{display:block}</style></noscript>"""
 
 LEGEND = shell.legend([
     ("b", "Amber squares are the pattern you were asked about"),
     ("p", "Ringed squares are its ends, fins and links"),
-    ("l", "Solid lines are strong links, and dashed lines show where two of them meet"),
-    ("k", "Red digits with a line through them are the marks it removes"),
+    ("l", "Solid lines are strong links, and dotted lines show where two of them meet. Four links in a rectangle are one frame"),
+    ("k", "Digits on a red tile, in a hatched square, are the marks it removes"),
     ("f", "A red ring is the mark that breaks it"),
     ("n", "Grey is the rest of the board, and a dot is a square with more marks than fit")])
 
-PCARDS = shell.cards([("#" + TECH[k]["id"], mini(LESSONS[k]["small"]), TECH[k]["title"], "")
-                      for k in SHOWN])
+PCARDS = shell.cards([("#" + TECH[k]["id"], TECH[k]["id"], TECH[k]["title"], "") for k in SHOWN], "master",
+                     "Is this one?", "Pick a pattern to practise.")
 
 
 def page(sections):
     return shell.head("Master gallery &mdash; Advanced Sudoku Techniques",
                       "Nine positions per master technique, six real and three near misses, with the answer hidden until you ask. Recognition practice for chains, fins, kites and colouring.", NOSCRIPT) + f"""
 <body data-page="gallery" data-tier="master">
+{signs.sheet([TECH[k]["id"] for k in ORDER])}
 <div class="gal">
 
   {shell.bar("gallery", "master")}
   <script src="assets/js/tier.js"></script>
 <div class="paper">
-  {shell.rail("Drills", CONTENTS, "", '<p class="tocmore"><a href="gallery.html">&larr; Advanced tier: the first nine</a></p>')}
+  {shell.rail("Drills", CONTENTS, "", '<p class="tocmore"><a href="gallery.html">Advanced tier: the first nine</a></p>')}
 <main>
 <h1 class="sr-only" id="bar-ready">Practise the master patterns</h1>
 
   <section class="view home" id="overview" data-home data-title="Master gallery &mdash; Advanced Sudoku Techniques">
     <header class="hero">
-      <p class="kicker">Master tier &middot; recognition drill</p>
-      <h2 class="headline">Nine of each. <em>Three are lying.</em></h2>
+      <p class="kicker">Master tier</p>
+      <h2 class="headline">Nine of each. Three are lying.</h2>
       <p class="lede">The same drill as the <a href="gallery.html">Advanced tier</a>, and harder in one particular way: here the near misses are <b>correct readings of something that isn&rsquo;t the technique</b>, like a rectangle that can&rsquo;t swap, fins in two boxes, or a chain that ends on the wrong digit. Pick a pattern, look at a figure, decide, then tap it.</p>
     </header>
 
-    <h3 class="sub">Is this one?</h3>
     {PCARDS}
 
     <div class="cols">

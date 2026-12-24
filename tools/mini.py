@@ -48,10 +48,13 @@ def boxof(r, c):
 #
 # Every solid segment is a pair, or a strong link: it gets its own colour, in
 # drawing order, so an X-Wing's two rows and a swordfish's three columns can be
-# told apart at a glance. A dashed segment is a crossing line, and a crossing
+# told apart at a glance. A dotted segment is a crossing line, and a crossing
 # line joins two pairs — so it is drawn in two halves, each in the colour of the
-# pair it leaves from, meeting in the middle. A dashed segment touching only
+# pair it leaves from, meeting in the middle. A dotted segment touching only
 # one solid takes that colour whole; one touching none takes the first ink.
+#
+# Four segments that are the sides of a rectangle are one frame round the outside
+# of its corner squares, in the first ink: an X-Wing, a unique rectangle.
 #
 # A segment marked "plain" is grey whatever it is: for the colouring lesson, where
 # the squares are coloured and a coloured line would be a third thing to read.
@@ -79,6 +82,16 @@ def colours(geo):
     return out
 
 
+def rectangle(geo):
+    """The rectangle these four are the sides of, as (x1, y1, x2, y2), or None."""
+    if len(geo) != 4 or any(s[4] == "plain" for s in geo): return None
+    ends = [(s[k], s[k + 1]) for s in geo for k in (0, 2)]
+    xs, ys = sorted({x for x, _ in ends}), sorted({y for _, y in ends})
+    if len(xs) != 2 or len(ys) != 2 or any(ends.count(e) != 2 for e in ends): return None
+    if any((s[0] == s[2]) == (s[1] == s[3]) for s in geo): return None
+    return xs[0], ys[0], xs[1], ys[1]
+
+
 def beat(n):
     """How many beats apart n lines start. A long chain runs its beats closer
     together, so it takes no longer than a short one."""
@@ -86,11 +99,17 @@ def beat(n):
 
 
 def lines(geo):
-    """The <line> elements for a geo list, coloured and split as above.
+    """The <line> elements for a geo list, coloured and split as above, or the
+    one <rect> when they make a rectangle.
 
     And timed: --i is the beat a line starts on when the figure is drawn in
     front of you, in the order the list is in. pathLength makes one dash the whole of a solid line, which is what site.css draws it with
     (see core.js, which does both of these for the live boards)."""
+    box = rectangle(geo)
+    if box:
+        x1, y1, x2, y2 = box
+        return ('<rect class="frame" pathLength="1" x="%.3f" y="%.3f" width="%.2f" height="%.2f" rx=".3"/>'
+                % (x1 - .535, y1 - .535, x2 - x1 + 1.07, y2 - y1 + 1.07))
     out = []
     per = beat(len(geo))
     def line(cls, ink, x1, y1, x2, y2):
@@ -100,7 +119,7 @@ def lines(geo):
         if a == b:
             line(cls, a, x1, y1, x2, y2)
         else:
-            # Both halves start at their own end, so the dashes start at each
+            # Both halves start at their own end, so the dots start at each
             # pair and meet in the middle rather than running through it.
             mx, my = (x1 + x2) / 2, (y1 + y2) / 2
             line(cls, a, x1, y1, mx, my)
@@ -122,24 +141,22 @@ def mini(t, timed=False):
     # one inside a ring has a quarter less room.
     size = max([len(html.unescape(re.sub(r"<[^>]*>", "", f))) * (1.3 if set(cls.split()) & {"r", "f"} else 1)
                 for cls, s in t["cells"].values() for f in s.split('<span class="warm">')] or [1])
-    # Under a line, a label is wrapped: .mini .lab is what lifts it over the line.
-    lab = (lambda s: '<span class="lab">%s</span>' % s if s else "") if geo else (lambda s: s)
+    # A label is wrapped: .mini .lab is what lifts it over a line and off its tile.
+    lab = lambda s: '<span class="lab">%s</span>' % s if s else ""
     # The overlay is a sibling of the grid inside .miniwrap, not a child of it:
-    # .mini has overflow:hidden so its tinted cells stay inside the rounded
-    # corners, which would clip the line ends too.
+    # .mini has overflow:hidden so its squares stay inside the rounded corners,
+    # which would clip a frame round the edge of the board too.
     tints = [t["tint"]] if isinstance(t.get("tint"), tuple) else t.get("tint") or []
     out = ['<div class="miniwrap">']
     out.append('<div class="mini" style="--n:%.3g" role="img" aria-label="%s">' % (size, plain(t["cap"])))
     for r in range(1, 10):
         for c in range(1, 10):
             cls = []
-            if c % 3 == 1 and c > 1: cls.append("bl")
-            if r % 3 == 1 and r > 1: cls.append("bt")
             if any({"box": boxof(r, c), "row": r, "col": c}[kind] == n for kind, n in tints): cls.append("tint")
             hit = t["cells"].get("%d-%d" % (r, c))
             if hit: cls.append(hit[0])
             at = ' style="--i:%g"' % due[r, c] if (r, c) in due else ""
-            out.append('<i class="%s"%s>%s</i>' % (" ".join(cls), at, lab(hit[1]) if hit else ""))
+            out.append('<i%s%s>%s</i>' % (' class="%s"' % " ".join(cls) if cls else "", at, lab(hit[1]) if hit else ""))
     out.append("</div>")
     if t.get("geo"):
         out.append('<svg class="geo3" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true">')

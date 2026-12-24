@@ -204,17 +204,21 @@
   }
 
   /* The geometry overlay: a technique's `lines` — [[a, b, style], ...] over
-     cell indexes, style 'lead' (solid) or 'cross' (dashed) — drawn into an SVG
+     cell indexes, style 'lead' (solid) or 'cross' (dotted) — drawn into an SVG
      with a 9x9 viewBox. The trainer and the check board both draw with this,
      so a skyscraper is the same picture on either.
 
-     Colour first, because it is the rule the generated pages share (mini.py,
+     Four of them that are the sides of a rectangle are drawn as one: a frame
+     round the outside of its corner squares, which crosses no digit. That is an
+     X-Wing and a unique rectangle. mini.py does the same.
+
+     Otherwise, colour first, because it is the rule the generated pages share (mini.py,
      which draws every figure the site does not draw live — change one, change
      the other). Every solid segment is a pair, or a strong link, and gets its
      own ink in drawing order, cycling through the six --link-* colours. A
-     dashed segment is a crossing line, and a crossing line joins two pairs —
+     dotted segment is a crossing line, and a crossing line joins two pairs —
      so it is drawn in two halves, each in the ink of the pair at its own end,
-     meeting in the middle. A dashed segment touching one solid takes that
+     meeting in the middle. A dotted segment touching one solid takes that
      ink whole; touching none, the first ink.
 
      A connector runs through the centre of every square between its ends,
@@ -223,15 +227,15 @@
 
      How: two strokes, a pale casing first and the ink over it, so the line
      has an edge wherever it crosses something. Both classes carry `cross`
-     on a dashed link so the casing is dashed to match — see .geo2 line.case
+     on a dotted link so the casing is dotted to match — see .geo2 line.case
      in the stylesheet.
 
      Where: a free end stops short of the centre it points at. Drawn the
      whole way, the cap landed on the middle note of a pattern square — the
      digit the line exists to talk about — and buried it. An end another
      segment also lands on is drawn full length instead, because that
-     junction IS the geometry: an X-Wing whose corners do not meet is not a
-     rectangle. The midpoint where two halves of a dashed line meet is never
+     junction IS the geometry: a swordfish whose corners do not meet is six
+     loose lines. The midpoint where two halves of a dotted line meet is never
      inset: it is the middle of a line, not an end. */
   const PALETTE = 6;
   function lineColours(lines) {
@@ -253,6 +257,20 @@
     });
   }
 
+  /* The top left and bottom right of the rectangle these four are the sides of. */
+  function rectangle(lines) {
+    if (lines.length !== 4) return null;
+    const ends = new Map();
+    for (const [a, b] of lines) {
+      if (a === b || (rowOf(a) !== rowOf(b) && colOf(a) !== colOf(b))) return null;
+      ends.set(a, (ends.get(a) || 0) + 1);
+      ends.set(b, (ends.get(b) || 0) + 1);
+    }
+    const all = [...ends.keys()].sort((a, b) => a - b);
+    return all.length === 4 && [...ends.values()].every(n => n === 2) &&
+      new Set(all.map(rowOf)).size === 2 && new Set(all.map(colOf)).size === 2 ? [all[0], all[3]] : null;
+  }
+
   /* The boards call this every time they redraw, which is every tap, so lines
      that are already up are left alone. `beats` is given only when they are to
      be drawn in front of you: motion.js's word on when each one starts, and
@@ -264,6 +282,18 @@
     svg.innerHTML = '';
     if (!key) return;
     const motion = root.SudokuMotion;
+    const box = rectangle(lines);
+    if (box) {
+      const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      r.setAttribute('class', 'frame');
+      r.setAttribute('x', colOf(box[0]) - 0.035); r.setAttribute('y', rowOf(box[0]) - 0.035);
+      r.setAttribute('width', colOf(box[1]) - colOf(box[0]) + 1.07);
+      r.setAttribute('height', rowOf(box[1]) - rowOf(box[0]) + 1.07);
+      r.setAttribute('rx', 0.3); r.setAttribute('pathLength', 1);
+      svg.appendChild(r);
+      if (motion && beats && beats[0]) motion.play(r, 'draw', beats[0].i);
+      return;
+    }
     const ends = new Map();
     lines.forEach(([a, b]) => {
       ends.set(a, (ends.get(a) || 0) + 1);
@@ -271,7 +301,7 @@
     });
     const inks = lineColours(lines);
     lines.forEach(([a, b, style], k) => {
-      const dashed = style === 'cross';
+      const dotted = style === 'cross';
       let x1 = colOf(a) + 0.5, y1 = rowOf(a) + 0.5,
           x2 = colOf(b) + 0.5, y2 = rowOf(b) + 0.5;
       const len = Math.hypot(x2 - x1, y2 - y1) || 1;
@@ -286,7 +316,7 @@
         if (ends.get(b) === 1) { x2 -= ux; y2 -= uy; }
       }
       const [ca, cb] = inks[k];
-      /* Each half starts at its own end, so the dashes set out from each pair
+      /* Each half starts at its own end, so the dots set out from each pair
          and meet in the middle rather than running through it. */
       const parts = ca === cb
         ? [[x1, y1, x2, y2, ca]]
@@ -298,11 +328,11 @@
         l.setAttribute('x1', px1); l.setAttribute('y1', py1);
         l.setAttribute('x2', px2); l.setAttribute('y2', py2);
         l.setAttribute('class', casing
-          ? 'case' + (dashed ? ' cross' : '')
-          : (dashed ? 'cross ' : '') + 'c' + ink);
+          ? 'case' + (dotted ? ' cross' : '')
+          : (dotted ? 'cross ' : '') + 'c' + ink);
         /* One dash is the whole line, whatever its length: what the drawing
-           effect counts in. Not on a dashed one, whose dashes are in squares. */
-        if (!dashed) l.setAttribute('pathLength', 1);
+           effect counts in. Not on a dotted one, whose dots are in squares. */
+        if (!dotted) l.setAttribute('pathLength', 1);
         svg.appendChild(l);
         if (motion && beats && beats[k]) {
           motion.play(l, 'draw', beats[k].i);
