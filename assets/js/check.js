@@ -500,10 +500,10 @@
     $('mCount').textContent = [
       n ? n + ' square' + (n === 1 ? '' : 's') + ' marked' : '',
       g ? g + ' digit' + (g === 1 ? '' : 's') : ''
-    ].filter(Boolean).join(' · ') || 'empty board';
+    ].filter(Boolean).join(' · ') || 'Empty board';
     $('mSel').textContent = open.length
-      ? 'checking the ' + open.length + ' selected'
-      : 'checking every marked square';
+      ? 'Checking the ' + open.length + ' selected'
+      : 'Checking every marked square';
     $('padHint').textContent = focusing
       ? (S.multi ? 'Multi is on: tap squares to add them'
                  : 'Tap or drag squares, or a number to light it')

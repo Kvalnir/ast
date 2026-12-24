@@ -127,6 +127,18 @@ def lines(geo):
     return "".join(out)
 
 
+def stack(label, across):
+    """A label with more marks in it than go across, over two lines."""
+    out, k = [], 0
+    for bit in re.findall(r"<s>.*?</s>|<[^>]*>|&#?\w+;|.", label):
+        if bit.startswith("<span"): k = 0      # cold and warm are two labels, one shown at a time
+        elif bit.startswith("<s>") or not bit.startswith("<"):
+            if k and not k % across: out.append("<br>")
+            k += 1
+        out.append(bit)
+    return "".join(out)
+
+
 def mini(t, timed=False):
     """The figure. `timed` is for one whose answer is shown by a press: each
     square with something struck in it carries its beat, which starts when the
@@ -136,19 +148,30 @@ def mini(t, timed=False):
                     if set(cls.split()) & {"x", "xk"} or "<s>" in label)
     start, gap = (6 + len(geo) * beat(len(geo)) + 4) if geo else 6, min(3.0, 18.0 / max(1, len(struck)))
     due = {rc: round(start + k * gap, 1) for k, rc in enumerate(struck)} if timed else {}
-    # The longest label, in characters: the stylesheet sizes the type to it. A
-    # label with two faces, cold and warm, is as long as the longer of them, and
-    # one inside a ring has a quarter less room.
-    size = max([len(html.unescape(re.sub(r"<[^>]*>", "", f))) * (1.3 if set(cls.split()) & {"r", "f"} else 1)
-                for cls, s in t["cells"].values() for f in s.split('<span class="warm">')] or [1])
+    # The longest line of marks, in characters, and how many lines: the stylesheet
+    # sizes the type to the two. Four marks or more stand in two lines, since four
+    # across came to 6px and six to under 4. A label with two faces, cold and warm, is
+    # as long as the longer of them, and one inside a ring has a quarter less room.
+    long = lambda s: len(html.unescape(re.sub(r"<[^>]*>", "", re.sub("(&middot;)+", ".", s))))
+    most = max([long(f) for _, s in t["cells"].values() for f in s.split('<span class="warm">')] or [0])
+    # Three do too when some of them go, as a red tile is wider than its digit, or
+    # inside a ring.
+    ringed = lambda cls: bool(set(cls.split()) & {"r", "f"})
+    tight = any(long(f) == 3 and ("<s>" in f or ringed(cls)) for cls, s in t["cells"].values() for f in s.split('<span class="warm">'))
+    across = 3 if most > 4 else 2 if most == 4 or tight else most
+    size, tall = 1, 1
+    for cls, s in t["cells"].values():
+        for f in s.split('<span class="warm">'):
+            size = max(size, min(long(f), across) * (1.3 if ringed(cls) else 1) + .17 * min(across, f.count("<s>")))
+            if long(f) > across: tall = 2
     # A label is wrapped: .mini .lab is what lifts it over a line and off its tile.
-    lab = lambda s: '<span class="lab">%s</span>' % s if s else ""
+    lab = lambda s: '<span class="lab">%s</span>' % stack(s, across) if s else ""
     # The overlay is a sibling of the grid inside .miniwrap, not a child of it:
     # .mini has overflow:hidden so its squares stay inside the rounded corners,
     # which would clip a frame round the edge of the board too.
     tints = [t["tint"]] if isinstance(t.get("tint"), tuple) else t.get("tint") or []
     out = ['<div class="miniwrap">']
-    out.append('<div class="mini" style="--n:%.3g" role="img" aria-label="%s">' % (size, plain(t["cap"])))
+    out.append('<div class="mini" style="--n:%.3g%s" role="img" aria-label="%s">' % (size, ";--l:%g" % tall if tall > 1 else "", plain(t["cap"])))
     for r in range(1, 10):
         for c in range(1, 10):
             cls = []

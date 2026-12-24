@@ -71,7 +71,68 @@ test('nothing is wider than the screen, on any page', async t => {
     for (const p of PAGES) {
       await page.goto(site.base + p);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, `${p} at ${width}`);
+      /* On the narrowest phones Check ran under the button beside it, which is no wider than the screen. */
+      const room = await page.evaluate(() => {
+        const links = [...document.querySelectorAll('.sitebar nav a')], last = links[links.length - 1].getBoundingClientRect();
+        const next = [...document.querySelectorAll('.sitebar button')].map(b => b.getBoundingClientRect()).filter(b => b.width && b.left > links[0].getBoundingClientRect().left);
+        return Math.min(...next.map(b => b.left)) - last.right;
+      });
+      assert.ok(room >= -0.5, `${p} at ${width}: ${room} between the last page in the bar and the button after it`);
     }
+  }
+});
+
+/* A phone gives a page less than its own width on its side, as the clock's end is kept clear: 750 of 874. */
+test('on its side a phone has the board and everything beside it on the screen', async t => {
+  for (const viewport of [{ width: 667, height: 375 }, { width: 750, height: 381 }, { width: 844, height: 390 }, { width: 932, height: 430 }]) {
+    const page = await visit(t, 'trainer.html#p=' + PUZZLE, { ...PHONE, viewport }), at = `${viewport.width} by ${viewport.height}`;
+    await page.evaluate(() => document.fonts.ready);
+    const m = await page.evaluate(() => {
+      const box = e => e.getBoundingClientRect(), all = q => [...document.querySelectorAll(q)].filter(e => box(e).width);
+      const spill = b => { const r = document.createRange(); r.selectNodeContents(b); return Math.max(box(b).left - box(r).left, box(r).right - box(b).right); };
+      return {
+        foot: Math.max(...all('#boardwrap, .pad .key, .tools .tbtn').map(e => box(e).bottom)),
+        gap: Math.min(...all('.pads, #tmeta').map(e => box(e).left)) - box(document.getElementById('boardwrap')).right,
+        spill: Math.max(...all('.tools .tbtn').map(spill))
+      };
+    });
+    assert.ok(m.foot <= viewport.height, `${at}: the lowest of it is at ${m.foot}`);
+    assert.ok(m.gap > 0, `${at}: they are beside the board`);
+    assert.ok(m.spill <= 0, `${at}: a name is ${m.spill} wider than its button`);
+  }
+});
+
+/* A figure's type is sized to its longest label, and four marks across came to under 4px. */
+test('the marks in a small figure can be read, and stay in their squares', async t => {
+  for (const where of ['cheatsheet.html', 'master-cheatsheet.html', 'gallery.html', 'master-gallery.html']) {
+    const least = where.includes('gallery') ? 7.4 : 6.2;
+    for (const width of [320, 375, 402]) {
+      const page = await visit(t, where, { ...PHONE, viewport: { width, height: 812 } });
+      const m = await page.evaluate(() => {
+        document.querySelectorAll('.view').forEach(v => { v.hidden = false; });
+        let least = 99, over = 0;
+        for (const l of document.querySelectorAll('.mini .lab')) {
+          const a = l.getBoundingClientRect(), b = l.parentElement.getBoundingClientRect();
+          if (!a.width) continue;
+          least = Math.min(least, parseFloat(getComputedStyle(l).fontSize));
+          over = Math.max(over, a.width - b.width, a.height - b.height);
+        }
+        return { least, over };
+      });
+      assert.ok(m.least >= least && m.least < 99, `${where} at ${width}: the smallest is ${m.least}`);
+      assert.ok(m.over <= 1, `${where} at ${width}: one is ${m.over} larger than its square`);
+    }
+  }
+});
+
+test('the views of a cheat sheet all start at the same height', async t => {
+  for (const where of ['cheatsheet.html', 'master-cheatsheet.html']) {
+    const page = await visit(t, where, PHONE), tops = [];
+    for (const id of await page.$$eval('.view.cribblock', all => all.map(v => v.id))) {
+      await page.goto(site.base + where + '#' + id);
+      tops.push(await page.$eval('#' + id + ' h2', e => Math.round(e.getBoundingClientRect().top + window.scrollY)));
+    }
+    assert.ok(tops.length > 2 && new Set(tops).size === 1, `${where}: ${tops}`);
   }
 });
 

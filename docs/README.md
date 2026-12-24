@@ -409,6 +409,11 @@ a hair under square: 54 on a 6.3 inch iPhone, where the redesign had left 46. Th
 the home bar with the site opened from the home screen, so anything added to that column is taken from the keys.
 `layout.test.js` measures it.
 
+**On its side a phone has the board on the left**, as tall as the screen, and everything that goes over and under it on the
+right. Before that the board was wider than the screen is tall and the pads were below it, so the two were never seen
+together. With under 800px the tools go under the pads, as they do on a phone upright, because a 6.3 inch iPhone gives a page
+750 of its 874: the end with the clock in it is kept clear.
+
 With nothing selected, the right pad lights that digit across the board instead. That is the one
 place the old rule survives, and it is what the focus square on a note means everywhere else. With several squares
 selected it lets go of them and lights the digit too.
@@ -454,8 +459,8 @@ Both boards share this, and it is `picking()` in `core.js`. Three things in it w
 - **A finger on the board can't also scroll the page**, and the browser decides which as the finger
   lands. That is `touch-action` on `.board`. It used to be set by the script on the way in, which is too
   late: a drag with **multi** on picked up one square on a real phone and nobody could tell from a
-  mouse. The pads and everything below still scroll, two fingers still zoom, and on a phone on its side,
-  where the board is taller than the screen, a drag up or down scrolls and one along a row selects.
+  mouse. The pads and everything below still scroll, two fingers still zoom, and on a phone too small to have the
+  pads beside the board on its side, a drag up or down scrolls and one along a row selects.
 - **Only a square's middle counts in a drag**, or a diagonal picks up the squares whose corners it clips.
 - **The path is walked between events**, or a quick flick along a row misses some.
 
@@ -1158,7 +1163,7 @@ SEED=9 PRESSES=200 node --test rules.test.js   # other presses, and more of them
 | `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on the left pad, two highlighted crossing off the rest and how far that goes, a slip put right, Check my notes, Fix the board, Autofill, Catch me up, Restart, the coach, coming back, looking back, copies, and picking squares by touch |
 | `rules.test.js` | the board against a second reading of its rules, on random presses: every square after each one, the left pad's keys before it, Undo, Redo and coming back |
 | `shot.test.js` | boards read out of pictures, drawn by the test in three styles, and this site's own: plain, marked up, in every level's colours, as Windows draws it, and with a hint drawn on it |
-| `layout.test.js` | the measured sizes, the room the keys have on a phone, nothing wider than the screen, and every page with no network |
+| `layout.test.js` | the measured sizes, the room the keys have on a phone, a phone on its side, the marks in the small figures, nothing wider than the screen, and every page with no network |
 
 Nothing runs them by itself. `.github/workflows/test.yml` can, on a machine of GitHub's, but only when you press
 **Run workflow** on the Actions tab, because every run there takes about a minute of the account's Actions
@@ -1343,7 +1348,8 @@ pattern that is about where a digit's spots are is seen from far enough off to s
 and one that is about what is in the squares is one box close up, with its marks. There a naked one is squares of solid
 amber and a hidden one is amber digits among the others. A hollow spot is the odd one out, or the other colour. It
 stands beside the name everywhere the name is, in the contents, on the coach's chips and on the cheat sheet, so the two
-are learned together. The signs and the icons on the buttons are in `tools/signs.py`, which says how they are drawn.
+are learned together. In the contents, on a chip and in a list it is about 21 pixels, where a mark is a speck: there the
+small marks are left out (`--sg-m`) and the amber says it alone. The signs and the icons on the buttons are in `tools/signs.py`, which says how they are drawn.
 
 **The app's icon is one box of a print**: nine shapes in the nine Challenging inks by night, on the dark board's navy
 whatever the theme. It is the middle box of a real puzzle, so each ink is in it once, and the drops point the way
@@ -1386,8 +1392,10 @@ your mind, and a square stepping back while you hunt one digit, which is
 meant to be hard to read and is one press from coming back.
 
 **The small figures work their type size out.** `mini()` counts the longest label in a figure into
-`--n`, the page sets the square in `--gcell`, and the rule on `.mini i` does the rest. On a phone
-the galleries go two across; a section with four marks in a square goes one across at full size.
+`--n`, the page sets the square in `--gcell`, and the rule on `.mini i` does the rest. Four marks or more stand in
+two lines (`stack()`, and `--l` is how many), as do three where one goes or the square has a ring: four across came to 6px,
+and six on the cheat sheet to under 4. On a phone the galleries go two across; under 375px a section with two lines of marks
+goes one across at full size. `layout.test.js` holds the least there is, and that no label is wider than its square.
 
 On a phone the site's name leaves the bar, which has no room for it and four destinations.
 

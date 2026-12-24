@@ -35,7 +35,7 @@
   --accent-text:#3A5788;
   --underline:rgba(58,87,136,.35);
   --focus:#3F66A8;
-  --check:#22283A;
+  --box:#8A8F9C;      /* the edge of a box to tick */
   --sel-bg:#22283A;
   --sel-ink:#FFFFFF;
   --primary-bg:#22283A;
@@ -126,6 +126,7 @@
   --on-master:#FFFFFF;
   /* What goes is hatched. A picture can't read a token, so the stroke's colour is
      written into it, once for each theme. */
+  --tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.2 7.4 5.6 10.7 11.8 3.6' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E");
   --hatch:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2.2 9.1L9 2.3M2.2 14.2L14.1 2.3M2.6 18.9L18.8 2.7M5.2 21.4L21.4 5.2M9.9 21.8L21.7 9.9M15 21.8L21.7 15.1' stroke='%23E3AB9E' stroke-width='1.35' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");
 
   --sans:Rubik,system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -159,7 +160,7 @@
   --accent-text:#A3B8DE;
   --underline:rgba(163,184,222,.4);
   --focus:#93ABD8;
-  --check:#EDEAE2;
+  --box:#7B7F8A;
   --sel-bg:#EDEAE2;
   --sel-ink:#1D2230;
   --primary-bg:#EDEAE2;
@@ -257,7 +258,7 @@ body[data-tier="master"]{--tier-fill:var(--master-fill);--accent-text:var(--mast
   --text:var(--on-mat);--head:var(--on-mat);--mist:var(--mat-soft);--accent-text:var(--on-mat);--underline:color-mix(in srgb,var(--on-mat) 45%,transparent);
   --line:color-mix(in srgb,var(--on-mat) 20%,transparent);--line-ctl:color-mix(in srgb,var(--on-mat) 50%,transparent);
   --panel2:var(--glass);--wash:var(--glass);--code-bg:var(--glass);
-  --primary-bg:var(--on-mat);--primary-ink:var(--on-mat-2);--sel-bg:var(--on-mat);--sel-ink:var(--on-mat-2);--focus:var(--on-mat);--check:var(--on-mat);
+  --primary-bg:var(--on-mat);--primary-ink:var(--on-mat-2);--sel-bg:var(--on-mat);--sel-ink:var(--on-mat-2);--focus:var(--on-mat);
   --sg-k:var(--on-mat);--sg-h:color-mix(in srgb,var(--on-mat) 50%,var(--mat));--sg-b:var(--mat);
   --b-hit-mine:#1F4290;
 }
@@ -302,6 +303,7 @@ code{font-family:inherit;font-weight:600;font-size:.95em;color:var(--text);backg
 .ls,.lk,.lh,.lb,.li{fill:none}
 .sign{--tile:var(--sg-q,color-mix(in srgb,var(--sg-k) 14%,var(--sg-b)))}
 .fs{fill:var(--sg-s)}.fb{fill:var(--sg-b)}.fq{fill:var(--tile)}.fw{fill:color-mix(in srgb,var(--sg-s) var(--sg-w),var(--tile))}
+.lm{opacity:var(--sg-m,1)}
 .ls{stroke:var(--sg-s)}.lk{stroke:var(--sg-k)}.lh{stroke:var(--sg-h)}.lb{stroke:var(--sg-b)}.li{stroke:var(--amber-ink)}
 /* By day a box on a mat is white, as the board's are. Anywhere else, and at night, it is
    the ink let down with the ground. */
@@ -351,6 +353,8 @@ main{min-width:0}
   border-radius:11px;
 }
 .toc .sign{width:23px;height:23px}
+/* No bigger than this and the marks in a square are specks: the amber says it alone. */
+:is(.toc,.chip,.triage) .sign{--sg-m:0;--sg-w:46%}
 .toc a:hover{background:var(--wash)}
 .toc a[aria-current]{
   background:var(--tier-fill);color:#FFFFFF;font-weight:600;
@@ -429,6 +433,7 @@ main{min-width:0}
 
 /* ---------- the first view ---------- */
 /* What it is about on the left, and a finished puzzle on the right. */
+.hero:not(.two){padding-top:clamp(6px,2vw,24px)}
 .hero{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:center;margin:0 0 16px}
 .herowords{display:grid;gap:18px;align-content:center;padding:14px 0}
 .herowords > *{margin:0}
@@ -441,6 +446,7 @@ h1,.headline{font-size:clamp(34px,8.4vw,52px);line-height:1.04;letter-spacing:-.
 @media (min-width:760px){.headline{font-size:clamp(36px,4.2vw,54px)}}
 .headline{text-wrap:balance}
 h1 em,.headline em{font-style:normal}
+.hero .headline{margin-bottom:0}
 .lede{font-size:clamp(17px,4.4vw,19px);line-height:1.5;color:var(--mist);max-width:34em}
 .lede b{font-weight:600}
 .ways{display:flex;flex-wrap:wrap;gap:10px}
@@ -476,6 +482,8 @@ h1 em,.headline em{font-style:normal}
 .signs.small .pcards{grid-template-columns:repeat(auto-fill,minmax(min(108px,30%),1fr));gap:20px 14px}
 .signs.small .sign{width:60px;height:60px;margin-bottom:4px}
 .signs.small .pcard b{font-size:14.5px}
+/* Two across, and the first two are the ones half as tall: up to where the others would start. */
+@media (max-width:560px){.pcards li:first-child:has(.low):has(+ li .low) .sign,.pcards li:first-child:has(.low) + li:has(.low) .sign{margin-block:-16px -6px}}
 @media (max-width:420px){.pcard .sign{width:76px;height:76px}.pcard b{font-size:17px}}
 
 /* Places to go, each with a line saying what is there. */
@@ -553,11 +561,16 @@ h3.sub{font-size:19px;margin:28px 0 12px}
 .fold summary p{margin:3px 0 0;font-size:15px;line-height:1.45;color:var(--mist)}
 .foldbody{padding:2px 0 14px;max-width:76ch}
 /* The mark at the end of a thing that opens: two strokes, and then one. */
-.fold summary::before,.fold summary::after,details.coach > summary::before,details.coach > summary::after{
+:is(.sheetmore,.because) summary{list-style:none;position:relative}
+:is(.sheetmore,.because) summary::-webkit-details-marker{display:none}
+:is(.fold,.sheetmore,.because) summary::before,:is(.fold,.sheetmore,.because) summary::after,details.coach > summary::before,details.coach > summary::after{
   content:"";position:absolute;right:2px;top:26px;width:15px;height:3px;border-radius:2px;background:var(--head);
 }
-.fold summary::after,details.coach > summary::after{rotate:90deg}
-.fold[open] summary::after,details.coach[open] > summary::after{display:none}
+:is(.fold,.sheetmore,.because) summary::after,details.coach > summary::after{rotate:90deg}
+:is(.fold,.sheetmore,.because)[open] summary::after,details.coach[open] > summary::after{display:none}
+.sheetmore summary::before,.sheetmore summary::after{top:23px}
+/* A small one, for a line of a card. */
+.because summary::before,.because summary::after{top:calc(50% - 1px);right:0;width:11px;height:2.4px}
 
 /* ---------- a lesson ----------
    The board on its mat with how to find it underneath, and beside it what it is
@@ -566,10 +579,13 @@ h3.sub{font-size:19px;margin:28px 0 12px}
    board, why, how: the mat is two blocks that meet. */
 .lesson{display:grid;grid-template-columns:minmax(0,1fr);gap:20px 34px;align-items:stretch}
 .lesson .fig,.lesson .seek{padding:18px clamp(12px,2.6vw,34px) 22px}
+.lesson .seek{padding-inline:clamp(19px,2.6vw,34px)}
 .lesson .fig > *,.lesson .seek > *{width:100%;max-width:600px;margin-inline:auto}
 .lessonhead{display:grid;gap:10px;align-content:start;padding:8px 0 0}
 .lessonhead > *{margin:0}
 .lessonhead .sign{width:92px;height:92px;margin-left:-3px}
+/* Two boxes side by side are half the height of the drawing, and the rest is air. */
+.lessonhead .sign.low{margin-block:-20px -14px}
 .lessonhead h2{font-size:clamp(34px,8vw,48px);line-height:1.02;letter-spacing:-.02em;text-wrap:balance}
 .lessonhead .look{font-size:18.5px;line-height:1.42;color:var(--text)}
 .often{font-size:15px;color:var(--mist)}
@@ -740,9 +756,10 @@ body > div > footer p{max-width:100ch;margin:0}
   /* One finger picks squares, tap or drag: core.js, picking(). Two still zoom. */
   touch-action:pinch-zoom;
 }
-/* A phone on its side is all board, and a finger has to be able to get past it:
-   there a drag along a row picks squares and one up or down scrolls. */
-@media (max-height:480px) and (pointer:coarse){.board{touch-action:pan-y pinch-zoom}}
+/* A small phone on its side is all board, and a finger has to be able to get past it:
+   there a drag along a row picks squares and one up or down scrolls. A larger one has the
+   pads beside it to scroll by. */
+@media (max-height:480px) and (max-width:599px) and (pointer:coarse){.board{touch-action:pan-y pinch-zoom}}
 /* The board is the thing that takes focus, and the squares are read out from it
    (aria-activedescendant), so the ring goes round the board. */
 .board:focus-visible{outline:3px solid var(--focus);outline-offset:4px}
@@ -821,7 +838,9 @@ body > div > footer p{max-width:100ch;margin:0}
 .sq.hit .val{color:var(--b-hit-ink)}
 .sq.hit.user .val{color:var(--b-hit-mine)}
 .sq.pat .val{color:var(--amber-ink)}
-.sq.bad .val{color:var(--b-go)}
+.sq.bad .val,.sq.bad.hit .val{color:var(--b-go)}
+/* Wrong comes first, lit or not: red on red still, with the lit colour round it. */
+.sq.bad.hit:not(.sel)::before{box-shadow:inset 0 0 0 clamp(2.3px,.58cqw,3.3px) var(--b-hit)}
 /* The stroke goes behind the digit and in a paler red, so it is struck through and
    you can still see what it was. */
 .sq.bad .val{font-weight:560}
@@ -1009,9 +1028,9 @@ body > div > footer p{max-width:100ch;margin:0}
   border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);
   display:grid;place-items:center;white-space:nowrap;
   font-style:normal;color:var(--pencil);
-  /* --n is the longest label in the figure, which mini.py counts: half the
-     square for one or two marks, less when four of them have to fit across. */
-  font-size:min(var(--gtop,99px),var(--gcell,16px)*.56,var(--gcell,16px)/(var(--n,1)*.73));
+  /* --n is the longest line of marks in the figure and --l how many lines, which
+     mini.py counts: half the square for one or two marks, and less for three across. */
+  font-size:min(var(--gtop,99px),var(--gcell,16px)*.56,var(--gcell,16px)/(var(--n,1)*.73),var(--gcell,16px)/(var(--l,1)*1.07));
 }
 .mini i:nth-child(9n){border-right:none}
 .mini i:nth-child(n+73){border-bottom:none}
@@ -1030,7 +1049,11 @@ body > div > footer p{max-width:100ch;margin:0}
 /* The labels stand over the lines: mini.py wraps each one, and it cuts the line
    with its own square's colour. */
 .mini .lab{position:relative;z-index:4;display:block;background:var(--ground);line-height:1.1;padding:0 .08em;border-radius:.25em}
-.mini :is(.r,.f) .lab{background:none;padding:0}
+.mini .r .lab{padding:0}
+.mini .f .lab{background:none;padding:0}
+/* The ground under a label is for lifting it off a line. With no lines it would only lie on the gaps. */
+.miniwrap:not(:has(svg)) .lab{background:none}
+.mini[style*="--l"] .lab{line-height:.96;text-align:center;padding:0;font-variant-numeric:tabular-nums}
 .mini i.x .lab,.mini s{background:var(--b-go);color:var(--b-go-ink);font-weight:600;text-decoration:none;border-radius:.3em;padding:0 .16em}
 .mini s{display:inline-block;line-height:1.1;margin:0;padding:0 .06em;border-radius:.24em}
 .geo3{inset:5px;width:calc(100% - 10px);height:calc(100% - 10px);z-index:3}
@@ -1081,6 +1104,7 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
   .tierswitch button[data-tier]{display:inline-block}
   .sitebar .tierflip{display:none}
 }
+@container (max-width:699.9px){.sitebar .tierswitch{padding:0;background:none}}   /* one button is not a choice of two */
 /* What gives way as the bar narrows, in order: the icons, the name, and then the
    mark. A wrapped sticky bar is a line stolen from every screen of every puzzle. */
 @container (max-width:980px){
@@ -1093,13 +1117,17 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
   .sitebar nav{flex:1 1 auto;min-width:0;gap:0;overflow-x:auto;scrollbar-width:none;justify-content:space-between}
   .sitebar nav::-webkit-scrollbar{display:none}
   .sitebar nav a{height:36px;padding:0 8px;font-size:14px;border-radius:12px}
-  .tierswitch{padding:0;background:none}
   .tierswitch button{height:32px;padding:0 10px;font-size:13.5px}
 }
 @media (max-width:559px){.sitebar{gap:6px}}
 @container (max-width:362px){
   .sitebar nav a{padding:0 6px;font-size:13px}
   .tierswitch button{padding:0 7px;font-size:12.5px}
+}
+/* The narrowest there are. All four have to be there to be pressed. */
+@container (max-width:326px){
+  .sitebar nav a{padding:0 4.5px;font-size:12.5px;letter-spacing:-.01em}
+  .tierswitch button{padding:0 6px;font-size:12px}
 }
 /* ---------------- the theme button ----------------
    An icon with a native select laid over it, built by theme.js. */
@@ -1180,8 +1208,9 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
 .finkey{display:flex;flex-wrap:wrap;gap:2px 13px;list-style:none;margin:6px 0 0;padding:0;font-size:14px;line-height:1.3}
 .finkey li{display:flex;align-items:center;gap:6px}
 .finkey svg{width:16px;height:16px;flex:none}
+@media (max-width:485px){.finish{padding-top:9px}}   /* clear of the ring round the board */
 /* Beside the print where there is room, and no taller than the pads were. */
-@media (min-width:486px){
+@media (min-width:486px) and (max-width:599px),(min-width:600px) and (min-height:481px),(min-width:800px){
   .finish{grid-template-rows:auto auto;gap:5px 18px;align-content:start}
   .finprint{grid-row:1 / 3;width:188px;border-radius:21px}
   .fin{gap:1px;font-size:14px;line-height:1.35;margin-top:4px}
@@ -1215,7 +1244,7 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
 .replay .coachrow{margin:0}
 .replay .tbtn[aria-disabled="true"]{opacity:.45;cursor:default}
 .rstops .reclabel{margin:4px 0 6px}
-@media (min-width:486px){
+@media (min-width:486px) and (max-width:599px),(min-width:600px) and (min-height:481px),(min-width:800px){
   .replay{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px 22px;grid-template-rows:auto auto 1fr;padding-top:0}
   .rsay{grid-column:1 / -1;min-height:44px}
   .rbar{align-self:end}
@@ -1226,7 +1255,7 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
   .replay .coachrow{align-items:start;flex-wrap:nowrap}
   .replay .tbtn{flex:1 1 0;padding-inline:4px}
 }
-@media (max-width:485px){
+@media (max-width:485px),(max-height:480px) and (min-width:600px) and (max-width:799px){
   .replay .coachrow{display:grid;grid-template-columns:repeat(4,1fr)}
   .replay .tbtn{padding-inline:4px}
 }
@@ -1334,7 +1363,21 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
 .tools .ic-highlight{-webkit-mask:none;mask:none;background:var(--amber);border-radius:6.5px;display:grid;place-items:center;width:18px;height:18px}
 .tools .ic-highlight::after{content:"1";color:var(--amber-ink);font-style:normal;font-size:12.5px;font-weight:700;line-height:1}
 .tools .ic{width:18px;height:18px}
-@media (max-width:485px){
+/* Beside a board made small by a short window, the longest names have 90px. */
+@media (min-width:486px){
+  .deck{container:deck/inline-size}
+  @container deck (max-width:560px){
+    .tools .tbtn{font-size:13px;gap:4px}
+    .tools .ic,.tools .ic-highlight{width:16px;height:16px}
+    .tools .ic-highlight::after{font-size:11px}
+  }
+  @container deck (max-width:500px){
+    .tools .tbtn{font-size:13.5px}
+    .tools .ic{display:none}
+  }
+}
+/* A phone, and one on its side with too little beside the board for the tools to stand between the pads. */
+@media (max-width:485px),(max-height:480px) and (min-width:600px) and (max-width:799px){
   /* The keys are what your thumbs are on, so they get what the rest can spare: a hair
      under square, whatever the phone. */
   .pads{--key:clamp(46px,calc((100vw - 2*var(--side) - 48px)/6),62px);--pg:6px}
@@ -1358,6 +1401,8 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
   .drop i{width:11px;height:11px}
   .tools{order:3;grid-column:1 / -1;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:36px;gap:6px}
   .tools .tbtn,.tools #bCapCancel{grid-column:span 4;border-radius:13px}
+  /* Your own notes: two in this row and not three. */
+  .tools:has(.stretch) :is(#bOff,#bAutofill){grid-column:span 6}
   .tools .ic{width:19px;height:19px}
   .padlabel{line-height:16px;margin-top:5px}
 }
@@ -1404,6 +1449,8 @@ details.coach > summary.coachhead:focus-visible{outline-offset:-3px;border-radiu
 /* What the coach has found, by its sign: the first thing in the column, because it is
    what you came over here to read. */
 .found1{display:flex;align-items:center;gap:16px;margin:0 0 10px;min-height:76px;font-size:34px;line-height:1.05}
+/* With no sign to stand beside, only as tall as its words. */
+.found1:not(:has(.signtile)){min-height:0;font-size:clamp(26px,7vw,34px)}
 .found1 small{display:block;margin:0 0 4px;font-size:15px;font-weight:400;line-height:1.35;letter-spacing:0;color:var(--mist)}
 .found1 b{display:block;font-size:clamp(26px,7vw,34px);font-weight:700;letter-spacing:-.015em}
 .coachmeta{display:flex;flex-wrap:wrap;gap:2px 0;margin:0 0 12px;font-size:14.5px;line-height:1.4;color:var(--mist)}
@@ -1451,6 +1498,9 @@ details.coach > summary.coachhead:focus-visible{outline-offset:-3px;border-radiu
   font-size:15px;font-weight:500;color:var(--accent-text);
   text-decoration:underline;text-decoration-color:var(--underline);text-decoration-thickness:1.5px;text-underline-offset:3px;
 }
+/* Words to press, and a finger's room round them. */
+:is(.ladder,.facts) .again{position:relative}
+:is(.ladder,.facts) .again::after{content:"";position:absolute;inset:-10px -6px}
 .ladder .again:hover,.facts .again:hover{text-decoration-color:currentColor}
 /* The rungs already climbed: set back, one line each, numbered as the ladder
    numbers them, so the current rung under them is still the thing to read. */
@@ -1494,10 +1544,23 @@ details.coach > summary.coachhead:focus-visible{outline-offset:-3px;border-radiu
 
 .setrow{display:grid;gap:4px;margin:14px 0 0}
 .setrow label{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:34px;font-size:15px;cursor:pointer;max-width:100%}
-.setrow input,.sheetset input{accent-color:var(--check);width:19px;height:19px;margin:0}
+.setrow input,.sheetset input{
+  -webkit-appearance:none;appearance:none;flex:none;display:grid;place-items:center;width:22px;height:22px;margin:0;cursor:pointer;
+  border:2px solid var(--box);border-radius:7.5px;background:none;
+}
+:is(.setrow,.sheetset) input::before{
+  content:"";width:14px;height:14px;background:var(--sel-ink);opacity:0;
+  -webkit-mask:var(--tick) center/contain no-repeat;mask:var(--tick) center/contain no-repeat;
+}
+:is(.setrow,.sheetset) input:checked{background:var(--sel-bg);border-color:var(--sel-bg)}
+:is(.setrow,.sheetset) input:checked::before{opacity:1}
+@media (forced-colors:active){:is(.setrow,.sheetset) input{-webkit-appearance:auto;appearance:auto}}
 .setrow select{
   font-size:15px;font-weight:500;background:var(--panel2);color:var(--text);
-  border:0;border-radius:12px;padding:8px 10px;max-width:100%;
+  border:0;border-radius:12px;padding:9px 34px 9px 13px;max-width:100%;cursor:pointer;
+  -webkit-appearance:none;appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,currentColor 50% 64%,transparent 64%),linear-gradient(-45deg,transparent 50%,currentColor 50% 64%,transparent 64%);
+  background-size:6px 6px;background-position:right 19px center,right 13.6px center;background-repeat:no-repeat;
 }
 /* ---- lists of things to play ----
    A row is one button: what it is, a line about it, and what is at the end of
@@ -1523,6 +1586,9 @@ details.coach > summary.coachhead:focus-visible{outline-offset:-3px;border-radiu
 /* One that can be thrown away: the row, and beside it the button that does it. */
 .gamerow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}
 .gamerow .sheetx{align-self:stretch;height:auto}
+/* What the coach has named for you: its lesson, and beside it one to play. */
+.gamerow .rowdo{min-width:86px;padding:0 13px;background:var(--panel2);color:var(--head);border:0;border-radius:15px;cursor:pointer;font-size:14px;font-weight:600;line-height:1.2}
+.gamerow .rowdo:hover:not(:disabled){background:var(--line)}
 a.game{text-decoration:none}
 .games.small{gap:5px}
 .games.small .game{padding:7px 14px;border-radius:15px}
@@ -1567,7 +1633,7 @@ a.game{text-decoration:none}
 #pToday .game:not(:disabled) em{padding:9px 14px;border-radius:12px;background:var(--on-mat);color:var(--on-mat-2);font-weight:600}
 .sheetset{display:flex;align-items:center;gap:10px;margin:14px 0 0;min-height:26px;font-size:15.5px;cursor:pointer}
 .sheetmore{margin:14px 0 0;border-top:1px solid var(--line)}
-.sheetmore summary{padding:13px 0 6px;font-size:15.5px;font-weight:600;color:var(--head);cursor:pointer}
+.sheetmore summary{padding:15px 34px 11px 0;font-size:15.5px;line-height:1.3;font-weight:600;color:var(--head);cursor:pointer}
 .sheetmore .note{margin-top:4px}
 .sheetmore .note:empty{margin:0}
 @media (max-width:559px){
@@ -1617,6 +1683,36 @@ a.game{text-decoration:none}
 .saved .chip.x{border-radius:5px 13px 13px 5px;padding:0 11px}
 .saved .chip.x:hover{color:var(--bad)}
 
+/* ---- a phone on its side ----
+   The board as tall as the screen, and beside it everything that goes over and under it
+   the other way up. Without this the board was wider than the screen is tall and the
+   pads were below it, so the two could never be seen together. */
+@media (max-height:480px) and (min-width:600px) and (max-width:1039px){
+  .trainer{--bar:46px;max-width:none}
+  .tplay{
+    display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);gap:0 20px;
+    padding:9px 14px;border-radius:26px;
+  }
+  .tplay > *{grid-column:2}
+  .tplay > .boardwrap{grid-area:1/1/6/2;width:max(260px,calc(100dvh - var(--bar) - 24px))}
+  .tprog{margin-bottom:0}
+  .pads{--key:clamp(40px,calc((100dvh - 206px)/3),50px)}
+  .padlabel{margin-top:5px}
+  .finish{padding-top:0}
+  .finprint{width:150px}
+}
+@media (max-height:480px) and (min-width:600px) and (max-width:799px){
+  .pads{--key:clamp(34px,calc((100dvh - 272px)/3),46px);--pg:5px}
+  .pad .key{font-size:23px}
+  .padmark .key{padding:5px 13px;font-size:16px}
+  .tprog-n,.tmeta .go .ic{display:none}
+  .tmeta .go{margin-left:auto}
+  .padtop{height:34px;padding-bottom:4px}
+  .drop{height:28px;top:0}
+  .tools{grid-auto-rows:33px}
+  .finprint{width:112px}
+}
+
 /* ---- wide screens: board and coach side by side ----------------------------
    The grid puts them side by side, and `position:sticky` keeps the board on screen
    while the right column scrolls, which is the taller of the two and will always
@@ -1646,7 +1742,12 @@ a.game{text-decoration:none}
      window the row and the board part company. The pads and the tools need 450px to
      stay one row, so the rest of the column stops there and only the board goes on
      shrinking, down to 320, past which the page scrolls. */
-  .tplay{--rest:344px;position:sticky;top:calc(var(--bar) + 6px)}
+  .tplay{position:sticky;top:calc(var(--bar) + 6px)}
+}
+/* The same on a tablet, where they are one above the other: the pads are on the screen
+   with the board there too, whichever way up it is. */
+@media (min-width:600px) and (min-height:481px),(min-width:1040px){
+  .tplay{--rest:344px}
   .tplay > *{width:min(100%,620px,max(450px,calc(100vh - var(--rest))))}
   .tplay > .boardwrap{width:min(100%,620px,max(320px,calc(100vh - var(--rest))))}
 }
@@ -1662,7 +1763,7 @@ a.game{text-decoration:none}
 .cribhead h1{font-size:clamp(25px,6vw,32px);margin:0}
 .cribhead .tabs{margin-left:auto}
 @media (max-width:900px){.cribhead .tabs{flex:1 1 100%;margin:0 -10px}}   /* under the name, on a line of their own */
-.crib .view{padding-top:18px}
+.crib .view:not([hidden]){padding-top:18px}
 .crib .cards + .sub{margin-top:28px}
 /* auto-fill rather than auto-fit: with eight cards a fit grid stretches the last
    row's card across the whole width, which reads as a different kind of thing. */
@@ -1703,8 +1804,9 @@ a.game{text-decoration:none}
 .card .guard{grid-area:guard;margin-top:13px}
 .guard span{display:block;font-weight:600;color:var(--bad);margin-bottom:1px}
 .because{grid-area:why;margin-top:12px;font-size:14.5px}
-.because summary{cursor:pointer;color:var(--head);font-weight:600;width:fit-content}
+.because summary{cursor:pointer;color:var(--head);font-weight:600;width:fit-content;padding:7px 20px 7px 0;margin:-7px 0}
 .because p{margin:8px 0 0}
+.cribblock > h2{margin:6px 0 10px}
 .cribblock .hint{margin-top:16px}
 .cribblock > p:not(.hint){max-width:76ch}
 .cribblock > .order{max-width:92ch}
@@ -1716,12 +1818,14 @@ a.game{text-decoration:none}
   .gloss{grid-template-columns:1fr}
   /* The figure stays beside the instructions, a little smaller, so the nine are
      three screens of cards rather than seven. */
-  .card{padding:16px;gap:0 13px;--gcell:13px}
-  .crib .mcard{--gcell:14px}
+  .card,.crib .mcard{--gcell:14px}
+  .card{padding:16px;gap:0 13px}
   .cribhead{gap:12px 20px}
   .cribhead .viewswitch{order:-1}
-  .cribhead .tabs{margin:0 -6px;flex:1 1 100%;gap:2px 0}
-  .tabs a{padding:9px 10px;font-size:14.5px}
+  /* All of them in one row, down to a phone 375 wide. */
+  .cribhead .tabs{margin:0;flex:1 1 100%;gap:2px 0;justify-content:space-between}
+  .tabs a{padding:10px 6px;font-size:clamp(13px,3.5vw,14px)}
+  .tabs:has(a:nth-child(5)) a{padding-inline:5px;font-size:13px}
   .jump{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
   .jump a{font-size:14.5px;font-weight:500;line-height:1.3;padding:9px 13px;border-radius:13px;text-decoration:none;background:var(--panel2);color:var(--text)}
 }
@@ -1746,10 +1850,12 @@ a.game{text-decoration:none}
   .check .tside{grid-area:2/2;padding-top:0}
   .check .tgrid{grid-template-rows:auto 1fr;row-gap:12px}
 }
-@media (max-width:485px){.check .tools .tbtn:not(.wide){grid-column:span 3}}
-/* These two say what the next press will act on, and they are long enough to
-   run off a phone if they insist on one line. */
-.check .tag{white-space:normal;line-height:1.25}
+@media (max-width:485px),(max-height:480px) and (min-width:600px) and (max-width:799px){.check .tools .tbtn:not(.wide){grid-column:span 3}}
+/* What is on the board, and what the next press will act on: the status line's place
+   and its voice, not two buttons. */
+.check .tmeta{justify-content:space-between;padding-bottom:3px}
+.check .tag{padding:0;background:none;font-size:14.5px;line-height:1.25;color:var(--mat-soft)}
+.check .tag:first-child{font-size:18px;font-weight:700;letter-spacing:-.005em;color:var(--head)}
 .check .flash{min-height:20px;margin:2px 0 0;text-align:center;font-size:14px;line-height:20px;color:var(--mist)}
 /* What it has to say can take two lines, so it has the hint's as well as its own. */
 .check .padlabel:has(+ .flash:not(:empty)){display:none}
@@ -1784,6 +1890,7 @@ a.game{text-decoration:none}
 .galsec .viewfoot{grid-column:1/-1;margin-top:16px}
 @media (min-width:1180px){.galintro{position:sticky;top:calc(var(--bar) + 18px)}}
 .galintro > .sign{width:84px;height:84px;margin:0 0 10px -2px}
+.galintro > .sign.low{margin-block:-18px -6px}
 .galsec h2{margin:2px 0 8px}
 .galsec .what{font-size:16.5px;line-height:1.45;margin:0 0 14px}
 .galsec .guard{margin:0 0 16px;font-size:15.5px}
@@ -1889,11 +1996,11 @@ a.game{text-decoration:none}
   .spots{grid-template-columns:repeat(2,max-content);gap:16px 12px}
   .gal .figcap{min-height:7em}
 }
-/* Four marks to a square come out under 8px at that size, so on a phone a
-   section that has any goes one across instead, full size. */
-@media (max-width:480px){
-  .spots:has(.mini[style*="--n:4"]){--gcell:24px;grid-template-columns:max-content}
-  .spots:has(.mini[style*="--n:4"]) .figcap{min-height:4.8em}
+/* Two lines of marks to a square (mini.py) come out under 8px at that size on the
+   smallest phones, so there a section that has any goes one across. */
+@media (max-width:374px){
+  .spots:has(.mini[style*="--l"]){--gcell:24px;grid-template-columns:max-content}
+  .spots:has(.mini[style*="--l"]) .figcap{min-height:4.8em}
 }
 
 /* ---------------------------------------------------------------------------

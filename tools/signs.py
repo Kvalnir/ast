@@ -12,7 +12,8 @@
 # .ls the pattern (the amber, which means that here as everywhere), .lk what holds it together,
 # .lh what goes and what is only there, .fb the ground showing through, .fw a square with
 # more in it than the pattern, and .li what is written on the amber, which is dark day and
-# night. site.css says what each is where.
+# night. .lm is marks, which are left out where the sign is no taller than two lines of
+# words: they come to a pixel there. site.css says what each is where.
 #
 # An ICON is something you do. 24 units, 2.2 strokes, round ends, one solid part
 # each. They are masks in assets/css/marks.css, so an icon is
@@ -22,8 +23,7 @@
 # in any page or script, in whatever colour the words beside it are.
 #
 # Corners are turned, about a third of the shape's own height, and lines have
-# round ends. A new one has to hold up at 20 pixels: there the marks in a near() are
-# a texture, and it is the amber that has to be told apart.
+# round ends. A new one has to hold up at 20 pixels, on the squares and the amber alone.
 #
 # Run:  python3 signs.py     (writes ../assets/js/signs.js and ../assets/css/marks.css)
 
@@ -174,8 +174,8 @@ def near(box, at, show):
                 ink += digit(d, dx, dy, .7 if bare else .62)
             else:
                 quiet += digit(d, dx, dy, .6)
-    return (f.ground(1.2) + tiles + path("lh", quiet, .85) + path("lh", big, 1.9) + chips +
-            path("li", ink, 1.1) + path("li", one, 1.9))
+    return (f.ground(1.2) + tiles + path("lh lm", quiet, .85) + path("lh", big, 1.9) + chips +
+            path("li lm", ink, 1.1) + path("li", one, 1.9))
 
 
 # Every one is a position from a real puzzle, turned or with a box nobody is in left out:
@@ -218,6 +218,9 @@ ICONS = {
         '<path fill="#000" stroke="none" fill-rule="evenodd" d="M8.7 2.5h6.6a6.2 6.2 0 0 1 6.2 6.2v6.6a6.2 6.2 0 0 1-6.2 6.2H8.7a6.2 6.2 0 0 1-6.2-6.2V8.7a6.2 6.2 0 0 1 6.2-6.2z"/>'),
     "crossoff": (
         '<rect x="4.2" y="4.2" width="15.6" height="15.6" rx="5"/><path d="M3 21 21 3"/>'),
+    "write": (
+        '<g transform="rotate(-45 12 12)"><path d="M2.6 12 8 8.2h9.8a2.6 2.6 0 0 1 2.6 2.6v2.4a2.6 2.6 0 0 1-2.6 2.6H8z"/>'
+        '<path d="M2.6 12 8 8.2v7.6z" fill="#000"/></g>'),
     "autofill": (
         '<circle cx="5" cy="5" r="2.3" fill="#000" stroke="none"/>'
         '<circle cx="12" cy="5" r="2.3" fill="#000" stroke="none"/>'
@@ -299,9 +302,14 @@ def key(page_id):
     return AKA.get(page_id, page_id.replace("-", "_"))
 
 
+# The ones that are one row of boxes, and so half as tall as the rest.
+LOW = {"pointing", "claiming", "xy_wing", "unique_rect"}
+
+
 def sign(page_id, cls=""):
     """One sign, as the page's own id for the pattern names it. The page carries
        the drawing once, in sheet(), however many times it shows it."""
+    if key(page_id) in LOW: cls = (cls + " low").strip()
     return '<svg class="sign%s" viewBox="0 0 60 60" aria-hidden="true"><use href="#sg-%s"/></svg>' % (
         " " + cls if cls else "", key(page_id))
 

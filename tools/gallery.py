@@ -50,8 +50,8 @@ from engine import ROWS, COLS, BOXES, UNITS, PEERS, row, col, box, name, State
 from mini import seg, mini, lines, trim
 import shell, signs
 
-# How many labelled characters fit a gallery cell. Four is the wide breakpoint
-# (24px cells); anything longer prints as a dot, which is also the honest read
+# How many labelled characters fit a gallery cell. Four stand two over two
+# (mini.py); anything longer prints as a dot, which is also the honest read
 # — a cell with five marks is a cell you have already ruled out of a subset.
 MAXLAB = 4
 
@@ -700,7 +700,7 @@ def unit_cells(inst, ok):
         if ok:
             for i in mv["elim"]:
                 lab = marks(s.c[i], dead)
-                cells[key(i)] = ("xk", lab if lab else dual("·", "<s>%s</s>" % digits_word(sorted(dead & s.c[i]))))
+                cells[key(i)] = ("xk", lab if lab else dual("·", "".join("<s>%d</s>" % d for d in sorted(dead & s.c[i]))))
     if not ok:
         cls, lab = cells[key(inst["bad"])]
         cells[key(inst["bad"])] = ("f", lab)

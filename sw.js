@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v105';  // v105: the app's icon is a box of a print
+const VERSION = 'v106';  // v106: a pass over the design: small figures, phones on their side, the coach's head
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

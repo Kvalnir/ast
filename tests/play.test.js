@@ -362,6 +362,32 @@ test('a note that Check my notes finds can be put back from the pad', async t =>
   assert.deepEqual(await red(), [2], 'a square with no notes left has lost its true one too');
 });
 
+/* Lit was the last word on a digit's colour, and at night that was navy on dark red. */
+test('a digit that is wrong still reads as wrong when it is lit', async t => {
+  const page = await visit(t, GAME);
+  await write(page, 40, 1);
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(k => { document.documentElement.dataset.theme = k; }, theme);
+    const ink = () => page.$eval('#sq40 .val', e => getComputedStyle(e).color);
+    const plain = await ink();
+    await page.click('#padPen .key:nth-child(1)');
+    assert.ok(await page.$eval('#sq40', q => q.matches('.hit.bad')), 'lit, and wrong');
+    assert.equal(await ink(), plain, theme);
+    await page.click('#padPen .key:nth-child(1)');
+  }
+});
+
+test('with your own notes the tools are two and two, and the one that writes says so', async t => {
+  const page = await visit(t, 'trainer.html', PHONE);
+  await page.click('#bNew');
+  await page.click('text=Start with the notes filled in');
+  await page.click('.game:has-text("Easy")');
+  await page.waitForFunction(() => document.getElementById('bOff').textContent.trim() === 'Write');
+  const m = await page.evaluate(() => ['bOff', 'bAutofill'].map(id => { const b = document.getElementById(id).getBoundingClientRect(); return [Math.round(b.top), Math.round(b.width)]; }));
+  assert.deepEqual(m[0], m[1], 'side by side, and the same size');
+  assert.ok(await page.isVisible('#bOff .ic-write'));
+});
+
 test('Fix the board takes the wrong digits out and puts the true notes back, in one Undo', async t => {
   const page = await visit(t, GAME), fix = page.locator('#bFix'), said = () => page.textContent('#cNote');
   const board = () => page.evaluate(() => { const p = JSON.parse(localStorage['ast:position']); return { grid: p.grid.join(''), notes: p.notes.map(n => n.slice().sort()), off: p.off, hi: p.hi }; });
@@ -482,6 +508,8 @@ test('nothing on the record takes the board while a puzzle is being typed in', a
   await page.evaluate(() => { document.getElementById('record').open = true; });
   const all = page.locator('#record .rowdo');
   assert.ok(await all.count() > 0, 'there is one to press');
+  assert.notEqual(await all.first().evaluate(b => getComputedStyle(b).borderTopStyle), 'outset', 'and it isn’t the browser’s own button');
+  assert.ok(await page.isHidden('#record h3:has(+ #rRecent)') , 'no heading over prints there are none of');
   assert.equal(await all.first().isDisabled(), false);
   await page.evaluate(() => document.getElementById('bCapture').click());
   assert.equal(await all.first().isDisabled(), true);

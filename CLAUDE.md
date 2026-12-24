@@ -126,6 +126,8 @@ only at the end, so a killed run leaves `bank.json` intact.
   plays and when is `assets/js/motion.js`. Nothing else holds a duration or a keyframe. Never put
   opacity or a transform on `.sq` (its notes drop under the connector lines). `tier.js` loads right
   after the bar on every page, not at the foot. README, *Motion*.
+- **How large a small figure's marks are**: `mini()` in `tools/mini.py` counts them (`--n` across, `--l` lines) and `.mini i`
+  in `site.css` sizes the type. Four or more go over two lines; `layout.test.js` holds the smallest there may be.
 - **The app's icon**: `MARK` in `tools/icons.py`, which writes every size of it and `icon.svg`. It is a box of a real print
   and repeats the inks from `prints.js`. Run `node tools/card.js` after it, as the mark is on that picture too.
 - **What a shared link shows**: `card()` in `tools/shell.py`, repeated by hand in `trainer.html` and `check.html`; the
@@ -146,6 +148,10 @@ viewport height, on the trainer and the check page both, and was measured in a b
 in that column changes height — the status line, the hint line, the pads, the tools — re-measure:
 the column's bottom should land just above the viewport bottom. Over, and `position:sticky`
 stops working; short, and the board is smaller than it could be.
+
+A phone on its side has the board on the left and the rest beside it (`(max-height:480px) and (min-width:600px)`), and under
+800px takes the upright phone's rules for the pads and the tools. An iPhone gives a page less than its width there: look at
+750 by 381 and not only at 844 by 390.
 
 The mat sticks at `var(--bar) + 6px`, under the sticky site bar, and on desktop `.tside`
 carries 46px of the page's foot so the grid ends close enough to the page bottom for the board

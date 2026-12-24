@@ -2104,6 +2104,7 @@
       ? 'Today’s puzzle: ' + plural(r.days.length, 'day') + ' done, ' +
         (run.now ? run.now + ' in a row now' : 'none in a row now') + ', ' + run.best + ' at best.'
       : 'Times count for a first go with no move played by the coach.';
+    $('rRecent').previousElementSibling.hidden = !r.recent.length;
     $('rRecent').replaceChildren(...r.recent.slice(0, 8).map(shelfPrint));
   }
   /* One finished game, as its print. The picture opens it to look back over, where
@@ -2492,6 +2493,7 @@
     $('bOff').lastElementChild.textContent = jots ? 'Write' : 'Cross off';
     $('bOff').title = jots ? 'Write — a tap on the left pad puts a note in a square, or takes it out again. Hold a key to highlight.'
       : 'Cross off — a tap on the left pad is a real elimination, drawn rather than deleted. Tap again to put it back. Hold a key to highlight.';
+    $('bOff').firstElementChild.className = 'ic ic-' + (jots ? 'write' : 'crossoff');
     $('bAutofill').classList.toggle('stretch', jots);
     $('bAutoclear').hidden = S.capture || jots;
     $('capMark').textContent =
@@ -2635,13 +2637,13 @@
 
   const AGAIN = '<button class="again" type="button">Show it again</button>';
   /* The head of the coach's column: the pattern it has in hand, by its sign, or the
-     simplest there is, or only its own name. What it says there it has already said
-     in the ladder under it. */
+     simplest there is, or with neither what is going on. What it says there it has
+     already said in the ladder under it. */
   function coachHead(id, words) {
-    const el = $('cHead'), now = id ? words + id : '';
+    const el = $('cHead'), now = words + (id || '');
     if (el.dataset.now === now) return;
     el.dataset.now = now;
-    el.innerHTML = !id ? '<span>Coach</span>'
+    el.innerHTML = !id ? '<span>' + words + '</span>'
       : '<span class="signtile" data-mat="' + (MASTER.includes(id) ? 'master' : 'advanced') + '">' + Sg.sign(id) + '</span>' +
         '<span><small>' + words + ' ' + article(NAMES[id]).trim() + '</small> <b>' + NAMES[id] + '</b></span>';
   }
@@ -2650,7 +2652,11 @@
     const f = S.pick, on = !S.capture && !S.quiz && !S.solved && S.findings.length > 0 && !(!S.replay && S.wrong.some(Boolean));
     if (on && f && S.level > 0) coachHead(f.id, S.replay ? 'There was' : 'The coach sees');
     else if (on && S.coach !== 'off') coachHead(chooseDefault().id, S.replay ? 'The simplest move was' : 'The simplest move is');
-    else coachHead(null);
+    else if (S.quiz && S.quiz.answered && !S.quiz.done) coachHead(S.quiz.ok ? S.quiz.answered : S.quiz.target, S.quiz.ok ? 'Yes, there’s' : 'What’s here is');
+    else coachHead(null, S.capture ? 'Typing it in' : S.quiz ? (S.quiz.done ? 'Ten named' : 'Which pattern?')
+      : S.solved ? 'Solved' : !S.replay && S.wrong.some(Boolean) ? 'A wrong digit' : 'Coach');
+    /* Nothing there to hint at, so nothing to press for one. */
+    $('hintRow').hidden = S.capture || S.solved || !!(S.quiz && (S.quiz.done || !S.quiz.answered));
     /* The way on is the button in ink: more of the hint, and then the move. */
     const last = !!f && S.level >= 4;
     $('bMore').classList.toggle('go', !last);
@@ -2681,8 +2687,8 @@
     const amiss = !S.replay && S.wrong.some(Boolean);
     $('bMore').disabled = S.solved || !total || !!(q && !q.answered);
     $('cCount').textContent = q ? 'Name it · round ' + Math.min(q.n, ROUNDS) + ' of ' + ROUNDS
-      : S.solved ? 'solved' : S.coach === 'off' ? 'hidden'
-      : total ? total + ' move' + (total === 1 ? '' : 's') + ' available' : amiss ? 'a wrong digit' : 'nothing available';
+      : S.solved ? 'All 81 squares' : S.coach === 'off' ? 'Hidden'
+      : total ? total + ' move' + (total === 1 ? '' : 's') + ' available' : amiss ? 'Struck through on the board' : 'No moves available';
 
     if (q && q.done) {
       setChips(chipsEl, []);
@@ -2919,6 +2925,7 @@
        a question. Only one of them can have it. */
     S.inspect = false; S.report = null;
     $('boardwrap').classList.add('capturing');
+    flash('');
     importPanel('capture');
     captureRefresh();
     Mo.toTop();
