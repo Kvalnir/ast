@@ -48,7 +48,7 @@ import random, itertools, html, json, re
 import engine
 from engine import ROWS, COLS, BOXES, UNITS, PEERS, row, col, box, name, State
 from mini import seg, mini, lines, trim
-import shell, signs
+import figures, shell, signs
 
 # How many labelled characters fit a gallery cell. Four stand two over two
 # (mini.py); anything longer prints as a dot, which is also the honest read
@@ -822,7 +822,7 @@ def warm_cap(inst, ok):
         lines = ROWS if mv["orient"] == "row" else COLS
         return ("<b>Yes.</b> The %ds in %s are all in %s, so the %d comes out of %s." %
                 (d, lines_word(lines, mv["lines"]), cross_word(lines, mv["cross"]),
-                 d, cells_word(mv["elim"])))
+                 d, cells_word(sorted(mv["elim"]))))
     if kind == "skyscraper":
         lines = ROWS if mv["orient"] == "row" else COLS
         li = [row(i) if mv["orient"] == "row" else col(i) for i in mv["floor"]]
@@ -875,6 +875,14 @@ TECH = [
 ]
 
 
+# What the Practise page asks of a fresh figure, and the name the record keeps it by.
+ASK = {"pointing": ("pointing", "Is there a pointing pair?"), "claiming": ("claiming", "Is there a claiming move?"),
+       "naked_2": ("naked_pair", "Is there a naked pair?"), "naked_3": ("naked_triple", "Is there a naked triple?"),
+       "hidden_2": ("hidden_pair", "Is there a hidden pair?"), "xwing": ("xwing", "Is there an X-Wing?"),
+       "swordfish": ("swordfish", "Is there a swordfish?"), "skyscraper": ("skyscraper", "Is there a skyscraper?"),
+       "xy_wing": ("xy_wing", "Is there an XY-Wing?")}
+
+
 # ---------------------------------------------------------------- rendering
 def spot_html(inst, ok):
     fig = figure(inst, ok)
@@ -901,13 +909,13 @@ def section_html(t, figs):
       %s
       <h2>%s</h2>
       <p class="what">%s</p>
-      <p class="guard"><span>Where it goes wrong</span>%s</p>
-      <p class="task">Six of these nine are real. Look at each one, decide, then tap it.</p>
-      <button class="reveal galall" type="button">Show all nine</button>
     </div>
-    <div class="spots">%s</div>
     %s
-  </section>""" % (t["id"], shell.plain(t["title"]), shell.sign(t["id"]), t["title"], t["what"], t["guard"], spots,
+    <p class="guard"><span>Where it goes wrong</span>%s</p>
+    %s
+    %s
+  </section>""" % (t["id"], shell.plain(t["title"]), shell.sign(t["id"]), t["title"], t["what"],
+                   shell.quiz(ASK[t["kind"]][0], ASK[t["kind"]][1], "advanced"), t["guard"], shell.nine(spots),
                    shell.foot(SEQ, t["id"], links))
 
 
@@ -1098,18 +1106,14 @@ FAMILIES = []
 for t in TECH:
     if not FAMILIES or FAMILIES[-1][0] != t["family"]: FAMILIES.append((t["family"], []))
     FAMILIES[-1][1].append((t["id"], t["title"]))
-CONTENTS = ([(None, [("overview", "Overview")])] + FAMILIES
+CONTENTS = ([(None, [("overview", "Overview"), ("mixed", "All nine, mixed")])] + FAMILIES
             + [("Full boards", [("xy-wing-boards", "XY-Wing boards"), ("hidden-triple-boards", "Hidden triple boards")])])
 SEQ = shell.order(CONTENTS)
 PCARDS = shell.cards([("#" + t["id"], t["id"], t["title"], "") for t in TECH], "advanced",
                      "Is this one?", "Pick a pattern to practise.")
 
 NOSCRIPT = """
-<noscript><style>.spot .warm{display:block}.spot .cold{display:none}.spotbtn{cursor:default}
-.spot .mini i:is(.b,.r){background:var(--b-pat);color:var(--amber-ink)}.spot .mini i:is(.b,.r) .lab{background:none}
-.spot .mini :is(i.x .lab,s){background:var(--b-go);color:var(--b-go-ink)}
-.spot .geo3{display:block}
-.fullboard .reveal,.fullboard .boardcap [data-s]{display:none}.fullboard .boardcap [data-s="3"]{display:block}</style></noscript>"""
+<noscript><style>.fullboard .reveal,.fullboard .boardcap [data-s]{display:none}.fullboard .boardcap [data-s="3"]{display:block}</style></noscript>"""
 
 LEGEND = shell.legend([
     ("b", "Amber squares are the pattern you were asked about"),
@@ -1122,7 +1126,7 @@ LEGEND = shell.legend([
 
 def page(sections):
     return shell.head("Pattern gallery &mdash; Advanced Sudoku Techniques",
-                      "Nine positions per technique, six real and three near misses, with the answer hidden until you ask. Recognition practice for the nine patterns.", NOSCRIPT) + f"""
+                      "A figure and one question: is the pattern there or isn&rsquo;t it? Endless recognition practice for the nine patterns, with real positions and near misses.", NOSCRIPT) + f"""
 <body data-page="gallery" data-tier="advanced">
 {signs.sheet([t["id"] for t in TECH])}
 <div class="gal">
@@ -1136,8 +1140,9 @@ def page(sections):
 
   <section class="view home" id="overview" data-home data-title="Pattern gallery &mdash; Advanced Sudoku Techniques">
     <header class="hero">
-      <h2 class="headline">Nine of each. Three are lying.</h2>
-      <p class="lede">One clean example isn&rsquo;t enough to train your eye. Here each pattern is on nine figures: <b>six are the real thing and three aren&rsquo;t</b>, shuffled, with the answers hidden. Pick a pattern, look at a figure, decide, then tap it.</p>
+      <h2 class="headline">Yes or no? Half of them are lying.</h2>
+      <p class="lede">One clean example isn&rsquo;t enough to train your eye. Here you get a figure and one question: <b>is the pattern there or isn&rsquo;t it?</b> Say yes or no and see why. It&rsquo;s ten to a round, and there&rsquo;s always another round, as every figure is a new one.</p>
+      <p class="ways"><a class="button" href="#mixed">Start with all nine</a></p>
     </header>
 
     {PCARDS}
@@ -1152,6 +1157,7 @@ def page(sections):
       <div>
         <h3 class="sub">About the figures</h3>
         <p>The near misses are the point. None of them is made up: each is a real position with something that&rsquo;s easily mistaken for the technique, like a box with one stray spot, three squares with four digits between them, or two lines that line up at both ends. Each one has also been checked to make sure the technique doesn&rsquo;t appear anywhere in the figure, so a <b>no</b> means no for the whole picture.</p>
+        <p>You won&rsquo;t see the same one twice. Your device takes a position that has been checked and swaps its digits, rows and columns about, which changes everything you can see and nothing about whether the pattern is there. The nine at the foot of each pattern stay as they are, six real and three not, to compare side by side.</p>
         <p>Single-digit figures show everywhere one digit can go, the way the News+ highlight does. Pair and triple figures show the marks in one row, column or box. XY-Wing figures show every square on the board with two marks. Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. Other words, like <i>spot</i> and <i>hinge</i>, are on <a href="cheatsheet.html#glossary">the cheat sheet</a>.</p>
       </div>
       <div>
@@ -1169,7 +1175,7 @@ def page(sections):
 </footer>
 
 </div>
-""" + shell.close()
+""" + shell.close("figures.js")
 
 
 # ---------------------------------------------------------------- main
@@ -1177,7 +1183,10 @@ def main(seed=20250908, per_tech=18, per_near=12, positives=6, misses=3):
     rng = random.Random(seed)
     kinds = [t["kind"] for t in TECH]
     yes, no, puzzles = harvest(seed, kinds, per_tech, per_near)
-    sections, report = [], []
+    # The stock a fresh figure is dealt from: the lot, and for the skyscraper near
+    # misses of both kinds, as nine in ten found on the way are X-Wings.
+    more = harvest(seed + 1, ["skyscraper"], 0, 48)[1]["skyscraper"]
+    sections, report, stock = [shell.mixed("Nine patterns, one at a time", "nine", SEQ, "advanced")], [], []
     for t in TECH:
         got, wrong = yes[t["kind"]], no[t["kind"]]
         picks = spread(got, positives)
@@ -1188,12 +1197,16 @@ def main(seed=20250908, per_tech=18, per_near=12, positives=6, misses=3):
         figs = [(i, True) for i in picks] + [(i, False) for i in near]
         rng.shuffle(figs)
         sections.append(section_html(t, figs))
+        put = lambda insts, ok: [figures.pack(figure(i, ok), cold_cap(i), warm_cap(i, ok)) for i in insts]
+        stock.append(dict(key=ASK[t["kind"]][0], id=t["id"], title=t["title"], ask=ASK[t["kind"]][1], yes=put(got, True),
+                          no=put(near + spread([i for i in more if i not in near], per_near - len(near)) if t["kind"] == "skyscraper" else wrong, False)))
         report.append("  %-11s %d real of %d harvested, %d near of %d"
                       % (t["kind"], len(picks), len(got), len(near), len(wrong)))
     sections.append(wing_section())
     sections.append(triple_section())
     out = page("".join(sections))
     open("../gallery.html", "w").write(out)
+    figures.write("figures.js", stock)
     print("gallery.html", len(out), "bytes, from", puzzles, "puzzles")
     print("\n".join(report))
 

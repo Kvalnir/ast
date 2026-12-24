@@ -27,7 +27,7 @@
      section's button says what it will do next, however the figures got to the
      state they are in. */
   all('.galsec').forEach(sec => {
-    const spots = all('.spot', sec), both = sec.querySelector('button.galall');
+    const spots = all('.nine .spot', sec), both = sec.querySelector('button.galall');
     const flip = (sp, on) => {
       show(sp, on);
       sp.querySelector('.spotbtn').setAttribute('aria-expanded', String(on));

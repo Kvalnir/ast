@@ -29,7 +29,7 @@ starts by itself.
 
 `index.html`, `cheatsheet.html`, `gallery.html`, `master.html`, `master-cheatsheet.html` and
 `master-gallery.html` are **outputs of `tools/*.py`**, and so are `assets/js/signs.js` and `assets/css/marks.css`
-(`tools/signs.py`). Edit the generator (or `tools/lesson_data.py`
+(`tools/signs.py`), and `assets/js/figures.js` and `figures-master.js`, which the two galleries write. Edit the generator (or `tools/lesson_data.py`
 and `tools/master_lesson_data.py` for what a lesson says, `tools/lesson.py` for how one is laid out,
 `tools/template.html` for the views that aren't lessons, or `tools/shell.py` for the head, bar,
 contents and foot all six share) and regenerate — a hand edit to the page is reverted the next time
@@ -109,6 +109,10 @@ only at the end, so a killed run leaves `bank.json` intact.
 - **A pattern's sign, and the icons on the buttons**: `tools/signs.py`. A sign is `SudokuSigns.sign(id)` in a script and
   `sign(id)` from `signs.py` in a generator; an icon is `<i class="ic ic-undo">`. A sign is a piece of a real board
   (`far()` and `near()`), never a tidy shape: take the squares from a position the engine found.
+- **A practice figure**: `assets/js/fresh.js` makes one from the stock in `figures.js` by swapping digits, rows and
+  columns, and `draw()` there writes what `mini()` in `tools/mini.py` would. Change one and the other has to follow;
+  `engine.test.js` holds them to it. `drill.js` asks, and `quiz()` in `tools/shell.py` is its markup. A figure must not tell
+  before it is asked: no difference in ink, order, or how many squares a yes has and a no hasn't.
 - **A puzzle as a picture**: `assets/js/prints.js`, which touches nothing on the page. The inks are for each level, on its
   own colour, and set twice: a shape's `fill` is the day's and `--n` beside it the night's, which `site.css` takes up. An ink
   has to stand clear of its ground, of that theme's mat (the row of 81) and of the other eight. The first pages' prints are

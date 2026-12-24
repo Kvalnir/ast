@@ -22,10 +22,13 @@ import re
 from master_data import TECH, ORDER
 from masterfig import figure, killed, cold_cap, cellname
 from mini import mini
-import shell, signs
+import figures, shell, signs
 
 EX = json.load(open("./master-examples.json"))
 SKIP = {"bug"}
+# The one whose links are up before the answer is. Which squares are joined, and by
+# which kind of link, is the question there, and the marks alone can't say.
+DRAWN = {"aic"}
 SHOWN = [k for k in ORDER if TECH[k]["key"] not in SKIP]
 
 
@@ -48,8 +51,7 @@ def plainly(s):
     return s
 
 
-def spot_html(inst, ok):
-    cold = cold_cap(inst)
+def answer(inst, ok):
     inst = dict(inst, why=plainly(inst["why"] or ""), miss=plainly(inst["miss"] or ""))
     if ok:
         kills = killed(inst)
@@ -63,12 +65,24 @@ def spot_html(inst, ok):
         miss = inst["miss"] or "it fails one of the conditions."
         # A square's name keeps its small r, at the start of a sentence too.
         warm = '<b>No.</b> ' + (miss if re.match(r"r\dc\d", miss) else miss[0].upper() + miss[1:]) + '.'
-    return ('<figure class="spot" data-state="hidden">'
+    return warm
+
+
+def spot_html(inst, ok):
+    cold, warm = cold_cap(inst), answer(inst, ok)
+    return ('<figure class="spot%s" data-state="hidden">'
             '<button class="spotbtn" type="button" aria-expanded="false">'
             '<span class="sr-only">Show the answer for this position:</span>%s</button>'
             '<figcaption class="figcap"><span class="cold">%s</span>'
             '<span class="warm %s">%s</span></figcaption></figure>'
-            % (mini(figure(inst, ok), timed=True), cold, "yes" if ok else "no", warm))
+            % (" drawn" if inst["id"] in DRAWN else "", mini(figure(inst, ok), timed=True), cold, "yes" if ok else "no", warm))
+
+
+# What the Practise page asks of a fresh figure. The near misses for the last two
+# are correct chains that remove nothing.
+ASK = {"unique_rect": "Is this a unique rectangle?", "finned": "Is there a finned X-Wing?", "kite": "Is there a 2-string kite?",
+       "empty_rect": "Is there an empty rectangle?", "colouring": "Does colouring remove anything?",
+       "w_wing": "Is this a W-Wing?", "xy_chain": "Is this an XY-chain?", "aic": "Does this chain remove anything?"}
 
 
 # The contents, in the lesson's order. BUG+1 is in it, for what to do instead.
@@ -77,7 +91,7 @@ for k in ORDER:
     t = TECH[k]
     if not FAMILIES or FAMILIES[-1][0] != t["family"]: FAMILIES.append((t["family"], []))
     FAMILIES[-1][1].append((t["id"], t["title"]))
-CONTENTS = [(None, [("overview", "Overview")])] + FAMILIES
+CONTENTS = [(None, [("overview", "Overview"), ("mixed", "All eight, mixed")])] + FAMILIES
 SEQ = shell.order(CONTENTS)
 
 
@@ -94,13 +108,13 @@ def section_html(t, figs):
       %s
       <h2>%s</h2>
       <p class="what">%s</p>
-      <p class="guard"><span>Where it goes wrong</span>%s</p>
-      <p class="task">Six of these nine are real. Look at each one, decide, then tap it.</p>
-      <button class="reveal galall" type="button">Show all nine</button>
     </div>
-    <div class="spots">%s</div>
     %s
-  </section>""" % (t["id"], shell.plain(t["title"]), shell.sign(t["id"]), t["title"], t["what"], t["guard"], spots,
+    <p class="guard"><span>Where it goes wrong</span>%s</p>
+    %s
+    %s
+  </section>""" % (t["id"], shell.plain(t["title"]), shell.sign(t["id"]), t["title"], t["what"],
+                   shell.quiz(t["key"], ASK[t["key"]], "master"), t["guard"], shell.nine(spots),
                    shell.foot(SEQ, t["id"], leads(t)))
 
 
@@ -129,7 +143,7 @@ BUG_SECTION = """
 
 def build(seed=20260909, positives=6, misses=3):
     rng = random.Random(seed)
-    sections, report = [], []
+    sections, report, stock = [shell.mixed("Eight patterns, one at a time", "eight", SEQ, "master")], [], []
     for k in ORDER:
         t = TECH[k]
         if t["key"] in SKIP:
@@ -143,18 +157,14 @@ def build(seed=20260909, positives=6, misses=3):
         figs = [(i, True) for i in yes[:positives]] + [(i, False) for i in no[:misses]]
         rng.shuffle(figs)
         sections.append(section_html(t, figs))
+        put = lambda insts, ok: [figures.pack(figure(i, ok), cold_cap(i), answer(i, ok)) for i in insts]
+        stock.append(dict(key=t["key"], id=t["id"], title=t["title"], ask=ASK[t["key"]], drawn=t["key"] in DRAWN, yes=put(yes, True), no=put(no, False)))
         report.append("  %-13s %d real, %d near" % (t["key"], positives, misses))
     out = page("".join(sections))
     open("../master-gallery.html", "w").write(out)
+    figures.write("figures-master.js", stock)
     print("master-gallery.html", len(out), "bytes")
     print("\n".join(report))
-
-
-NOSCRIPT = """
-<noscript><style>.spot .warm{display:block}.spot .cold{display:none}.spotbtn{cursor:default}
-.spot .mini i:is(.b,.r){background:var(--b-pat);color:var(--amber-ink)}.spot .mini i:is(.b,.r) .lab{background:none}
-.spot .mini :is(i.x .lab,s){background:var(--b-go);color:var(--b-go-ink)}
-.spot .geo3{display:block}</style></noscript>"""
 
 LEGEND = shell.legend([
     ("b", "Amber squares are the pattern you were asked about"),
@@ -170,7 +180,7 @@ PCARDS = shell.cards([("#" + TECH[k]["id"], TECH[k]["id"], TECH[k]["title"], "")
 
 def page(sections):
     return shell.head("Master gallery &mdash; Advanced Sudoku Techniques",
-                      "Nine positions per master technique, six real and three near misses, with the answer hidden until you ask. Recognition practice for chains, fins, kites and colouring.", NOSCRIPT) + f"""
+                      "A figure and one question: is the pattern there or isn&rsquo;t it? Endless recognition practice for chains, fins, kites and colouring, with real positions and near misses.") + f"""
 <body data-page="gallery" data-tier="master">
 {signs.sheet([TECH[k]["id"] for k in ORDER])}
 <div class="gal">
@@ -185,8 +195,9 @@ def page(sections):
   <section class="view home" id="overview" data-home data-title="Master gallery &mdash; Advanced Sudoku Techniques">
     <header class="hero">
       <p class="kicker">Master tier</p>
-      <h2 class="headline">Nine of each. Three are lying.</h2>
-      <p class="lede">The same drill as the <a href="gallery.html">Advanced tier</a>, and harder in one particular way: here the near misses are <b>correct readings of something that isn&rsquo;t the technique</b>, like a rectangle that can&rsquo;t swap, fins in two boxes, or a chain that ends on the wrong digit. Pick a pattern, look at a figure, decide, then tap it.</p>
+      <h2 class="headline">Yes or no? Half of them are lying.</h2>
+      <p class="lede">The same drill as the <a href="gallery.html">Advanced tier</a>, and harder in one particular way: here the near misses are <b>correct readings of something that isn&rsquo;t the technique</b>, like a rectangle that can&rsquo;t swap, fins in two boxes, or a chain that ends on the wrong digit. Say yes or no and see why.</p>
+      <p class="ways"><a class="button" href="#mixed">Start with all eight</a></p>
     </header>
 
     {PCARDS}
@@ -194,7 +205,7 @@ def page(sections):
     <div class="cols">
       <div>
         <h3 class="sub">About the figures</h3>
-        <p>There are two kinds. A single-digit technique (fins, kites, empty rectangles, colouring) shows everywhere one digit can go, the way the News+ highlight does. A chain shows only its own squares and their marks: the question is whether the links hold, not whether you can find them.</p>
+        <p>There are two kinds. A single-digit technique (fins, kites, empty rectangles, colouring) shows everywhere one digit can go, the way the News+ highlight does. A chain shows only its own squares and their marks: the question is whether the links hold, not whether you can find them. An AIC has its links drawn from the start, solid for strong and dotted for weak, because there the question is what the chain proves.</p>
         <p>There are eight here rather than nine, because <a href="#bug">BUG+1</a> can&rsquo;t be drilled. Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. Strong links, fins and the other words are on <a href="master-cheatsheet.html#glossary">the cheat sheet</a>.</p>
       </div>
       <div>
@@ -212,7 +223,7 @@ def page(sections):
 </footer>
 
 </div>
-""" + shell.close()
+""" + shell.close("figures-master.js")
 
 
 if __name__ == "__main__":

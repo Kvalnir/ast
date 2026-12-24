@@ -34,9 +34,9 @@ reading pages work*.
   the deletion it earns, and where it goes wrong. The reference is what you read; this is what you
   keep open beside the puzzle. Each card links back to its full write-up, and its figures are
   miniatures of the same positions.
-- **`gallery.html`** — recognition practice. Nine figures per technique, **six real and three near
-  misses**, shuffled, with the answer hidden until you tap. Generated: real positions, real
-  detectors, every near miss checked to contain no instance of the technique it is filed under,
+- **`gallery.html`** — recognition practice. A figure and one question, is the pattern there or
+  isn't it, ten to a round and never the same figure twice, one pattern at a time or all of them mixed. Under it nine
+  to compare, **six real and three near misses**. Generated: real positions, real detectors, every near miss checked to contain no instance of the technique it is filed under,
   and every real one checked to be a move you would need: nothing cheaper strikes the same marks.
   The XY-Wing, the hardest to spot, has twelve full boards besides, and so does the hidden triple, which
   is not one of the nine and is the easiest pattern on a board to walk past. This is the **Practise** tab.
@@ -67,7 +67,7 @@ Both tiers are finished and in service — nothing here is a sketch or a stub.
   checked to be one you would need, with no cheaper technique on the board striking the same marks.
 - **A game.** A year of daily puzzles was made and checked: 365 of 365 found, no two alike, the slowest
   about a second on a laptop. Any other new puzzle is usually ready in well under a second.
-- **Offline:** 41 files precached, both tiers, the fonts included, no lazy loading.
+- **Offline:** 45 files precached, both tiers, the fonts included, no lazy loading.
 
 What is deliberately absent is a short list, and it is in *Notes on scope*: sets (almost locked
 sets, Sue de Coq, death blossom), grouped and finned chains, and search. Each is rarer than the
@@ -118,7 +118,8 @@ untouched.
 index.html              pattern reference (generated — see tools/)
 trainer.html            interactive board, both tiers
 cheatsheet.html         one-page crib of the nine (generated — see tools/)
-gallery.html            nine figures per technique, six real (generated — see tools/)
+gallery.html            is the pattern there or isn't it: a fresh figure each time, and nine to compare
+                        (generated — see tools/)
 check.html              scratch board: audit a pattern from a handful of marks, both tiers
 master.html             master-tier lessons (generated — see tools/)
 master-cheatsheet.html  master-tier crib (generated — see tools/)
@@ -152,6 +153,10 @@ assets/js/tier.js       the Advanced/Master switch, and which page is which
 assets/js/theme.js      System, Light or Dark, set before the first paint
 assets/js/motion.js     when things move: pages, moves on the board, hints — see "Motion"
 assets/js/views.js      one lesson at a time on the six generated pages, by the address
+assets/js/figures.js    checked positions for the Practise page to deal from, and figures-master.js the same
+                        for the other tier (generated — see tools/figures.py)
+assets/js/fresh.js      a new practice figure out of one of those, and the drawing of it
+assets/js/drill.js      the Practise pages asking: yes or no, the score, the mixed round
 assets/js/reveal.js     the buttons that show an answer, on the lessons and the galleries
 assets/js/pwa.js        service worker registration, update and install prompts
 assets/icons/*.png      app icons (generated — see tools/icons.py), and card.png, the picture a shared link
@@ -210,7 +215,7 @@ one on screen.
 - **A lesson is a board and its argument side by side** (`.pair`), because a paragraph that says r6c2
   is no use with r6c2 off the top of the screen. The way it goes wrong sits under the board, in the
   room the longer column leaves.
-- **Every lesson ends in the same place**: *Spot it* (nine figures), *Find it* (full boards, where
+- **Every lesson ends in the same place**: *Spot it* (is it one or isn't it), *Find it* (full boards, where
   there are any), *Play it* (a drill on the Play page), then previous and next.
 
 A new view is a section with the class and an id, a line in the generator's `CONTENTS`, and
@@ -260,7 +265,7 @@ the network off. Hold the icon down for **New game** (`trainer.html#new`), **Tod
 Two things worth knowing:
 
 - **Everything is precached on the first visit** — all eight pages, the three stylesheets, the
-  font, all twenty-one scripts, the manifest and the seven icons: 41 files. Both tiers work
+  font, all twenty-five scripts, the manifest and the seven icons: 45 files. Both tiers work
   offline, and so do new puzzles, which are made on the device; there is no lazy loading to go wrong later.
 - **A visit is one version from end to end.** Pages come out of that cache like everything else,
   not off the network. They used to be fetched fresh while the scripts and styles came from the
@@ -865,6 +870,24 @@ trains you to say yes, and saying yes is not the failure — the failure is a fa
 three near misses per technique are shuffled in among the six and the caption tells you which
 you were looking at only after you have decided.
 
+**The nine are the same nine every time, so the page asks about new ones.** After a week you know them by
+heart, and then they train nothing. So above them is one large figure, a question, **Yes** and **No**, ten to a
+round, for as many rounds as you like (`drill.js`). Half of what it shows is real, by the toss of a coin,
+so there is nothing to be had by counting. *All nine, mixed* changes the question with each figure and brings up
+more often what you get wrong.
+
+**A fresh figure is an old one in new clothes.** The page carries a stock of positions, eighteen real and
+twelve not for each pattern, found and checked by the generators like the nine (`tools/figures.py` packs them).
+`fresh.js` swaps the digits for one another, the rows within a band, the bands, and the columns likewise. A sudoku
+stays as true as it was under all of those, so a yes is still a yes and a no still a no, in more than a million
+million ways each, and there is no second set of detectors on the device to disagree with the first. The
+sentence is moved with the picture. `tests/engine.test.js` draws the page's nine through `fresh.js` and wants the
+very markup `mini.py` wrote, and puts the coach's own detectors on made figures to see that they agree.
+
+**What you got right goes in the record** (`seen`, in the part each device has, so copies merge like the rest).
+It is counted apart from *with help* and *without*, since half of these would be right by guessing. Miss more than one
+in four of at least eight and the pattern is listed under *You've needed help with* on the Play page.
+
 **Everything on the page is generated and checked** — see `tools/gallery.py` and *Rebuilding the
 content* below. The figures use the cheat sheet's convention and `mini.py`'s renderer, so a
 technique looks the same wherever the site draws it, and the answer is revealed by a class on an
@@ -881,7 +904,10 @@ rest has to come off until the answer is asked for, and the ways it can leak are
 grey squares used to be drawn at three quarters and the pattern was not, so the pattern was the
 part printed darker; the square an XY-Wing strikes was shown with three marks on a figure of
 two-mark squares; and a hidden pair's marks were printed pair first, out of order. Check a new
-figure by looking at it before tapping it.
+figure by looking at it before tapping it. The number of squares can tell on it as well: a real chain's figure
+had the squares it clears in it and a near miss had none, and a W-Wing that wasn't had only its pair, so a figure of a
+near miss now has the squares it would have cleared. An AIC has its links up from the start (`drawn`), since what the
+chain proves is the question and marks alone can't say which squares are linked.
 
 **The XY-Wing boards** are a drill of their own, because *is this one?* is not the
 question that beats people. *Where is it?* is. Twelve full positions with every mark in, each with
@@ -1159,7 +1185,8 @@ SEED=9 PRESSES=200 node --test rules.test.js   # other presses, and more of them
 | | |
 |---|---|
 | `files.test.js` | `VERSION` went up if a kept file changed; the precache list is complete; every page has the same policy and nothing it blocks; no name used twice in a script; the colours are in both themes, and the one `scan.js` looks for is still the board's; the six generated pages, the signs and the icons match their generators |
-| `engine.test.js` | the bank, solved by the coach with every step checked; the check board's audits against what the coach finds; the lessons' boards; merging two copies |
+| `engine.test.js` | the bank, solved by the coach with every step checked; the check board's audits against what the coach finds; the lessons' boards; merging two copies; the Practise pages' figures, drawn as the page's own are and still true after the swaps |
+| `practise.test.js` | a round of ten, the score and where it is kept, the mixed round, that a figure gives nothing away before its answer, and the page with no scripts |
 | `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on the left pad, two highlighted crossing off the rest and how far that goes, a slip put right, Check my notes, Fix the board, Autofill, Catch me up, Restart, the coach, coming back, looking back, copies, and picking squares by touch |
 | `rules.test.js` | the board against a second reading of its rules, on random presses: every square after each one, the left pad's keys before it, Undo, Redo and coming back |
 | `shot.test.js` | boards read out of pictures, drawn by the test in three styles, and this site's own: plain, marked up, in every level's colours, as Windows draws it, and with a hint drawn on it |

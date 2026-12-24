@@ -207,10 +207,48 @@ def legend(rows):
         '<p><span class="swatch %s"></span> %s</p>' % r for r in rows)
 
 
-def close():
+def quiz(key, ask, tier):
+    """A fresh figure to say yes or no to, ten to a round. Everything in it is
+       put there by assets/js/drill.js, so without scripts it stays hidden and the
+       nine on the page are the exercise. `key` is a pattern, or * for any."""
+    return """<div class="quiz mat" data-mat="%s" data-drill="%s" hidden>
+      <div class="qhead"><h3 class="qask">%s</h3><p class="qrun"></p></div>
+      <figure class="spot" data-state="hidden"></figure>
+      <div class="qgo"><button class="reveal" type="button" data-say="yes">Yes</button><button class="reveal" type="button" data-say="no">No</button><button class="reveal qnext" type="button" hidden>Next</button></div>
+      <div class="qsaid" aria-live="polite"></div>
+    </div>""" % (tier, key, ask)
+
+
+def nine(spots):
+    """The nine figures that are the same every time, to compare with each other."""
+    return """<div class="nine">
+      <h3 class="sub">Nine to compare</h3>
+      <p class="task">Six of these nine are real. Look at each one, decide, then tap it.</p>
+      <button class="reveal galall" type="button">Show all nine</button>
+      <div class="spots">%s</div>
+    </div>""" % spots
+
+
+def mixed(title, many, seq, tier):
+    """The view that asks about all of them, in no order."""
+    return """
+  <section class="view galsec" id="mixed" data-title="All %s, mixed">
+    <div class="galintro">
+      <h2>%s</h2>
+      <p class="what">The question changes with every figure, as it does at the puzzle, where nobody tells you what to look for. The patterns you miss come up more often.</p>
+      <noscript><p class="what">This part needs JavaScript. The %s patterns each have nine figures of their own, which don&rsquo;t.</p></noscript>
+    </div>
+    %s
+    %s
+  </section>""" % (many, title, many, quiz("*", "", tier), foot(seq, "mixed"))
+
+
+def close(figures=""):
     """The scripts at the foot, and the marker motion.js can hold the first
-       paint for (see `expect` there): by then the right view is up."""
-    return '''<script src="assets/js/reveal.js"></script>
+       paint for (see `expect` there): by then the right view is up. `figures` is
+       the stock a Practise page deals from."""
+    drill = "".join('<script src="assets/js/%s"></script>\n' % f for f in ("core.js", "game.js", figures, "fresh.js", "drill.js")) if figures else ""
+    return drill + '''<script src="assets/js/reveal.js"></script>
 <i id="page-ready" hidden></i>
 <script src="assets/js/pwa.js" defer></script>
 </body>

@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v107';  // v107: at night, a mark to cross off stands out on an amber square too
+const VERSION = 'v108';  // v108: the Practise pages ask, keep score, and never show the same figure twice
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between
@@ -57,6 +57,10 @@ const PRECACHE = [
   './assets/js/keep.js',
   './assets/js/trainer.js',
   './assets/js/check.js',
+  './assets/js/figures.js',
+  './assets/js/figures-master.js',
+  './assets/js/fresh.js',
+  './assets/js/drill.js',
   './assets/js/reveal.js',
   './assets/js/pwa.js',
   './assets/icons/icon-192.png',

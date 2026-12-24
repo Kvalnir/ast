@@ -105,7 +105,7 @@ test('the app’s icon is a box of a real print, in a print’s own inks', () =>
   assert.ok(read('assets/css/site.css').includes('[data-mat="advanced"]){--mat:' + ground), 'on the board’s own navy');
 });
 
-test('the six generated pages, the signs and the icons are what their generators write', async () => {
+test('the six generated pages, the signs, the figures and the icons are what their generators write', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ast-pages-'));
   try {
     fs.cpSync(path.join(ROOT, 'tools'), path.join(dir, 'tools'), { recursive: true });
@@ -115,6 +115,6 @@ test('the six generated pages, the signs and the icons are what their generators
     const same = f => assert.ok(fs.readFileSync(path.join(dir, f), 'utf8') === read(f), f + ' was edited by hand, or its generator was changed and not run');
     const pages = { build: 'index', cheatsheet: 'cheatsheet', gallery: 'gallery', master_build: 'master', master_cheatsheet: 'master-cheatsheet', master_gallery: 'master-gallery' };
     await Promise.all(Object.keys(pages).concat('signs').map(run));
-    Object.values(pages).map(p => p + '.html').concat('assets/js/signs.js', 'assets/css/marks.css').forEach(same);
+    Object.values(pages).map(p => p + '.html').concat('assets/js/signs.js', 'assets/js/figures.js', 'assets/js/figures-master.js', 'assets/css/marks.css').forEach(same);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

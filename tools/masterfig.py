@@ -92,6 +92,10 @@ def cell_figure(inst, ok):
         lab = marks(c[i], ds)
         cells[key(i)] = ("xk", lab if lab else
                          dual("·", "".join("<s>%d</s>" % d for d in sorted(ds))))
+    # What it would clear if it were real, plain: a figure with no such squares in
+    # it would be a no before anyone had read it.
+    for i in inst.get("would") or []:
+        cells.setdefault(key(i), ("d", marks(c[i]) or "·"))
     if not ok and inst.get("bad") is not None:
         cls, lab = cells.get(key(inst["bad"]), ("f", marks(c[inst["bad"]]) or "·"))
         cells[key(inst["bad"])] = ("f", lab)
@@ -120,7 +124,7 @@ def cold_cap(inst):
         return "the %ds" % (inst["soloDigit"] or inst["digits"][0])
     if i == "unique_rect":
         return "four corners"
-    return "%d squares and their marks" % len(inst["cells"])
+    return ("%d squares, their marks and links" if i == "aic" else "%d squares and their marks") % len(set(inst["cells"]) | {i for i, _ in inst["elims"]} | set(inst.get("would") or []))
 
 
 def figure(inst, ok=True):

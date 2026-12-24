@@ -228,7 +228,8 @@
         const at = k => kind === 'row' ? colOf(k) : rowOf(k);
         const on = k => kind === 'row' ? rowOf(k) : colOf(k);
         for (let i = 0; i < 9; i++) for (let j = i + 1; j < 9; j++) {
-          if (spots[i].length < 1 || spots[j].length < 2) continue;
+          /* A line with one spot is no side of an X-Wing: that spot is the digit. */
+          if (spots[i].length < 2 || spots[j].length < 2) continue;
           if (spots[i].length + spots[j].length > 7) continue;
           const all = spots[i].concat(spots[j]);
           const xs = [...new Set(all.map(at))].sort((a, b) => a - b);

@@ -30,9 +30,9 @@
 
   function harvest(C, T, M, bank, opts) {
     opts = opts || {};
-    const WANT_YES = opts.yes || 9;      // six for the gallery, and three to spare
-    const WANT_NO = opts.no || 4;
-    const PASSES = opts.passes || 8;
+    const WANT_YES = opts.yes || 18;     // six for the page's own nine, and the lot for figures.js
+    const WANT_NO = opts.no || 12;
+    const PASSES = opts.passes || 20;
     const { ROWS, COLS, BOXES, UNITS, PEERS, rowOf, colOf, boxOf, cellName } = C;
     const sees = (a, b) => PEERS[a].has(b);
     const spots = (g, cand, u, d) => u.filter(i => !g[i] && cand[i].has(d));
@@ -64,6 +64,17 @@
       };
       return [map(p), map(s)];
     }
+
+    /* The squares that would lose this digit if the near miss were the thing it
+       looks like. A figure of a chain shows them, as it shows the ones a real one
+       clears: without them a no is always a square or two short of a yes. */
+    const lose = (g, cand, a, b, d, but) => {
+      const out = [];
+      for (let i = 0; i < 81; i++) {
+        if (!g[i] && but.indexOf(i) < 0 && cand[i].has(d) && cand[i].size <= 4 && sees(i, a) && sees(i, b)) out.push(i);
+      }
+      return out.slice(0, 2);
+    };
 
     /* ---- near misses. Each is a real configuration that fails exactly one
        condition of the technique it is filed under, and each says which. */
@@ -218,27 +229,28 @@
         if (sees(P, Q)) continue;
         const p = [...cand[P]].sort((a, b) => a - b), q = [...cand[Q]].sort((a, b) => a - b);
         if (p.join() !== q.join()) continue;
+        /* A link that one of the pair sees an end of and the other doesn't, on a pair
+           that no link joins properly. A figure of the pair by itself was no
+           question: two squares for a no and four for a yes. */
         let linked = false;
-        p.forEach(B => M.strongLinks(g, cand, B).forEach(L => {
-          [[L.a, L.b], [L.b, L.a]].forEach(([X, Y]) => {
-            if (X === P || X === Q || Y === P || Y === Q) return;
-            if (sees(X, P) && sees(Y, Q)) linked = true;
-          });
+        const half = [];
+        p.forEach((B, k) => M.strongLinks(g, cand, B).forEach(L => {
+          [[L.a, L.b], [L.b, L.a]].forEach(([X, Y]) => [[P, Q], [Q, P]].forEach(([near, far]) => {
+            if (X === P || X === Q || Y === P || Y === Q || !sees(X, near)) return;
+            if (sees(Y, far)) linked = true; else half.push({ near, far, X, Y, A: p[1 - k], B, unit: L.unit });
+          }));
         }));
         if (linked) continue;
-        /* Only interesting if something WOULD die, or the figure is a picture
-           of nothing happening for no visible reason. */
-        let would = 0;
-        for (let i = 0; i < 81; i++) {
-          if (g[i] || i === P || i === Q) continue;
-          if (sees(i, P) && sees(i, Q) && (cand[i].has(p[0]) || cand[i].has(p[1]))) would++;
-        }
-        if (!would) continue;
-        out.push({
-          cells: [P, Q], digits: p, elims: [], bad: null,
-          miss: cellName(P) + ' and ' + cellName(Q) + ' do have the same two digits, but nothing ' +
-                'connects them: there’s no unit where ' + p.join(' or ') + ' has exactly two ' +
-                'places, one seeing each. Two matching pairs on their own prove nothing'
+        half.forEach(({ near, far, X, Y, A, B, unit }) => {
+          const would = lose(g, cand, near, far, A, [near, far, X, Y]);
+          if (!would.length) return;
+          out.push({
+            cells: [near, X, Y, far], digits: [A], elims: [], bad: Y, roof: [near, far], would,
+            lines: [[near, X, 'cross'], [X, Y, 'lead']],
+            miss: cellName(near) + ' and ' + cellName(far) + ' are both ' + p.join('/') + ', and ' + cellName(X) + ' and ' + cellName(Y) +
+                  ' are the only ' + B + 's in ' + C.unitName(unit) + ', but ' + cellName(Y) + ' doesn’t see ' + cellName(far) + '. If ' +
+                  cellName(Y) + ' is the ' + B + ', both of the pair can be ' + B + 's as well, and nothing is forced'
+          });
         });
       }
       return out;
@@ -256,13 +268,9 @@
             if (out.length > 400 || path.length > 5) return;
             if (path.length >= 4 && need !== Z && !sees(start, cur)) {
               const ends = [start, cur];
-              let would = 0;
-              for (let i = 0; i < 81; i++) {
-                if (g[i] || path.indexOf(i) >= 0 || !cand[i].has(Z)) continue;
-                if (sees(i, ends[0]) && sees(i, ends[1])) would++;
-              }
-              if (would) out.push({
-                cells: path.slice(), digits: [Z], elims: [], bad: cur, chainEnds: ends,
+              const would = lose(g, cand, start, cur, Z, path);
+              if (would.length) out.push({
+                cells: path.slice(), would, digits: [Z], elims: [], bad: cur, chainEnds: ends,
                 lines: path.slice(0, -1).map((c, k) => [c, path[k + 1], 'lead']),
                 miss: 'the chain links up, but it ends on the wrong digit: start at ' +
                       cellName(start) + ' as the ' + Z + ', follow it through, and ' + cellName(cur) +
@@ -309,7 +317,7 @@
         const path = [start];
         const used = new Set([key(start.cell, start.digit)]);
         (function walk(cur, depth, wantStrong) {
-          if (out.length >= 60 || depth >= 3 || budget <= 0) return;
+          if (out.length >= 60 || depth >= 5 || budget <= 0) return;
           const nexts = wantStrong ? (strong.get(key(cur.cell, cur.digit)) || [])
             : (() => {
               const r = [];
@@ -323,11 +331,12 @@
             if (!wantStrong && !(strong.get(k) || []).length) continue;
             if (--budget <= 0) return;
             used.add(k); path.push(n);
-            if (wantStrong && path.length === 4) {
-              const A = path[0], B = n;
-              if (A.digit !== B.digit && A.cell !== B.cell && !sees(A.cell, B.cell)) {
+            if (wantStrong && (path.length === 4 || path.length === 6)) {
+              const A = path[0], B = n, cells = [...new Set(path.map(p => p.cell))];
+              const would = lose(g, cand, A.cell, B.cell, A.digit, cells);
+              if (A.digit !== B.digit && A.cell !== B.cell && !sees(A.cell, B.cell) && would.length) {
                 out.push({
-                  cells: [...new Set(path.map(p => p.cell))], digits: [...new Set(path.map(p => p.digit))],
+                  cells, would, digits: [...new Set(path.map(p => p.digit))],
                   elims: [], bad: null, chain: path.map(p => ({ cell: p.cell, digit: p.digit })),
                   lines: path.slice(0, -1).map((p, i2) => [p.cell, path[i2 + 1].cell, i2 % 2 ? 'cross' : 'lead'])
                     .filter(l => l[0] !== l[1]),
@@ -405,6 +414,7 @@
         why: mv.why || '',
         miss: mv.miss || '',
         bad: mv.bad === undefined ? null : mv.bad,
+        would: (mv.would || []).slice(),
         kind: mv.kind || ''
       };
     }
@@ -443,7 +453,10 @@
           });
           IDS.forEach(id => {
             if (!NEAR[id] || no[id].length >= WANT_NO) return;
-            const list = NEAR[id](g, cand);
+            /* The sizes there are fewest of first, or every chain would be a short one. */
+            const had = n => no[id].filter(x => x.cells.length === n).length;
+            const list = SOLO[id] ? NEAR[id](g, cand)
+              : NEAR[id](g, cand).map((mv, k) => ({ mv, k, n: had(mv.cells.length) })).sort((a, b) => a.n - b.n || a.k - b.k).map(x => x.mv);
             for (const mv of list) {
               const s = sig(id, mv) + '|no';
               if (seen[id].has(s) || !usable(id, mv, g, cand)) continue;

@@ -197,7 +197,7 @@
   const HELP = ['asked', 'missed', 'alone'];
   const isTech = id => /^[a-z][a-z0-9_]{2,24}$/.test(id);
   function tidyPart(v) {
-    const out = { levels: {}, help: {} }, lv = (v && v.levels) || {}, hp = (v && v.help) || {};
+    const out = { levels: {}, help: {}, seen: {} }, lv = (v && v.levels) || {}, hp = (v && v.help) || {}, sn = (v && v.seen) || {};
     LEVELS.forEach(l => {
       const x = lv[l.id] || {};
       out.levels[l.id] = { n: count(x.n), clean: count(x.clean), timed: count(x.timed), ms: count(x.ms), best: count(x.best) };
@@ -205,6 +205,10 @@
     Object.keys(hp).filter(isTech).slice(0, 60).forEach(id => {
       const x = hp[id] || {};
       out.help[id] = { asked: count(x.asked), missed: count(x.missed), alone: count(x.alone) };
+    });
+    Object.keys(sn).filter(isTech).slice(0, 60).forEach(id => {
+      const x = sn[id] || {};
+      out.seen[id] = { n: count(x.n), right: count(x.right) };
     });
     return out;
   }
@@ -237,6 +241,10 @@
       const to = own(out.help, id) ? out.help[id] : (out.help[id] = { asked: 0, missed: 0, alone: 0 });
       HELP.forEach(k => { to[k] = how(to[k], y.help[id][k]); });
     });
+    Object.keys(y.seen).forEach(id => {
+      const to = own(out.seen, id) ? out.seen[id] : (out.seen[id] = { n: 0, right: 0 });
+      ['n', 'right'].forEach(k => { to[k] = how(to[k], y.seen[id][k]); });
+    });
     return out;
   }
   function mergeRecord(a, b) {
@@ -261,7 +269,7 @@
   function record() {
     const v = kept();
     const all = Object.keys(v.parts).reduce((t, k) => join(t, v.parts[k], (x, y) => x + y), tidyPart(null));
-    return { levels: all.levels, help: all.help, days: v.days, recent: v.recent };
+    return { levels: all.levels, help: all.help, seen: all.seen, days: v.days, recent: v.recent };
   }
   const mine = v => (v.parts[device()] = v.parts[device()] || tidyPart(null));
 
@@ -296,11 +304,27 @@
     });
     write(RECORD, v);
   }
-  /* The ones that have come up, the most helped first. */
+  /* A figure on the Practise page, said yes or no to. Counted apart from `help`:
+     there are ten to a round, and half of them would be right by guessing. */
+  function spotted(id, right) {
+    if (!isTech(id)) return;
+    const v = kept(), s = mine(v).seen, x = own(s, id) ? s[id] : (s[id] = { n: 0, right: 0 });
+    x.n++;
+    if (right) x.right++;
+    write(RECORD, v);
+  }
+  /* The ones that have come up, the most helped first. A pattern also counts as
+     one you need help with when you miss more than one in four of its figures,
+     once there have been enough of them to say so. */
+  const ENOUGH = 8;
   function weak(r) {
-    const h = (r || record()).help;
-    return Object.keys(h).map(id => ({ id, help: h[id].asked + h[id].missed, alone: h[id].alone }))
-      .filter(x => x.help).sort((a, b) => b.help - a.help || a.alone - b.alone);
+    r = r || record();
+    return [...new Set(Object.keys(r.help).concat(Object.keys(r.seen)))].map(id => {
+      const h = own(r.help, id) ? r.help[id] : { asked: 0, missed: 0, alone: 0 }, s = own(r.seen, id) ? r.seen[id] : { n: 0, right: 0 };
+      const shaky = s.n >= ENOUGH && (s.n - s.right) * 4 > s.n;
+      return { id, help: h.asked + h.missed, alone: h.alone, n: s.n, right: s.right, shaky };
+    }).filter(x => x.help || x.shaky)
+      .sort((a, b) => (b.help + b.shaky * 2) - (a.help + a.shaky * 2) || a.alone - b.alone);
   }
   /* Not simply gone: another copy would bring it straight back. */
   function clear() { write(RECORD, { v: 2, since: Date.now() }); }
@@ -323,6 +347,6 @@
 
   root.SudokuGame = {
     LEVELS, nameOf, read, write, make, take, fill, hold, today, makeToday, dateOf, keyOf, dayBefore,
-    record, add, clear, run, clock, helped, weak, kept, mergeRecord, tidyRecord, count, own, random, RECORD
+    record, add, clear, run, clock, helped, spotted, weak, kept, mergeRecord, tidyRecord, count, own, random, RECORD
   };
 })(typeof window !== 'undefined' ? window : globalThis);

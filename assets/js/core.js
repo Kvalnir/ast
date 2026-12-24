@@ -490,6 +490,6 @@
     rowOf, colOf, boxOf, cellName, unitName,
     parse, baseCandidates, seenAt, solve, step, cover, uncover, buried,
     squareLabel, relabel, rowsIn,
-    lineColours, drawGeo, picking, bestReading
+    lineColours, rectangle, drawGeo, picking, bestReading
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -2064,7 +2064,8 @@
       row.className = 'gamerow';
       a.className = 'game';
       a.href = lessonHref(x.id);
-      a.innerHTML = '<b>' + NAMES[x.id] + '</b><span>' + plural(x.help, 'time') + ' with help, ' + (x.alone || 'none') + ' without</span><em>Lesson</em>';
+      a.innerHTML = '<b>' + NAMES[x.id] + '</b><span>' + [x.help || x.alone ? plural(x.help, 'time') + ' with help, ' + (x.alone || 'none') + ' without' : '',
+        x.n ? x.right + ' of ' + x.n + ' in Practise' : ''].filter(Boolean).join('; ') + '</span><em>Lesson</em>';
       const made = WANT_IDS().includes(x.id);
       b.type = 'button';
       b.className = 'rowdo';

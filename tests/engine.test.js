@@ -146,3 +146,65 @@ test('a puzzle that is done with stays gone, until it is played again', () => {
   assert.equal(Ke.merge(parcel([at(90)], {}), finished).games.length, 0);
   assert.equal(Ke.merge(finished, parcel([at(110)], {})).games.length, 1);
 });
+
+/* ---- the Practise pages' stock of positions ---- */
+const fs = require('fs');
+const FIGURES = Object.assign({}, ...['figures', 'figures-master'].map(f => {
+  require(path.join(ROOT, 'assets/js', f + '.js'));
+  return window.SUDOKU_FIGURES;
+}));
+require(path.join(ROOT, 'assets/js/fresh.js'));
+const F = SudokuFresh;
+const unescape = s => s.replace(/&rsquo;/g, '’').replace(/&ldquo;/g, '“').replace(/&rdquo;/g, '”').replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, '&');
+
+test('a fresh figure is drawn as the ones on the page are', () => {
+  let seen = 0;
+  for (const page of ['gallery', 'master-gallery']) {
+    const html = fs.readFileSync(path.join(ROOT, page + '.html'), 'utf8');
+    for (const key in FIGURES) {
+      const { id, yes, no } = FIGURES[key], sec = html.split('<section class="view galsec" id="' + id + '"')[1];
+      if (!sec) continue;
+      const all = yes.map(x => [x, true]).concat(no.map(x => [x, false]))
+        .map(([x, ok]) => ({ ok, fig: F.deal(key, x) })).map(({ ok, fig }) => [F.draw(fig), fig.cap, ok ? 'yes' : 'no', fig.warm].join('\n'));
+      const shown = [...sec.split('</section>')[0].matchAll(/<figure class="spot(?: drawn)?".*?<\/span>(<div class="miniwrap">.*?)<\/button><figcaption class="figcap"><span class="cold">(.*?)<\/span><span class="warm (yes|no)">(.*?)<\/span><\/figcaption>/g)];
+      assert.equal(shown.length, 9, id);
+      shown.forEach(m => { assert.ok(all.includes([m[1], unescape(m[2]), m[3], F.said(unescape(m[4]), F.SAME)].join('\n')), id + ': ' + m[4]); seen++; });
+    }
+  }
+  assert.equal(seen, 17 * 9);
+});
+
+/* The coach's own detectors, on what fresh.js makes. A figure of one digit shows
+   everywhere it can go, so there is enough in it to ask them. */
+test('a fresh figure is still what it says it is', () => {
+  let seed = 7;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const one = f => f.elims.map(e => e.cell + ':' + e.digit).sort().join();
+  const FIND = {
+    finned: M.finnedFish, kite: M.kite, empty_rect: M.emptyRect, colouring: M.colouring
+  };
+  const sets = (fig, i) => fig.cells.get(i).faces[0].map(x => x[0]);
+  let asked = 0;
+  for (const key in FIGURES) for (const ok of [true, false]) for (const item of FIGURES[key][ok ? 'yes' : 'no']) for (let k = 0; k < 4; k++) {
+    const fig = F.deal(key, item, F.swap(rnd)), say = key + ': ' + fig.warm;
+    /* Nothing pointed at by name is missing from the picture. */
+    for (const m of fig.warm.matchAll(/r(\d)c(\d)/g)) assert.ok(fig.cells.has((m[1] - 1) * 9 + (m[2] - 1)), say);
+    const shown = [...fig.cells.entries()], gone = shown.flatMap(([i, c]) => c.faces[c.faces.length - 1] === '·' ? [] : c.faces[c.faces.length - 1].filter(x => x[1] || c.cls === 'x').map(x => i + ':' + x[0])).sort().join();
+    assert.equal(!!gone, ok, say);
+    if (/^the \ds$/.test(fig.cap)) {
+      const d = +fig.cap[4], grid = new Array(81).fill(0), notes = grid.map(() => new Set([0]));
+      shown.forEach(([i, c]) => { if (c.cls === 'p') { grid[i] = d; notes[i] = new Set(); } else notes[i].add(d); });
+      const found = FIND[key] ? FIND[key](grid, notes) : T.findAll(grid, notes).findings.filter(f => f.id === key);
+      assert.equal(ok ? found.some(f => one(f) === gone) : found.length === 0, true, say);
+      asked++;
+    } else if (key === 'xy_wing' || key === 'naked_pair') {
+      const two = shown.filter(([, c]) => c.cls !== 'p' && c.faces[0].length === 2).map(([i]) => i), S = i => sets(fig, i);
+      const wings = two.flatMap(p => two.flatMap(a => two.filter(b => a < b && C.PEERS[p].has(a) && C.PEERS[p].has(b)).map(b => [p, a, b])))
+        .filter(([p, a, b]) => new Set([].concat(S(p), S(a), S(b))).size === 3 && new Set([S(p), S(a), S(b)].map(String)).size === 3);
+      const pairs = two.flatMap(a => two.filter(b => a < b && String(S(a)) === String(S(b))));
+      assert.equal((key === 'xy_wing' ? wings : pairs).length > 0, ok, say);
+      asked++;
+    }
+  }
+  assert.ok(asked > 1300, 'only ' + asked + ' asked');
+});

@@ -1035,7 +1035,7 @@ body > div > footer p{max-width:100ch;margin:0}
   font-style:normal;color:var(--pencil);
   /* --n is the longest line of marks in the figure and --l how many lines, which
      mini.py counts: half the square for one or two marks, and less for three across. */
-  font-size:min(var(--gtop,99px),var(--gcell,16px)*.56,var(--gcell,16px)/(var(--n,1)*.73),var(--gcell,16px)/(var(--l,1)*1.07));
+  font-size:min(var(--gtop,99px),var(--gcell,16px)*.56,var(--gcell,16px)/(var(--n,1)*.73),var(--gcell,16px)/(var(--l,1)*1.1));
 }
 .mini i:nth-child(9n){border-right:none}
 .mini i:nth-child(n+73){border-bottom:none}
@@ -1055,7 +1055,7 @@ body > div > footer p{max-width:100ch;margin:0}
    with its own square's colour. */
 .mini .lab{position:relative;z-index:4;display:block;background:var(--ground);line-height:1.1;padding:0 .08em;border-radius:.25em}
 .mini .r .lab{padding:0}
-.mini .f .lab{background:none;padding:0}
+.mini .f .lab{padding:0}
 /* The ground under a label is for lifting it off a line. With no lines it would only lie on the gaps. */
 .miniwrap:not(:has(svg)) .lab{background:none}
 .mini[style*="--l"] .lab{line-height:.96;text-align:center;padding:0;font-variant-numeric:tabular-nums}
@@ -1889,20 +1889,25 @@ a.game{text-decoration:none}
    ============================================================ */
 .gal{--gcell:23px}
 .galnote{font-size:15px;color:var(--mist);margin:14px 0 0;max-width:76ch}
-/* Intro and figures side by side while there is room for both. The intro is
-   what you re-read between rows, so it stays beside the nine. */
-.galsec{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:18px 34px;align-items:start}
-.galsec .viewfoot{grid-column:1/-1;margin-top:16px}
-@media (min-width:1180px){.galintro{position:sticky;top:calc(var(--bar) + 18px)}}
+/* What the pattern is and how it lies, beside the figure that asks; and under
+   the two, across the page, the nine that are the same every time. On a phone the
+   figure comes straight after what the pattern is. */
+.galsec{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;gap:14px clamp(26px,4vw,56px);align-items:start}
+.galsec > :is(.galintro,.guard){grid-column:1}
+.galsec > :is(.nine,.viewfoot,.galnone){grid-column:1/-1}
+.galsec > .quiz{grid-column:2;grid-row:1/span 2}
+.galsec .viewfoot{margin-top:16px}
 .galintro > .sign{width:84px;height:84px;margin:0 0 10px -2px}
 .galintro > .sign.low{margin-block:-18px -6px}
 .galsec h2{margin:2px 0 8px}
-.galsec .what{font-size:16.5px;line-height:1.45;margin:0 0 14px}
-.galsec .guard{margin:0 0 16px;font-size:15.5px}
+.galsec .what{font-size:16.5px;line-height:1.45;margin:0;max-width:60ch}
+.galsec .guard{margin:0;font-size:15.5px;max-width:64ch}
 .task{font-size:15.5px;margin:0 0 14px}
+.nine .sub{margin-top:26px}
+.nine .galall{margin-bottom:18px}
 /* The nine are a fixed pixel width, nine squares of --gcell and three across, so
    the column can be sized to them exactly. */
-.spots{display:grid;grid-template-columns:repeat(3,max-content);gap:18px 16px;justify-content:center}
+.spots{display:grid;grid-template-columns:repeat(3,max-content);gap:18px 16px;justify-content:start}
 .spot{margin:0;display:flex;flex-direction:column;gap:7px}
 /* The whole figure is the control: the thing you want to press is the picture
    you are already looking at. */
@@ -1913,16 +1918,48 @@ a.game{text-decoration:none}
 .figcap .warm.yes b:first-child{color:var(--good)}
 .figcap .warm.no b:first-child{color:var(--bad)}
 
-/* Cold. Everything the answer would tell you, taken back out again. */
-.spot[data-state="hidden"] .warm{display:none}
+/* The one that asks: one figure, as large as the column, on a mat like a board. The
+   words under the buttons have room kept for them, so nothing moves when they come. */
+.quiz{--gcell:42px;width:calc(9*var(--gcell) + 44px);padding:18px 22px 20px;scroll-margin-top:calc(var(--bar) + var(--strip) + 10px)}
+.quiz[hidden]{display:none}
+@media (max-height:850px) and (min-width:741px){.quiz{--gcell:36px}}
+.quiz .miniwrap{padding:0;background:none}
+.quiz .geo3{inset:0;width:100%;height:100%}
+.quiz .spot{gap:0}
+.qhead{margin:0 0 14px}
+.qask{font-size:21px;line-height:1.2;margin:0 0 9px;color:var(--on-mat)}
+.qrun{display:flex;gap:4px;margin:0}
+.qrun i{width:15px;height:15px;border-radius:5px;background:var(--glass-2)}
+.qrun .now{box-shadow:0 0 0 2px var(--on-mat)}
+.qrun .ok{background:var(--tick) center/11px no-repeat var(--on-mat)}
+.qrun .miss{background:var(--b-go)}
+.qgo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 0}
+.qgo .reveal{min-height:52px;font-size:18px}
+.qgo .qnext{grid-column:1/-1}
+.qgo [hidden]{display:none}
+.qsaid{min-height:8.6em;margin:14px 0 0;font-size:15.5px;line-height:1.45}
+.qsaid p{margin:0 0 6px}
+.qsaid a{white-space:nowrap}
+.qsaid .qcap{color:var(--mat-soft)}
+.qverdict,.qend{font-weight:600}
+.qverdict{font-size:18px}
+.qverdict.ok{color:var(--good)}
+.qverdict.miss{color:var(--bad)}
+
+/* Cold. Everything the answer would tell you, taken back out again. Only where views.js
+   has run (.paged), as without it nothing could put it back. */
+:root:not(.paged) .spot .cold,:root:not(.paged) .galall{display:none}
+:root:not(.paged) .spotbtn{cursor:default}
+.paged .spot[data-state="hidden"] .warm{display:none}
 .spot[data-state="shown"] .cold{display:none}
-.spot[data-state="hidden"] .mini i:is(.b,.r,.a,.x,.xk,.f,.tint){--ground:var(--paper);background:var(--paper);color:var(--pencil);font-weight:400}
-.spot[data-state="hidden"] .mini i:is(.b,.r,.a,.x,.xk,.f)::before{background:none;box-shadow:none}
-.spot[data-state="hidden"] .mini :is(i.x .lab,s){background:var(--paper);color:inherit;font-weight:400}
+.paged .spot[data-state="hidden"] .mini i:is(.b,.r,.a,.x,.xk,.f,.tint){--ground:var(--paper);background:var(--paper);color:var(--pencil);font-weight:400}
+.paged .spot[data-state="hidden"] .mini i:is(.b,.r,.a,.x,.xk,.f)::before{background:none;box-shadow:none}
+.paged .spot[data-state="hidden"] .mini :is(i.x .lab,s){background:var(--paper);color:inherit;font-weight:400}
 /* Including its weight. Every other square is set back to the second pencil, so
    without this the pattern was the part of the figure printed darker. */
-.spot[data-state="hidden"] .mini i.d{color:var(--pencil)}
-.spot[data-state="hidden"] .geo3{display:none}
+.paged .spot[data-state="hidden"] .mini i.d{color:var(--pencil)}
+.paged .spot[data-state="hidden"]:not(.drawn) .geo3{display:none}
+.paged .spot[data-state="hidden"]:not(.drawn) .mini i .lab{background:none}
 /* The one view of the master gallery with no figures: BUG+1, which is a claim
    about every square at once and has nothing to recognise. */
 .galnone{max-width:66ch}
@@ -1984,15 +2021,18 @@ a.game{text-decoration:none}
 .trip[data-step="3"] .cell.trio .marks,.trip[data-step="3"] .cell.trio .key{color:var(--amber-ink)}
 .trip[data-step="3"] .cell.unit .marks > .kill{opacity:1}
 .fullboard[data-step="3"] .cell .marks > .kill{color:var(--b-go-ink);background:var(--b-go);font-weight:700;border-radius:.2em;padding:1px .2em;margin:-1px -.1em}
-@media (max-width:1179px){
-  .galsec{grid-template-columns:minmax(0,1fr)}
-  .galintro{max-width:66ch}
-  .spots{justify-content:start}
-}
+@media (min-width:1180px){.nine{--gcell:28px}.nine .spots{gap:22px 26px}}
 @media (max-width:760px){.gal{--gcell:18px}}
 /* Two across rather than three, and as large as two will go: what is left of
    the row after the shell's sides, the 12px gap and the mat's 10px round each, in
    whole pixels so the rules between the squares stay sharp. */
+@media (max-width:740px){
+  .galsec{grid-template-columns:minmax(0,1fr);grid-template-rows:none}
+  .galsec > .quiz{grid-column:1;grid-row:auto}
+  .quiz{width:auto;max-width:440px;padding:16px 12px 18px;
+    --gcell:min(42px,(100vw - 2*var(--side) - 24px)/9)}
+  @supports (width:round(down,1px,1px)){.quiz{--gcell:min(42px,round(down,(100vw - 2*var(--side) - 24px)/9,1px))}}
+}
 @media (max-width:560px){
   .gal{--gcell:16px}
   @supports (width:round(down,1px,1px)){

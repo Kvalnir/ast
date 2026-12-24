@@ -25,7 +25,7 @@ def leads(t):
        master_gallery.py."""
     out = []
     if t["id"] != "bug":
-        out.append(("master-gallery.html#%s" % t["id"], "Spot it", "Nine figures, and three of them are fakes."))
+        out.append(("master-gallery.html#%s" % t["id"], "Spot it", "Is it one or isn&rsquo;t it? Half the figures are fakes."))
     out.append(("trainer.html#drill=%s" % t["id"], "Play it", "A live board where it&rsquo;s the next move."))
     return out
 

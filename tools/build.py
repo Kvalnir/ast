@@ -23,7 +23,7 @@ BOARDS = {"xy-wing": "xy-wing-boards", "hidden-triple": "hidden-triple-boards"}
 def onward(case):
     out = []
     if not case.get("extra_one"):
-        out.append(("gallery.html#%s" % case["id"], "Spot it", "Nine figures, and three of them are fakes."))
+        out.append(("gallery.html#%s" % case["id"], "Spot it", "Is it one or isn&rsquo;t it? Half the figures are fakes."))
     if case["id"] in BOARDS:
         out.append(("gallery.html#%s" % BOARDS[case["id"]], "Find it", "Twelve full boards with one hidden on each."))
     if not case.get("extra_one"):
