@@ -82,7 +82,9 @@
   --b-unit:#DFE7F2;
   --b-peer:#EEEDEA;
   --b-cold:#E9E8E5;     /* a square the lit digit can't go in */
-  --b-hit:#C4D5ED;      /* the lit digit */
+  --b-hit:#C4D5ED;      /* the lit digit, */
+  --b-hit-ink:#22283A;  /* what is written on it, */
+  --b-hit-edge:#5F83BC; /* and it as an edge, round a highlight */
   --b-sel:#3F66A8;
   --b-sel-fill:#EAF0F8; /* the one square the pen would write in */
   --b-off:#7E838F;      /* a note you crossed off, and the stroke through it */
@@ -190,8 +192,10 @@
   --b-unit:#2D364A;
   --b-peer:#2D3038;
   --b-cold:#1A1C21;
-  --b-hit:#3E5178;
-  --b-sel:#93ABD8;
+  --b-hit:#93ABD8;
+  --b-hit-ink:#1D2230;
+  --b-hit-edge:#4F6FB0;
+  --b-sel:#F1EEE6;
   --b-sel-fill:#2C3447;
   --b-off:#83868F;
   --b-off-line:#A0685A;
@@ -245,8 +249,10 @@ body[data-tier="master"]{--tier-fill:var(--master-fill);--accent-text:var(--mast
   --panel2:var(--glass);--wash:var(--glass);--code-bg:var(--glass);
   --primary-bg:var(--on-mat);--primary-ink:var(--on-mat-2);--sel-bg:var(--on-mat);--sel-ink:var(--on-mat-2);--focus:var(--on-mat);--check:var(--on-mat);
   --sg-k:var(--on-mat);--sg-h:color-mix(in srgb,var(--on-mat) 50%,var(--mat));--sg-b:var(--mat);
+  --b-hit-mine:var(--mine);
 }
-:root[data-theme="dark"] .mat{--good:var(--on-mat);--bad:var(--on-mat)}
+/* At night the lit digit is on a light colour, and your own ink is a light one. */
+:root[data-theme="dark"] .mat{--good:var(--on-mat);--bad:var(--on-mat);--b-hit-mine:#172C63}
 
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -494,12 +500,12 @@ h1 em,.headline em{font-style:normal}
   padding:16px 18px;display:grid;gap:11px 28px;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));
 }
 .legend p{margin:0;font-size:14.5px;line-height:1.4;color:var(--text);display:flex;gap:12px;align-items:center}
-.swatch{font-style:normal;width:26px;height:26px;flex:none;position:relative;display:grid;place-items:center;border-radius:8px;background:var(--paper);font-size:13px;font-weight:600;line-height:1}
+.swatch{font-style:normal;width:26px;height:26px;flex:none;position:relative;display:grid;place-items:center;border-radius:5px;background:var(--paper);font-size:13px;font-weight:600;line-height:1}
 .swatch.b{background:var(--b-pat)}
 .swatch.a{background:var(--b-alt)}
 .swatch.p{background:var(--b-pat);box-shadow:inset 0 0 0 2.5px var(--given)}
 .swatch.k{background:var(--hatch) center/100% var(--b-tgt)}
-.swatch.k::after{content:"7";width:15px;height:18px;border-radius:5px;display:grid;place-items:center;background:var(--b-go);color:var(--b-go-ink)}
+.swatch.k::after{content:"7";width:15px;height:18px;border-radius:3px;display:grid;place-items:center;background:var(--b-go);color:var(--b-go-ink)}
 .swatch.f{box-shadow:inset 0 0 0 2.5px var(--b-go)}
 .swatch.n::after{content:"4";font-weight:400;color:var(--pencil)}
 .swatch.l{background:none}
@@ -679,9 +685,10 @@ body > div > footer p{max-width:100ch;margin:0}
    for all three sizes, and a square beside a gap moves its digit over by half of it
    (--l, --r, --t and --b).
 
-   A WASH says where to look and fills its squares edge to edge, so that a row reads
-   as a row. A TILE says something about one square, and stands inside it with its
-   corners turned.
+   A WASH says where to look, and a TILE says something about one square. Both fill it
+   edge to edge and are told apart by how strong they are. A square is 41 pixels on a
+   phone with nine notes in it, so nothing stands inside one with room round it: only
+   the corners of a box are turned, and what is in one of those is turned with it.
    ============================================================ */
 :root{
   --gaps:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0h9v9H0zM0.3 0h2.35a0.3 0.3 0 0 1 0.3 0.3v2.35a0.3 0.3 0 0 1-0.3 0.3h-2.35a0.3 0.3 0 0 1-0.3-0.3v-2.35a0.3 0.3 0 0 1 0.3-0.3zM3.35 0h2.3a0.3 0.3 0 0 1 0.3 0.3v2.35a0.3 0.3 0 0 1-0.3 0.3h-2.3a0.3 0.3 0 0 1-0.3-0.3v-2.35a0.3 0.3 0 0 1 0.3-0.3zM6.35 0h2.35a0.3 0.3 0 0 1 0.3 0.3v2.35a0.3 0.3 0 0 1-0.3 0.3h-2.35a0.3 0.3 0 0 1-0.3-0.3v-2.35a0.3 0.3 0 0 1 0.3-0.3zM0.3 3.05h2.35a0.3 0.3 0 0 1 0.3 0.3v2.3a0.3 0.3 0 0 1-0.3 0.3h-2.35a0.3 0.3 0 0 1-0.3-0.3v-2.3a0.3 0.3 0 0 1 0.3-0.3zM3.35 3.05h2.3a0.3 0.3 0 0 1 0.3 0.3v2.3a0.3 0.3 0 0 1-0.3 0.3h-2.3a0.3 0.3 0 0 1-0.3-0.3v-2.3a0.3 0.3 0 0 1 0.3-0.3zM6.35 3.05h2.35a0.3 0.3 0 0 1 0.3 0.3v2.3a0.3 0.3 0 0 1-0.3 0.3h-2.35a0.3 0.3 0 0 1-0.3-0.3v-2.3a0.3 0.3 0 0 1 0.3-0.3zM0.3 6.05h2.35a0.3 0.3 0 0 1 0.3 0.3v2.35a0.3 0.3 0 0 1-0.3 0.3h-2.35a0.3 0.3 0 0 1-0.3-0.3v-2.35a0.3 0.3 0 0 1 0.3-0.3zM3.35 6.05h2.3a0.3 0.3 0 0 1 0.3 0.3v2.35a0.3 0.3 0 0 1-0.3 0.3h-2.3a0.3 0.3 0 0 1-0.3-0.3v-2.35a0.3 0.3 0 0 1 0.3-0.3zM6.35 6.05h2.35a0.3 0.3 0 0 1 0.3 0.3v2.35a0.3 0.3 0 0 1-0.3 0.3h-2.35a0.3 0.3 0 0 1-0.3-0.3v-2.35a0.3 0.3 0 0 1 0.3-0.3z'/%3E%3C/svg%3E");
@@ -730,11 +737,14 @@ body > div > footer p{max-width:100ch;margin:0}
 
 .sq,.cell{--l:0%;--r:0%;--t:0%;--b:0%;--ground:var(--paper);position:relative;min-width:0;min-height:0;display:grid;place-items:center;background:var(--paper);padding:var(--t) var(--r) var(--b) var(--l)}
 .sq{cursor:pointer}
-/* A tile: inside the square, clear of the rules, and of the gap where there is one. */
-:is(.sq,.cell)::before{
-  content:"";position:absolute;border-radius:26%;
-  inset:calc(4.5% + var(--t)) calc(4.5% + var(--r)) calc(4.5% + var(--b)) calc(4.5% + var(--l));
-}
+/* A tile: the whole square, less its half of the gap where there is one, and just under
+   the edge of that, or a hairline of the square shows beside it. */
+:is(.sq,.cell)::before{content:"";position:absolute;inset:calc(var(--t)*.88) calc(var(--r)*.88) calc(var(--b)*.88) calc(var(--l)*.88);border-radius:var(--turn,0)}
+/* The corners of a box, as --gaps cuts them: a ring has to follow. */
+:is(.sqrow:nth-of-type(3n+1) .sq:nth-child(3n+1),.cell:is(:nth-child(27n+1),:nth-child(27n+4),:nth-child(27n+7))){--turn:31% 0 0 0}
+:is(.sqrow:nth-of-type(3n+1) .sq:nth-child(3n),.cell:is(:nth-child(27n+3),:nth-child(27n+6),:nth-child(27n+9))){--turn:0 31% 0 0}
+:is(.sqrow:nth-of-type(3n) .sq:nth-child(3n),.cell:is(:nth-child(27n+21),:nth-child(27n+24),:nth-child(27n))){--turn:0 0 31% 0}
+:is(.sqrow:nth-of-type(3n) .sq:nth-child(3n+1),.cell:is(:nth-child(27n+19),:nth-child(27n+22),:nth-child(27n+25))){--turn:0 0 0 31%}
 :is(.sq:nth-child(3n+1):not(:first-child),.cell:nth-child(9n+4),.cell:nth-child(9n+7)){--l:5%}
 :is(.sq:nth-child(3n):not(:last-child),.cell:nth-child(9n+3),.cell:nth-child(9n+6)){--r:5%}
 :is(.sqrow:nth-of-type(3n+1):not(:first-of-type) .sq,.cell:nth-child(n+28):nth-child(-n+36),.cell:nth-child(n+55):nth-child(-n+63)){--t:5%}
@@ -755,11 +765,12 @@ body > div > footer p{max-width:100ch;margin:0}
 .sq.sel.last{--ground:var(--b-sel-fill)}
 .sq.sel.last.hit{--ground:var(--b-hit)}
 .sq.pat{--ground:var(--b-pat)}
-:is(.sq.hit,.sq.bad,.sq.tgt,.sq.pat,.sq.sel.last)::before{background:var(--ground)}
+/* Under the tile as well, or a hairline of paper shows between it and the gap. */
+:is(.sq.hit,.sq.bad,.sq.tgt,.sq.pat,.sq.sel.last),:is(.sq.hit,.sq.bad,.sq.tgt,.sq.pat,.sq.sel.last)::before{background:var(--ground)}
 .sq.tgt:not(.pat)::before{background:var(--hatch) center/100% 100% var(--ground)}
-/* Rings go round the outside of the tile, in the room it leaves at its square's edge, so
-   that none of them touches a note. */
-.sq.pivot::before{box-shadow:0 0 0 clamp(1.5px,.42cqw,2.6px) var(--given)}
+/* A ring runs just inside the square's edge, in the room the notes leave there. The rules
+   are drawn over the outer half pixel of it. */
+.sq.pivot::before{box-shadow:inset 0 0 0 clamp(2px,.52cqw,3px) var(--given)}
 .sq.over::before{box-shadow:inset 0 0 0 2px var(--pencil-2)}
 /* Selection is a set, so it is a ring and not a fill: the fills are spoken for,
    and four filled squares would read as four findings. .last is filled as well, for
@@ -767,7 +778,7 @@ body > div > footer p{max-width:100ch;margin:0}
    in has to be obvious.
 
    Nearly 3px on a desktop, 2 on a phone. */
-.sq.sel::before{box-shadow:0 0 0 clamp(1.8px,.48cqw,2.8px) var(--b-sel)}
+.sq.sel::before{box-shadow:inset 0 0 0 clamp(2.3px,.58cqw,3.3px) var(--b-sel)}
 
 /* The digit and the notes share one grid cell. Without this they are two grid
    items, so .sq lays them out as two rows. */
@@ -778,6 +789,8 @@ body > div > footer p{max-width:100ch;margin:0}
 /* A line that has to pass through a square gives way to the digit in it. */
 .val,.gridwrap .dig{background:var(--ground);border-radius:.3em;padding:.02em .1em}
 .sq.user .val{font-weight:400;color:var(--mine)}
+.sq.hit .val{color:var(--b-hit-ink)}
+.sq.hit.user .val{color:var(--b-hit-mine)}
 .sq.pat .val{color:var(--amber-ink)}
 .sq.bad .val{color:var(--b-go)}
 /* The stroke goes behind the digit and in a paler red, so it is struck through and
@@ -788,40 +801,43 @@ body > div > footer p{max-width:100ch;margin:0}
   background:var(--b-bad-line);rotate:-38deg;border-radius:2px;z-index:-1;
 }
 /* As large as three to a square can be and still be told apart: 10.7px on a phone.
-   The padding pulls them in from the turned corners, in every square, not only a
-   selected one, or they would move as you select. */
+   The padding is the room for a ring, in every square and not only a selected one, or
+   they would move as you select. */
 .notes{
   display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
-  width:100%;height:100%;min-height:0;place-items:center;align-content:center;padding:9.5%;
+  width:100%;height:100%;min-height:0;place-items:center;align-content:center;padding:7.5%;
   font-size:clamp(8px,2.9cqw,17px);line-height:1;color:var(--pencil);
 }
 /* The digits of this face sit a hair high in their line: a chip has to look even. */
 .nt{opacity:0;position:relative;line-height:.89;padding-top:.11em}
 .nt.on{opacity:1}
-/* The lit digit's chip. As tall as the space from one row of notes to the next and no
-   taller, or it covers the top of the note under it. A chip means one thing, "this is the digit you have lit",
+/* A chip is the note's own ninth of the square, so two side by side never meet and none
+   covers the note under it. */
+.nt:is(.lit,.dead,.hi),.sq.pat .nt.on{justify-self:stretch;text-align:center;border-radius:.2em;margin:0 .5px}
+/* The lit digit's. A chip means one thing, "this is the digit you have lit",
    and it has to stay scannable across eighty-one squares. */
-.nt.lit{opacity:1;color:var(--given);font-weight:600;background:var(--b-hit);border-radius:.36em;padding:.11em .24em 0;margin:0 -.1em}
-.sq.sel.last .nt.lit,.sq.hit .nt.lit{box-shadow:0 0 0 1px var(--paper)}
+.nt.lit{opacity:1;color:var(--b-hit-ink);font-weight:700;background:var(--b-hit)}
 /* In a hatched square every note cuts the hatching with a chip of the ground. */
 .sq.tgt .nt:where(.on:not(.lit)){background:var(--ground);border-radius:.3em;box-shadow:0 0 0 .1em var(--ground)}
-.sq.pat .nt:where(.on:not(.lit)){background:var(--ground);border-radius:.3em;padding:.11em .24em 0;margin:0 -.1em}
+.sq.pat .nt:where(.on:not(.lit)){background:var(--ground)}
 .nt.patd{color:var(--given);font-weight:700;opacity:1}
 .sq.pat .nt{color:var(--amber-ink)}
-.sq.pat .nt.lit{color:var(--given)}
+.sq.pat .nt.lit{color:var(--b-hit-ink)}
 /* What goes: reversed out of a red tile, so it is there to be seen at 11px and is
    still a digit you can read. A stroke through it turned a 6 into an 8. */
 .sq .nt.dead{
   opacity:1;color:var(--b-go-ink);font-weight:700;
-  background:var(--b-go);border-radius:.36em;padding:.11em .24em 0;margin:0 -.1em;box-shadow:none;
+  background:var(--b-go);box-shadow:none;
 }
 /* Your own two marks on a note. A highlight is amber: you are marking the pattern,
    as the coach does when it fills the square, and its key on the pad is the same.
-   Where the note has a chip already, the chip stays and yours is the ring round it. */
+   On the lit digit it stays amber, with the blue as its edge. Where the coach has a chip
+   on the note, that stays and yours is the ring. */
 .nt.hi{opacity:1;font-weight:700}
-.sq .nt.hi:not(.lit):not(.dead):not(.miss){color:var(--amber-ink);background:var(--amber);border-radius:.36em;padding:.11em .24em 0;margin:0 -.1em;box-shadow:none}
-.sq.pat .nt.hi:not(.lit):not(.dead):not(.miss){box-shadow:0 0 0 1.5px var(--amber-ink)}
-.sq .nt.hi:is(.lit,.dead,.miss){outline:.15em solid var(--amber);outline-offset:-.07em}
+.sq .nt.hi:not(.dead):not(.miss){color:var(--amber-ink);background:var(--amber);box-shadow:none}
+.sq .nt.hi.lit:not(.dead):not(.miss){box-shadow:inset 0 0 0 .09em var(--b-hit-edge)}
+.sq.pat .nt.hi:not(.dead):not(.miss){box-shadow:0 0 0 1.5px var(--amber-ink)}
+.sq .nt.hi:is(.dead,.miss){outline:.15em solid var(--amber);outline-offset:-.07em}
 /* Crossed off. A real elimination, since the coach reads notes minus these, but
    drawn rather than deleted, so it can be taken back by crossing it again. Well
    back: it is out of the game until you change your mind. */
@@ -910,13 +926,13 @@ body > div > footer p{max-width:100ch;margin:0}
 .fig[data-state="shown"] .cell.target{--ground:var(--b-tgt)}
 .fig[data-state="shown"] .cell:is(.base,.ring){--ground:var(--b-pat)}
 .fig[data-state="shown"] .cell.alt{--ground:var(--b-alt)}
-.fig[data-state="shown"] .cell:is(.base,.ring,.alt,.target)::before{background:var(--ground)}
+.fig[data-state="shown"] .cell:is(.base,.ring,.alt,.target),.fig[data-state="shown"] .cell:is(.base,.ring,.alt,.target)::before{background:var(--ground)}
 .fig[data-state="shown"] .cell.target:not(.base):not(.ring):not(.alt)::before{background:var(--hatch) center/100% 100% var(--ground)}
-.fig[data-state="shown"] .cell.ring::before{box-shadow:0 0 0 clamp(1.5px,.42cqw,2.6px) var(--given)}
+.fig[data-state="shown"] .cell.ring::before{box-shadow:inset 0 0 0 clamp(2px,.52cqw,3px) var(--given)}
 .fig[data-state="shown"] .cell:is(.base,.ring) .m{color:var(--amber-ink)}
 .fig[data-state="shown"] .cell.alt .m{color:var(--alt-ink)}
 .fig[data-state="shown"] .m.key{font-weight:700}
-.fig[data-state="shown"] .cell .m.kill{color:var(--b-go-ink);background:var(--b-go);font-weight:700;border-radius:.36em;padding:1px .24em;margin:-1px -.1em}
+.fig[data-state="shown"] .cell .m.kill{color:var(--b-go-ink);background:var(--b-go);font-weight:700;border-radius:.2em;padding:1px .2em;margin:-1px -.1em}
 .fig[data-state="shown"] .solo .cell .m.kill{padding:.1em .3em;margin:0}
 .fig[data-state="hidden"] .geo{display:none}
 /* Rows and columns numbered round the edge, so r5c3 in the text can be found
@@ -970,7 +986,7 @@ body > div > footer p{max-width:100ch;margin:0}
 .mini i.d{color:var(--pencil-2)}
 .mini i.p{color:var(--given);font-weight:680}
 /* The tiles, a size down: their squares have no room for an inset. */
-.mini i:is(.b,.a,.r,.x,.xk,.f)::before{content:"";position:absolute;inset:0;border-radius:32%;background:var(--ground)}
+.mini i:is(.b,.a,.r,.x,.xk,.f)::before{content:"";position:absolute;inset:0;border-radius:12%;background:var(--ground)}
 .mini i:is(.b,.r){--ground:var(--b-pat);background:var(--paper);color:var(--amber-ink);font-weight:600}
 .mini i.a{--ground:var(--b-alt);background:var(--paper);color:var(--alt-ink);font-weight:600}
 .mini i:is(.x,.xk){--ground:var(--b-tgt);background:var(--paper)}
@@ -1091,7 +1107,7 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
 .tprog svg{display:block;width:100%;height:100%}
 .tprog .todo{fill:var(--pill)}
 @media (max-width:599px){
-  .tmeta{gap:4px 9px;min-height:42px}
+  .tmeta{gap:4px 9px;min-height:38px}
   .lvl{font-size:22px}
   .tprog{margin:2px auto 8px}
 }
@@ -1188,11 +1204,20 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
    7 is bottom left" is one fact about the pad and the square both. The height of a
    key is a share of what the board's size is measured against. */
 .pads{--key:44px}
-.padrow{display:grid;grid-template-columns:10fr 15.5fr 10fr;gap:0 13px;align-items:end;margin:0}
-.padside{min-width:0}
-/* Which hand does what, said once above each pad rather than inferred from a
-   mode indicator somewhere else. */
-.padcap{margin:0 0 5px;font-size:14px;font-weight:600;line-height:1;color:var(--head);display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:23px}
+:is(.padtop,.padrow){display:grid;grid-template-columns:10fr 15.5fr 10fr;gap:0 13px;align-items:end;margin:0}
+/* The row between the board and the pads. Which hand does what is said once above each
+   pad, rather than inferred from a mode indicator somewhere else, and between the two is
+   somewhere to let go of the squares you have selected. */
+.padtop{padding-bottom:5px}
+.padtop > :last-child{grid-column:3}
+.drop{
+  grid-column:2;grid-row:1;height:23px;min-width:0;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:7px;position:relative;
+  background:var(--glass-2);color:var(--head);border:0;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;line-height:1;white-space:nowrap;
+}
+.drop[hidden]{display:none}
+.drop::after{content:"";position:absolute;inset:-9px -6px -4px}
+.drop i{width:9px;height:9px;flex:none;background:linear-gradient(currentColor,currentColor) 50%/100% 2px no-repeat,linear-gradient(currentColor,currentColor) 50%/2px 100% no-repeat;rotate:45deg}
+.padcap{margin:0;min-width:0;font-size:14px;font-weight:600;line-height:1;color:var(--head);display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:23px}
 .padcap > span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Multi and Two-mark ride with the pad each matters most to. A switch you set once
    and forget, so it is sized to the caption and not to the keys. */
@@ -1249,7 +1274,7 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
 .pad.rubmode .key:not(.out){background:var(--rub-bg);color:var(--rub-ink)}
 /* Held rather than tapped, and iOS answers a long press by selecting the nearest
    words it can. */
-.padrow,.padlabel{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.padtop,.padrow,.padlabel{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 /* What a key does depends on whether a square is selected, so this line is not
    decoration: it is the only thing telling you what the next tap will be. */
 .padlabel{font-size:13.5px;line-height:17px;color:var(--mist);margin:7px 0 0;text-align:center}
@@ -1269,7 +1294,20 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
 .tools .ic{width:18px;height:18px}
 @media (max-width:485px){
   .pads{--key:46px}
-  .padrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px}
+  .padrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 12px}
+  /* Here the board and the pads are the whole screen, and there is no margin to tap: so
+     the row is as tall as a finger, with the switches at its two ends, and with squares
+     selected all of it between them lets go. */
+  .deck{margin-top:6px}
+  .padtop{display:flex;align-items:center;gap:8px;height:42px;padding-bottom:6px}
+  .padcap{flex:1 1 0}
+  .padtop > .padcap:first-child{flex-direction:row-reverse;justify-content:flex-end;gap:9px}
+  .padtop:has(.drop:not([hidden])) .padcap{flex:none}
+  .padtop:has(.drop:not([hidden])) :is(.padcap > span,.padcap:not(:has(.minitog))){display:none}
+  .minitog{height:28px;padding:0 10px}
+  .drop{flex:1 1 0;order:0;height:36px;border-radius:12px;font-size:14.5px}
+  .drop::after{inset:-6px -4px -2px}
+  .drop i{width:11px;height:11px}
   .tools{order:3;grid-column:1 / -1;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:43px;gap:6px}
   .tools .tbtn{grid-column:span 4}
   .tools .undos > .tbtn{grid-column:span 2}
@@ -1771,10 +1809,10 @@ a.game{text-decoration:none}
 .trip[data-step="3"] .cell.unit .marks > :not(.key){opacity:.35}
 .trip:is([data-step="2"],[data-step="3"]) .key{color:var(--given);font-weight:700}
 .trip[data-step="3"] .cell.trio{--ground:var(--b-pat)}
-.trip[data-step="3"] .cell.trio::before{background:var(--ground)}
+.trip[data-step="3"] .cell.trio,.trip[data-step="3"] .cell.trio::before{background:var(--ground)}
 .trip[data-step="3"] .cell.trio .marks,.trip[data-step="3"] .cell.trio .key{color:var(--amber-ink)}
 .trip[data-step="3"] .cell.unit .marks > .kill{opacity:1}
-.fullboard[data-step="3"] .cell .marks > .kill{color:var(--b-go-ink);background:var(--b-go);font-weight:700;border-radius:.36em;padding:1px .24em;margin:-1px -.1em}
+.fullboard[data-step="3"] .cell .marks > .kill{color:var(--b-go-ink);background:var(--b-go);font-weight:700;border-radius:.2em;padding:1px .2em;margin:-1px -.1em}
 @media (max-width:1179px){
   .galsec{grid-template-columns:minmax(0,1fr)}
   .galintro{max-width:66ch}

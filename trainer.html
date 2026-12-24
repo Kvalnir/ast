@@ -100,18 +100,32 @@
        What a key does depends on whether a square is selected, so the hint
        under the pads is not decoration — it is the only thing telling you what
        the next tap will be. -->
+  <div class="padtop">
+    <p class="padcap">
+      <span id="capMark">Cross off</span>
+      <button class="minitog" id="bMulti" aria-pressed="false" title="On: each tap adds a square to the selection. Off: a tap moves it. Dragging across the board selects several either way.">Multi</button>
+    </p>
+    <!-- With squares selected, somewhere to tap to let go of them all, between the board and
+         the pads: on a phone those two are nearly the whole screen. -->
+    <button class="drop" id="bDrop" type="button" hidden><i aria-hidden="true"></i><span id="dropSay">Deselect</span></button>
+    <!-- Two-mark rides with the pen pad for the same reason multi rides with
+         the marking pad: this is the pad whose keys light a digit when
+         nothing is selected, and lighting the two-note squares is the same
+         gesture asked about a shape instead of a digit. The one pattern the
+         digit highlight cannot find is the XY-Wing, and every square in one
+         is a two-mark square; with a digit lit as well, only the two-mark
+         squares holding it stay bright — which is where its wings are. -->
+    <p class="padcap">
+      <span id="capPen">Pen</span>
+      <button class="minitog" id="bTwos" aria-pressed="false" title="On: every square that doesn’t have exactly two notes fades, leaving the squares an XY-Wing is built from. Highlight a digit as well and only the two-mark squares holding it stay bright.">Two-mark</button>
+    </p>
+  </div>
   <div class="padrow">
     <!-- Two keypads, one job each, and the tools between them. One pad that
          changed meaning with a mode was a question you had to answer before
          every press — this way the left hand marks notes and the right hand
          writes digits, and neither can be mistaken for the other. -->
-    <div class="padside">
-      <p class="padcap">
-        <span id="capMark">Cross off</span>
-        <button class="minitog" id="bMulti" aria-pressed="false" title="On: each tap adds a square to the selection. Off: a tap moves it. Dragging across the board selects several either way.">Multi</button>
-      </p>
-      <div class="pad padmark" id="padMark"></div>
-    </div>
+    <div class="pad padmark" id="padMark"></div>
     <!-- While a puzzle is being typed in, Check it, Clear grid and Cancel take
          the places of the tools that act on a position, so the way out of
          typing is beside the keys you are typing with. -->
@@ -137,20 +151,7 @@
       <button class="tbtn" id="bCapClear" hidden>Clear grid</button>
       <button class="tbtn" id="bCapCancel" hidden>Cancel</button>
     </div>
-    <div class="padside">
-      <!-- Two-mark rides with the pen pad for the same reason multi rides with
-           the marking pad: this is the pad whose keys light a digit when
-           nothing is selected, and lighting the two-note squares is the same
-           gesture asked about a shape instead of a digit. The one pattern the
-           digit highlight cannot find is the XY-Wing, and every square in one
-           is a two-mark square; with a digit lit as well, only the two-mark
-           squares holding it stay bright — which is where its wings are. -->
-      <p class="padcap">
-        <span id="capPen">Pen</span>
-        <button class="minitog" id="bTwos" aria-pressed="false" title="On: every square that doesn’t have exactly two notes fades, leaving the squares an XY-Wing is built from. Highlight a digit as well and only the two-mark squares holding it stay bright.">Two-mark</button>
-      </p>
-      <div class="pad padpen" id="padPen"></div>
-    </div>
+    <div class="pad padpen" id="padPen"></div>
   </div>
   <p class="padlabel" id="padHint"></p>
   </div>

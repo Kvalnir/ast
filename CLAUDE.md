@@ -89,10 +89,14 @@ only at the end, so a killed run leaves `bank.json` intact.
   that make a rectangle into one frame.
 - **The look**: README, *The look*. Amber is the pattern and nothing else; buttons and what is selected are ink; what
   goes is a digit on a red tile in a hatched square, never struck through; corners are turned by about a third of the
-  thing's height. One typeface, Rubik. The old ones in `tests/fonts` are for drawing test pictures and no page loads them.
+  thing's height, except inside a square, where there is no room for it. One typeface, Rubik. The old ones in `tests/fonts` are for drawing test pictures and no page loads them.
 - **The board's squares** are even ninths and the gaps between boxes are painted over them (`--gaps` in `site.css`).
-  Never lay the gaps out: `picking()`, the lines and `scan.js` all divide by nine. A finding is a tile (`::before`),
-  a place to look is a wash (the square's own background), and a ring goes outside the tile.
+  Never lay the gaps out: `picking()`, the lines and `scan.js` all divide by nine. A finding is a tile (`::before`) and
+  a place to look is a wash; both fill the square, and only a box's own corners are turned (`--turn`). A ring runs just
+  inside the square's edge, and a note's chip is its ninth of the square, so nothing meets anything else.
+- **Letting go of what is selected**: the bar between the board and the pads (`#bDrop`), on both boards. On a phone the
+  board and the pads are the whole screen, so tapping away from the board isn't something anyone can find. It takes no
+  room of its own: the captions give way to it, and the switches at its two ends stay where they are.
 - **A pattern's sign, and the icons on the buttons**: `tools/signs.py`. A sign is `SudokuSigns.sign(id)` in a script and
   `sign(id)` from `signs.py` in a generator; an icon is `<i class="ic ic-undo">`.
 - **A puzzle as a picture**: `assets/js/prints.js`, which touches nothing on the page. The inks are for each level, on its

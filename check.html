@@ -70,14 +70,18 @@
 
   <!-- The trainer's row: marks on the left, digits on the right, tools between. -->
   <div class="deck pads">
+  <div class="padtop">
+    <p class="padcap">
+      <span id="capMark">Marks</span>
+      <button class="minitog" id="bMulti" aria-pressed="false" title="On: each tap adds a square to the selection. Off: a tap moves it. Dragging across the board selects several either way.">Multi</button>
+    </p>
+    <!-- With squares selected, somewhere to tap to let go of them all, between the board and
+         the pads: on a phone those two are nearly the whole screen. -->
+    <button class="drop" id="bDrop" type="button" hidden><i aria-hidden="true"></i><span id="dropSay">Deselect</span></button>
+    <p class="padcap"><span id="capPen">Pen</span></p>
+  </div>
   <div class="padrow">
-    <div class="padside">
-      <p class="padcap">
-        <span id="capMark">Marks</span>
-        <button class="minitog" id="bMulti" aria-pressed="false" title="On: each tap adds a square to the selection. Off: a tap moves it. Dragging across the board selects several either way.">Multi</button>
-      </p>
-      <div class="pad padmark" id="pad"></div>
-    </div>
+    <div class="pad padmark" id="pad"></div>
     <!-- Paired by kind, as the trainer's six are, and on the same three rows so
          the tools line up with the three rows of keys beside them: the two that
          take something back on top, the two that empty below it, and the worked
@@ -90,10 +94,7 @@
       <button class="tbtn" id="bWipe" title="Empty the whole board">Clear all</button>
       <button class="tbtn wide" id="bDemo" title="Fill in a worked example">Show me one</button>
     </div>
-    <div class="padside">
-      <p class="padcap"><span id="capPen">Pen</span></p>
-      <div class="pad padpen" id="padPen"></div>
-    </div>
+    <div class="pad padpen" id="padPen"></div>
   </div>
   <p class="padlabel" id="padHint">Tap or drag squares, or a number to light it</p>
   <p class="note flash" id="flash" role="status"></p>

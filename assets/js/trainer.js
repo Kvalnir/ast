@@ -2425,10 +2425,12 @@
     $('capMark').textContent =
       S.pencil === 'hi' ? 'Highlight' : S.pencil === 'erase' ? 'Erase' : jots ? 'Notes' : 'Cross off';
     $('capPen').textContent = S.pencil === 'erase' ? 'Erase' : 'Pen';
+    $('bDrop').hidden = !S.sel.length;
+    $('dropSay').textContent = S.sel.length > 1 ? 'Deselect all' : 'Deselect';
     /* Kept short enough to hold one line down to the 320px board floor. The
        height of this line is part of the constant .tplay sizes the board
        against, so a second line here silently costs the board 17px. That is 44
-       characters. The line is also somewhere to tap that is not a square. */
+       characters. */
     $('padHint').textContent = S.capture
       ? (focusing ? 'Importing: tap a square, then its number'
                   : 'Tap the number printed in this square')
@@ -2440,7 +2442,7 @@
           : S.sel.length === 1
             ? S.pencil === 'hi' ? 'Left pad highlights a note, right a digit'
               : 'Left pad: tap ' + (jots ? 'writes a note' : 'crosses off') + ', hold highlights'
-            : 'Left pad ' + (jots ? 'notes' : 'marks') + ' all ' + S.sel.length + '. Tap here to clear';
+            : 'Left pad ' + (jots ? 'notes' : 'marks') + ' all ' + S.sel.length + ' squares';
 
     $('bAutoclear').setAttribute('aria-pressed', S.autoclear);
     $('bHi').setAttribute('aria-pressed', S.pencil === 'hi');
@@ -3173,6 +3175,7 @@
      for a reason, and the next tap in single mode would replace the lot of them
      anyway — leaving them selected only makes the first tap after the switch
      behave differently from every tap after that. */
+  $('bDrop').addEventListener('click', deselect);
   $('bMulti').addEventListener('click', () => {
     S.multi = !S.multi;
     if (!S.multi) { S.sel = []; computeReport(); }

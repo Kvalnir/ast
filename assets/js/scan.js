@@ -649,18 +649,21 @@
     all.forEach(c => { if (!c.digit && !open.some(o => apart(o, c.bg) < 5)) open.push(c.bg); });
     const tint = c => (open.length ? Math.min(...open.map(o => apart(o, c.bg))) : 0);
     const vivid = c => Math.max(...c) - Math.min(...c);
+    const lit = c => c.digit && tint(c) > 34 && vivid(c.bg) > 60 &&
+      digits.every(o => apart(o.bg, c.bg) > 6 || o.digit === c.digit);
     /* An ink is a colour from 60 up, or from less where the printed digits are plainly
-       under it: this site's own are as quiet as 40, beside printed ones of 10 or 25. The
-       plain ones are the printed ones, so there are seventeen of them at least. */
-    const inks = digits.map(c => vivid(c.ink)).sort((a, b) => a - b);
+       under it: this site's own are as quiet as 32, beside printed ones of 10 or 25. The
+       plain ones are the printed ones, so there are seventeen of them at least. A lit
+       one has some of the colour it stands on in its ink, so it isn't asked where the
+       line is, and has further to go to be over it. */
+    const inks = digits.filter(c => !lit(c)).map(c => vivid(c.ink)).sort((a, b) => a - b);
+    const least = 17 - (digits.length - inks.length);
     let cut = 60, gap = 14;
     inks.forEach((v, i) => {
       const step = inks[i + 1] - v;
-      if (i > 15 && v < 34 && step > gap) { gap = step; cut = Math.min(60, v + step / 2); }
+      if (i + 1 >= least && v < 34 && step > gap) { gap = step; cut = Math.min(60, v + step / 2); }
     });
-    const hued = c => vivid(c.ink) > cut;
-    const lit = c => c.digit && tint(c) > 34 && vivid(c.bg) > 60 &&
-      digits.every(o => apart(o.bg, c.bg) > 6 || o.digit === c.digit);
+    const hued = c => vivid(c.ink) > (lit(c) ? Math.max(cut, 28) : cut);
     let given = all.map(c => (!c.digit ? false : lit(c) ? null : tint(c) > 5));
     if (digits.filter(c => tint(c) > 5).length < 17) {
       const both = digits.some(hued) && !digits.every(hued);

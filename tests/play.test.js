@@ -478,3 +478,27 @@ test('drag a finger to pick squares, on both boards', async t => {
     assert.equal(await page.evaluate(() => window.scrollY), 0, 'the page stayed put');
   }
 });
+
+/* On a phone the board and the pads are nearly the whole screen, so there is a place for it. */
+test('the bar under the board lets go of what is selected, and of nothing else', async t => {
+  for (const where of [GAME, 'check.html']) {
+    const page = await visit(t, where, PHONE), bar = page.locator('#bDrop');
+    const picked = () => page.$$eval('.sq.sel', all => all.length);
+    assert.equal(await bar.isVisible(), false, where + ': nothing selected, no bar');
+    await page.tap('#padPen .key:nth-child(3)');
+    const lit = await page.locator('.key.focused').count();
+    const top = () => page.$eval('#board', b => Math.round(b.getBoundingClientRect().top + window.scrollY)), board = await top();
+    for (const cells of [[2], [2, 10, 11]]) {
+      if (cells.length > 1) await page.tap('#bMulti');
+      for (const i of cells) await page.tap('#sq' + i);
+      assert.equal(await picked(), cells.length, where);
+      const b = await bar.boundingBox();
+      assert.ok(b.width >= 140 && b.height >= 36, `${where}: ${b.width} by ${b.height} is too small to hit`);
+      assert.equal(await top(), board, 'and nothing moves for it');
+      await page.touchscreen.tap(b.x + b.width - 3, b.y + b.height / 2);
+      assert.equal(await picked(), 0, where + ': all of them');
+      assert.equal(await bar.isVisible(), false);
+      assert.equal(await page.locator('.key.focused').count(), lit, 'the lit digit stays');
+    }
+  }
+});

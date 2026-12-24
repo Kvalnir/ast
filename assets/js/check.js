@@ -509,7 +509,9 @@
         ? 'Left pad removes a mark, right pad a digit'
         : one !== null
           ? 'Left pad marks, right pad writes the digit'
-          : 'Left pad marks all ' + S.sel.length + '. Tap here to clear';
+          : 'Left pad marks all ' + S.sel.length + ' squares';
+    $('bDrop').hidden = !S.sel.length;
+    $('dropSay').textContent = S.sel.length > 1 ? 'Deselect all' : 'Deselect';
 
     [...chips.children].forEach(b => {
       b.setAttribute('aria-pressed', String(S.id === b.dataset.id));
@@ -588,6 +590,7 @@
      gathered were gathered for a reason, and the next tap in single mode would
      replace the lot of them anyway — leaving them selected only makes the
      first tap after the switch behave differently from every tap after that. */
+  $('bDrop').addEventListener('click', drop);
   $('bMulti').addEventListener('click', () => {
     S.multi = !S.multi;
     if (!S.multi) S.sel = [];

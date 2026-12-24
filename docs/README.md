@@ -412,7 +412,7 @@ they see most of the board. *Highlight row, column and box* in Settings turns it
 row. In the dark theme it was once a colour difference of 0.6 from the first, where 1 is about the
 least anyone can see, so the highlight was on and nobody knew. It is over 5 from both now.
 
-**Two-mark**, beside the right pad's caption, is the same seek asked about a shape rather than a
+**Two-mark**, over the right pad, is the same seek asked about a shape rather than a
 digit: every square not down to exactly two live notes steps back, the way a square that cannot
 hold the lit digit does. It exists for the XY-Wing, the one Advanced pattern the digit highlight
 cannot find — its hinge and both wings are two-mark squares, and scanning for those is the first
@@ -423,11 +423,16 @@ across puzzles, because you switch it on for a hunt and a drill is several hunts
 **A selection is a set.** Drag across the board, with a finger or a mouse, and every square you cross is
 in it. A tap moves it to one square, a tap on a selected square takes that one off and leaves the
 others, and a drag that starts on a selected square carries on from the ones you have. The **multi**
-toggle beside the left pad's caption, or a held <kbd>Shift</kbd> or <kbd>Ctrl</kbd>, makes a tap or a drag
+toggle over the left pad, or a held <kbd>Shift</kbd> or <kbd>Ctrl</kbd>, makes a tap or a drag
 add instead, for squares that aren't next to each other. One-square play still costs one tap, because
 writing a digit with the pads lets go of the selection.
 
-**Tap anywhere else and it's gone**: the hint line under the pads (which says so), the status line, the
+**A bar between the board and the pads lets go of it**: *Deselect*, or *Deselect all*, there only while something
+is selected. On a phone it is as tall as a finger and runs from **multi** to **Two-mark**, in the place of the two
+captions, so nothing moves when it comes. Tapping anywhere else has always done the same, but on a phone the board
+and the pads are the whole screen, and the one place left to tap was a line of small print at the bottom of it.
+
+**Tap anywhere else and it's gone** as well: the hint line under the pads, the status line, the
 margins, the words in the panels. What keeps it is anything you can press, the pads and the gaps between
 their keys, and the report under *Read the board*. <kbd>Esc</kbd> clears it too. With nothing selected, a
 tap away puts out the lit digit. It goes when the finger
@@ -531,10 +536,13 @@ white. The two apps this was compared with each do half of that: News+ has one g
 everything else alone, and Good Sudoku shades the squares that are ruled out. This used to fade the
 ruled-out squares' notes to a quarter, and you couldn't read the ones you were looking past, which are
 half of any pattern. They only step back a little now, and the squares you have selected not at all.
+At night the blue is a light one with dark ink on it (`--b-hit`, `--b-hit-ink`), as a highlight is. It was a darker
+blue with light ink, which is what the notes round it are too, and the lit ones could not be picked out.
 
 **A blue chip means the lit digit, and only that. An amber one is your highlight**: you are marking a pattern,
 and amber is the pattern everywhere on the site. Where the note is also the lit
-digit, or one the coach is pointing at, its chip stays and the highlight is an amber ring round it.
+digit the chip is amber with a blue edge. Where the coach is pointing at it, the coach's chip stays and the highlight
+is an amber ring round it.
 A crossed-off note is pale grey under a soft red stroke: out of the way of the ones still in, and not
 the coach's hard red on a red square.
 
@@ -704,7 +712,7 @@ page. `scan.js` reads it in the browser, in about a tenth of a second, and the p
 - **Printed or yours** goes by colour: the squares with no digit show what an open one looks like, so a
   digit on that colour is yours. Where every square is the same it goes by the ink: yours is in colour. How much
   colour that takes is found from the board, by the widest gap between the plain inks and the rest, because this
-  site's own are quiet ones.
+  site's own are quiet ones. A lit digit is left out of that: some of the colour it stands on is in its ink.
 - **Then the rules check it.** The printed digits have to have one answer. If they don't, the least certain
   are tried as their second likeliest reading; if that fails too, what could be read goes on the board to
   be put right by hand, with the doubtful squares marked. A wrong digit of *yours* is left as it is and said,
@@ -1268,13 +1276,16 @@ One typeface, a handful of flat colours, and corners that are turned. Four thing
   its sign. Whatever is selected, and every button that matters, is ink: dark by day, light by night.
 - **What goes is a digit reversed out of a red tile**, in a hatched square, so it can be told by its shape as well as
   its colour. It used to be struck through, which turns a 6 into an 8 at this size.
-- **Corners are turned by about a third of the thing's own height**, whatever its size.
+- **Corners are turned by about a third of the thing's own height**, whatever its size. Inside a square of the board
+  they aren't: see below.
 
 **The board** is nine equal ninths, because picking, the lines and the screenshot reader all divide by nine. So the
 gaps between the boxes are not laid out: they are painted over the squares in the mat's colour, by one mask
-(`--gaps`), and the squares beside a gap move their digit over by half of it. **A wash** fills a square to its edges
-and says where to look, so a row reads as a row. **A tile** stands inside its square and says something about that
-one. A ring goes round the outside of the tile, so it never touches a note.
+(`--gaps`), and the squares beside a gap move their digit over by half of it. **A wash** says where to look, so a row
+reads as a row. **A tile** says something about one square, and is told from a wash by how strong it is. Both fill the
+square. Tiles used to stand inside it with round corners and room about them, which on a phone took a tenth off each
+side of a square 41 pixels across and pushed its nine notes together. Only the corners of a box are turned now, and a
+ring runs just inside the square's edge. A note's chip is its own ninth of the square, so two side by side never touch.
 
 **Printed digits are heavy and yours are light**, in the mat's colour, so they are told apart by weight first.
 
