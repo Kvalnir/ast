@@ -149,6 +149,7 @@ def page():
     {shell.switch("cheatsheet", "advanced")}
     <h1>Nine patterns, <em>one sheet</em></h1>
     {shell.tabs("On this sheet", [("cards", "Patterns"), ("triggers", "What you see"), ("loop", "When you&rsquo;re stuck"), ("glossary", "Words")])}
+    {shell.paper()}
   </header>
 
   <section class="view" id="cards" data-home data-title="Cheat sheet &mdash; Advanced Sudoku Techniques">
@@ -156,9 +157,12 @@ def page():
     {shell.jump(TECH)}
     <div class="cards">{CARDS}
     </div>
+    <div class="reading">
     <h3 class="sub">Reading the figures</h3>
     {LEGEND}
     <p class="galnote">Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. Each pattern&rsquo;s name opens its full lesson.</p>
+    </div>
+    {shell.paper()}
   </section>
 
   <section class="view cribblock" id="triggers" data-title="What you see, what to try">

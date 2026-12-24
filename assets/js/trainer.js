@@ -1767,11 +1767,11 @@
     $('deck').classList.toggle('done', on || !!S.replay);
     if ($('finish').hidden !== on) return;     // drawn once, when it comes in
     $('finish').hidden = !on;
-    if (!on) return;
+    $('bDigits').hidden = !on;
+    if (!on) { $('turned').hidden = true; return; }
     const level = Ga.nameOf(tierOf(S.puzzle));
     $('fTime').textContent = r ? Ga.clock(r.game.ms) : '';
     const d = drawn(), n = Pr.tally(d);
-    $('fPrint').innerHTML = Pr.picture(tierOf(S.puzzle), d, 'The print of this game');
     $('fKey').innerHTML = [[Pr.PRINTED, n.printed + ' printed'], [0, n.yours + ' yours'], [Pr.COACH, n.coach && n.coach + ' the coach’s']]
       .filter(x => x[1]).map(x => '<li>' + Pr.key(x[0]) + x[1] + '</li>').join('');
     $('fHow').textContent = (r ? (S.puzzle.daily ? dayName(S.puzzle.daily) + ', ' : '') + level : 'A drill, played to the end') + ': ' + took() + '.';
@@ -1797,6 +1797,8 @@
     renderPlay();
     flash('');
     Mo.play($('finish'), 'in');
+    $('turned').innerHTML = Pr.over(tierOf(S.puzzle), d);
+    turnOver(true, d);
     /* The coach can play the last move, and on a phone it is a scroll away. */
     const at = $('finish').getBoundingClientRect();
     if (at.top < 48 || at.top > window.innerHeight - 80) Mo.toTop();
@@ -1808,12 +1810,38 @@
     const r = S.replay;
     return Pr.read(S.puzzle.p, r ? r.log.slice(0, r.at + 1) : S.log, S.grid);
   }
-  function sharePrint() {
-    const level = tierOf(S.puzzle), name = 'sudoku-' + Ga.today().key + '.png';
-    Pr.png(level, drawn(), 1200, document.documentElement.dataset.theme === 'dark' ? 'night' : 'day').then(blob => {
-      const file = new File([blob], name, { type: 'image/png' });
-      giveFile(file, () => flash('Saved as ' + name + '.', 'good'));
-    }, () => flash('The picture couldn’t be made here.', 'warn'));
+  /* The solved board turned over, to the print or back to the digits. `bare` is with
+     the digits showing. The first time it goes a square at a time: what was printed all
+     but at once, and then yours in the order you filled them in, which is the picture
+     being made the way you made it. The last digit lands before any of that. */
+  let bare = false;
+  function turnOver(on, d) {
+    bare = !on;
+    $('turned').hidden = !on;
+    $('bDigits').setAttribute('aria-pressed', String(bare));
+    if (!on) return;
+    const [under, shapes] = $('turned').querySelectorAll('g'), whole = $('turned').querySelector('.whole');
+    if (!d) { Mo.play($('turned'), 'dim'); return; }
+    let beat = 12;
+    d.order.forEach((i, k) => {
+      beat += d.how[i] === Pr.PRINTED ? 0.3 : 0.7;
+      Mo.play(under.children[k], 'dim', beat);
+      Mo.play(shapes.children[k], 'ink', beat);
+    });
+    Mo.play(whole, 'dim', beat + 8);
+  }
+  const ink = () => (document.documentElement.dataset.theme === 'dark' ? 'night' : 'day');
+  function savePicture(made, name) {
+    made.then(blob => giveFile(new File([blob], name, { type: 'image/png' }), () => flash('Saved as ' + name + '.', 'good')),
+      () => flash('The picture couldn’t be made here.', 'warn'));
+  }
+  function sharePrint() { savePicture(Pr.png(tierOf(S.puzzle), drawn(), 1200, ink()), 'sudoku-' + Ga.today().key + '.png'); }
+  /* As large as this screen really is, which on a phone is three times what a page is
+     told. A phone's is upright however it is being held. */
+  function saveWall() {
+    const by = window.devicePixelRatio || 1, size = [window.screen.width, window.screen.height].map(v => Math.round(v * by));
+    if (window.matchMedia('(pointer: coarse)').matches) size.sort((a, b) => a - b);
+    savePicture(Pr.wallpaper(tierOf(S.puzzle), drawn(), ...size, ink()), 'sudoku-wallpaper-' + Ga.today().key + '.png');
   }
   let printed = '';
   function renderPrint() {
@@ -2321,10 +2349,6 @@
       if (gone.length <= 40) gone.forEach(([el, i]) => put(el, 'wash', i));
       if (back.length <= 40) back.forEach(el => put(el, 'wash', 0));
       if (crossed.length <= 24) crossed.forEach((el, k) => put(el, 'strike', k * Math.min(2, 18 / crossed.length)));
-      if (now.solved && !was.solved) {
-        const from = forced.length ? forced[forced.length - 1] : filled.length ? filled[filled.length - 1] : 40;
-        for (let i = 0; i < 81; i++) put(cells[i].el, 'wave', (at.get(from) || 0) + 6 + apart(from, i) * 2.5);
-      }
     }
     if (now.miss && now.miss !== was.miss) {
       now.miss.forEach((i, k) => put(note(i, S.sol[i]), 'place', k * Math.min(3, 18 / now.miss.length)));
@@ -3296,7 +3320,6 @@
   $('bApply').addEventListener('click', applyPick);
   $('bClearHint').addEventListener('click', () => { S.pick = null; S.level = 0; flash(''); render(); });
   $('bNew').addEventListener('click', openSheet);
-  $('bChoose').addEventListener('click', openSheet);
   $('bAnother').addEventListener('click', () => (goneBack() ? openDays(S.puzzle.daily) : deal(S.tier)));
   $('bDays').addEventListener('click', () => openDays());
   $('bLookBack').addEventListener('click', () => { if (S.result) lookBack(S.result.game); });
@@ -3320,6 +3343,9 @@
   $('bNeeds').addEventListener('click', () => { S.told = true; renderFacts(); });
   $('bLink').addEventListener('click', copyLink);
   $('bShare').addEventListener('click', sharePrint);
+  $('bWall').addEventListener('click', saveWall);
+  $('bDigits').addEventListener('click', () => turnOver(bare));
+  $('turned').addEventListener('click', () => turnOver(false));
   $('bSettings').addEventListener('click', () => {
     $('settings').open = true;
     $('settings').scrollIntoView({ block: 'nearest' });

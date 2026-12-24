@@ -145,6 +145,32 @@ test('the page doesn’t jump when a puzzle is finished', async t => {
   assert.ok(Math.abs(await tall() - before) <= 2, `${before} before and ${await tall()} after`);
 });
 
+test('each cheat sheet is one side of paper, A4 or Letter, and light', async t => {
+  for (const where of ['cheatsheet.html', 'master-cheatsheet.html']) {
+    const page = await visit(t, where, { theme: 'dark' });
+    await page.evaluate(() => {
+      window.addEventListener('beforeprint', () => { window.was = [document.documentElement.dataset.theme]; });
+    });
+    for (const format of ['A4', 'Letter']) {
+      const pdf = (await page.pdf({ format })).toString('latin1');
+      assert.equal((pdf.match(/\/Type\s*\/Page[^s]/g) || []).length, 1, `${where} on ${format}`);
+    }
+    assert.deepEqual(await page.evaluate(() => [window.was[0], document.documentElement.dataset.theme]), ['light', 'dark']);
+    /* Nothing on it is cut off or run into: every card is as tall as what it says. */
+    await page.setViewportSize({ width: 735, height: 987 });
+    await page.emulateMedia({ media: 'print' });
+    const m = await page.evaluate(() => {
+      const cards = [...document.querySelectorAll('#cards .card,#cards .reading')].map(c => c.getBoundingClientRect());
+      return { n: cards.length, foot: Math.max(...cards.map(c => c.bottom)), gaps: cards.slice(2).map((c, k) => c.top - cards[k].bottom),
+        small: Math.min(...[...document.querySelectorAll('#cards :is(dd,.guard)')].map(e => parseFloat(getComputedStyle(e).fontSize))) };
+    });
+    assert.equal(m.n, 10);
+    assert.ok(m.foot <= 987, `${where}: it ends at ${m.foot} of 987`);
+    assert.ok(Math.min(...m.gaps) > 4, `${where}: the rows are ${Math.min(...m.gaps)} apart`);
+    assert.ok(m.small >= 10, `${where}: the smallest words are ${m.small}`);
+  }
+});
+
 test('after one visit every page opens with no network', async t => {
   const own = await serve(ROOT), context = await browser().newContext();
   t.after(() => context.close());

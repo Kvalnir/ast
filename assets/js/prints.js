@@ -110,6 +110,18 @@
       '<rect x=' + at + ' rx="9" ' + fill(t => GROUND[t][level], only) + '/>' + paths(level, r, only) + '</svg>';
   }
 
+  /* The same picture to lay over the board itself, a shape on each square, so it is
+     without a margin and in pieces that can arrive one at a time, in the order the
+     squares were filled. Each piece brings the ground of its own square with it, and
+     the ground of the whole board goes over those, or the joins show as hairlines. */
+  function over(level, r) {
+    const at = i => [i % 9 * 10, Math.floor(i / 9) * 10], ground = fill(t => GROUND[t][level]);
+    return '<svg class="print" viewBox="0 0 90 90" aria-hidden="true"><g>' +
+      r.order.map(i => '<rect x="' + at(i)[0] + '" y="' + at(i)[1] + '" width="10" height="10" ' + ground + '/>').join('') + '</g>' +
+      '<rect class="whole" width="90" height="90" ' + ground + '/><g>' +
+      r.order.map(i => '<path ' + fill(t => INK[t][level][r.grid[i]]) + ' d="' + shape(r.how[i], ...at(i)) + '"/>').join('') + '</g></svg>';
+  }
+
   /* The puzzle as a row of 81: the digits on the board in the order they went in,
      each in its ink, and what is still to fill. It stands on the level's mat. */
   function bar(level, r) {
@@ -142,16 +154,24 @@
     yours: r.how.filter(h => typeof h === 'number').length
   });
 
-  /* As a file to share, `px` across: the print on its ground, square to the edges, as it
-     is by 'day' or by 'night'. */
-  function png(level, r, px, only) {
-    const src = picture(level, r, '', only).replace(' rx="9"', '').replace('<svg ', '<svg width="' + px + '" height="' + px + '" ');
+  /* As a file, by 'day' or by 'night': the print on its ground, square to the edges. */
+  const png = (level, r, px, only) => drawn(picture(level, r, '', only).replace(' rx="9"', ''), px, px);
+  /* And at the size of a whole screen. On a phone the print is under where the lock
+     screen has its clock and clear of the buttons at the foot. On anything wider than
+     it is tall it is in the middle. */
+  function wallpaper(level, r, w, h, only) {
+    const tall = h > w, side = Math.round(tall ? w * 0.8 : h * 0.62), x = Math.round((w - side) / 2), y = Math.round(h * (tall ? 0.6 : 0.5) - side / 2);
+    return drawn('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '"><rect width="' + w + '" height="' + h + '" ' + fill(t => GROUND[t][level], only) + '/>' +
+      '<g transform="translate(' + x + ' ' + y + ') scale(' + side / 90 + ')">' + paths(level, r, only) + '</g></svg>', w, h);
+  }
+  function drawn(svg, w, h) {
+    const src = svg.replace('<svg ', '<svg width="' + w + '" height="' + h + '" ');
     return new Promise((yes, no) => {
       const img = new Image();
       img.onload = () => {
         const c = document.createElement('canvas');
-        c.width = c.height = px;
-        c.getContext('2d').drawImage(img, 0, 0, px, px);
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
         c.toBlob(b => (b ? yes(b) : no(new Error('no picture'))), 'image/png');
       };
       img.onerror = () => no(new Error('no picture'));
@@ -159,5 +179,5 @@
     });
   }
 
-  root.SudokuPrints = { GROUND, INK, PRINTED, COACH, read, picture, bar, key, legend, tally, pack, unpack, puzzleOf, png };
+  root.SudokuPrints = { GROUND, INK, PRINTED, COACH, read, picture, over, bar, key, legend, tally, pack, unpack, puzzleOf, png, wallpaper };
 })(typeof window !== 'undefined' ? window : globalThis);

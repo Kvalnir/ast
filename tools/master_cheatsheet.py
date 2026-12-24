@@ -114,6 +114,7 @@ HTML = shell.head("Master cheat sheet &mdash; Advanced Sudoku Techniques",
     {shell.switch("cheatsheet", "master")}
     <h1>Nine more, <em>one sheet</em></h1>
     {shell.tabs("On this sheet", [("cards", "Patterns"), ("triggers", "What you see"), ("loop", "Where they go"), ("glossary", "Words"), ("warning", "Caution")])}
+    {shell.paper()}
   </header>
 
   <section class="view" id="cards" data-home data-title="Master cheat sheet &mdash; Advanced Sudoku Techniques">
@@ -121,9 +122,12 @@ HTML = shell.head("Master cheat sheet &mdash; Advanced Sudoku Techniques",
     {shell.jump([TECH[k] for k in ORDER])}
     <div class="cards">{CARDS}
     </div>
+    <div class="reading">
     <h3 class="sub">Reading the figures</h3>
     {LEGEND}
     <p class="galnote">Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. Each pattern&rsquo;s name opens its full lesson. The <a href="cheatsheet.html">Advanced sheet</a> still comes first, because everything on it still comes first.</p>
+    </div>
+    {shell.paper()}
   </section>
 
   <section class="view cribblock" id="triggers" data-title="What you see, what to try">

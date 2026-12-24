@@ -1186,6 +1186,11 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
   position:absolute;inset:0;z-index:10;display:grid;place-content:center;justify-items:center;gap:18px;
   background:var(--pill);border-radius:3.6%;
 }
+/* The solved board as its print. It covers the edge of the board as well, so that is
+   drawn round it again. */
+.turned{position:absolute;inset:0;z-index:9;border-radius:3.6%;overflow:hidden;cursor:pointer;--edge:color-mix(in srgb,var(--mine) 55%,var(--mat));box-shadow:0 0 0 3px var(--edge)}
+.turned .print{height:100%}
+@media (max-width:485px){.turned{box-shadow:0 0 0 2px var(--edge)}}
 /* A word and a time, large: on the cover, and when it is solved. */
 .bigtime{margin:0;display:grid;gap:3px;justify-items:inherit}
 .bigtime span{font-size:16px;font-weight:500;line-height:1.3;color:var(--mist)}
@@ -1194,34 +1199,27 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
 
 /* ---- solved ----
    In the pads' place, at their size, so that nothing on the page moves and the
-   finished board is still there to look at. */
+   finished board, turned into its print, is still there to look at. */
 .deck{margin-top:10px}
 .deck.done{display:grid}
 .deck.done > *{grid-area:1/1}
 .deck.done .pads{visibility:hidden}
-.finish{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;align-items:center;gap:12px 18px}
+.finish{display:grid;align-content:center;gap:14px}
+.fintop{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 18px}
 .finish .bigtime{display:flex;align-items:baseline;gap:10px}
-.finish .bigtime span{font-size:22px;font-weight:700;line-height:1.1;color:var(--on-mat)}
-.finish .bigtime b{font-size:22px;font-weight:500;letter-spacing:0;color:var(--mat-soft)}
-/* The puzzle's print, on a mat of its own so that it reads as a thing to keep. */
-.finprint{width:clamp(112px,34vw,168px);border-radius:18px;background:var(--pill);padding:5px}
-.finprint svg{display:block;width:100%;height:auto}
-.fin{display:grid;gap:4px;font-size:15px;line-height:1.4;margin-top:7px}
+.finish .bigtime span{font-size:29px;font-weight:700;line-height:1.1;color:var(--on-mat)}
+.finish .bigtime b{font-size:29px;font-weight:500;letter-spacing:0;color:var(--mat-soft)}
+.fin{display:grid;gap:5px;font-size:15.5px;line-height:1.4}
 .fin p{margin:0}
-.finish .coachrow{grid-column:1 / -1}
 /* How it was filled: printed, yours, the coach's. The shapes are the print's own. */
-.finkey{display:flex;flex-wrap:wrap;gap:2px 13px;list-style:none;margin:6px 0 0;padding:0;font-size:14px;line-height:1.3}
+.finkey{display:flex;flex-wrap:wrap;gap:2px 13px;list-style:none;margin:0;padding:0;font-size:14.5px;line-height:1.3}
 .finkey li{display:flex;align-items:center;gap:6px}
 .finkey svg{width:16px;height:16px;flex:none}
 @media (max-width:485px){.finish{padding-top:9px}}   /* clear of the ring round the board */
-/* Beside the print where there is room, and no taller than the pads were. */
+/* Beside a board made small by a short window, no taller than the pads were. */
 @media (min-width:486px) and (max-width:599px),(min-width:600px) and (min-height:481px),(min-width:800px){
-  .finish{grid-template-rows:auto auto;gap:5px 18px;align-content:start}
-  .finprint{grid-row:1 / 3;width:188px;border-radius:21px}
-  .fin{gap:1px;font-size:14px;line-height:1.35;margin-top:4px}
-  .finkey{margin-top:2px}
-  .finish .coachrow{grid-column:2;gap:6px;align-self:end}
-  .finish .tbtn{min-height:38px;padding:0 13px;font-size:14px;border-radius:13px}
+  .finish{gap:12px}
+  .fin{gap:3px;font-size:15px}
 }
 
 /* ---- looking back ----
@@ -1295,6 +1293,7 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
 /* Taller to the finger: up into the gap under the board, and no further down than
    the top of the keys. */
 .minitog::after{content:"";position:absolute;inset:-9px -4px -4px}
+.tmeta .minitog{height:30px;padding:0 11px;font-size:13.5px;border-radius:10px}
 .minitog[aria-pressed="true"]{background:var(--sel-bg);border-color:var(--sel-bg);color:var(--sel-ink)}
 .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:var(--key);gap:var(--pg);margin:0}
 /* Scoped to .pad on purpose. `key` is not a unique name: index.html marks the
@@ -1754,7 +1753,6 @@ a.game{text-decoration:none}
   .pads{--key:clamp(40px,calc((100dvh - 206px)/3),50px)}
   .padlabel{margin-top:5px}
   .finish{padding-top:0}
-  .finprint{width:150px}
 }
 @media (max-height:480px) and (min-width:600px) and (max-width:799px){
   .pads{--key:clamp(34px,calc((100dvh - 272px)/3),46px);--pg:5px}
@@ -1765,7 +1763,6 @@ a.game{text-decoration:none}
   .padtop{height:34px;padding-bottom:4px}
   .drop{height:28px;top:0}
   .tools{grid-auto-rows:33px}
-  .finprint{width:112px}
 }
 
 /* ---- wide screens: board and coach side by side ----------------------------
@@ -2131,6 +2128,72 @@ a.game{text-decoration:none}
 }
 
 /* ============================================================
+   On paper
+
+   The cheat sheets are what gets printed, so each is one side of A4 or Letter: nine
+   cards two across, and the tenth place is how to read them. What a card says on paper
+   is what to do and how it goes wrong. Everything else on the site prints as what it is
+   with the buttons and the way round the site left off, and on the Play page that is the
+   board. theme.js has it light by then. Browsers leave backgrounds off paper unless told
+   not to, and here the backgrounds are what the figures say.
+   ============================================================ */
+.toprint{margin-top:14px}
+.cribhead .toprint{margin:0;min-height:38px;padding:0 14px;font-size:14.5px;border-radius:13px}
+@media (max-width:900px){.cribhead .toprint{display:none}}
+@media (min-width:901px){.view > .toprint{display:none}}
+@page{size:auto;margin:9mm}
+@media print{
+  *,*::before,*::after{animation:none!important;transition:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{background:none;font-size:14px}
+  .sitebar,footer,.rail,.strip,.tabs,.viewswitch,.jump,.toprint,.pwabar,.viewfoot,.quiz,.reveal,.galall,.button,.tbtn,dialog{display:none!important}
+  .wrap,.crib,.gal,.trainer{max-width:none;margin:0;padding:0}
+  :is(.card,.fig,.pcard,.minicase,.spot,.fullboard,.legend,figure,tr,li){break-inside:avoid}
+  :is(h1,h2,h3){break-after:avoid}
+  a{color:inherit;text-decoration:none}
+
+  /* The sheet. It is as tall as a Letter page has room for inside its margins, which is
+     the shorter of the two, and the rows share out what they don't need. */
+  .cribhead{display:flex;justify-content:space-between;align-items:baseline;padding:0 0 9px;gap:0}
+  .cribhead h1{font-size:23px;line-height:1.1}
+  .cribhead::after{content:"kvalnir.github.io/ast";font-size:12px;color:var(--mist)}
+  .crib .view:not([hidden]){padding-top:0}
+  #cards:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px;align-content:space-between;height:249mm}
+  #cards .cards{display:contents}
+  #cards :is(.eyebrow,.what,.because,.galnote,.sr-only){display:none}
+  #cards :is(.card,.card.mcard){
+    --gcell:14px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"fig head" "fig kv" "fig cap" "guard guard";grid-template-rows:auto auto 1fr auto;
+    gap:0 13px;padding:7px 0 0;border-radius:0;background:none;border-top:1px solid var(--line-ctl);
+  }
+  #cards .cardfig{display:contents}
+  #cards .miniwrap{grid-area:fig;align-self:start;padding:3px;margin:0}
+  #cards .figcap{grid-area:cap;align-self:end;max-width:none;text-wrap:balance;font-size:9.5px;line-height:1.3;margin:0}
+  #cards .cardhead{display:flex;align-items:center;gap:7px;margin:0 0 4px}
+  #cards .cardhead .sign{width:20px;height:20px;border-radius:6px}
+  #cards .cardhead h2{font-size:14.5px;line-height:1.1}
+  #cards .kv{display:block;grid-area:kv}
+  #cards :is(.kv,.guard){font-size:10.8px;line-height:1.3;color:var(--text)}
+  #cards .kv div{margin:0 0 4px}
+  #cards :is(dt,dd,.guard span){display:inline;margin:0}
+  #cards :is(dt,.guard span)::after{content:". "}
+  #cards .guard{margin:5px 0 0}
+  /* The master cards have more to say. */
+  #cards .card.mcard{--gcell:12.6px}
+  #cards .mcard :is(.kv,.guard){font-size:10px;line-height:1.3}
+  #cards .reading{border-top:1px solid var(--line-ctl);padding-top:7px}
+  #cards .reading .sub{font-size:14.5px;line-height:1.1;margin:0 0 6px}
+  #cards .legend{grid-template-columns:1fr;gap:4px;padding:0;background:none;border-radius:0}
+  #cards .legend p{font-size:10.5px;line-height:1.25;gap:9px}
+  #cards .swatch{width:17px;height:17px;border-radius:4px;font-size:10px}
+  #cards .swatch.k::after{width:11px;height:13px}
+  #cards .swatch.l::after{width:17px;height:3px}
+
+  /* The Play page: the board, and nothing round it. */
+  .trainer main > :not(.tgrid),.tside,.tplay > :not(.boardwrap),.boardwrap .cover{display:none!important}
+  .trainer .tgrid,.trainer .tplay{display:block;position:static;padding:0;background:none}
+  .trainer .boardwrap{width:150mm;margin:0 auto}
+}
+
+/* ============================================================
    Motion
 
    Everything on the site that moves gets its look and its timing here, and
@@ -2173,7 +2236,8 @@ a.game{text-decoration:none}
 @keyframes fx-strike{from{clip-path:inset(-1em 100% -1em 0)}to{clip-path:inset(-1em 0)}}
 @keyframes fx-refuse{20%{translate:-3px}40%{translate:3px}60%{translate:-2px}80%{translate:1px}}
 @keyframes fx-press{35%{scale:.92}}
-@keyframes fx-wave{35%{background-color:var(--b-hit)}}
+/* A digit turning into its shape on the print: out from the middle of the square. */
+@keyframes fx-ink{from{opacity:0;scale:.25}}
 /* Solid connectors only: they carry pathLength="1", so one dash is the whole
    line however long it is. Just over 1 to start, because a dash that ends
    exactly at the line's first point still paints its round cap there. */
@@ -2186,7 +2250,8 @@ a.game{text-decoration:none}
 [data-fx="place"]{animation:fx-place var(--t3) var(--ease) calc((var(--at,0) + var(--i,0))*var(--step)) backwards}
 [data-fx="refuse"]{animation:fx-refuse var(--t3) linear}
 [data-fx="press"]{animation:fx-press var(--t2) var(--ease)}
-[data-fx="wave"]::before{animation:fx-wave var(--t4) var(--ease) calc(var(--i,0)*var(--step))}
+[data-fx="dim"]{animation:fx-dim var(--t2) linear calc(var(--i,0)*var(--step)) backwards}
+[data-fx="ink"]{transform-box:fill-box;transform-origin:50% 50%;animation:fx-ink var(--t3) var(--ease) calc(var(--i,0)*var(--step)) backwards}
 /* A wrong digit: it lands, and only then is it judged, which is the order the
    app does it in and the reason its notes are already gone. */
 [data-fx="wrong"]{

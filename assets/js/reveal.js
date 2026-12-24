@@ -23,6 +23,12 @@
     });
   });
 
+  /* The cheat sheets, on paper. */
+  all('[data-paper]').forEach(b => {
+    b.hidden = typeof window.print !== 'function';
+    b.addEventListener('click', () => window.print());
+  });
+
   /* The galleries: one figure at a time, or the nine of a section together. The
      section's button says what it will do next, however the figures got to the
      state they are in. */

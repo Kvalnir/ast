@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v109';  // v109: Day by day: every daily puzzle on a calendar, as its print, and the missed ones to play
+const VERSION = 'v110';  // v110: the solved board turns into its print, wallpaper, and the cheat sheets on one side of paper
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

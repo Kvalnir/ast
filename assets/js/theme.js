@@ -76,6 +76,9 @@
   if (dark && dark.addEventListener) dark.addEventListener('change', apply);
   /* Another tab changed it, or this page came back out of the history cache. */
   root.addEventListener('storage', e => { if (e.key === KEY) { choice = stored(); apply(); } });
+  /* Paper is white, whatever the screen is. */
+  root.addEventListener('beforeprint', () => doc.documentElement.setAttribute('data-theme', 'light'));
+  root.addEventListener('afterprint', apply);
   root.addEventListener('pageshow', e => { if (e.persisted) { choice = stored(); apply(); } });
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', build);
   else build();

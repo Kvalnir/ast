@@ -334,7 +334,11 @@ five minutes with nothing pressed. Press it, or <kbd>P</kbd>, to pause: the boar
 clock you can stop with the grid in view times nothing. It is off for a drill or a round of Name it,
 and *Show the clock* puts it away for good.
 
-**Finishing puts a card where the pads were**: the puzzle as a print, the time, the hints and mistakes, how
+**Finishing turns the board into its print**, a square at a time: what was printed, and then yours in the order
+you filled them in, so the picture is made the way you made it. It lies over the board exactly, a shape on each
+square (`over()` in `prints.js`, `turnOver()` in `trainer.js`), and **Digits** above it, or a press on it, turns it back.
+
+**Where the pads were is a card**: the time, the hints and mistakes, how
 it compares with your best and your average, what the puzzle needed, and another at the same level. It takes the pads'
 own room so the page doesn't jump, and can grow past it on a phone when there is a lot to say.
 
@@ -343,7 +347,8 @@ square a shape that says who filled it. A printed digit is a rounded square, one
 coach played a dot. The drop's point turns a quarter with each quarter of the game, so two people who
 solve the same puzzle in a different order make different pictures. *Your print so far* is beside the board
 as you play, the row of 81 above the board is the same inks in the order they went in, and *Share the
-print* on the finished card makes a file of it. Under the print on the page is what to read it by, `legend()`: that
+print* on the finished card makes a file of it, and *Wallpaper* one the size of the whole screen, with the print
+under where a phone's lock screen has its clock. Under the print on the page is what to read it by, `legend()`: that
 level's nine inks with their digits, and what each shape says. A print says nothing about the answer that the board doesn't
 already show. It is pale by day and deep by night, like the board it came off, and a file you share is
 whichever of the two you were looking at.
@@ -871,6 +876,13 @@ theirs, because their names tell you less, and fold away the argument for why ea
 **Uniqueness is a footnote, not a card** — see the note in the last lesson, linked from the
 glossary. The reasoning is in *Notes on scope* below.
 
+**On paper each is one side**, of A4 or of Letter: **Print it**, or the browser's own way. Nine cards two across,
+with how to read them in the tenth place, and only what a card is for: the figure, what to look for, what to cross
+off, where it goes wrong. It is as tall as the shorter of the two pages (`height:249mm`, the *On paper* section of
+`site.css`) and the rows share out what is left over, so a card that gets longer has about 30px to do it in before
+`layout.test.js` says so. `theme.js` puts the page in its light colours while it prints. Any other view prints as
+itself without the buttons and the bar, and the Play page prints the board.
+
 ## The gallery
 
 **One position per technique is enough to teach the idea and useless for training the eye.** The
@@ -1202,10 +1214,10 @@ SEED=9 PRESSES=200 node --test rules.test.js   # other presses, and more of them
 | `engine.test.js` | the bank, solved by the coach with every step checked; the check board's audits against what the coach finds; the lessons' boards; merging two copies; the Practise pages' figures, drawn as the page's own are and still true after the swaps |
 | `days.test.js` | a missed day played to the end and put in its place, what counts towards the days in a row, two calendars joined, and how far back it goes |
 | `practise.test.js` | a round of ten, the score and where it is kept, the mixed round, that a figure gives nothing away before its answer, and the page with no scripts |
-| `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on the left pad, two highlighted crossing off the rest and how far that goes, a slip put right, Check my notes, Fix the board, Autofill, Catch me up, Restart, the coach, coming back, looking back, copies, and picking squares by touch |
+| `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on the left pad, two highlighted crossing off the rest and how far that goes, a slip put right, Check my notes, Fix the board, Autofill, Catch me up, Restart, the coach, coming back, looking back, copies, the print over the solved board, the wallpaper, and picking squares by touch |
 | `rules.test.js` | the board against a second reading of its rules, on random presses: every square after each one, the left pad's keys before it, Undo, Redo and coming back |
 | `shot.test.js` | boards read out of pictures, drawn by the test in three styles, and this site's own: plain, marked up, in every level's colours, as Windows draws it, and with a hint drawn on it |
-| `layout.test.js` | the measured sizes, the room the keys have on a phone, a phone on its side, the marks in the small figures, nothing wider than the screen, and every page with no network |
+| `layout.test.js` | the measured sizes, the room the keys have on a phone, a phone on its side, the marks in the small figures, the cheat sheets on one side of paper, nothing wider than the screen, and every page with no network |
 
 Nothing runs them by itself. `.github/workflows/test.yml` can, on a machine of GitHub's, but only when you press
 **Run workflow** on the Actions tab, because every run there takes about a minute of the account's Actions
@@ -1457,6 +1469,8 @@ own.
   every square.
 - **`.sq` only ever changes its background colour.** Opacity or a transform on it would make it a
   stacking context, and its notes would drop under the connector lines. Move the digit or the note.
+- **The solved board** is two effects: a square's ground comes in (`dim`) as its shape grows out of the middle
+  of it (`ink`), `--i` being its turn. The digits under it stay where they are.
 - **Nothing on or above the board changes height**, for the reasons under the layout constants.
 - **A hint shows no more than the rung you asked for.** `score()` in `motion.js` puts the squares,
   lines and struck notes in the order you would find them, for the trainer and the check board both.

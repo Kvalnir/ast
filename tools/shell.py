@@ -200,6 +200,12 @@ def hero(level):
     return '<figure class="heroprint">%s</figure>' % json.load(open("./heroes.json"))[level]
 
 
+def paper():
+    """The way to the printed sheet: site.css says how one page of it is laid out, and
+       reveal.js puts the button there, as it does nothing without scripts."""
+    return '<button class="tbtn toprint" type="button" data-paper hidden>Print it</button>'
+
+
 def legend(rows):
     """What the colours mean: [(swatch class, words), ...]. The swatches are in
        site.css, each the thing itself at the size of a square."""

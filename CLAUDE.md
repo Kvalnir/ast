@@ -129,6 +129,8 @@ only at the end, so a killed run leaves `bank.json` intact.
   back is `--pencil-2`, never opacity, and one crossed off is `--b-off`. `assets/js/theme.js` picks the theme and repeats the bar
   colour for `theme-color` and the iOS status-bar style; each page head loads it before the
   stylesheet, after both metas.
+- **On paper**: the *On paper* section of `site.css`. A cheat sheet is one side of A4 or Letter and its rows are counted, so
+  after making a card longer run `layout.test.js`. `theme.js` has it light while it prints.
 - **Motion**: durations, curve and effects are the Motion section at the foot of `site.css`; what
   plays and when is `assets/js/motion.js`. Nothing else holds a duration or a keyframe. Never put
   opacity or a transform on `.sq` (its notes drop under the connector lines). `tier.js` loads right
@@ -166,7 +168,8 @@ to stay stuck to the end. Change the bar's height, the page's bottom padding or 
 check the mat's top after scrolling to the end of the page (it should be 58px at a 900px
 window).
 
-The finished card sits in the pads' own grid area (`.deck.done`), so the page doesn't jump when a
+The solved board is covered by its print (`#turned`, `turnOver()` in `trainer.js`), a shape on each square: the squares are
+even ninths there too. The finished card sits in the pads' own grid area (`.deck.done`), so the page doesn't jump when a
 puzzle is solved. It is allowed to be taller than the pads on a phone and must not be shorter.
 
 The six generated pages show **one view at a time**: `<section class="view" id data-title>`, chosen

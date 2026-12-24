@@ -744,3 +744,41 @@ test('the bar under the board lets go of what is selected, and of nothing else',
     }
   }
 });
+
+test('the solved board is its print, a shape on each square, and turns back to the digits', async t => {
+  const page = await visit(t, GAME, PHONE);
+  assert.equal(await page.isVisible('#bDigits'), false, 'not while there is a puzzle to do');
+  await solve(page);
+  assert.equal(await page.isVisible('#turned'), true);
+  const m = await page.evaluate(() => {
+    const b = document.getElementById('board').getBoundingClientRect(), svg = document.querySelector('#turned svg').getBoundingClientRect();
+    const shapes = [...document.querySelectorAll('#turned path')].map(p => p.getBoundingClientRect());
+    /* Every square has one shape inside it. */
+    const inside = [...document.querySelectorAll('#board .sq')].map(q => q.getBoundingClientRect())
+      .map(q => shapes.filter(r => r.left > q.left - 1 && r.right < q.right + 1 && r.top > q.top - 1 && r.bottom < q.bottom + 1).length);
+    return { off: Math.max(...['left', 'top', 'right', 'bottom'].map(k => Math.abs(b[k] - svg[k]))), one: inside.every(n => n === 1) };
+  });
+  assert.ok(m.off < 1, `it is ${m.off} away from the board`);
+  assert.equal(m.one, true);
+  await page.click('#bDigits');
+  assert.equal(await page.isVisible('#turned'), false);
+  assert.equal(await page.getAttribute('#bDigits', 'aria-pressed'), 'true');
+  assert.equal(await digits(page), ANSWER);
+  await page.click('#bDigits');
+  assert.equal(await page.isVisible('#turned'), true);
+  /* And it is gone the moment there is something else on the board. */
+  await page.click('#bLookBack');
+  assert.equal(await page.isVisible('#turned'), false);
+  assert.equal(await page.isVisible('#bDigits'), false);
+});
+
+test('the wallpaper is the size of the screen, upright on a phone', async t => {
+  for (const [screen, touch, want] of [[{ width: 402, height: 874 }, true, [1206, 2622]], [{ width: 874, height: 402 }, true, [1206, 2622]], [{ width: 640, height: 400 }, false, [1920, 1200]]]) {
+    const page = await visit(t, GAME, { ...PHONE, viewport: screen, screen, hasTouch: touch, isMobile: touch, deviceScaleFactor: 3 });
+    await solve(page);
+    const [file] = await Promise.all([page.waitForEvent('download'), page.click('#bWall')]);
+    assert.match(file.suggestedFilename(), /^sudoku-wallpaper-.*\.png$/);
+    const png = require('fs').readFileSync(await file.path());
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], want);
+  }
+});

@@ -61,6 +61,7 @@
     <span class="lvl" id="mLevel">—</span>
     <span class="tag" id="mNote" hidden></span>
     <button class="clock" id="bPause" type="button" title="Pause, and cover the board (P)"><i class="ic ic-pause" id="mClockIcon" aria-hidden="true"></i><span id="mClock">0:00</span></button>
+    <button class="minitog" id="bDigits" type="button" aria-pressed="false" title="The digits, or the print they made" hidden>Digits</button>
     <span class="tprog-n" id="mProg">— of 81</span>
     <button class="tbtn go" id="bNew" type="button" aria-haspopup="dialog"><i class="ic ic-newgame" aria-hidden="true"></i>New game</button>
   </div>
@@ -79,6 +80,8 @@
       <svg class="grid2" id="gridlines" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"></svg>
     </div>
     <svg class="geo2" id="geo" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <!-- The solved board as its print, in the same place: trainer.js, turnOver(). -->
+    <div class="turned" id="turned" hidden></div>
     <!-- Over the board while the clock is stopped, so that a pause is not a
          free look at it. -->
     <div class="cover" id="cover" hidden>
@@ -153,21 +156,20 @@
   </div>
 
   <section class="finish" id="finish" aria-label="Solved" hidden>
-    <div class="finprint" id="fPrint"></div>
-    <div>
+    <div class="fintop">
       <p class="bigtime"><span id="fHead">Solved</span><b id="fTime"></b></p>
       <ul class="finkey" id="fKey"></ul>
-      <div class="fin">
-        <p id="fHow"></p>
-        <p id="fSay"></p>
-        <p id="fNeeds"></p>
-      </div>
+    </div>
+    <div class="fin">
+      <p id="fHow"></p>
+      <p id="fSay"></p>
+      <p id="fNeeds"></p>
     </div>
     <div class="coachrow">
       <button class="tbtn go" id="bAnother" type="button">New game</button>
       <button class="tbtn" id="bLookBack" type="button" hidden>Look back</button>
       <button class="tbtn" id="bShare" type="button"><i class="ic ic-share" aria-hidden="true"></i>Share the print</button>
-      <button class="tbtn" id="bChoose" type="button" aria-haspopup="dialog">Choose a game</button>
+      <button class="tbtn" id="bWall" type="button">Wallpaper</button>
       <button class="tbtn" id="bShelf2" type="button" hidden>Back to my puzzle</button>
     </div>
   </section>
