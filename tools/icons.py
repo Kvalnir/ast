@@ -3,7 +3,7 @@
 Run from this directory:  python3 icons.py
 
 The mark is a box of a board, seen as four bars that go round a filled square. Each
-bar is two squares long, white ones along the rows and pale blue ones down the
+bar is two squares long, off-white ones along the rows and pale blue ones down the
 columns, and the square they turn about is the amber one: the one you are looking
 for. Everything has the corners the rest of the site has.
 
@@ -18,7 +18,8 @@ shows icon.svg itself.
 
 from PIL import Image, ImageDraw
 
-GROUND, ACROSS, DOWN, AMBER = "#1747B5", "#FFFFFF", "#8CC0F2", "#F7C52E"
+# The dark board's: the lessons' mat at night in site.css, its ink, --b-sel and --amber.
+GROUND, ACROSS, DOWN, AMBER = "#1B2A50", "#F1EEE6", "#93ABD8", "#DDB04A"
 SIDE, TURN = 60, 18                       # the tile, and how round its corners are
 
 # x, y, width, height, corner, colour

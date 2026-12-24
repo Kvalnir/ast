@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v95';  // v95: calmer colours: pale by day and deep by night, on every page and in the prints
+const VERSION = 'v96';  // v96: the app's icon in the new colours
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

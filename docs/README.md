@@ -1283,7 +1283,8 @@ different heights, a rectangle with something wrong at one corner. It stands bes
 is, in the contents, on the coach's chips and on the cheat sheet, so the two are learned together. The signs and the
 icons on the buttons are in `tools/signs.py`, which says how they are drawn.
 
-**The app's icon is a box of a board**, four bars going round the square you are looking for. `tools/icons.py`.
+**The app's icon is a box of a board**, four bars going round the square you are looking for, in the
+dark board's navy whatever the theme. `tools/icons.py`.
 
 The typeface is Rubik, for everything. The four the site had before are in `tests/fonts`, where the screenshot tests
 draw their boards with them.
