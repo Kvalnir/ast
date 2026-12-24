@@ -478,6 +478,13 @@ test('every note of the lit digit is one colour, highlighted or not, and no high
     assert.deepEqual(lit, await fills('.sq.hit'), theme + ': one colour, and the squares’ too');
     assert.notEqual(lit[0], amber);
     assert.ok(!(await fills('.nt.hi')).includes(amber), theme + ': the others go quiet');
+    /* At night the squares it can go in were a shade off the ones it can't, and nobody could see which was which. */
+    const [open, cold] = [await fills('.sq:not(.cold):not(.hit)'), await fills('.sq.cold')].map(f => {
+      assert.equal(f.length, 1, theme);
+      const [r, g, b] = f[0].match(/\d+/g).map(v => (v / 255) ** 2.2);
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    });
+    assert.ok((open + 0.05) / (cold + 0.05) > (theme === 'dark' ? 2 : 1.25), theme + ': where it can go stands out');
     await page.click('#padPen .key:nth-child(2)');
     assert.deepEqual(await fills('.nt.hi'), [amber], theme + ': and come back');
   }

@@ -532,12 +532,16 @@ on to fill because of a digit stays, and Undo is what takes that back.
 
 **A lit digit sorts the squares by colour, not by fading the ink.** Its own squares and its chips among
 the notes are one blue, the squares it can't go in turn grey, and the ones it can still go in stay
-white. The two apps this was compared with each do half of that: News+ has one green and leaves
+white. At night, where there is no white to stay, the ones it can go in come up light (`--b-open`) and the rest go
+dark, and the notes in the light ones are lighter to match. For the first weeks of the dark board they were a shade
+apart, 1.2 to 1, and the same board that could be scanned by day had to be read by night. It is 2.2 now. This
+outranks the tint on your row, column and box. The two apps this was compared with each do half of that: News+ has one green and leaves
 everything else alone, and Good Sudoku shades the squares that are ruled out. This used to fade the
 ruled-out squares' notes to a quarter, and you couldn't read the ones you were looking past, which are
 half of any pattern. They only step back a little now, and the squares you have selected not at all.
 At night the blue is a light one with dark ink on it (`--b-hit`, `--b-hit-ink`), as a highlight is. It was a darker
-blue with light ink, which is what the notes round it are too, and the lit ones could not be picked out.
+blue with light ink, which is what the notes round it are too, and the lit ones could not be picked out. It is the
+same blue as by day.
 
 **A blue chip means the lit digit, and every one of the lit digit has it. An amber one is your highlight**: you are
 marking a pattern, and amber is the pattern everywhere on the site. The two are not equals, because a lit digit is

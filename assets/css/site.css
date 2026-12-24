@@ -81,7 +81,8 @@
   --b-wash:#EFF1F4;     /* the row, column or box to look along */
   --b-unit:#DFE7F2;
   --b-peer:#EEEDEA;
-  --b-cold:#E2E1DD;     /* a square the lit digit can't go in */
+  --b-cold:#E2E1DD;     /* a square the lit digit can't go in, */
+  --b-open:#FDFCF9;     /* and one it can */
   --b-hit:#A6C4F0;      /* the lit digit, */
   --b-hit-ink:#22283A;  /* and what is written on it */
   --b-hi-back:#F3E3BC;  /* a highlight, while some other digit is lit */
@@ -192,11 +193,12 @@
   --b-unit:#2D364A;
   --b-peer:#2D3038;
   --b-cold:#14161B;
-  --b-hit:#93ABD8;
+  --b-open:#465062;
+  --b-hit:#A6C4F0;
   --b-hit-ink:#1D2230;
-  --b-hi-back:#4B4029;
+  --b-hi-back:#5A4B2C;
   --b-sel:#F1EEE6;
-  --b-sel-fill:#2C3447;
+  --b-sel-fill:#3F4D72;
   --b-off:#83868F;
   --b-off-line:#A0685A;
   --b-bad-line:#6E4238;
@@ -212,7 +214,7 @@
   --sg-h:#8A8D98;
   --sg-b:#14161B;
   --key-bg:#23262E;
-  --key-lit-bg:#93ABD8;
+  --key-lit-bg:#A6C4F0;
   --key-lit-ink:#1D2230;
   --rub-bg:#3E2A26;
   --rub-ink:#EBB9AC;
@@ -251,6 +253,8 @@ body[data-tier="master"]{--tier-fill:var(--master-fill);--accent-text:var(--mast
   --sg-k:var(--on-mat);--sg-h:color-mix(in srgb,var(--on-mat) 50%,var(--mat));--sg-b:var(--mat);
   --b-hit-mine:#1F4290;
 }
+/* At night these two squares are lighter than the rest, so what is in them is too. */
+:root[data-theme="dark"] :is(.board.seek .sq:not(.cold),.sq.sel.last){--pencil:#D8DAE0;--b-off:#A6A9B2;--b-off-line:#D0917F}
 :root[data-theme="dark"] .mat{--good:var(--on-mat);--bad:var(--on-mat);--b-hit-mine:#172C63}
 
 *{box-sizing:border-box}
@@ -753,9 +757,11 @@ body > div > footer p{max-width:100ch;margin:0}
 /* The row, column and box of the square you are on. */
 .sq.peer{background:var(--b-peer);--ground:var(--b-peer)}
 /* A digit lit, or Two-mark on: the squares it rules out go grey and the ones it
-   can still go in stay white. That is most of the answer to "where can this go"
-   before a single note is read. */
+   can still go in stay white, or at night go dark and come up light. That is most of
+   the answer to "where can this go" before a single note is read, so it outranks the
+   row, column and box. */
 .sq.cold{background:var(--b-cold);--ground:var(--b-cold)}
+:where(.board.seek) .sq:not(.cold){background:var(--b-open);--ground:var(--b-open)}
 /* "Look at this row": the coach's second hint, and the one colour on the board
    you have to find rather than merely read. */
 .sq.unit{background:var(--b-unit);--ground:var(--b-unit)}
@@ -873,7 +879,7 @@ body > div > footer p{max-width:100ch;margin:0}
 /* Not on what outranks it: the coach's harder dim (.solo), a note the coach is
    pointing at (patd, dead, miss), one you highlighted, one already crossed off,
    and anything in the squares you have selected. */
-.board.seek:not(.solo) .sq.cold:not(.sel) .nt.on:not(.patd):not(.dead):not(.miss):not(.hi):not(.xoff){opacity:.85}
+.board.seek:not(.solo) .sq.cold:not(.sel) .nt.on:not(.patd):not(.dead):not(.miss):not(.hi):not(.xoff){opacity:.9}
 
 /* ---- the lines over a board ----
    A rectangle is a frame round the outside of its four squares, which crosses no
