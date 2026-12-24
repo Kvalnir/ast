@@ -455,7 +455,7 @@
     const place = (x, y) => Math.min(2, Math.max(0, Math.floor((y - Y0) / ch * 3))) * 3 + Math.min(2, Math.max(0, Math.floor((x - X0) / cw * 3))) + 1;
     const good = q => q.sure * (1 - q.junk), drawn = [];
     blobs(img, x0, y0, x1, y1, g.c, cw * 0.3).forEach(b => {
-      const chip = (b.h >= ch * 0.42 || b.w >= cw * 0.42) && good(glyph(b)) < 0.6 && takeChip(img, b, cw, ch);
+      const chip = (b.h >= ch * 0.42 || b.w >= cw * 0.42) && takeChip(img, b, cw, ch);
       if (!chip) { drawn.push(b); return; }
       out.notes.push(Object.assign({ slot: place(chip.x, chip.y), peak: chip.on.peak, struck: struck(img, chip.on, chip.fill), lit: true }, glyph(chip.on)));
       drawn.push(...chip.rest);
@@ -658,10 +658,10 @@
        line is, and has further to go to be over it. */
     const inks = digits.filter(c => !lit(c)).map(c => vivid(c.ink)).sort((a, b) => a - b);
     const least = 17 - (digits.length - inks.length);
-    let cut = 60, gap = 14;
+    let cut = 60, gap = 10;
     inks.forEach((v, i) => {
       const step = inks[i + 1] - v;
-      if (i + 1 >= least && v < 34 && step > gap) { gap = step; cut = Math.min(60, v + step / 2); }
+      if (i + 1 >= least && v < 34 && v + step > 30 && step > gap) { gap = step; cut = Math.min(60, v + step / 2); }
     });
     const hued = c => vivid(c.ink) > (lit(c) ? Math.max(cut, 28) : cut);
     let given = all.map(c => (!c.digit ? false : lit(c) ? null : tint(c) > 5));

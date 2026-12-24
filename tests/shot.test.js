@@ -84,7 +84,8 @@ test('this site’s own board, with a note crossed off and a digit wrong', async
    selected square as crossed off. The smaller pictures are what a screenshot is
    once it has been sent somewhere. */
 test('this site’s own board, with notes highlighted, a digit lit and squares selected', async t => {
-  for (const [width, theme, scale] of [[440, 'dark', 2.69], [390, 'light', 3], [390, 'dark', 2]]) {
+  /* The last is a desktop's, where the ring round a chip touches the note under it. */
+  for (const [width, theme, scale] of [[440, 'dark', 2.69], [390, 'light', 3], [390, 'dark', 2], [1280, 'dark', 1]]) {
     const page = await visit(t, 'trainer.html#p=' + PUZZLE, { viewport: { width, height: 900 }, deviceScaleFactor: scale, theme });
     await page.evaluate(() => { document.getElementById('settings').open = true; });
     await page.uncheck('#sPairs');

@@ -539,10 +539,20 @@ half of any pattern. They only step back a little now, and the squares you have 
 At night the blue is a light one with dark ink on it (`--b-hit`, `--b-hit-ink`), as a highlight is. It was a darker
 blue with light ink, which is what the notes round it are too, and the lit ones could not be picked out.
 
-**A blue chip means the lit digit, and only that. An amber one is your highlight**: you are marking a pattern,
-and amber is the pattern everywhere on the site. Where the note is also the lit
-digit the chip is amber with a blue edge. Where the coach is pointing at it, the coach's chip stays and the highlight
-is an amber ring round it.
+**A blue chip means the lit digit, and every one of the lit digit has it. An amber one is your highlight**: you are
+marking a pattern, and amber is the pattern everywhere on the site. The two are not equals, because a lit digit is
+a question (*where are the 4s?*) and has to be answered at a glance:
+
+- A note that is both is blue like the rest of its digit, with an amber ring round the outside. It was amber with a
+  blue edge for a day, and on a board with two dozen highlights the 4s could not be told from the other amber chips:
+  a row with three of them looked as if it had one.
+- While a digit is lit, your highlights on the others go quiet (`--b-hi-back`), and come back when it is put out. With
+  **Two-mark** on, the ones in the squares it rules out do.
+
+Until December 2026 a highlight was violet ink with no chip, so the lit digit had the only filled chips on the board.
+A highlight is a chip now because it is easier to find when it is what you are looking for, which is why it has to
+give way when it isn't. Where the coach is pointing at a note, the coach's chip stays and the highlight is an amber
+ring round it.
 A crossed-off note is pale grey under a soft red stroke: out of the way of the ones still in, and not
 the coach's hard red on a red square.
 
@@ -707,7 +717,8 @@ page. `scan.js` reads it in the browser, in about a tenth of a second, and the p
 - **Digits** are read by a network of 256, 40 and 10 (`digits.js`, 15 KB), trained by `tools/digits.py` on about
   ninety typefaces. **Notes** go by where they sit in the square, unless the app packs them together,
   and then by what they say. A pale one, or one with a red stroke through it, is crossed off. A lit one is
-  read off its chip, ring and all. Windows gives small text orange and blue edges, so a stroke has to be redder
+  read off its chip, ring and all, which is looked for before anything is called a big digit: a ring can touch the
+  note under it, and the two together read as a 9. Windows gives small text orange and blue edges, so a stroke has to be redder
   than those come to when each pixel is taken with its neighbours.
 - **Printed or yours** goes by colour: the squares with no digit show what an open one looks like, so a
   digit on that colour is yours. Where every square is the same it goes by the ink: yours is in colour. How much

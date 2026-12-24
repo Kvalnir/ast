@@ -94,6 +94,9 @@ only at the end, so a killed run leaves `bank.json` intact.
   Never lay the gaps out: `picking()`, the lines and `scan.js` all divide by nine. A finding is a tile (`::before`) and
   a place to look is a wash; both fill the square, and only a box's own corners are turned (`--turn`). A ring runs just
   inside the square's edge, and a note's chip is its ninth of the square, so nothing meets anything else.
+- **A lit digit is found at a glance**: every note of it is `--b-hit`, highlighted or not (a highlight on one is an amber
+  ring outside the chip), and while one is lit nothing else on the board is as strong: highlights on other digits go to
+  `--b-hi-back` (`.board.finding`). A new kind of chip has to give way the same.
 - **Letting go of what is selected**: the bar between the board and the pads (`#bDrop`), on both boards. On a phone the
   board and the pads are the whole screen, so tapping away from the board isn't something anyone can find. It takes no
   room of its own: the captions give way to it, and the switches at its two ends stay where they are.

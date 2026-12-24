@@ -2299,6 +2299,8 @@
        notes yet and it would dim the board you are typing into. */
     const twos = S.twos && !S.capture;
     boardEl.classList.toggle('seek', !!S.focus || twos);
+    /* A digit lit is something to find, so nothing else on the board may be as strong. */
+    boardEl.classList.toggle('finding', !!S.focus);
 
     for (let i = 0; i < 81; i++) {
       const c = cells[i], el = c.el, v = S.grid[i];

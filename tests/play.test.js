@@ -453,6 +453,36 @@ test('a copy from a browser that was cleared once adds to the record here, and d
   assert.equal(await other.evaluate(() => SudokuGame.record().levels.easy.n), 2);
 });
 
+/* A lit digit is there to be found, and a highlighted one was once a different colour from the rest. */
+test('every note of the lit digit is one colour, highlighted or not, and no highlight on another is as strong', async t => {
+  for (const theme of ['light', 'dark']) {
+    const page = await visit(t, GAME, { theme });
+    const hold = async (cells, d) => {
+      await page.keyboard.press('Escape');
+      for (const i of cells) await page.click('#sq' + i, { modifiers: ['Shift'] });
+      const k = await page.locator('#padMark .key:nth-child(' + d + ')').boundingBox();
+      await page.mouse.move(k.x + 9, k.y + 9);
+      await page.mouse.down();
+      await page.waitForTimeout(700);
+      await page.mouse.up();
+      await page.keyboard.press('Escape');
+    };
+    const fills = which => page.$$eval(which, all => [...new Set(all.map(n => getComputedStyle(n).backgroundColor))]);
+    await hold([10], 2);
+    await hold([5], 4);
+    const [amber] = await fills('.nt.hi');
+    assert.equal((await fills('.nt.hi')).length, 1);
+    await page.click('#padPen .key:nth-child(2)');
+    assert.ok(await page.locator('.nt.lit.hi').count() && await page.locator('.nt.lit:not(.hi)').count() && await page.locator('.nt.hi:not(.lit)').count(), 'some of each');
+    const lit = await fills('.nt.lit');
+    assert.deepEqual(lit, await fills('.sq.hit'), theme + ': one colour, and the squares’ too');
+    assert.notEqual(lit[0], amber);
+    assert.ok(!(await fills('.nt.hi')).includes(amber), theme + ': the others go quiet');
+    await page.click('#padPen .key:nth-child(2)');
+    assert.deepEqual(await fills('.nt.hi'), [amber], theme + ': and come back');
+  }
+});
+
 /* A mouse has no scrolling to get in the way, so this is real touch input. */
 test('drag a finger to pick squares, on both boards', async t => {
   for (const where of [GAME, 'check.html']) {

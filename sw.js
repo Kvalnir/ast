@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v97';  // v97: the lit digit at night, room in the squares, and a bar that deselects
+const VERSION = 'v98';  // v98: every one of the lit digit in one colour, highlighted or not
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

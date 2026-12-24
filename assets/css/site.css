@@ -81,10 +81,10 @@
   --b-wash:#EFF1F4;     /* the row, column or box to look along */
   --b-unit:#DFE7F2;
   --b-peer:#EEEDEA;
-  --b-cold:#E9E8E5;     /* a square the lit digit can't go in */
-  --b-hit:#C4D5ED;      /* the lit digit, */
-  --b-hit-ink:#22283A;  /* what is written on it, */
-  --b-hit-edge:#5F83BC; /* and it as an edge, round a highlight */
+  --b-cold:#E2E1DD;     /* a square the lit digit can't go in */
+  --b-hit:#A6C4F0;      /* the lit digit, */
+  --b-hit-ink:#22283A;  /* and what is written on it */
+  --b-hi-back:#F3E3BC;  /* a highlight, while some other digit is lit */
   --b-sel:#3F66A8;
   --b-sel-fill:#EAF0F8; /* the one square the pen would write in */
   --b-off:#7E838F;      /* a note you crossed off, and the stroke through it */
@@ -109,7 +109,7 @@
 
   /* Pads. The marking pad is glass on the mat, the pen's keys are tiles. */
   --key-bg:#FDFCF9;
-  --key-lit-bg:#A9C3E8;
+  --key-lit-bg:#A6C4F0;
   --key-lit-ink:#22283A;
   --rub-bg:#F6E4DE;
   --rub-ink:#8C3728;
@@ -191,10 +191,10 @@
   --b-wash:#292D38;
   --b-unit:#2D364A;
   --b-peer:#2D3038;
-  --b-cold:#1A1C21;
+  --b-cold:#14161B;
   --b-hit:#93ABD8;
   --b-hit-ink:#1D2230;
-  --b-hit-edge:#4F6FB0;
+  --b-hi-back:#4B4029;
   --b-sel:#F1EEE6;
   --b-sel-fill:#2C3447;
   --b-off:#83868F;
@@ -249,9 +249,8 @@ body[data-tier="master"]{--tier-fill:var(--master-fill);--accent-text:var(--mast
   --panel2:var(--glass);--wash:var(--glass);--code-bg:var(--glass);
   --primary-bg:var(--on-mat);--primary-ink:var(--on-mat-2);--sel-bg:var(--on-mat);--sel-ink:var(--on-mat-2);--focus:var(--on-mat);--check:var(--on-mat);
   --sg-k:var(--on-mat);--sg-h:color-mix(in srgb,var(--on-mat) 50%,var(--mat));--sg-b:var(--mat);
-  --b-hit-mine:var(--mine);
+  --b-hit-mine:#1F4290;
 }
-/* At night the lit digit is on a light colour, and your own ink is a light one. */
 :root[data-theme="dark"] .mat{--good:var(--on-mat);--bad:var(--on-mat);--b-hit-mine:#172C63}
 
 *{box-sizing:border-box}
@@ -831,11 +830,15 @@ body > div > footer p{max-width:100ch;margin:0}
 }
 /* Your own two marks on a note. A highlight is amber: you are marking the pattern,
    as the coach does when it fills the square, and its key on the pad is the same.
-   On the lit digit it stays amber, with the blue as its edge. Where the coach has a chip
-   on the note, that stays and yours is the ring. */
+   With a digit lit there is one thing to find, so only that digit has a strong colour:
+   every one of them is the same blue, and one you highlighted has amber round the
+   outside of that, while your highlights on the others go quiet until it is put out. With
+   Two-mark on it is the ones in the squares it rules out that do.
+   Where the coach has a chip on the note, that stays and yours is the ring. */
 .nt.hi{opacity:1;font-weight:700}
 .sq .nt.hi:not(.dead):not(.miss){color:var(--amber-ink);background:var(--amber);box-shadow:none}
-.sq .nt.hi.lit:not(.dead):not(.miss){box-shadow:inset 0 0 0 .09em var(--b-hit-edge)}
+:is(.board.finding .sq,.sq.cold):not(.pat) .nt.hi:not(.lit):not(.dead):not(.miss){color:var(--pencil);background:var(--b-hi-back);font-weight:600}
+.sq .nt.hi.lit:not(.dead):not(.miss){color:var(--b-hit-ink);background:var(--b-hit);box-shadow:0 0 0 .1em var(--amber)}
 .sq.pat .nt.hi:not(.dead):not(.miss){box-shadow:0 0 0 1.5px var(--amber-ink)}
 .sq .nt.hi:is(.dead,.miss){outline:.15em solid var(--amber);outline-offset:-.07em}
 /* Crossed off. A real elimination, since the coach reads notes minus these, but
