@@ -2,7 +2,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { start, visit, PHONE, PUZZLE, ANSWER, digits, stored, write, solve } = require('./helper');
+const { start, visit, site, PHONE, PUZZLE, ANSWER, digits, stored, write, solve } = require('./helper');
 start();
 const GAME = 'trainer.html#p=' + PUZZLE;
 const label = (page, i) => page.getAttribute('#sq' + i, 'aria-label');
@@ -362,6 +362,62 @@ test('a note that Check my notes finds can be put back from the pad', async t =>
   assert.deepEqual(await red(), [2], 'a square with no notes left has lost its true one too');
 });
 
+test('Fix the board takes the wrong digits out and puts the true notes back, in one Undo', async t => {
+  const page = await visit(t, GAME), fix = page.locator('#bFix'), said = () => page.textContent('#cNote');
+  const board = () => page.evaluate(() => { const p = JSON.parse(localStorage['ast:position']); return { grid: p.grid.join(''), notes: p.notes.map(n => n.slice().sort()), off: p.off, hi: p.hi }; });
+  const pick = async (key, d) => page.click(`${key} .key:nth-child(${d})`);
+  await page.click('#bAutoclear');
+  assert.equal(await fix.isVisible(), false, 'nothing to fix, no button');
+  /* A highlight and a cross-off that are right stay as they are: the 1 is out of r1c3 for good. */
+  await page.click('#sq2'); await pick('#padMark', 1);
+  await page.click('#bHi'); await page.click('#sq11'); await pick('#padMark', 2); await page.click('#bOff');
+  const right = await board();
+  /* The true 4 crossed off, the true 6 rubbed out, and a wrong 1 in the middle. */
+  await page.click('#sq2'); await pick('#padMark', 4);
+  await page.click('#bErase'); await page.click('#sq3'); await pick('#padMark', 6); await page.click('#bOff');
+  assert.equal(await fix.isVisible(), false, 'it doesn’t say so until it is asked');
+  await page.click('#bCheckNotes');
+  assert.equal(await fix.isVisible(), true);
+  await write(page, 40, 1);
+  assert.equal(await fix.isVisible(), true, 'a digit struck through brings it up as well');
+  const wrong = await board();
+  await fix.click();
+  assert.deepEqual(await board(), right);
+  assert.match(await said(), /Took out the 1 at r5c5, and put back the 4 at r1c3 and the 6 at r1c4/);
+  assert.equal(await fix.isVisible(), false);
+  await page.click('#bUndo');
+  assert.deepEqual(await board(), wrong, 'one Undo');
+  /* With Autocheck off nothing is struck through, and Check my notes is what finds it. */
+  await page.click('#bUndo');
+  await page.evaluate(() => document.getElementById('sAutocheck').click());
+  await write(page, 40, 1);
+  assert.equal(await fix.isVisible(), false);
+  await page.click('#bCheckNotes');
+  await fix.click();
+  assert.deepEqual(await board(), right);
+});
+
+test('Autofill is grey when there is nothing for it to do, and never costs an Undo', async t => {
+  const page = await visit(t, GAME), grey = () => page.$eval('#bAutofill', b => b.disabled);
+  assert.equal(await grey(), true, 'every note is in when a puzzle is dealt');
+  await page.click('#sq2');
+  await page.click('#padMark .key:nth-child(1)');
+  assert.equal(await grey(), false, 'a note crossed off can come back');
+  await page.click('#bAutofill');
+  assert.deepEqual((await stored(page, 'ast:position')).off[2], []);
+  assert.equal(await grey(), true);
+  await write(page, 2, 4);
+  assert.equal(await grey(), true, 'a digit takes its notes with it');
+  await page.click('#bUndo'); await page.click('#bUndo');
+  assert.equal(await grey(), false);
+  const own = await visit(t, undefined);
+  await own.addInitScript(() => { localStorage['ast:settings'] = JSON.stringify({ fill: false }); });
+  await own.goto(site.base + GAME);
+  assert.equal(await own.$eval('#bAutofill', b => b.disabled), false, 'a board without notes');
+  await own.click('#bAutofill');
+  assert.equal(await own.$eval('#bAutofill', b => b.disabled), true);
+});
+
 test('Catch me up can be undone, and leaves a puzzle that needs nothing advanced alone', async t => {
   const hard = await visit(t, 'trainer.html#p=100007090030020008009600500005300900010080002600004000300000010040000007007000300');
   await write(hard, 1, 6);
@@ -455,6 +511,7 @@ test('finishing one counts it, and it can be looked back over', async t => {
   const page = await visit(t, GAME);
   await solve(page);
   await page.waitForSelector('#finish:not([hidden])');
+  assert.match(await page.textContent('#fHow'), /: no hints, no mistakes\.$/);
   const record = await page.evaluate(() => SudokuGame.record());
   assert.equal(Object.values(record.levels).reduce((n, l) => n + l.n, 0), 1);
   assert.equal(record.recent[0].p.replace(/\./g, '0'), PUZZLE);
@@ -465,6 +522,42 @@ test('finishing one counts it, and it can be looked back over', async t => {
   assert.notEqual(await digits(page), PUZZLE);
   await page.keyboard.press('Escape');
   assert.ok(await page.isHidden('#replay'));
+});
+
+/* A game that went wrong and said "no hints, no mistakes": the notes of r9c9 had lost its digit, Autoclear
+   wrote what was left, and Check my notes was what found the rest. */
+test('the finish owns up to lost notes, what was filled in from them, and having them checked', async t => {
+  const page = await visit(t, GAME), tally = async () => (await stored(page, 'ast:position')).tally;
+  /* r1c3 is 1, 2 or 4, and is 4. */
+  await page.click('#sq2');
+  await page.click('#padMark .key:nth-child(4)');
+  assert.deepEqual([(await tally()).slips, (await tally()).checks], [0, 0], 'it says nothing until something comes of it');
+  await page.click('#padMark .key:nth-child(1)');
+  assert.equal((await digits(page))[2], '2', 'Autoclear writes what is left');
+  assert.equal((await tally()).slips, 1, 'and it is a mistake');
+  await page.keyboard.press('Control+z'); await page.keyboard.press('Control+z');
+  await page.click('#bAutoclear');
+  await tap(page, [2], 4);
+  await tap(page, [3], 6);
+  await page.click('#bCheckNotes');
+  await page.click('#bCheckNotes');
+  assert.deepEqual([(await tally()).slips, (await tally()).checks], [3, 1], 'two more, and looking twice at one board is one look');
+  assert.match(await page.textContent('#cTally'), /1 check/);
+  await page.click('#bFix');
+  await page.click('#bCheckNotes');
+  assert.deepEqual([(await tally()).slips, (await tally()).checks], [3, 2]);
+  /* What a wrong digit takes off the squares round it isn't a mistake of its own. */
+  await write(page, 40, 1);
+  await page.click('#bCheckNotes');
+  assert.deepEqual([(await tally()).slips, (await tally()).checks], [4, 3]);
+  await page.reload();
+  assert.deepEqual([(await tally()).slips, (await tally()).checks], [4, 3], 'closing the page keeps it');
+  await page.click('#bFix');
+  await solve(page);
+  await page.waitForSelector('#finish:not([hidden])');
+  assert.match(await page.textContent('#fHow'), /: notes checked 3 times, 4 mistakes\.$/);
+  const r = await page.evaluate(() => SudokuGame.record());
+  assert.deepEqual([r.recent[0].checks, r.recent[0].slips, Object.values(r.levels).reduce((n, l) => n + l.clean, 0)], [3, 4, 0], 'and it isn’t one done without a hint');
 });
 
 test('the key under a print says what its colours are, by day and by night', async t => {

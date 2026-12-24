@@ -54,7 +54,7 @@
     /* How this puzzle has gone: rungs of the ladder revealed, moves the coach
        played for you, and wrong digits written. Reset with the puzzle, saved
        with the position, and read out when the board is solved. */
-    tally: { hints: 0, applied: 0, slips: 0 },
+    tally: { hints: 0, checks: 0, applied: 0, slips: 0, lost: [] }, checkedAt: null,
     /* The time spent on it, and whether the clock is stopped with the board
        covered. See the clock section. */
     ms: 0, paused: false, clock: true, awake: true,
@@ -93,6 +93,8 @@
      it feels: Ga.LEVELS. The rule is shared with the maker's worker, and mirrors
      tier_of() in tools/bank.py. */
   const tierOf = I.tierOf;
+  /* What the finish says of how it was done. `lost` is the squares counted already. */
+  const noTally = () => ({ hints: 0, checks: 0, applied: 0, slips: 0, lost: [] });
   const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
 
   /* What each technique *is*, independent of the position on the board. The
@@ -502,6 +504,7 @@
   /* A square whose notes have lost its true digit. None at all counts, except on
      a board of your own notes, where it means you haven't got to it. */
   const astray = i => !S.grid[i] && (!S.own || S.notes[i].size > 0) && !live(i).has(S.sol[i]);
+  const wrongDigits = () => S.grid.map((v, i) => i).filter(i => S.grid[i] && S.grid[i] !== S.sol[i]);
   /* The end of a press on the notes. Putting one right leaves the others marked. */
   function putRight(fixed) {
     const left = fixed ? S.noteCheck.filter(astray) : [];
@@ -668,7 +671,7 @@
      no house to work in because no square was just changed. */
   function autoclear(scope) {
     const cells = scope ? [...scope] : Array.from({ length: 81 }, (_, i) => i);
-    let placed = 0;
+    let placed = 0, slip = wrongDigits().length > 0;
     for (let pass = 0; pass < cells.length; pass++) {
       let moved = false;
       for (const i of cells) {
@@ -679,6 +682,9 @@
         if (C.seenAt(S.grid, i, d) >= 0) continue;
         C.cover(S, i, d, true);
         S.wrong[i] = isWrong(i);
+        /* A wrong one comes of a note you lost, so it is a mistake like any you
+           write. What follows from one on the board already is the same one still. */
+        if (d !== S.sol[i] && !slip) { S.tally.slips++; slip = true; }
         S.trail.push(i);
         moved = true; placed++;
         if (S.wrong[i]) return placed;
@@ -694,8 +700,15 @@
      out from them. */
   const bury = () => C.buried(C.parse(S.puzzle.p), S.grid, S.notes);
 
+  /* Whether Autofill would change anything. On a new board every note is in already,
+     and a press that did nothing you could see looked like a broken switch. */
+  function canFill() {
+    if (S.own) return true;
+    const base = C.baseCandidates(S.grid);
+    return S.grid.some((v, i) => !v && (S.off[i].size || S.hi[i].size || S.notes[i].size !== base[i].size || [...base[i]].some(d => !S.notes[i].has(d))));
+  }
   function autofill() {
-    if (S.capture) return;
+    if (S.capture || !canFill()) return;
     snapshot();
     const base = C.baseCandidates(S.grid);
     for (let i = 0; i < 81; i++) S.notes[i] = S.grid[i] ? new Set() : base[i];
@@ -868,6 +881,7 @@
     if (f.placement) {
       const { cell, digit } = f.placement;
       S.trail = [cell];
+      if (digit !== S.sol[cell] && !wrongDigits().length) S.tally.slips++;
       C.cover(S, cell, digit, S.autoRemove);
       /* The coach reads your notes, so a mistake in them can force a wrong
          digit. It is marked like one you wrote yourself, and explained, because
@@ -898,19 +912,63 @@
     if (amiss) flash(amiss, f.placement ? 'warn' : '');
   }
 
+  /* The finish says how often you looked and what you had lost. A square is counted
+     once, however often it is looked at, and not where a wrong digit is all that took
+     its note (10 on what is under it is one you crossed off): that digit has been counted. Looking again at the same board is one look. */
+  const covered = i => [...S.under[i]].some(n => n % 10 === S.sol[i] && Math.floor(n / 10) % 2 === 0);
+  function counted(lost) {
+    const mine = lost.filter(i => !covered(i)), t = S.tally;
+    if (S.checkedAt !== S.moved) t.checks++;
+    S.checkedAt = S.moved;
+    t.slips += mine.filter(i => !t.lost.includes(i)).length;
+    t.lost = mine;
+  }
+
   function checkNotes() {
-    if (!S.notes.some(s => s.size)) { flash(S.own ? 'You haven’t written any notes yet.' : 'No notes to check yet — press Autofill first.', 'warn'); return; }
+    const bad = wrongDigits();
+    if (!bad.length && !S.notes.some(s => s.size)) { flash(S.own ? 'You haven’t written any notes yet.' : 'No notes to check yet — press Autofill first.', 'warn'); return; }
     const missing = S.grid.map((v, i) => i).filter(astray), many = missing.length > 1;
-    S.noteCheck = missing.length ? missing : null;
+    /* An empty list is one too: the notes are right and a digit isn't. */
+    S.noteCheck = missing.length || bad.length ? missing : null;
+    counted(missing);
+    savePosition();
     render();
-    if (!missing.length) { flash('Every note still contains its true digit. Nothing you eliminated was wrong.', 'good'); return; }
+    if (!missing.length) {
+      if (bad.length) flash('No note is wrong, but ' + plural(bad.length, 'digit') + ' on the board ' + (bad.length > 1 ? 'are' : 'is') + '. Fix the board takes ' + (bad.length > 1 ? 'them' : 'it') + ' out.', 'warn');
+      else flash('Every note still contains its true digit. Nothing you eliminated was wrong.', 'good');
+      return;
+    }
     /* A wrong digit takes the true one off the squares round it, and gives it
        back when it goes. */
-    const taken = missing.every(i => [...S.under[i]].some(n => n % 10 === S.sol[i]));
+    const taken = missing.every(covered);
     flash(missing.length + ' square' + (many ? 's have' : ' has') + ' lost ' + (many ? 'their true digits' : 'its true digit') +
       ', marked in red. ' + (taken
         ? 'A wrong digit on the board took ' + (many ? 'them' : 'it') + ' off. Take that out and ' + (many ? 'they come' : 'it comes') + ' back.'
-        : 'Select ' + (many ? 'one' : 'it') + ' and press the red digit on the left pad to put it back. This is the one mistake News+ can’t catch for you.'), 'warn');
+        : 'Select ' + (many ? 'one' : 'it') + ' and press the red digit on the left pad to put it back.') +
+      /* The coach is saying so already while a digit is struck through. */
+      (S.wrong.some(Boolean) ? '' : ' Fix the board does it for you.'), 'warn');
+  }
+
+  /* All of it at once: the wrong digits out, which gives back what they covered, and
+     then the true digit into the notes of any square still without it. Your other
+     marks stay. It says what it did, square by square, since the board may be off
+     the top of the screen. */
+  const needsFix = () => !S.capture && !S.solved && !S.replay && (!!S.noteCheck || S.wrong.some(Boolean));
+  function fixBoard() {
+    if (!needsFix()) return;
+    const bad = wrongDigits(), was = i => 'the ' + S.grid[i] + ' at ' + C.cellName(i), few = a => a.length < 5;
+    const out = few(bad) ? listed(bad.map(was)) : plural(bad.length, 'wrong digit');
+    snapshot();
+    takeOut(bad);
+    const lost = S.grid.map((v, i) => i).filter(astray);
+    if (lost.length && !S.noteCheck) counted(lost);
+    S.tally.lost = [];
+    lost.forEach(i => { S.off[i].delete(S.sol[i]); S.notes[i].add(S.sol[i]); });
+    const back = few(lost) ? listed(lost.map(i => 'the ' + S.sol[i] + ' at ' + C.cellName(i))) : plural(lost.length, 'note');
+    S.noteCheck = null;
+    S.by = 1;
+    recompute();
+    flash('Fixed. ' + [bad.length ? 'Took out ' + out : '', lost.length ? (bad.length ? 'put' : 'Put') + ' back ' + back : ''].filter(Boolean).join(', and ') + '.', 'good');
   }
 
   function flash(msg, kind) {
@@ -972,8 +1030,11 @@
     /* Against the answer rather than against S.wrong, which is empty while
        Autocheck is off: the moves would build on it all the same. */
     if (S.grid.some((v, i) => v && v !== S.sol[i])) {
-      flash('There’s a wrong digit on the board, and every basic move would build on it. ' +
-        (S.autocheck ? 'Fix that first.' : 'Turn on Autocheck, in Settings, to see which, and fix that first.'), 'warn');
+      S.noteCheck = S.grid.map((v, i) => i).filter(astray);
+      counted(S.noteCheck);
+      savePosition();
+      render();
+      flash('There’s a wrong digit on the board, and every basic move would build on it. Fix the board takes it out, and then press this again.', 'warn');
       return;
     }
     const anyNotes = !S.own && S.notes.some(s => s.size);
@@ -981,10 +1042,12 @@
       const missing = S.grid.map((v, i) => i).filter(astray);
       if (missing.length) {
         S.noteCheck = missing;
+        counted(missing);
+        savePosition();
         render();
         flash(missing.length + ' square' + (missing.length > 1 ? 's have' : ' has') +
           ' lost ' + (missing.length > 1 ? 'their' : 'its') + ' true digit' + (missing.length > 1 ? 's' : '') +
-          ' \u2014 marked in red. The basics would build on that mistake, so fix those notes and press it again.', 'warn');
+          ' \u2014 marked in red. The basics would build on that mistake, so press Fix the board, or put them back yourself, and then press this again.', 'warn');
         return;
       }
     }
@@ -1157,7 +1220,7 @@
     S.wrong = new Array(81).fill(false);
     S.history = []; S.future = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0;
     S.solved = false; S.noteCheck = null; S.mark = []; S.report = null;
-    S.tally = { hints: 0, applied: 0, slips: 0 };
+    S.tally = noTally(); S.checkedAt = null;
     S.from = { grid: d.grid.slice(), notes: d.notes.map(s => [...s]) };
     S.drill = true; S.own = false; S.result = null; S.ms = 0;
     S.replay = null; S.log = S.seen = null; S.moved = 0; S.helped = [];
@@ -1411,7 +1474,7 @@
     S.wrong = new Array(81).fill(false);
     S.history = []; S.future = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0;
     S.solved = false; S.noteCheck = null; S.mark = []; S.report = null;
-    S.tally = { hints: 0, applied: 0, slips: 0 };
+    S.tally = noTally(); S.checkedAt = null;
     S.ms = 0; S.result = null; S.told = !!p.imported;
     S.replay = null; S.helped = []; S.moved = 0;
     S.log = [[S.own ? 1 : 0]]; S.seen = Re.start(p.p, S.own);
@@ -1665,7 +1728,7 @@
     S.history = []; S.future = []; S.sel = []; S.focus = null; S.told = true;
     S.result = onClock() ? Ga.add({
       p: S.puzzle.p, level: tierOf(S.puzzle), ms: Math.round(S.ms), daily: S.puzzle.daily,
-      hints: S.tally.hints, applied: S.tally.applied, slips: S.tally.slips, begun: S.tally.begun, log: S.log
+      hints: S.tally.hints, checks: S.tally.checks, applied: S.tally.applied, slips: S.tally.slips, begun: S.tally.begun, log: S.log
     }) : null;
     if (S.result) {
       Ke.drop('g', S.puzzle.p);
@@ -1682,7 +1745,8 @@
   }
   function took() {
     const t = S.tally;
-    return [t.hints ? plural(t.hints, 'hint') : 'no hints',
+    return [t.hints ? plural(t.hints, 'hint') : t.checks ? '' : 'no hints',
+            t.checks ? 'notes checked ' + (t.checks === 1 ? 'once' : t.checks === 2 ? 'twice' : t.checks + ' times') : '',
             t.applied ? plural(t.applied, 'move') + ' played by the coach' : '',
             t.slips ? plural(t.slips, 'mistake') : 'no mistakes'].filter(Boolean).join(', ');
   }
@@ -1784,7 +1848,7 @@
     S.sol = C.parse(p.s);
     S.quiz = null; S.drill = false; S.result = null; S.told = true;
     S.history = []; S.future = []; S.focus = null; S.sel = []; S.mark = [];
-    S.tally = { hints: g.hints, applied: g.applied, slips: g.slips };
+    S.tally = Object.assign(noTally(), { hints: g.hints, checks: g.checks, applied: g.applied, slips: g.slips });
     S.log = S.seen = null;
     S.inspect = false; S.report = null;
     r.stops = longest(r);
@@ -2047,7 +2111,7 @@
   function shelfPrint(g) {
     const li = document.createElement('li'), look = document.createElement('button'), more = document.createElement('button');
     const name = Ga.nameOf(g.level), time = Ga.clock(g.ms);
-    const how = [shortDay(g.at), g.hints ? plural(g.hints, 'hint') : '', g.applied ? g.applied + ' played for you' : ''].filter(Boolean).join(', ');
+    const how = [shortDay(g.at), g.hints ? plural(g.hints, 'hint') : '', g.checks ? plural(g.checks, 'check') : '', g.applied ? g.applied + ' played for you' : ''].filter(Boolean).join(', ');
     const full = g.log ? null : C.solve(C.parse(g.p), 1)[0];
     look.type = more.type = 'button';
     look.className = 'rowdo look1';
@@ -2468,6 +2532,8 @@
      'bRestart', 'bCatchUp', 'bLink', 'bClearBase', 'bQuiz', 'bTypeIn', 'bShot', 'bClearRecord', 'bSaveCopy', 'bRestoreCopy']
       .forEach(id => { $(id).disabled = S.capture; });
     /* Nothing left for these to work on. */
+    if (!S.capture) $('bAutofill').disabled = !canFill();
+    $('fixRow').hidden = !needsFix();
     if (S.solved) ['bMore', 'bCheckNotes', 'bClearBase'].forEach(id => { $(id).disabled = true; });
     if (S.replay) ['bRestart', 'bCheckNotes', 'bClearBase', 'bCatchUp'].forEach(id => { $(id).disabled = true; });
     /* The tool column swaps over for capture; Undo is the one both share. */
@@ -2603,10 +2669,9 @@
     const total = S.findings.length;
     const t = S.tally;
     const tal = $('cTally');
-    tal.hidden = !(t.hints || t.applied);
-    tal.textContent = (t.hints ? t.hints + ' hint' + (t.hints === 1 ? '' : 's') : '') +
-      (t.hints && t.applied ? ' · ' : '') +
-      (t.applied ? t.applied + ' applied' : '');
+    tal.textContent = [t.hints ? plural(t.hints, 'hint') : '', t.checks ? plural(t.checks, 'check') : '',
+      t.applied ? t.applied + ' applied' : ''].filter(Boolean).join(' · ');
+    tal.hidden = !tal.textContent;
 
     /* Name it. The chips are the answers until one is pressed; after that they
        read back which was pressed and the ladder says what was there. */
@@ -2688,7 +2753,7 @@
     }
     if (amiss) {
       ladder('<span class="step">Put this right first</span>There’s a wrong digit on the board, struck through in red. ' +
-        'Anything the coach found would be built on it. Take it out, or write the right one over it, and the notes it took off come back.');
+        'Anything the coach found would be built on it. Take it out, or write the right one over it, and the notes it took off come back. <b>Fix the board</b> does it for you.');
       return;
     }
     if (!total) {
@@ -3242,6 +3307,7 @@
     else render();
   });
   $('bCheckNotes').addEventListener('click', checkNotes);
+  $('bFix').addEventListener('click', fixBoard);
   $('bClearBase').addEventListener('click', clearBasics);
   $('bInspect').addEventListener('click', () => setInspect(!S.inspect));
   $('bInspClear').addEventListener('click', deselect);

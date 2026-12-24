@@ -142,7 +142,7 @@
            aria-pressed already says which is live, on all three of these. -->
       <button class="tbtn" id="bHi" aria-pressed="false" title="Highlight — a tap on the left pad marks a note. Mark two of a digit in one box and the rest of them there are crossed off, and along the row or column if the two are in line. Holding a key highlights whichever button is on."><i class="ic ic-highlight" aria-hidden="true"></i><span>Highlight</span></button>
       <button class="tbtn" id="bOff" aria-pressed="true" title="Cross off — a tap on the left pad is a real elimination, drawn rather than deleted. Tap again to put it back. Hold a key to highlight."><i class="ic ic-crossoff" aria-hidden="true"></i><span>Cross off</span></button>
-      <button class="tbtn" id="bAutofill" title="Fill every empty square with its possible numbers"><i class="ic ic-autofill" aria-hidden="true"></i><span>Autofill</span></button>
+      <button class="tbtn" id="bAutofill" title="Fill every empty square with its possible numbers, and clear every mark. Grey when they are all there already."><i class="ic ic-autofill" aria-hidden="true"></i><span>Autofill</span></button>
       <button class="tbtn" id="bAutoclear" aria-pressed="true" title="After every entry, fill any square in that box whose notes have come down to one"><i class="ic ic-autoclear" aria-hidden="true"></i><span>Autoclear</span></button>
       <button class="tbtn" id="bCapClear" hidden>Clear grid</button>
       <button class="tbtn" id="bCapCancel" hidden>Cancel</button>
@@ -202,7 +202,7 @@
     <!-- What it has found, by its sign. Filled in by trainer.js, and just the
          word Coach when there is nothing to name. -->
     <h2 class="found1" id="cHead"><span>Coach</span></h2>
-    <p class="coachmeta"><span id="cCount">—</span><span id="cTally" hidden title="Hint levels you’ve opened, and moves the coach played for you, on this puzzle">—</span></p>
+    <p class="coachmeta"><span id="cCount">—</span><span id="cTally" hidden title="Hint levels you’ve opened, times your notes were checked, and moves the coach played for you, on this puzzle">—</span></p>
     <div class="chips" id="chips"></div>
     <!-- Above the ladder rather than below it. Every press rewrites the
          paragraph and the six levels are nothing like the same length — level 0
@@ -218,6 +218,10 @@
     </div>
     <div class="ladder" id="ladder" aria-live="polite"><span class="step">Ready</span>Make a move, or press Show me more for a nudge.</div>
     <p class="note" id="cNote" role="status"></p>
+    <!-- There only while something is marked wrong, by Autocheck or by Check my notes. -->
+    <div class="coachrow" id="fixRow" hidden>
+      <button class="tbtn go" id="bFix" title="Takes the wrong digits out and puts the true notes back. Undo puts it all back as it was.">Fix the board</button>
+    </div>
   </section>
 
   <section class="coach" id="puzzle">

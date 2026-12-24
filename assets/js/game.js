@@ -216,7 +216,7 @@
     if (Array.isArray(v.days)) out.days = [...new Set(v.days.filter(k => /^\d{4}-\d\d-\d\d$/.test(k)))].sort().slice(-DAYS);
     if (Array.isArray(v.recent)) {
       out.recent = v.recent.filter(g => g && /^[0-9.]{81}$/.test(g.p) && nameOf(g.level)).map(g => ({
-        p: g.p, level: g.level, ms: count(g.ms), hints: count(g.hints), applied: count(g.applied),
+        p: g.p, level: g.level, ms: count(g.ms), hints: count(g.hints), checks: count(g.checks), applied: count(g.applied),
         slips: count(g.slips), at: count(g.at), daily: typeof g.daily === 'string' ? g.daily : '',
         log: Array.isArray(g.log) ? g.log : null
       })).slice(0, RECENT);
@@ -265,17 +265,17 @@
   }
   const mine = v => (v.parts[device()] = v.parts[device()] || tidyPart(null));
 
-  /* A game just finished: { p, level, ms, hints, applied, slips, again, begun,
-     daily, log }. `begun` is how many digits were in already when it arrived. The answer is what the finish has to say about it. */
+  /* A game just finished: { p, level, ms, hints, checks, applied, slips, again, begun,
+     daily, log }. Having your notes checked against the answer is help, as a hint is. `begun` is how many digits were in already when it arrived. The answer is what the finish has to say about it. */
   function add(game) {
     const v = kept(), before = record().levels[game.level], l = mine(v).levels[game.level];
     const again = game.again || v.recent.some(g => g.p === game.p);
     const fair = !again && !game.applied && !game.begun;
     l.n++;
-    if (fair && !game.hints) l.clean++;
+    if (fair && !game.hints && !game.checks) l.clean++;
     if (fair) { l.timed++; l.ms += game.ms; l.best = least(l.best, game.ms); }
     if (game.daily && !v.days.includes(game.daily)) v.days = v.days.concat(game.daily).sort().slice(-DAYS);
-    v.recent = [{ p: game.p, level: game.level, ms: game.ms, hints: game.hints, applied: game.applied,
+    v.recent = [{ p: game.p, level: game.level, ms: game.ms, hints: game.hints, checks: count(game.checks), applied: game.applied,
                   slips: game.slips, at: Date.now(), daily: game.daily || '', log: game.log || null }]
       .concat(v.recent.filter(g => g.p !== game.p)).slice(0, RECENT);
     write(RECORD, v);

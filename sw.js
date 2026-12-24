@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v103';  // v103: a drag passes over squares with a digit, and with several selected a number on the pen lets go of them and lights up
+const VERSION = 'v104';  // v104: Fix the board, the finish counts lost notes and checks of them, and Autofill is grey with nothing to do
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

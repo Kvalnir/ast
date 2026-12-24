@@ -37,7 +37,7 @@
         notes: layer(v.notes), off: layer(v.off), hi: layer(v.hi), under: is81(v.under) ? layer(v.under, covered) : null,
         drill: v.drill === true,
         from: from && { grid: from.grid.map((x, i) => given[i] || (digit(x) ? x : 0)), notes: layer(from.notes) },
-        tally: { hints: whole(t.hints), applied: whole(t.applied), slips: whole(t.slips), begun: whole(t.begun) },
+        tally: { hints: whole(t.hints), checks: whole(t.checks), lost: Array.isArray(t.lost) ? t.lost.filter(i => Number.isInteger(i) && i >= 0 && i < 81) : [], applied: whole(t.applied), slips: whole(t.slips), begun: whole(t.begun) },
         helped: Array.isArray(v.helped) ? v.helped.filter(x => typeof x === 'string').slice(0, 40) : [],
         log: Re.tidy(v.log), ms: count(v.ms), own: v.own === true, at: count(v.at)
       };

@@ -340,7 +340,7 @@ level's nine inks with their digits, and what each shape says. A print says noth
 already show. It is pale by day and deep by night, like the board it came off, and a file you share is
 whichever of the two you were looking at.
 
-**Your record** counts what you solved at each level, how many without a hint, your average and best, the
+**Your record** counts what you solved at each level, how many without a hint or a check of your notes, your average and best, the
 days in a row you did today's puzzle, and the last few you finished, as their prints. It is `ast:record` in this browser.
 A time counts only the first time you solve a puzzle and only if the coach played none of it:
 a restart is a puzzle you know, and a time with moves played for you isn't yours.
@@ -602,6 +602,12 @@ left pad puts it back, whether it was crossed off, rubbed out or never written. 
 are done. A square with no notes left at all has lost its true one too, except on a board of your own notes, where
 it is one you haven't got to. If a wrong digit is what took them, it says so.
 
+**Fix the board** does all of that at once: the wrong digits come out, which gives back what they covered, and the
+true digit goes back into the notes of any square still without it. Your other cross-offs and highlights stay, it
+says square by square what it did, and one Undo takes it back. The button sits under the coach's message and is only
+there while something is marked wrong: a digit struck out by Autocheck, or what **Check my notes** found. A note that
+is gone without your having asked stays a secret until you do. It is `fixBoard()` in `trainer.js`.
+
 **It is fully playable from the keyboard.** The board is one stop on the way through the page with
 <kbd>Tab</kbd>, not eighty-one, and a screen reader is told the row, the column, the digit and the
 notes of the square you are on.
@@ -654,7 +660,10 @@ and Autoclear has nothing to go on, so its button is away. Holding a key highlig
 written, and doesn't write one. The coach still works. While the notes are
 yours it reads the ones the digits allow instead, so it never takes a note you haven't written yet for
 one you ruled out, and if you ask it to play a note move it fills them in first and says so.
-**Autofill** does the same when you have had enough, and from there it is the ordinary board.
+**Autofill** does the same when you have had enough, and from there it is the ordinary board. On that one it puts
+every note back and clears every mark, and it is grey, as Undo is, while there is nothing for it to do. It sits
+between two switches, and on a new board, where every note is in already, a press on it looked like a third that
+was broken.
 
 **Read the board** is the coach asked backwards. Turn it on, select the squares you think make a
 pattern, and it says what they are — including a pattern read correctly that kills nothing, which
@@ -714,9 +723,13 @@ drill, an import, the tier switch — ends a round in progress.
 plays the pattern onto the board from where to look. It is not another hint and is not counted.
 
 **The tally.** Every rung of the ladder you reveal and every move you let the coach play is
-counted, shown beside the coach's heading while it is non-zero, and read back with your mistakes when
-the board is solved: *3 hints, 1 move played by the coach, no mistakes*. A mistake is a wrong digit
-you entered. Naming a technique
+counted, and every time your notes are checked. It is shown beside the coach's heading while it is non-zero, and
+read back with your mistakes when the board is solved: *3 hints, notes checked once, 1 move played by the coach, 2
+mistakes*. A mistake is a wrong digit you entered, or one that Autoclear or the coach filled in because a note had
+gone, or a square that a check found without its true digit. Each is counted once: not again when you look twice, and
+not for what follows from a wrong digit already on the board. It used to count only the digits you entered yourself, so
+a game with lost notes, a wrong digit filled in from them and a check that found the rest finished as *no hints, no
+mistakes*. Naming a technique
 with a chip counts as a hint however the chip was reached. It resets with the puzzle and is
 saved with the position.
 
@@ -1142,7 +1155,7 @@ SEED=9 PRESSES=200 node --test rules.test.js   # other presses, and more of them
 |---|---|
 | `files.test.js` | `VERSION` went up if a kept file changed; the precache list is complete; every page has the same policy and nothing it blocks; no name used twice in a script; the colours are in both themes, and the one `scan.js` looks for is still the board's; the six generated pages, the signs and the icons match their generators |
 | `engine.test.js` | the bank, solved by the coach with every step checked; the check board's audits against what the coach finds; the lessons' boards; merging two copies |
-| `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on the left pad, two highlighted crossing off the rest and how far that goes, a slip put right, Check my notes, Catch me up, Restart, the coach, coming back, looking back, copies, and picking squares by touch |
+| `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on the left pad, two highlighted crossing off the rest and how far that goes, a slip put right, Check my notes, Fix the board, Autofill, Catch me up, Restart, the coach, coming back, looking back, copies, and picking squares by touch |
 | `rules.test.js` | the board against a second reading of its rules, on random presses: every square after each one, the left pad's keys before it, Undo, Redo and coming back |
 | `shot.test.js` | boards read out of pictures, drawn by the test in three styles, and this site's own: plain, marked up, in every level's colours, as Windows draws it, and with a hint drawn on it |
 | `layout.test.js` | the measured sizes, the room the keys have on a phone, nothing wider than the screen, and every page with no network |
