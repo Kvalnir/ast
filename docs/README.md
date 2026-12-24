@@ -1345,8 +1345,10 @@ amber and a hidden one is amber digits among the others. A hollow spot is the od
 stands beside the name everywhere the name is, in the contents, on the coach's chips and on the cheat sheet, so the two
 are learned together. The signs and the icons on the buttons are in `tools/signs.py`, which says how they are drawn.
 
-**The app's icon is a box of a board**, four bars going round the square you are looking for, in the
-dark board's navy whatever the theme. `tools/icons.py`.
+**The app's icon is one box of a print**: nine shapes in the nine Challenging inks by night, on the dark board's navy
+whatever the theme. It is the middle box of a real puzzle, so each ink is in it once, and the drops point the way
+they did when it was solved. The whole print was tried and is speckle at the size a phone shows it. It was four plain
+bars round an amber square before, which had nothing to do with the pictures a game makes. `tools/icons.py`.
 
 The typeface is Rubik, for everything. The four the site had before are in `tests/fonts`, where the screenshot tests
 draw their boards with them.

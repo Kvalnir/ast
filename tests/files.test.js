@@ -92,6 +92,19 @@ test('every colour is set in both themes', () => {
   assert.deepEqual(hinted, [light, dark].map(t => t.get('--b-pat').trim().toUpperCase()));
 });
 
+/* icons.py has no way to read prints.js, so it repeats the inks and the box it drew. */
+test('the app’s icon is a box of a real print, in a print’s own inks', () => {
+  global.window = global;
+  ['core', 'bank', 'replay', 'prints'].forEach(f => require(path.join(ROOT, 'assets/js', f + '.js')));
+  const inks = global.SudokuPrints.INK.night.challenging, C = global.SudokuCore, p = global.SUDOKU_BANK[6].p;
+  const [ground, ...shapes] = [...read('assets/icons/icon.svg').matchAll(/fill="(#\w+)"/g)].map(m => m[1]);
+  const given = C.parse(p), answer = C.solve(given, 1)[0], box = C.BOXES[4];
+  assert.deepEqual(shapes.map(c => inks.indexOf(c)), box.map(i => answer[i]));
+  const mark = [...read('tools/icons.py').match(/MARK = \[([\s\S]*?)\]/)[1].matchAll(/\((\d), (\w+)\)/g)];
+  assert.deepEqual(mark.map(m => m[2] === 'None'), box.map(i => given[i] > 0), 'a square for each printed digit');
+  assert.ok(read('assets/css/site.css').includes('[data-mat="advanced"]){--mat:' + ground), 'on the board’s own navy');
+});
+
 test('the six generated pages, the signs and the icons are what their generators write', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ast-pages-'));
   try {

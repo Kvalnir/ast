@@ -126,7 +126,8 @@ only at the end, so a killed run leaves `bank.json` intact.
   plays and when is `assets/js/motion.js`. Nothing else holds a duration or a keyframe. Never put
   opacity or a transform on `.sq` (its notes drop under the connector lines). `tier.js` loads right
   after the bar on every page, not at the foot. README, *Motion*.
-- **The app's icon**: `MARK` in `tools/icons.py`, which writes every size of it and `icon.svg`.
+- **The app's icon**: `MARK` in `tools/icons.py`, which writes every size of it and `icon.svg`. It is a box of a real print
+  and repeats the inks from `prints.js`. Run `node tools/card.js` after it, as the mark is on that picture too.
 - **What a shared link shows**: `card()` in `tools/shell.py`, repeated by hand in `trainer.html` and `check.html`; the
   picture is `tools/card.js`.
 - **What a master technique is, in short**: `tools/master_data.py`, shared by three pages. Its lesson
