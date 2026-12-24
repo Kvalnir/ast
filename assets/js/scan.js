@@ -85,7 +85,7 @@
      columns that have a long one, take every pair of each that could be the two
      ends of a square, and score what is found at each ninth of the way between. */
   const JUMP = 9;                           // how much of a change counts, of 255
-  const GOES = 5;                           // how many places to try, if the first isn't it
+  const GOES = 7;                           // how many places to try, if the first isn't it
   function edges(img) {
     const { width: w, height: h, data: p } = img;
     const across = new Uint32Array((w + 1) * h), down = new Uint32Array((h + 1) * w), W = w * 4;
@@ -592,7 +592,7 @@
 
   /* ---------------- the whole board ---------------- */
   const median = a => (a.length ? a.slice().sort((x, y) => x - y)[a.length >> 1] : 0);
-  const HINTED = [[247, 197, 46], [242, 188, 43]];      // --b-pat, light and dark
+  const HINTED = [[235, 192, 90], [221, 176, 74]];      // --b-pat, light and dark
   function readAt(img, box) {
     const all = [];
     for (let i = 0; i < 81; i++) all.push(cell(img, box, Math.floor(i / 9), i % 9));
@@ -600,15 +600,19 @@
        dash of a broken line. A digit stands clear of the edges of its square, reads
        as one, and is in the colour of the others and not of the line. Where the line
        is in that colour too, as it is here, a 1 has more to it than a plain bar has.
+       And a note on its red tile, run together with the hatching round it, can read as a
+       digit: not a sure one, and in no digit's colour.
        A line can be hard to see, with a chip at each end of it. This site also fades
        the notes a hint is not about, on a board with squares in --b-pat. */
     const drawn = drawnOver(img, box, all);
     const faint = all.reduce((n, c) => n + c.notes.filter(q => !q.lit && q.peak < 34).length, 0);
     const lines = drawn.length || (faint > 5 && all.some(c => HINTED.some(h => apart(h, c.bg) < 9)) ? 1 : 0);
     if (lines) {
-      const inks = all.filter(c => c.digit > 1 && !c.side && c.sure * (1 - c.junk) >= 0.6).map(c => c.ink);
+      const clear = least => all.filter(c => c.digit > 1 && !c.side && c.sure * (1 - c.junk) >= least).map(c => c.ink);
+      const inks = clear(0.6), best = clear(0.9);
       all.forEach(c => {
         if (c.digit && (c.side || c.sure * (1 - c.junk) < 0.6 ||
+            (c.sure * (1 - c.junk) < 0.9 && best.length > 5 && !best.some(o => apart(o, c.ink) < 40)) ||
             (c.digit === 1 && (drawn.some(l => apart(l, c.ink) < 60 && (c.bar || !inks.some(o => apart(o, l) < 60))) ||
               !inks.some(o => apart(o, c.ink) < 40))))) c.digit = 0;
       });
@@ -645,16 +649,26 @@
     all.forEach(c => { if (!c.digit && !open.some(o => apart(o, c.bg) < 5)) open.push(c.bg); });
     const tint = c => (open.length ? Math.min(...open.map(o => apart(o, c.bg))) : 0);
     const vivid = c => Math.max(...c) - Math.min(...c);
+    /* An ink is a colour from 60 up, or from less where the printed digits are plainly
+       under it: this site's own are as quiet as 40, beside printed ones of 10 or 25. The
+       plain ones are the printed ones, so there are seventeen of them at least. */
+    const inks = digits.map(c => vivid(c.ink)).sort((a, b) => a - b);
+    let cut = 60, gap = 14;
+    inks.forEach((v, i) => {
+      const step = inks[i + 1] - v;
+      if (i > 15 && v < 34 && step > gap) { gap = step; cut = Math.min(60, v + step / 2); }
+    });
+    const hued = c => vivid(c.ink) > cut;
     const lit = c => c.digit && tint(c) > 34 && vivid(c.bg) > 60 &&
       digits.every(o => apart(o.bg, c.bg) > 6 || o.digit === c.digit);
     let given = all.map(c => (!c.digit ? false : lit(c) ? null : tint(c) > 5));
     if (digits.filter(c => tint(c) > 5).length < 17) {
-      const hue = all.map(c => c.digit && vivid(c.ink) > 60);
-      given = all.map((c, i) => (!c.digit ? false : digits.some((o, k) => vivid(o.ink) > 60) && digits.some(o => vivid(o.ink) <= 60) ? !hue[i] : null));
+      const both = digits.some(hued) && !digits.every(hued);
+      given = all.map(c => (!c.digit ? false : both ? !hued(c) : null));
     }
-    const inked = (want, hue) => all.some((c, i) => c.digit && given[i] === want && (vivid(c.ink) > 60) === hue);
+    const inked = (want, hue) => all.some((c, i) => c.digit && given[i] === want && hued(c) === hue);
     if (inked(false, true) && inked(true, false) && !inked(false, false) && !inked(true, true)) {
-      given = given.map((g, i) => (g === null ? vivid(all[i].ink) <= 60 : g));
+      given = given.map((g, i) => (g === null ? !hued(all[i]) : g));
     }
     return {
       box, lines, count: digits.length, noted: flat.length,

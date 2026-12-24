@@ -6,9 +6,10 @@
    top right, bottom right and bottom left. One the coach put in is a dot. So the
    board decides the picture, and so does the way it was solved.
 
-   Nine inks for each level, chosen to be told apart on that level's own colour. A
-   print brings its colour with it and is the same by day and by night: it is a thing
-   that has been made, not a part of the page.
+   Nine inks for each level, chosen to be told apart from each other and from that
+   level's own colour, and twice over: pale ground by day and deep by night. Each
+   shape carries both, the day's as its fill and the night's beside it as --n, and
+   site.css says when it is night.
 
    It touches nothing on the page. tools/hero.js draws the first page's picture with
    it, and tools/card.js the one a shared link shows. */
@@ -16,14 +17,29 @@
   'use strict';
   const C = root.SudokuCore, Re = root.SudokuReplay;
 
-  const GROUND = { easy: '#0B5F50', normal: '#1747B5', challenging: '#17265E', extra: '#7A1242', master: '#3F1A7D' };
-  const INK = {
-    easy: ['', '#FBE08A', '#F2B705', '#EE7F2D', '#F6C4B0', '#BFDDC0', '#5FAE7E', '#06332B', '#8CCBEA', '#3F7BDB'],
-    normal: ['', '#CFE6F5', '#7FBCE6', '#0D8C7A', '#0B1D57', '#F7B7A3', '#F0593A', '#F4C742', '#4E93EE', '#A9D3B5'],
-    challenging: ['', '#F7C6B8', '#F0845A', '#DF3B24', '#A32438', '#F5C63C', '#F3E2B0', '#2F5BDB', '#9CC3EC', '#6E93F0'],
-    extra: ['', '#F9CFDD', '#EE7BA6', '#3A0A20', '#F2A23A', '#F8DFA6', '#4636A3', '#A99BE8', '#E8502F', '#D12C68'],
-    master: ['', '#E2D8FA', '#AE92EE', '#7A48D8', '#1C0842', '#F2C14A', '#F39A83', '#DB3C63', '#9BD0DA', '#2B8E9C']
+  const GROUND = {
+    day: { easy: '#D8E5D3', normal: '#CEE2E6', challenging: '#D4DFEE', extra: '#CBCFE6', master: '#E0D6EE' },
+    night: { easy: '#2F5038', normal: '#1B4E5B', challenging: '#263D73', extra: '#1F2342', master: '#3F2D66' }
   };
+  const INK = {
+    day: {
+      easy: ['', '#D5C27E', '#DA964E', '#C16D4D', '#E5B2A3', '#8CBA92', '#4D7D5E', '#504A7E', '#7FB4D2', '#5676AF'],
+      normal: ['', '#D7C480', '#DA964E', '#C16D4D', '#E7B4A4', '#93BF9E', '#427D6E', '#48477C', '#7AABD9', '#4A66A8'],
+      challenging: ['', '#94B4C2', '#669DC8', '#4B8072', '#1D2B4C', '#E2AC9C', '#C56C58', '#DCB454', '#4D6FB2', '#94C199'],
+      extra: ['', '#E5B4A7', '#CF8966', '#B65F4E', '#4E7E75', '#DCB252', '#C2B487', '#3F5A9A', '#83B2DA', '#7C87CA'],
+      master: ['', '#ABA3CE', '#8E76C5', '#5A4693', '#1D1634', '#DBB158', '#E1A493', '#B86D51', '#86BCC7', '#477E86']
+    },
+    night: {
+      easy: ['', '#F3E0A0', '#E3AE3F', '#D8783F', '#ECB9A6', '#A9DBB8', '#69B585', '#9B87D6', '#94C9E8', '#5688DA'],
+      normal: ['', '#F3E0A0', '#E3AE3F', '#D8783F', '#ECB9A6', '#A9DBB8', '#5CB388', '#9B87D6', '#94C9E8', '#4F86DC'],
+      challenging: ['', '#D9E8F2', '#7FB6DE', '#3C9F8B', '#A48CDD', '#EDB6A4', '#DD6A50', '#EAC05A', '#5890E2', '#ABD6AE'],
+      extra: ['', '#EFC3B7', '#E08860', '#CB5540', '#479487', '#EABF58', '#EFE6C8', '#4268CC', '#9BC4EA', '#7F92E6'],
+      master: ['', '#E4DEF6', '#AD98E6', '#8463D6', '#5E88DC', '#EAC060', '#E99C88', '#D8704A', '#9FD3DC', '#3C9C9F']
+    }
+  };
+  /* A colour that knows both: `at` picks one out of a set. For a picture that is one or
+     the other for good, `only` is 'day' or 'night'. */
+  const fill = (at, only) => (only ? 'fill="' + at(only) + '"' : 'fill="' + at('day') + '" style="--n:' + at('night') + '"');
   const PRINTED = 'p', COACH = 'c';           // and 0 to 3 for yours
 
   /* ---------------- the three shapes, in a square ten across ---------------- */
@@ -62,7 +78,7 @@
   }
 
   /* The picture itself, as the inside of an svg ninety across: one path an ink. */
-  function paths(level, r) {
+  function paths(level, r, only) {
     const by = {};
     let left = '';
     for (let i = 0; i < 81; i++) {
@@ -70,28 +86,24 @@
       if (r.how[i] === null || !r.grid[i]) left += dot(x, y, 1);
       else by[r.grid[i]] = (by[r.grid[i]] || '') + shape(r.how[i], x, y);
     }
-    return (left ? '<path fill="#fff" opacity=".28" d="' + left + '"/>' : '') +
-      Object.keys(by).map(d => '<path fill="' + INK[level][d] + '" d="' + by[d] + '"/>').join('');
+    return (left ? '<path ' + fill(t => (t === 'day' ? '#22283A' : '#F1EEE6'), only) + ' opacity=".24" d="' + left + '"/>' : '') +
+      Object.keys(by).map(d => '<path ' + fill(t => INK[t][level][d], only) + ' d="' + by[d] + '"/>').join('');
   }
 
   /* On its ground, with a margin and turned corners. */
-  function picture(level, r, name) {
+  function picture(level, r, name, only) {
     return '<svg class="print" xmlns="http://www.w3.org/2000/svg" viewBox="-5 -5 100 100"' +
       (name ? ' role="img" aria-label="' + name + '"' : ' aria-hidden="true"') + '>' +
-      '<rect x="-5" y="-5" width="100" height="100" rx="9" fill="' + GROUND[level] + '"/>' + paths(level, r) + '</svg>';
+      '<rect x="-5" y="-5" width="100" height="100" rx="9" ' + fill(t => GROUND[t][level], only) + '/>' + paths(level, r, only) + '</svg>';
   }
 
   /* The puzzle as a row of 81: the digits on the board in the order they went in,
-     each in its ink, and what is still to fill. It stands on the level's mat, which
-     goes dark at night, and the inks that would be lost there have another in
-     site.css: --deep. */
-  const DEEP = { easy: 7, normal: 4, extra: 3, master: 4 };
+     each in its ink, and what is still to fill. It stands on the level's mat. */
   function bar(level, r) {
     let out = '';
     for (let k = 0; k < 81; k++) {
       const d = k < r.order.length ? r.grid[r.order[k]] : 0;
-      out += '<rect x="' + k * 10 + '" width="7" height="14" rx="3.5" ' +
-        (!d ? 'class="todo"' : d === DEEP[level] ? 'class="deep" fill="' + INK[level][d] + '"' : 'fill="' + INK[level][d] + '"') + '/>';
+      out += '<rect x="' + k * 10 + '" width="7" height="14" rx="3.5" ' + (d ? fill(t => INK[t][level][d]) : 'class="todo"') + '/>';
     }
     return '<svg viewBox="0 0 807 14" preserveAspectRatio="none" aria-hidden="true">' + out + '</svg>';
   }
@@ -106,9 +118,10 @@
     yours: r.how.filter(h => typeof h === 'number').length
   });
 
-  /* As a file to share, `px` across: the print on its ground, square to the edges. */
-  function png(level, r, px) {
-    const src = picture(level, r).replace(' rx="9"', '').replace('<svg ', '<svg width="' + px + '" height="' + px + '" ');
+  /* As a file to share, `px` across: the print on its ground, square to the edges, as it
+     is by 'day' or by 'night'. */
+  function png(level, r, px, only) {
+    const src = picture(level, r, '', only).replace(' rx="9"', '').replace('<svg ', '<svg width="' + px + '" height="' + px + '" ');
     return new Promise((yes, no) => {
       const img = new Image();
       img.onload = () => {

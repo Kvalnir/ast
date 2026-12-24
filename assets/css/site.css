@@ -13,105 +13,113 @@
    Corners are TURNED, by about a third of the thing's own height. */
 :root{
   color-scheme:light;
-  --bg:#FFFFFF;
-  --panel:#FFFFFF;
-  --panel2:#F1F2F5;   /* one step off the page: a quiet panel, a quiet button */
-  --quiet:#F1F2F5;    /* a panel that folds away, and what is quiet inside one */
-  --quiet2:#E1E4EA;
-  --recess:#F1F2F5;
-  --text:#15171C;
-  --head:#15171C;
-  --mist:#4A5060;
-  --line:#E3E5EA;
-  --line-card:#E3E5EA;
-  --line-ctl:#C9CDD6;
-  --bar-bg:rgba(255,255,255,.94);
-  --code-bg:#F1F2F5;
-  --shadow-float:rgba(21,23,28,.18);
-  --scrim:rgba(21,23,28,.5);
-  --wash:#F1F2F5;
+  --bg:#F7F5F0;
+  --panel:#FDFCF9;
+  --panel2:#ECEAE4;   /* one step off the page: a quiet panel, a quiet button */
+  --quiet:#ECEAE4;    /* a panel that folds away, and what is quiet inside one */
+  --quiet2:#DFDCD4;
+  --recess:#ECEAE4;
+  --text:#22283A;
+  --head:#22283A;
+  --mist:#565C6C;
+  --line:#E0DDD5;
+  --line-card:#E0DDD5;
+  --line-ctl:#C2BFB6;
+  --bar-bg:rgba(247,245,240,.94);
+  --code-bg:#ECEAE4;
+  --shadow-float:rgba(34,40,58,.16);
+  --scrim:rgba(34,40,58,.45);
+  --wash:#ECEAE4;
 
   /* Links, and small headings that name a section. Master has its own, below. */
-  --accent-text:#1747B5;
-  --underline:rgba(23,71,181,.35);
-  --focus:#1F49D6;
-  --check:#15171C;
-  --sel-bg:#15171C;
+  --accent-text:#3A5788;
+  --underline:rgba(58,87,136,.35);
+  --focus:#3F66A8;
+  --check:#22283A;
+  --sel-bg:#22283A;
   --sel-ink:#FFFFFF;
-  --primary-bg:#15171C;
+  --primary-bg:#22283A;
   --primary-ink:#FFFFFF;
-  --good:#17683A;
-  --bad:#B02A16;
-  --yours:#1747B5;    /* on the Check page, the part only you can settle */
-  --good-bg:#E2F2E8;
-  --bad-bg:#FBE4DF;
-  --yours-bg:#E4ECFB;
+  --good:#33674C;
+  --bad:#994132;
+  --yours:#3A5788;    /* on the Check page, the part only you can settle */
+  --good-bg:#E3EDE5;
+  --bad-bg:#F6E4DE;
+  --yours-bg:#E4EAF4;
 
   /* ---- the mat, and what stands on it ----
      The four below change with the tier and the level; see "The mats". */
-  --mat:#1747B5;
-  --mat-soft:#D8E3FB;   /* the second voice, on the mat */
-  --pill:#3D63C4;       /* a square not filled yet, in the row of 81 */
-  --mine:#1747B5;       /* a digit you wrote, on a square */
+  --mat:#D4DFEE;
+  --mat-soft:#454F65;   /* the second voice, on the mat */
+  --pill:#B2C2D8;       /* a square not filled yet, in the row of 81 */
+  --mine:#325492;       /* a digit you wrote, on a square */
+
+  --on-mat:#22283A;     /* the ink on a mat, and what is written on that ink */
+  --on-mat-2:#FFFFFF;
+  --glass:rgba(34,40,58,.08);     /* a quiet button on a mat, and under the pointer */
+  --glass-2:rgba(34,40,58,.15);
+  --key-noted:#66718B;  /* a note's key on the left pad, where the square has it */
+  --key-noted-ink:#FFFFFF;
 
   /* ---- the board ----
      White tiles with thin rules inside each box and the mat between the boxes.
      Solid colours, every one: a digit with a line behind it sits on a chip of its
      own square's colour, and a wash over a wash is a different colour. */
-  --paper:#FFFFFF;
-  --rule:#D5D8DE;
-  --given:#15171C;
-  --pencil:#3F4653;
-  --pencil-2:#5C6372;   /* a mark set back on purpose, still 4.5:1 or better */
-  --amber:#F7C52E;
-  --amber-ink:#15171C;
-  --b-pat:#F7C52E;
-  --b-alt:#8CC0F2;      /* colouring's second colour */
-  --alt-ink:#0D2350;
-  --b-tgt:#FBE4DF;      /* a square something goes from */
-  --b-go:#B02A16;       /* the digit that goes: its tile, and its ink */
+  --paper:#FDFCF9;
+  --rule:#D8D8D9;
+  --given:#22283A;
+  --pencil:#4A5060;
+  --pencil-2:#5E6474;   /* a mark set back on purpose, still 4.5:1 or better */
+  --amber:#EBC05A;
+  --amber-ink:#22283A;
+  --b-pat:#EBC05A;
+  --b-alt:#A9C4E2;      /* colouring's second colour */
+  --alt-ink:#1B2D50;
+  --b-tgt:#F8E6E0;      /* a square something goes from */
+  --b-go:#A04636;       /* the digit that goes: its tile, and its ink */
   --b-go-ink:#FFFFFF;
-  --b-wash:#EDF1FA;     /* the row, column or box to look along */
-  --b-unit:#DDE7FB;
-  --b-peer:#ECEEF3;
-  --b-cold:#E9EBF0;     /* a square the lit digit can't go in */
-  --b-hit:#BBD4FC;      /* the lit digit */
-  --b-sel:#1F49D6;
-  --b-sel-fill:#E4ECFD; /* the one square the pen would write in */
-  --b-off:#7A8190;      /* a note you crossed off, and the stroke through it */
-  --b-off-line:#CC7463;
-  --b-bad-line:#F0AEA2;      /* the stroke behind a digit that is wrong */
-  --link-plain:#7A8190;
+  --b-wash:#EFF1F4;     /* the row, column or box to look along */
+  --b-unit:#DFE7F2;
+  --b-peer:#EEEDEA;
+  --b-cold:#E9E8E5;     /* a square the lit digit can't go in */
+  --b-hit:#C4D5ED;      /* the lit digit */
+  --b-sel:#3F66A8;
+  --b-sel-fill:#EAF0F8; /* the one square the pen would write in */
+  --b-off:#7E838F;      /* a note you crossed off, and the stroke through it */
+  --b-off-line:#C08878;
+  --b-bad-line:#E8BDB1;      /* the stroke behind a digit that is wrong */
+  --link-plain:#7E838F;
   /* The connector inks, one to a pair in drawing order. A pattern of one pair is
      in ink; only one with several needs telling apart. See mini.py and core.js,
      which share the rule. */
-  --link-0:#15171C;
-  --link-1:#1747B5;
-  --link-2:#8427B5;
-  --link-3:#0B7362;
-  --link-4:#A3124F;
-  --link-5:#7A5200;
+  --link-0:#22283A;
+  --link-1:#3F66A8;
+  --link-2:#7A4F97;
+  --link-3:#33705F;
+  --link-4:#92405F;
+  --link-5:#775A25;
 
   /* The signs, on the page's own ground. */
-  --sg-s:#EFB200;
-  --sg-k:#15171C;
-  --sg-h:#858C9A;
-  --sg-b:#FFFFFF;
+  --sg-s:#DFAE42;
+  --sg-k:#22283A;
+  --sg-h:#8A8F9B;
+  --sg-b:#F7F5F0;
 
   /* Pads. The marking pad is glass on the mat, the pen's keys are tiles. */
-  --key-bg:#FFFFFF;
-  --key-lit-bg:#9CC3FF;
-  --key-lit-ink:#15171C;
-  --rub-bg:#FBE4DF;
-  --rub-ink:#98230F;
+  --key-bg:#FDFCF9;
+  --key-lit-bg:#A9C3E8;
+  --key-lit-ink:#22283A;
+  --rub-bg:#F6E4DE;
+  --rub-ink:#8C3728;
 
-  --master-text:#5B2BB5;
-  --master-fill:#3F1A7D;
-  --tier-fill:#1747B5;  /* the tier's colour as a button or a tile, a shade up from its mat at night */
+  --master-text:#5B4392;
+  --master-fill:#64509A;
+  --adv-fill:#3F5D90;    /* a tier's colour as a button or a tile, with white on it */
+  --tier-fill:#3F5D90;   /* whichever of the two the page is in */
   --on-master:#FFFFFF;
   /* What goes is hatched. A picture can't read a token, so the stroke's colour is
      written into it, once for each theme. */
-  --hatch:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2.2 9.1L9 2.3M2.2 14.2L14.1 2.3M2.6 18.9L18.8 2.7M5.2 21.4L21.4 5.2M9.9 21.8L21.7 9.9M15 21.8L21.7 15.1' stroke='%23E9A394' stroke-width='1.35' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");
+  --hatch:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2.2 9.1L9 2.3M2.2 14.2L14.1 2.3M2.6 18.9L18.8 2.7M5.2 21.4L21.4 5.2M9.9 21.8L21.7 9.9M15 21.8L21.7 15.1' stroke='%23E3AB9E' stroke-width='1.35' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");
 
   --sans:Rubik,system-ui,-apple-system,"Segoe UI",sans-serif;
   --bar:52px;   /* .sitebar, measured */
@@ -122,114 +130,123 @@
    attribute, whether the reader chose dark or their system did. */
 :root[data-theme="dark"]{
   color-scheme:dark;
-  --bg:#121317;
-  --tier-fill:#1747B5;
-  --panel:#1A1C21;
-  --panel2:#23252C;
-  --quiet:#1C1E24;
-  --quiet2:#2E313A;
-  --recess:#23252C;
-  --text:#E4E6EB;
-  --head:#FFFFFF;
-  --mist:#B0B5C1;
-  --line:#2C2F37;
-  --line-card:#2C2F37;
-  --line-ctl:#4A4E5A;
-  --bar-bg:rgba(18,19,23,.94);
-  --code-bg:#23252C;
+  --bg:#14161B;
+  --adv-fill:#30477D;
+  --tier-fill:#30477D;
+  --panel:#1B1E24;
+  --panel2:#24272F;
+  --quiet:#1E2027;
+  --quiet2:#2F323B;
+  --recess:#24272F;
+  --text:#DEDCD5;
+  --head:#F1EEE6;
+  --mist:#ABAEB6;
+  --line:#2E3139;
+  --line-card:#2E3139;
+  --line-ctl:#4B4F5A;
+  --bar-bg:rgba(20,22,27,.94);
+  --code-bg:#24272F;
   --shadow-float:rgba(0,0,0,.55);
-  --scrim:rgba(0,0,0,.66);
-  --wash:#23252C;
-  --accent-text:#9DBDFF;
-  --underline:rgba(157,189,255,.4);
-  --focus:#8FB0FF;
-  --check:#FFFFFF;
-  --sel-bg:#FFFFFF;
-  --sel-ink:#15171C;
-  --primary-bg:#FFFFFF;
-  --primary-ink:#15171C;
-  --good:#7FD9A2;
-  --bad:#FF9C87;
-  --yours:#9DBDFF;
-  --good-bg:#17331F;
-  --bad-bg:#432622;
-  --yours-bg:#1B2747;
-  --mat:#0C1B47;
-  --mat-soft:#BAC7EA;
-  --pill:#243870;
-  --mine:#9DBDFF;
-  --paper:#23252C;
-  --rule:#3B3E48;
-  --given:#FFFFFF;
-  --pencil:#BDC2CD;
-  --pencil-2:#9BA1AF;
-  --amber:#F2BC2B;
-  --amber-ink:#15171C;
-  --b-pat:#F2BC2B;
-  --b-alt:#5E9BE0;
-  --alt-ink:#0A1630;
-  --b-tgt:#432622;
-  --b-go:#FF9C87;
-  --b-go-ink:#3A120A;
-  --b-wash:#2A2F40;
-  --b-unit:#2D3856;
-  --b-peer:#2F323C;
-  --b-cold:#191B20;
-  --b-hit:#3A5490;
-  --b-sel:#8FB0FF;
-  --b-sel-fill:#2B3552;
-  --b-off:#858B99;
-  --b-off-line:#B5604E;
-  --b-bad-line:#7A3A30;
-  --link-plain:#9AA0AE;
-  --link-0:#FFFFFF;
-  --link-1:#8FB0FF;
-  --link-2:#D49BFF;
-  --link-3:#74D8BE;
-  --link-4:#FF9DC4;
-  --link-5:#E6C77A;
-  --sg-s:#F2BC2B;
-  --sg-k:#FFFFFF;
-  --sg-h:#8A90A0;
-  --sg-b:#121317;
-  --key-bg:#23252C;
-  --key-lit-bg:#8FB0FF;
-  --key-lit-ink:#15171C;
-  --rub-bg:#432622;
-  --rub-ink:#FFB9AA;
-  --master-text:#C9A9FF;
-  --master-fill:#5A35A0;
+  --scrim:rgba(0,0,0,.62);
+  --wash:#24272F;
+  --accent-text:#A3B8DE;
+  --underline:rgba(163,184,222,.4);
+  --focus:#93ABD8;
+  --check:#EDEAE2;
+  --sel-bg:#EDEAE2;
+  --sel-ink:#1D2230;
+  --primary-bg:#EDEAE2;
+  --primary-ink:#1D2230;
+  --good:#93C9A7;
+  --bad:#E8A08F;
+  --yours:#A3B8DE;
+  --good-bg:#1E3125;
+  --bad-bg:#3E2A26;
+  --yours-bg:#212C42;
+  --mat:#1B2A50;
+  --mat-soft:#B9C5DF;
+  --pill:#35466F;
+  --mine:#A3B8DE;
+  --on-mat:#F1EEE6;
+  --on-mat-2:#1D2230;
+  --glass:rgba(241,238,230,.15);
+  --glass-2:rgba(241,238,230,.25);
+  --key-noted:#CFCDC7;
+  --key-noted-ink:#1D2230;
+  --paper:#23262E;
+  --rule:#3A3D46;
+  --given:#F1EEE6;
+  --pencil:#B8BAC1;
+  --pencil-2:#9FA2AC;
+  --amber:#DDB04A;
+  --amber-ink:#1D2230;
+  --b-pat:#DDB04A;
+  --b-alt:#7296C4;
+  --alt-ink:#0F1C33;
+  --b-tgt:#3E2A26;
+  --b-go:#E59C8A;
+  --b-go-ink:#35150D;
+  --b-wash:#292D38;
+  --b-unit:#2D364A;
+  --b-peer:#2D3038;
+  --b-cold:#1A1C21;
+  --b-hit:#3E5178;
+  --b-sel:#93ABD8;
+  --b-sel-fill:#2C3447;
+  --b-off:#83868F;
+  --b-off-line:#A0685A;
+  --b-bad-line:#6E4238;
+  --link-plain:#989BA5;
+  --link-0:#F1EEE6;
+  --link-1:#93ABD8;
+  --link-2:#C4A3DE;
+  --link-3:#8CC9B7;
+  --link-4:#E2A3BB;
+  --link-5:#D9C08A;
+  --sg-s:#DDB04A;
+  --sg-k:#F1EEE6;
+  --sg-h:#8A8D98;
+  --sg-b:#14161B;
+  --key-bg:#23262E;
+  --key-lit-bg:#93ABD8;
+  --key-lit-ink:#1D2230;
+  --rub-bg:#3E2A26;
+  --rub-ink:#EBB9AC;
+  --master-text:#C5AFEA;
+  --master-fill:#5A4B85;
   --on-master:#FFFFFF;
-  --hatch:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2.2 9.1L9 2.3M2.2 14.2L14.1 2.3M2.6 18.9L18.8 2.7M5.2 21.4L21.4 5.2M9.9 21.8L21.7 9.9M15 21.8L21.7 15.1' stroke='%238A4337' stroke-width='1.35' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");
+  --hatch:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2.2 9.1L9 2.3M2.2 14.2L14.1 2.3M2.6 18.9L18.8 2.7M5.2 21.4L21.4 5.2M9.9 21.8L21.7 9.9M15 21.8L21.7 15.1' stroke='%23834A3E' stroke-width='1.35' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");
 }
 
 /* ---- The mats ----
-   Advanced is cobalt and Master violet. On the Play page the puzzle's level has the
-   say, and its colour is the ink of your own digits as well. */
-:is(body[data-tier="master"],[data-mat="master"]){--mat:#3F1A7D;--mat-soft:#E0D5F6;--pill:#62429A;--mine:#5B2BB5}
-[data-mat="advanced"],[data-mat="normal"]{--mat:#1747B5;--mat-soft:#D8E3FB;--pill:#3D63C4;--mine:#1747B5}
-[data-mat="easy"]{--mat:#0B5F50;--mat-soft:#D2EAE2;--pill:#327A6D;--mine:#0A6B5A}
-[data-mat="challenging"]{--mat:#17265E;--mat-soft:#D5DCF5;--pill:#414D7E;--mine:#3242C4}
-[data-mat="extra"]{--mat:#7A1242;--mat-soft:#F6D9E4;--pill:#93375F;--mine:#A3124F}
-:root[data-theme="dark"] :is(body[data-tier="master"],[data-mat="master"]){--deep:#4B2F86;--mat:#1F0E40;--mat-soft:#CDBFE8;--pill:#3B2766;--mine:#C9A9FF}
-:root[data-theme="dark"] :is([data-mat="advanced"],[data-mat="normal"]){--deep:#3A55B0;--mat:#0C1B47;--mat-soft:#BAC7EA;--pill:#243870;--mine:#9DBDFF}
-/* The ink of prints.js that would be lost on each of these, in the row of 81. */
-:root[data-theme="dark"] .tprog .deep{fill:var(--deep)}
-:root[data-theme="dark"] [data-mat="easy"]{--deep:#2F7A69;--mat:#082B24;--mat-soft:#B7D4CB;--pill:#1E473E;--mine:#7FDCC0}
-:root[data-theme="dark"] [data-mat="challenging"]{--mat:#101838;--mat-soft:#C0C8E5;--pill:#28325C;--mine:#A9B8FF}
-:root[data-theme="dark"] [data-mat="extra"]{--deep:#9A2456;--mat:#2E0A1B;--mat-soft:#D8B9C7;--pill:#4F1D35;--mine:#F6A3C4}
-body[data-tier="master"]{--tier-fill:var(--master-fill);--accent-text:var(--master-text);--underline:rgba(91,43,181,.35);--yours:var(--master-text)}
-:root[data-theme="dark"] body[data-tier="master"]{--underline:rgba(201,169,255,.4)}
+   Pale by day and deep by night, and the same colour in both. On the Play page the
+   puzzle's level has the say: green, teal, blue, navy and violet, deeper as they get
+   harder. The lessons have Challenging's blue, which is what they are for, and the
+   Master tier has Master's violet. The last of the four is the ink of your own digits. */
+:is([data-mat="master"],body[data-tier="master"]){--mat:#E0D6EE;--mat-soft:#524967;--pill:#C2B5D8;--mine:#62439A}
+[data-mat="easy"]{--mat:#D8E5D3;--mat-soft:#465445;--pill:#B6C8B1;--mine:#2F643B}
+[data-mat="normal"]{--mat:#CEE2E6;--mat-soft:#3F545A;--pill:#A9C5CB;--mine:#1F6073}
+:is([data-mat="challenging"],[data-mat="advanced"]){--mat:#D4DFEE;--mat-soft:#454F65;--pill:#B2C2D8;--mine:#325492}
+[data-mat="extra"]{--mat:#CBCFE6;--mat-soft:#434862;--pill:#A9AFCE;--mine:#434B99}
+:root[data-theme="dark"] :is([data-mat="master"],body[data-tier="master"]){--mat:#2B1E48;--mat-soft:#CBC0DF;--pill:#473868;--mine:#C5AFEA}
+:root[data-theme="dark"] [data-mat="easy"]{--mat:#1B3B26;--mat-soft:#BFD0BE;--pill:#365843;--mine:#A3CBA6}
+:root[data-theme="dark"] [data-mat="normal"]{--mat:#12343D;--mat-soft:#B5CDD3;--pill:#2E525C;--mine:#92C7D2}
+:root[data-theme="dark"] :is([data-mat="challenging"],[data-mat="advanced"]){--mat:#1B2A50;--mat-soft:#B9C5DF;--pill:#35466F;--mine:#A3B8DE}
+:root[data-theme="dark"] [data-mat="extra"]{--mat:#1D2144;--mat-soft:#BEC2DB;--pill:#373C63;--mine:#B5BAE6}
+body[data-tier="master"]{--tier-fill:var(--master-fill);--accent-text:var(--master-text);--underline:rgba(91,67,146,.35);--yours:var(--master-text)}
+:root[data-theme="dark"] body[data-tier="master"]{--underline:rgba(197,175,234,.4)}
 
-/* On a mat everything is white, whatever it was on the page. The parts below ask
-   for a colour by its job, so this is all it takes. */
+/* On a mat there is one ink and shades of it. The parts below ask for a colour by its
+   job, so this is all it takes. */
 .mat{
-  background:var(--mat);color:#FFFFFF;border-radius:var(--round);
-  --text:#FFFFFF;--head:#FFFFFF;--mist:var(--mat-soft);--accent-text:#FFFFFF;--underline:rgba(255,255,255,.5);
-  --line:rgba(255,255,255,.22);--line-ctl:rgba(255,255,255,.55);--panel2:rgba(255,255,255,.16);--wash:rgba(255,255,255,.14);--code-bg:rgba(255,255,255,.16);
-  --primary-bg:#FFFFFF;--primary-ink:#15171C;--sel-bg:#FFFFFF;--sel-ink:#15171C;--focus:#FFFFFF;--check:#FFFFFF;--good:#FFFFFF;--bad:#FFFFFF;
-  --sg-s:var(--amber);--sg-k:#FFFFFF;--sg-h:color-mix(in srgb,#FFFFFF 55%,var(--mat));--sg-b:var(--mat);
+  background:var(--mat);color:var(--on-mat);border-radius:var(--round);
+  --text:var(--on-mat);--head:var(--on-mat);--mist:var(--mat-soft);--accent-text:var(--on-mat);--underline:color-mix(in srgb,var(--on-mat) 45%,transparent);
+  --line:color-mix(in srgb,var(--on-mat) 20%,transparent);--line-ctl:color-mix(in srgb,var(--on-mat) 50%,transparent);
+  --panel2:var(--glass);--wash:var(--glass);--code-bg:var(--glass);
+  --primary-bg:var(--on-mat);--primary-ink:var(--on-mat-2);--sel-bg:var(--on-mat);--sel-ink:var(--on-mat-2);--focus:var(--on-mat);--check:var(--on-mat);
+  --sg-k:var(--on-mat);--sg-h:color-mix(in srgb,var(--on-mat) 50%,var(--mat));--sg-b:var(--mat);
 }
+:root[data-theme="dark"] .mat{--good:var(--on-mat);--bad:var(--on-mat)}
 
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -266,10 +283,9 @@ code{font-family:inherit;font-weight:600;font-size:.95em;color:var(--text);backg
 /* One drawing for each pattern, in the colours of where it stands: tools/signs.py. */
 .sign{display:block;flex:none;width:28px;height:28px;stroke-linecap:round;stroke-linejoin:round}
 .ls,.lk,.lh{fill:none}
-.fs{fill:var(--sg-s)}.fk{fill:var(--sg-k)}.fh{fill:var(--sg-h)}.fb{fill:var(--sg-b)}
+.fs{fill:var(--sg-s)}.fk{fill:var(--sg-k)}.fh{fill:var(--sg-h)}.fb{fill:var(--sg-b)}.fi{fill:var(--amber-ink)}
 .ls{stroke:var(--sg-s)}.lk{stroke:var(--sg-k)}.lh{stroke:var(--sg-h)}
-/* The die's pips are cut out of the amber, and white on it would be lost. */
-.signtile{display:grid;place-items:center;flex:none;width:76px;height:76px;border-radius:24px;background:var(--fill);--fill:#1747B5;
+.signtile{display:grid;place-items:center;flex:none;width:76px;height:76px;border-radius:24px;background:var(--fill);--fill:var(--adv-fill);
   --sg-s:var(--amber);--sg-k:#FFFFFF;--sg-h:rgba(255,255,255,.6);--sg-b:var(--fill);
 }
 .signtile[data-mat="master"]{--fill:var(--master-fill)}
@@ -429,9 +445,9 @@ h1 em,.headline em{font-style:normal}
   display:flex;flex-direction:column;gap:5px;margin:-10px;padding:10px;height:calc(100% + 20px);border-radius:22px;
   font-size:14.5px;line-height:1.4;color:var(--mat-soft);text-decoration:none;
 }
-.pcard:hover{background:rgba(255,255,255,.12)}
+.pcard:hover{background:var(--glass)}
 .pcard .sign{width:92px;height:92px;margin:0 0 8px -2px}
-.pcard b{font-size:18.5px;line-height:1.2;font-weight:600;color:#FFFFFF}
+.pcard b{font-size:18.5px;line-height:1.2;font-weight:600;color:var(--on-mat)}
 .signs.small{padding-block:clamp(22px,3vw,34px)}
 .signs.small .signshead{margin-bottom:20px}
 .signs.small :is(h2,h3){font-size:clamp(21px,4.4vw,26px)}
@@ -1001,13 +1017,13 @@ body > div > footer p{max-width:100ch;margin:0}
   height:30px;padding:0 11px;cursor:pointer;font-size:14px;font-weight:500;line-height:1;white-space:nowrap;
 }
 .tierswitch button:hover{color:var(--text)}
-.tierswitch button[aria-pressed="true"]{background:#1747B5;color:#FFFFFF;font-weight:600}
+.tierswitch button[aria-pressed="true"]{background:var(--adv-fill);color:#FFFFFF;font-weight:600}
 .tierswitch button[data-tier="master"][aria-pressed="true"]{background:var(--master-fill);color:var(--on-master)}
 /* Which form the switch takes is a question about the BAR, not the window. The
    compact form is the default, so a browser without container queries gets the one
    that always fits. It says which tier you are in and its colour says so too. */
 .tierswitch button[data-tier]{display:none}
-.sitebar .tierflip{display:inline-block;position:relative;background:#1747B5;color:#FFFFFF;font-weight:600}
+.sitebar .tierflip{display:inline-block;position:relative;background:var(--adv-fill);color:#FFFFFF;font-weight:600}
 .sitebar .tierflip:hover{color:#FFFFFF}
 body[data-tier="master"] .tierflip{background:var(--master-fill)}
 .tierflip::after{content:"";position:absolute;inset:-6px -4px}
@@ -1103,7 +1119,7 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
 .deck.done .pads{visibility:hidden}
 .finish{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;align-items:center;gap:12px 18px}
 .finish .bigtime{display:flex;align-items:baseline;gap:10px}
-.finish .bigtime span{font-size:22px;font-weight:700;line-height:1.1;color:#FFFFFF}
+.finish .bigtime span{font-size:22px;font-weight:700;line-height:1.1;color:var(--on-mat)}
 .finish .bigtime b{font-size:22px;font-weight:500;letter-spacing:0;color:var(--mat-soft)}
 /* The puzzle's print, on a mat of its own so that it reads as a thing to keep. */
 .finprint{width:clamp(112px,34vw,168px);border-radius:18px;background:var(--pill);padding:5px}
@@ -1136,12 +1152,12 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
 .rbar{position:relative;display:grid;height:28px}
 .rbar input{
   -webkit-appearance:none;appearance:none;width:100%;height:28px;margin:0;background:none;cursor:pointer;
-  --track:linear-gradient(to right,#FFFFFF var(--at,0%),var(--pill) var(--at,0%));
+  --track:linear-gradient(to right,var(--on-mat) var(--at,0%),var(--pill) var(--at,0%));
 }
 .rbar input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--track)}
 .rbar input::-moz-range-track{height:8px;border-radius:4px;background:var(--track)}
-.rbar input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-7px;border-radius:8px;border:none;background:#FFFFFF}
-.rbar input::-moz-range-thumb{box-sizing:border-box;width:22px;height:22px;border-radius:8px;border:none;background:#FFFFFF}
+.rbar input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-7px;border-radius:8px;border:none;background:var(--on-mat)}
+.rbar input::-moz-range-thumb{box-sizing:border-box;width:22px;height:22px;border-radius:8px;border:none;background:var(--on-mat)}
 .rbar input:focus-visible{outline:3px solid var(--focus);outline-offset:0;border-radius:10px}
 /* Where the long stops are, along the bar. Inset by half the thumb, which is
    how far in from each end the browser keeps it. */
@@ -1206,14 +1222,14 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
 /* All nine placed. */
 .pad.padpen .key.done:not(.focused){background:transparent;color:var(--mat-soft)}
 /* The marking pad is glass, and its digits stand where the notes stand in a square. */
-.padmark .key{background:var(--panel2);color:#FFFFFF;font-weight:600;font-size:16.5px}
+.padmark .key{background:var(--panel2);color:var(--on-mat);font-weight:600;font-size:16.5px}
 #padMark .key{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:7px 9px}
 #padMark .key .slot{grid-column:var(--c);grid-row:var(--r);line-height:1}
 /* It reads back the selection: a key is lit when every selected square carrying that
    note already carries the mark, which is also exactly when pressing it would take
    the mark off. It wears what the mark wears on the board: crossed off is grey with a
    stroke through it, highlighted is amber. */
-.padmark .key.noted{background:#D7DAE1;color:#15171C}
+.padmark .key.noted{background:var(--key-noted);color:var(--key-noted-ink)}
 #padMark:not(.jotmode) .key.noted .slot{text-decoration:line-through;text-decoration-thickness:2px}
 .padmark .key.hi{background:var(--amber);color:var(--amber-ink)}
 /* It is idle whenever nothing is selected, which is most of the time. */
@@ -1223,7 +1239,7 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
    in both pads and every mode, so what is left standing is what you can use. A
    trace is left because the pen's keys still work, and because where a number is on
    the pad is how a thumb finds it. */
-.pad .key.out,.pad.rubmode .key.out{background:transparent;color:color-mix(in srgb,#FFFFFF 34%,var(--mat))}
+.pad .key.out,.pad.rubmode .key.out{background:transparent;color:color-mix(in srgb,var(--on-mat) 42%,var(--mat))}
 .pad .key.out .left{visibility:hidden}
 /* The pen's still write, so one comes up to be read when you are on it. */
 .pad.padpen .key.out:focus-visible{color:var(--mat-soft)}
@@ -1268,7 +1284,7 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
   background:var(--panel2);color:var(--head);border:0;border-radius:15px;cursor:pointer;
 }
 .tbtn:hover:not(:disabled){background:var(--line)}
-.mat .tbtn:hover:not(:disabled){background:rgba(255,255,255,.26)}
+.mat .tbtn:hover:not(:disabled){background:var(--glass-2)}
 .tbtn[aria-pressed="true"],.tbtn[aria-pressed="true"]:hover,.tbtn.go,.tbtn.go:hover:not(:disabled),
 .mat .tbtn[aria-pressed="true"]:hover:not(:disabled),.mat .tbtn.go:hover:not(:disabled),.tools #bCapDone{background:var(--primary-bg);color:var(--primary-ink)}
 .tbtn:disabled{opacity:.45;cursor:default}
@@ -1332,8 +1348,8 @@ details.coach > summary.coachhead:focus-visible{outline-offset:-3px;border-radiu
 .chip:hover:where(:not(:disabled)){background:var(--line)}
 .chip .n{color:var(--mist);font-weight:500}
 .chip[aria-pressed="true"],.chip[aria-pressed="true"]:hover{
-  background:var(--chip-fill,#1747B5);color:#FFFFFF;font-weight:600;
-  --sg-s:var(--amber);--sg-k:#FFFFFF;--sg-h:rgba(255,255,255,.6);--sg-b:var(--chip-fill,#1747B5);
+  background:var(--chip-fill,var(--adv-fill));color:#FFFFFF;font-weight:600;
+  --sg-s:var(--amber);--sg-k:#FFFFFF;--sg-h:rgba(255,255,255,.6);--sg-b:var(--chip-fill,var(--adv-fill));
 }
 .chip[aria-pressed="true"] .n{color:inherit}
 .chip.mst{--chip-fill:var(--master-fill)}
@@ -1378,6 +1394,8 @@ details.coach > summary.coachhead:focus-visible{outline-offset:-3px;border-radiu
 .quick .ic{width:23px;height:23px}
 /* A puzzle's print: a square for each printed digit, a drop for each of yours. */
 .print{display:block;width:100%;height:auto}
+/* prints.js gives every shape its ink for the day, and beside it the one for the night. */
+:root[data-theme="dark"] :is(.print,.tprog) [style*="--n:"]{fill:var(--n)}
 
 .setrow{display:grid;gap:4px;margin:14px 0 0}
 .setrow label{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:34px;font-size:15px;cursor:pointer;max-width:100%}
@@ -1398,11 +1416,12 @@ details.coach > summary.coachhead:focus-visible{outline-offset:-3px;border-radiu
 .game span{grid-row:2;font-size:14px;line-height:1.35;color:var(--mist)}
 .game em{grid-row:1 / 3;grid-column:2;font-style:normal;font-size:14px;font-weight:500;color:var(--mist);white-space:nowrap}
 .game:hover:not(:disabled){background:var(--line)}
-.mat .game:hover:not(:disabled){background:rgba(255,255,255,.26)}
+.mat .game:hover:not(:disabled){background:var(--glass-2)}
 .game:disabled{cursor:default}
 .game[aria-current]{box-shadow:inset 0 0 0 2px var(--head)}
-/* A level, on its own mat. */
-.game .dab{grid-row:1 / 3;grid-column:1;width:34px;height:34px;border-radius:12px;background:var(--mat);display:block}
+/* A level: its mat, with the ink of your digits on it. */
+.game .dab{grid-row:1 / 3;grid-column:1;width:34px;height:34px;padding:9px;border-radius:12px;background:var(--pill);display:block}
+.game .dab::before{content:"";display:block;height:100%;border-radius:5.5px;background:var(--mine)}
 .game:has(.dab){grid-template-columns:34px minmax(0,1fr) auto;gap:0 13px}
 .game:has(.dab) :is(b,span:not(.dab)){grid-column:2}
 .game:has(.dab) em{grid-column:3}
@@ -1448,9 +1467,9 @@ a.game{text-decoration:none}
 .sheethead h2{margin:0;font-size:25px}
 .sheetx{width:42px;height:42px;padding:0;background:none;border:none;border-radius:14px;cursor:pointer;color:var(--mist);font-size:22px;line-height:1}
 .sheetx:hover{color:var(--text);background:var(--panel2)}
-#pToday .game{padding:14px 16px;background:var(--mat);color:#FFFFFF;--head:#FFFFFF;--mist:var(--mat-soft);--focus:var(--text)}
+#pToday .game{padding:14px 16px;background:var(--mat);color:var(--on-mat);--head:var(--on-mat);--mist:var(--mat-soft);--focus:var(--text)}
 #pToday .game b{font-size:18px}
-#pToday .game:not(:disabled) em{padding:9px 14px;border-radius:12px;background:#FFFFFF;color:#15171C;font-weight:600}
+#pToday .game:not(:disabled) em{padding:9px 14px;border-radius:12px;background:var(--on-mat);color:var(--on-mat-2);font-weight:600}
 .sheetset{display:flex;align-items:center;gap:10px;margin:14px 0 0;min-height:26px;font-size:15.5px;cursor:pointer}
 .sheetmore{margin:14px 0 0;border-top:1px solid var(--line)}
 .sheetmore summary{padding:13px 0 6px;font-size:15.5px;font-weight:600;color:var(--head);cursor:pointer}
@@ -1722,8 +1741,8 @@ a.game{text-decoration:none}
 .boardno{font-size:21px;font-weight:700;line-height:1.2;margin:4px 0 14px}
 .boardcap{font-size:16.5px;line-height:1.5;margin:16px 0}
 @media (max-width:699px){.boardno{margin:16px 0 12px}}
-.nextboard{color:#FFFFFF;font-weight:600;font-size:16px;text-decoration:underline;text-decoration-color:rgba(255,255,255,.5);text-decoration-thickness:2px;text-underline-offset:4px;display:inline-block;padding:8px 0}
-.nextboard:hover{text-decoration-color:#FFFFFF}
+.nextboard{color:var(--on-mat);font-weight:600;font-size:16px;text-decoration:underline;text-decoration-color:var(--line-ctl);text-decoration-thickness:2px;text-underline-offset:4px;display:inline-block;padding:8px 0}
+.nextboard:hover{text-decoration-color:currentColor}
 .fullboard .n1{grid-area:1/1}.fullboard .n2{grid-area:1/2}.fullboard .n3{grid-area:1/3}
 .fullboard .n4{grid-area:2/1}.fullboard .n5{grid-area:2/2}.fullboard .n6{grid-area:2/3}
 .fullboard .n7{grid-area:3/1}.fullboard .n8{grid-area:3/2}.fullboard .n9{grid-area:3/3}

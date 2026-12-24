@@ -13,7 +13,7 @@
   const KEY = 'ast:theme';
   const CHOICES = ['system', 'light', 'dark'];
   /* The browser's own chrome follows the top of the page, which is the bar. */
-  const BAR = { light: '#FFFFFF', dark: '#121317' };
+  const BAR = { light: '#F7F5F0', dark: '#14161B' };
   /* An installed iPhone app colours its status bar from this instead, and only
      knows two useful values: white with dark text, or black with light. Set
      while the head is still being parsed, which is when iOS reads it, so the

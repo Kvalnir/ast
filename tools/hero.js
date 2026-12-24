@@ -36,6 +36,6 @@ function hero(at, level, name) {
 }
 
 fs.writeFileSync(path.join(__dirname, 'heroes.json'), JSON.stringify({
-  challenging: hero(16, 'challenging', 'The print of a finished puzzle: nine rows of nine shapes, one colour to each digit'),
+  extra: hero(25, 'extra', 'The print of a finished puzzle: nine rows of nine shapes, one colour to each digit'),
   master: hero(24, 'master', 'The print of a finished puzzle, in the Master colours: nine rows of nine shapes, one colour to each digit')
 }, null, 1) + '\n');

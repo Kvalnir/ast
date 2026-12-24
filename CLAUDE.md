@@ -64,7 +64,7 @@ only at the end, so a killed run leaves `bank.json` intact.
 - **Reading a screenshot**: `assets/js/scan.js`, which touches nothing on the page; `readShot()` in `trainer.js`
   puts the answer on the board. Other apps' screenshots are never committed, here or as test pictures. It knows a hint
   on this site's board by `--b-pat`, repeated there as `HINTED`, and it relies on the squares being even ninths. After a change, read this site's own board back with
-  notes highlighted, a digit lit and squares selected, and other styles too: what helps one can break another. The
+  notes highlighted, a digit lit and squares selected, in every level's colours, and other styles too: what helps one can break another. The
   browser here draws text in plain grey and Windows doesn't: `shot.test.js` shows how to make a picture like one from there.
 - **How a puzzle is dealt**: `assets/js/gen.js`. The day's puzzle is a seed through it, so any change to
   how it deals changes today's puzzle for everybody. Not a reason not to, but do it knowingly.
@@ -96,8 +96,11 @@ only at the end, so a killed run leaves `bank.json` intact.
 - **A pattern's sign, and the icons on the buttons**: `tools/signs.py`. A sign is `SudokuSigns.sign(id)` in a script and
   `sign(id)` from `signs.py` in a generator; an icon is `<i class="ic ic-undo">`.
 - **A puzzle as a picture**: `assets/js/prints.js`, which touches nothing on the page. The inks are for each level, on its
-  own colour, and the same day and night. The first pages' prints are `tools/heroes.json`, from `node tools/hero.js`.
-- **A mat's colour**: `data-mat`, or the tier on `<body>`; *The mats* in `site.css`. `--mine`, your own digits' ink, goes with it.
+  own colour, and set twice: a shape's `fill` is the day's and `--n` beside it the night's, which `site.css` takes up. An ink
+  has to stand clear of its ground, of that theme's mat (the row of 81) and of the other eight. The first pages' prints are
+  `tools/heroes.json`, from `node tools/hero.js`.
+- **A mat's colour**: `data-mat`, or the tier on `<body>`; *The mats* in `site.css`, pale by day and deep by night, with
+  `GROUND` in `prints.js` beside it. `--mine`, your own digits' ink, goes with it. What stands on a mat is `--on-mat`, never white.
 - **Colours**: tokens in `assets/css/site.css`, set twice — `:root` is light, and
   `:root[data-theme="dark"]` is dark. A new colour goes in both; a literal in a rule shows in only
   one theme. Links and small headings are `--accent-text`; amber is never text. The board's tints are `--paper`,

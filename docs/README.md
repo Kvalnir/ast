@@ -336,7 +336,8 @@ coach played a dot. The drop's point turns a quarter with each quarter of the ga
 solve the same puzzle in a different order make different pictures. *Your print so far* is beside the board
 as you play, the row of 81 above the board is the same inks in the order they went in, and *Share the
 print* on the finished card makes a file of it. It says nothing about the answer that the board doesn't
-already show. A print keeps its own colours day and night: it is a thing you made, not a part of the page.
+already show. It is pale by day and deep by night, like the board it came off, and a file you share is
+whichever of the two you were looking at.
 
 **Your record** counts what you solved at each level, how many without a hint, your average and best, the
 days in a row you did today's puzzle, and the last few you finished, as their prints. It is `ast:record` in this browser.
@@ -701,7 +702,9 @@ page. `scan.js` reads it in the browser, in about a tenth of a second, and the p
   read off its chip, ring and all. Windows gives small text orange and blue edges, so a stroke has to be redder
   than those come to when each pixel is taken with its neighbours.
 - **Printed or yours** goes by colour: the squares with no digit show what an open one looks like, so a
-  digit on that colour is yours. Where every square is the same it goes by the ink.
+  digit on that colour is yours. Where every square is the same it goes by the ink: yours is in colour. How much
+  colour that takes is found from the board, by the widest gap between the plain inks and the rest, because this
+  site's own are quiet ones.
 - **Then the rules check it.** The printed digits have to have one answer. If they don't, the least certain
   are tried as their second likeliest reading; if that fails too, what could be read goes on the board to
   be put right by hand, with the doubtful squares marked. A wrong digit of *yours* is left as it is and said,
@@ -717,7 +720,7 @@ page. `scan.js` reads it in the browser, in about a tenth of a second, and the p
 
 It was tried on real screenshots of two apps, both exact, and on some hundreds of boards drawn in six styles
 and ninety typefaces, dark, tinted, compressed and small on a desktop page: 98 in 100 or better came in
-exactly. This site's own boards come in exactly in either theme, with notes highlighted, a digit lit and
+exactly. This site's own boards come in exactly in either theme and every level's colours, with notes highlighted, a digit lit and
 squares selected, on a phone or as Windows draws them. It wants a screenshot, not a photo of paper. A game that arrives part done is counted when you
 finish it, but not timed.
 
@@ -1102,7 +1105,7 @@ SEED=9 PRESSES=200 node --test rules.test.js   # other presses, and more of them
 | `engine.test.js` | the bank, solved by the coach with every step checked; the check board's audits against what the coach finds; the lessons' boards; merging two copies |
 | `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on the left pad, two highlighted crossing off the rest and how far that goes, a slip put right, Check my notes, Catch me up, Restart, the coach, coming back, looking back, copies, and picking squares by touch |
 | `rules.test.js` | the board against a second reading of its rules, on random presses: every square after each one, the left pad's keys before it, Undo, Redo and coming back |
-| `shot.test.js` | boards read out of pictures, drawn by the test in three styles, and this site's own: plain, marked up, as Windows draws it, and with a hint drawn on it |
+| `shot.test.js` | boards read out of pictures, drawn by the test in three styles, and this site's own: plain, marked up, in every level's colours, as Windows draws it, and with a hint drawn on it |
 | `layout.test.js` | the measured sizes, nothing wider than the screen, and every page with no network |
 
 Nothing runs them by itself. `.github/workflows/test.yml` can, on a machine of GitHub's, but only when you press
@@ -1257,11 +1260,12 @@ asks for, and each is rarer than the mistake you would make hunting it.
 
 One typeface, a handful of flat colours, and corners that are turned. Four things run through all of it:
 
-- **A mat** is a large rounded block of one colour with a board on it. Its colour says what the board is: cobalt
-  for Advanced and violet for Master on the reading pages, and the puzzle's level on the Play page (`data-mat`).
-  On a mat everything else is white. A part asks for a colour by its job, and `.mat` sets what each job is there.
+- **A mat** is a large rounded block of one colour with a board on it, pale by day and deep by night. Its colour
+  says what the board is: blue for Advanced and violet for Master on the reading pages, and the puzzle's level on the
+  Play page (`data-mat`), which goes green, teal, blue, navy and violet as they get harder.
+  On a mat there is one ink and shades of it. A part asks for a colour by its job, and `.mat` sets what each job is there.
 - **Amber is the pattern and nothing else**: the squares that make it, your own highlights, and the amber parts of
-  its sign. Whatever is selected, and every button that matters, is ink: black by day, white by night.
+  its sign. Whatever is selected, and every button that matters, is ink: dark by day, light by night.
 - **What goes is a digit reversed out of a red tile**, in a hatched square, so it can be told by its shape as well as
   its colour. It used to be struck through, which turns a 6 into an 8 at this size.
 - **Corners are turned by about a third of the thing's own height**, whatever its size.
@@ -1294,15 +1298,20 @@ browser's `theme-color` and, for an installed iPhone app, `apple-mobile-web-app-
 head. With JS off the site
 is light.
 
-Light is a white page and a white board on its mat. Dark is the same thing at night: the board goes dark
-too, the mats go down to a deep shade of themselves, and white takes over from black as the ink. Links and small
-headings are `--accent-text`, which is the tier's colour. Amber is never text: it cannot be read on white.
+Light is a warm off-white page and an off-white board on a pale mat. Dark is the same thing at night: the board
+goes dark too, the mats go down to a deep shade of the same colour, and a light ink takes over from the dark one.
+Neither goes as far as pure white or black, and nothing big is a strong colour: the first look had both, and it was
+too bright to sit with. What is still strong is small, the amber and the red tile, so they are what you see first.
+Links and small headings are `--accent-text`, which is the tier's colour. Amber is never text: it cannot be read on
+white. What is written on amber (`--amber-ink`, and `.fi` in a sign) is dark in both.
 
 Every colour that differs is a token set twice in `site.css`. The board's tints (`--b-*`) are chosen against
 each other rather than against the page, and each is a solid
 colour rather than a transparent one: a digit with a connector behind it sits on a chip of its own
 square's tint, and the two have to be the same colour. The mats are set once for each level and theme, under
-*The mats*. A print carries its own colours, in `prints.js`, and has one set for both themes.
+*The mats*, and what stands on one is `--on-mat`, `--glass` and `--key-noted`. A print carries its own colours, in
+`prints.js`: a ground and nine inks for each level, twice. A shape has the day's as its `fill` and the night's beside
+it as `--n`, so a print on the page changes with the theme and nothing has to draw it again.
 
 Text is 4.5:1 or better on whatever it can land on, which for a note is any of those tints. There
 are two pencils for that reason: `--pencil`, and `--pencil-2` for a mark that is set back. Set a mark back with

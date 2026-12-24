@@ -1728,14 +1728,14 @@
   }
   function sharePrint() {
     const level = tierOf(S.puzzle), name = 'sudoku-' + Ga.today().key + '.png';
-    Pr.png(level, drawn(), 1200).then(blob => {
+    Pr.png(level, drawn(), 1200, document.documentElement.dataset.theme === 'dark' ? 'night' : 'day').then(blob => {
       const file = new File([blob], name, { type: 'image/png' });
       giveFile(file, () => flash('Saved as ' + name + '.', 'good'));
     }, () => flash('The picture couldn’t be made here.', 'warn'));
   }
   let printed = '';
   function renderPrint() {
-    const off = S.capture || !S.puzzle, level = off ? 'normal' : tierOf(S.puzzle);
+    const off = S.capture || !S.puzzle, level = off ? 'challenging' : tierOf(S.puzzle);
     $('mat').dataset.mat = level;
     $('sofar').hidden = off || !!S.quiz;
     /* Drawn again only when a digit has gone in or come out. */
@@ -1976,7 +1976,7 @@
     b.type = 'button';
     b.className = 'game';
     const part = (tag, text) => { const e = document.createElement(tag); e.textContent = text; b.appendChild(e); };
-    if (opts && opts.level) { part('i', ''); b.firstChild.className = 'dab'; b.firstChild.style.background = Pr.GROUND[opts.level]; }
+    if (opts && opts.level) { part('i', ''); b.firstChild.className = 'dab'; b.firstChild.dataset.mat = opts.level; }
     part('b', name); part('span', about); part('em', end);
     b.disabled = !!(opts && opts.off);
     if (opts && opts.on) b.setAttribute('aria-current', 'true');

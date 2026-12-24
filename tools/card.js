@@ -14,15 +14,15 @@ const { serve, ROOT } = require('../tests/helper');
 
 const STYLE = `
   body{margin:0;width:1200px;height:630px;overflow:hidden;box-sizing:border-box;padding:16px 16px 16px 56px;
-    display:grid;grid-template-columns:1fr 598px;gap:24px;background:#FFFFFF}
+    display:grid;grid-template-columns:1fr 598px;gap:24px;background:#F7F5F0}
   .words{display:flex;flex-direction:column;justify-content:space-between;padding:40px 0}
   .words img{width:84px;height:84px;display:block}
-  .words h1{font-size:62px;font-weight:700;line-height:1.06;letter-spacing:-.02em;margin:0;max-width:9ch;color:#14161B}
-  .words p{font-size:26px;line-height:1.36;margin:0;max-width:none;color:#14161B}
+  .words h1{font-size:62px;font-weight:700;line-height:1.06;letter-spacing:-.02em;margin:0;max-width:9ch;color:#22283A}
+  .words p{font-size:26px;line-height:1.36;margin:0;max-width:none;color:#22283A}
   svg{width:598px;height:598px;display:block}`;
 
 (async () => {
-  const print = JSON.parse(fs.readFileSync(path.join(__dirname, 'heroes.json'), 'utf8')).challenging;
+  const print = JSON.parse(fs.readFileSync(path.join(__dirname, 'heroes.json'), 'utf8')).extra;
   const site = await serve(ROOT), browser = await chromium.launch();
   try {
     const context = await browser.newContext({ viewport: { width: 1200, height: 630 }, serviceWorkers: 'block', reducedMotion: 'reduce' });

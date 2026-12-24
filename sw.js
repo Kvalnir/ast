@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v94';  // v94: a new look for everything: rounder, a sign for each pattern, and a print of every puzzle you finish
+const VERSION = 'v95';  // v95: calmer colours: pale by day and deep by night, on every page and in the prints
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

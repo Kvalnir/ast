@@ -3,10 +3,11 @@
 # A SIGN is one pattern, drawn as what you look for: two dice with the same two
 # pips, a skyscraper, a rectangle with a corner missing. It stands beside the
 # pattern's name everywhere the name is, so the two are learned together. Each is
-# on a 60-unit field and in four colours, given by class and not by value, so one
+# on a 60-unit field and in a few colours, given by class and not by value, so one
 # drawing works on white, on the dark and on a mat: .fs and .ls are the spots (the
 # amber, which means the pattern here as everywhere), .fk and .lk what holds them
-# together, .fh and .lh what goes, .fb the ground showing through. site.css says what each is where.
+# together, .fh and .lh what goes, .fb the ground showing through. A fifth, .fi, is what is
+# written on the amber, which is dark day and night. site.css says what each is where.
 #
 # An ICON is something you do. 24 units, 2.2 strokes, round ends, one solid part
 # each. They are masks in assets/css/marks.css, so an icon is
@@ -26,7 +27,7 @@ from urllib.parse import quote
 SIGNS = {
     # The two singles have no lesson, but the coach names them all the time.
     "naked_single": (
-        '<rect class="fs" x="13" y="13" width="34" height="34" rx="10.5"/><circle class="fk" cx="30" cy="30" r="5"/>'),
+        '<rect class="fs" x="13" y="13" width="34" height="34" rx="10.5"/><circle class="fi" cx="30" cy="30" r="5"/>'),
     "hidden_single": (
         '<rect class="lk" x="8.8" y="8.8" width="42.4" height="42.4" rx="11.5" stroke-width="4"/>'
         '<circle class="fh" cx="30" cy="19.5" r="2.4"/><circle class="fh" cx="40.5" cy="19.5" r="2.4"/>'
@@ -46,16 +47,16 @@ SIGNS = {
         '<rect class="fs" x="38.2" y="37.5" width="14.8" height="15" rx="5"/>'),
     "naked_pair": (
         '<rect class="fs" x="2" y="16.5" width="27" height="27" rx="8.1"/>'
-        '<circle class="fk" cx="10.4" cy="24.9" r="3.6"/><circle class="fk" cx="20.6" cy="35.1" r="3.6"/>'
+        '<circle class="fi" cx="10.4" cy="24.9" r="3.6"/><circle class="fi" cx="20.6" cy="35.1" r="3.6"/>'
         '<rect class="fs" x="31" y="16.5" width="27" height="27" rx="8.1"/>'
-        '<circle class="fk" cx="39.4" cy="24.9" r="3.6"/><circle class="fk" cx="49.6" cy="35.1" r="3.6"/>'),
+        '<circle class="fi" cx="39.4" cy="24.9" r="3.6"/><circle class="fi" cx="49.6" cy="35.1" r="3.6"/>'),
     "naked_triple": (
         '<rect class="fs" x="17.5" y="3" width="25" height="25" rx="7.5"/>'
-        '<circle class="fk" cx="25.3" cy="10.8" r="3.4"/><circle class="fk" cx="34.8" cy="10.8" r="3.4"/>'
+        '<circle class="fi" cx="25.3" cy="10.8" r="3.4"/><circle class="fi" cx="34.8" cy="10.8" r="3.4"/>'
         '<rect class="fs" x="3.5" y="31" width="25" height="25" rx="7.5"/>'
-        '<circle class="fk" cx="20.8" cy="38.8" r="3.4"/><circle class="fk" cx="11.3" cy="48.3" r="3.4"/>'
+        '<circle class="fi" cx="20.8" cy="38.8" r="3.4"/><circle class="fi" cx="11.3" cy="48.3" r="3.4"/>'
         '<rect class="fs" x="31.5" y="31" width="25" height="25" rx="7.5"/>'
-        '<circle class="fk" cx="39.3" cy="38.8" r="3.4"/><circle class="fk" cx="39.3" cy="48.3" r="3.4"/>'),
+        '<circle class="fi" cx="39.3" cy="38.8" r="3.4"/><circle class="fi" cx="39.3" cy="48.3" r="3.4"/>'),
     "hidden_pair": (
         '<rect class="lk" x="3.7" y="18.2" width="23.6" height="23.6" rx="6.8" stroke-width="3.4"/>'
         '<circle class="fh" cx="15.5" cy="23.5" r="1.4"/><circle class="fh" cx="22" cy="23.5" r="1.4"/>'
@@ -104,7 +105,7 @@ SIGNS = {
         '<rect class="fs" x="1.5" y="6.5" width="15" height="15" rx="5.1"/>'
         '<rect class="fs" x="43.5" y="6.5" width="15" height="15" rx="5.1"/>'
         '<rect class="fs" x="21" y="36" width="18" height="18" rx="6.1"/>'
-        '<circle class="fk" cx="30" cy="45" r="3.6"/>'),
+        '<circle class="fi" cx="30" cy="45" r="3.6"/>'),
     "unique_rect": (
         '<rect class="lk" x="11" y="15" width="38" height="30" rx="4" stroke-width="5"/>'
         '<rect class="fs" x="2.5" y="6.5" width="17" height="17" rx="5.8"/>'
@@ -166,13 +167,13 @@ SIGNS = {
     "xy_chain": (
         '<path class="lk" d="M10 14L31 14L31 45L50 45" stroke-width="4.6"/>'
         '<rect class="fs" x="1" y="5" width="18" height="18" rx="6"/>'
-        '<rect class="fk" x="10.6" y="9" width="5" height="10" rx="2.5"/>'
+        '<rect class="fi" x="10.6" y="9" width="5" height="10" rx="2.5"/>'
         '<rect class="fs" x="21.5" y="5" width="18" height="18" rx="6"/>'
-        '<rect class="fk" x="31.1" y="9" width="5" height="10" rx="2.5"/>'
+        '<rect class="fi" x="31.1" y="9" width="5" height="10" rx="2.5"/>'
         '<rect class="fs" x="21.5" y="36" width="18" height="18" rx="6"/>'
-        '<rect class="fk" x="31.1" y="40" width="5" height="10" rx="2.5"/>'
+        '<rect class="fi" x="31.1" y="40" width="5" height="10" rx="2.5"/>'
         '<rect class="fs" x="41" y="36" width="18" height="18" rx="6"/>'
-        '<rect class="fk" x="50.6" y="40" width="5" height="10" rx="2.5"/>'),
+        '<rect class="fi" x="50.6" y="40" width="5" height="10" rx="2.5"/>'),
     "aic": (
         '<path class="lk" d="M30 7.5L49.5 18.8" stroke-width="6"/>'
         '<path class="lk" d="M49.5 18.8L49.5 41.3" stroke-width="3" stroke-dasharray=".1 5.4"/>'

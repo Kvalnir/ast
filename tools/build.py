@@ -172,7 +172,7 @@ OVERVIEW = f"""<section class="view home" id="overview" data-home data-title="Ad
       <p class="ways"><a class="button" href="#marks">Start with pencil marks</a> <a class="button quiet" href="trainer.html#daily">{signs.icon("board")}Play today&rsquo;s puzzle</a> <a class="button quiet carryon" hidden>Carry on: <b></b></a></p>
       <p class="waysnote">The picture is a finished puzzle. The squares were printed. The drops were worked out.</p>
     </div>
-    {shell.hero("challenging")}
+    {shell.hero("extra")}
   </header>
 
   {PCARDS}

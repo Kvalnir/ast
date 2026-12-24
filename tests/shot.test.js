@@ -181,6 +181,29 @@ test('with a hint drawn over the board the notes are left out, and it says so', 
   }
 });
 
+/* Yours are told from the printed ones by the colour of the ink, and each level has its own. */
+test('this site’s own board in every level’s colours, with some of yours on it', async t => {
+  for (const [theme, view] of [['light', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }], ['dark', { viewport: { width: 1280, height: 900 } }]]) {
+    const page = await visit(t, 'trainer.html#p=' + PUZZLE, Object.assign({ theme }, view));
+    for (const i of [2, 11, 30, 50, 60, 72]) await write(page, i, +ANSWER[i]);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.mouse.move(2, 2);
+    const was = await stored(page, 'ast:position');
+    for (const level of ['easy', 'normal', 'challenging', 'extra', 'master']) {
+      await page.evaluate(l => { document.getElementById('mat').dataset.mat = l; }, level);
+      const got = await page.evaluate(async b64 => {
+        const r = SudokuScan.board(await SudokuScan.pixels(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))])));
+        return r && { grid: r.grid.join(''), printed: r.puzzle.ok && [...r.puzzle.p].join('').replace(/\./g, '0') };
+      }, (await page.screenshot()).toString('base64'));
+      assert.ok(got, 'found it: ' + level + ' ' + theme);
+      assert.equal(got.grid, was.grid.join(''), level + ' ' + theme);
+      assert.equal(got.printed, PUZZLE, 'printed and yours told apart: ' + level + ' ' + theme);
+    }
+  }
+});
+
 test('a picture with no board in it leaves yours alone', async t => {
   const page = await visit(t, 'cheatsheet.html'), play = await visit(t, 'trainer.html#p=' + PUZZLE);
   await bringIn(play, await page.screenshot());
