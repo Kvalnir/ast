@@ -4,7 +4,10 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const { before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { chromium } = require('playwright');
+const playwright = require('playwright');
+
+/* Chromium, unless BROWSER says webkit, which is the engine every browser on an iPhone is. */
+const engine = playwright[process.env.BROWSER || 'chromium'];
 
 const ROOT = path.join(__dirname, '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml',
@@ -33,7 +36,7 @@ let browser;
 function start(more) {
   before(async () => {
     Object.assign(site, await serve(ROOT));
-    browser = await chromium.launch();
+    browser = await engine.launch();
     if (more) await more();
   });
   after(async () => {
@@ -82,4 +85,4 @@ async function solve(page, leave = 0) {
   }
 }
 
-module.exports = { ROOT, DESK, PHONE, PUZZLE, ANSWER, serve, start, visit, site, digits, stored, write, solve, browser: () => browser };
+module.exports = { engine, ROOT, DESK, PHONE, PUZZLE, ANSWER, serve, start, visit, site, digits, stored, write, solve, browser: () => browser };

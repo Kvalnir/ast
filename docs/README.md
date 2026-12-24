@@ -1219,6 +1219,13 @@ SEED=9 PRESSES=200 node --test rules.test.js   # other presses, and more of them
 | `shot.test.js` | boards read out of pictures, drawn by the test in three styles, and this site's own: plain, marked up, in every level's colours, as Windows draws it, and with a hint drawn on it |
 | `layout.test.js` | the measured sizes, the room the keys have on a phone, a phone on its side, the marks in the small figures, the cheat sheets on one side of paper, nothing wider than the screen, and every page with no network |
 
+**What a change did to the look of it** is `node looks.js`, in the same place. It draws every page twice in one browser,
+as it is published (`origin/main`, or any commit you name) and as it is here, in both themes and at up to three sizes:
+every view of the six generated pages, and the board dealt, lit, hinted, solved and looked back over. What differs is
+listed, and `looks/index.html` has each one before, after and with the difference in red. So a list with something on it
+you didn't mean to touch is the point of running it. There are no pictures kept to go out of date, and none in the repo.
+A page none of whose files changed isn't drawn twice, and a change to the stylesheet takes a bit over a minute.
+
 Nothing runs them by itself. `.github/workflows/test.yml` can, on a machine of GitHub's, but only when you press
 **Run workflow** on the Actions tab, because every run there takes about a minute of the account's Actions
 time. A push to `main` starts the Pages deploy and nothing else.

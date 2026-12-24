@@ -22,6 +22,8 @@ starts by itself.
   published. `.gitignore` covers the known ones; a blanket add is the wrong habit here.
 - **Run the tests if there is node**: `cd tests && npm ci && npm test`, about 40 seconds. Nothing runs them for
   you: the workflow on GitHub is started by hand only, to save Actions minutes, and stays that way. README, *The tests*.
+- **Look at what it did to the pages**: `cd tests && node looks.js` draws every page as published and as it is here, about a
+  minute, and lists what differs. Anything on the list you didn't mean to change is a fault. README, *The tests*.
 - **Push to `main`.** That push is the deploy and the only way the site can be tested for real.
   No feature branches.
 
