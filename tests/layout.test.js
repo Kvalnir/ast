@@ -39,6 +39,32 @@ test('on a phone the keys have room, and all of it is on the screen', async t =>
   assert.ok((await box('#padHint')).foot <= 802, 'the last line clears the home bar');
 });
 
+/* The gaps were the mat's own colour, which at night was between 1 and 1.2 to 1 against a square where the
+   thin lines were 1.4, so what divided the boxes was fainter than what divided the squares. */
+test('the gaps between the boxes are plainer than the lines inside one, at every level', async t => {
+  const page = await visit(t, 'trainer.html', PHONE);
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(k => { document.documentElement.dataset.theme = k; }, theme);
+    for (const level of ['easy', 'normal', 'challenging', 'extra', 'master']) {
+      const m = await page.evaluate(l => {
+        document.getElementById('mat').dataset.mat = l;
+        const c = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
+        const lum = v => {
+          c.fillStyle = v; c.fillRect(0, 0, 1, 1);
+          const [r, g, b] = [...c.getImageData(0, 0, 1, 1).data].map(k => (k /= 255) <= 0.03928 ? k / 12.92 : ((k + 0.055) / 1.055) ** 2.4);
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const to = (a, z) => (Math.max(lum(a), lum(z)) + 0.05) / (Math.min(lum(a), lum(z)) + 0.05);
+        const board = document.querySelector('.board'), paper = getComputedStyle(board.querySelector('.sq:not(.peer):not(.cold)')).backgroundColor;
+        const gap = getComputedStyle(board, '::after').backgroundColor, line = getComputedStyle(document.querySelector('.grid2 line')).stroke;
+        return { gap: to(gap, paper), line: to(line, paper), edge: getComputedStyle(board).boxShadow.includes(gap) };
+      }, level);
+      assert.ok(m.gap > 2 && m.gap > m.line * 1.4, `${theme}, ${level}: the gap is ${m.gap.toFixed(2)} to 1 and a line ${m.line.toFixed(2)}`);
+      assert.ok(m.edge, `${theme}, ${level}: the edge is the colour of the gaps`);
+    }
+  }
+});
+
 test('nothing is wider than the screen, on any page', async t => {
   for (const width of [320, 390, 768, 1280]) {
     const page = await visit(t, undefined, { viewport: { width, height: 844 } });

@@ -210,9 +210,9 @@
          it can't. */
       const got = lines(best.y, best.x, best.s, Math.max(2, Math.round(best.s * 0.012)));
       const place = (list, from, size) => list.map(([n, at], k) => (n > 0.6 ? at + 0.5 : from + k * size / 9) * f);
-      const rows = place(got.rows, best.y, best.h), cols = place(got.cols, best.x, best.w);
+      const rows = place(got.rows, best.y, best.h), cols = place(got.cols, best.x, best.w), seen = list => list.map(v => v[0] > 0.6);
       return { score: best.score, x: best.x * f, y: best.y * f, size: best.s * f,
-               rows, cols, tall: boxed(rows, f), wide: boxed(cols, f) };
+               rows, cols, tall: boxed(rows, f, seen(got.rows)), wide: boxed(cols, f, seen(got.cols)) };
     });
   }
   /* Where each square starts and stops along one side, from the two lines inside each
@@ -220,17 +220,18 @@
      and a ring round the board that is a better line than its edge. Nearly always they
      are evenly spaced, and the best even spacing through them is nearer than any one
      is, which is only as good as the small copy it was found in. One or two can be
-     some other line altogether, so those that are nothing like it are left out. Where
-     no spacing fits, each box has its own place. The line between two boxes goes to the
-     middle of whatever is there. */
-  function boxed(at, f) {
+     some other line altogether, so those that are nothing like it are left out. So is
+     one that wasn't seen, if four were, as it was only put where the edge of the board
+     says, and that may be a ring round it. Where no spacing fits, each box has its own
+     place. The line between two boxes goes to the middle of whatever is there. */
+  function boxed(at, f, seen) {
     const size = (at[9] - at[0]) / 9, slack = f * 1.3 + size * 0.02;
     const fit = ks => {
       const n = ks.length, k0 = ks.reduce((s, k) => s + k, 0) / n, mean = ks.reduce((s, k) => s + at[k], 0) / n;
       const step = ks.reduce((s, k) => s + (k - k0) * (at[k] - mean), 0) / ks.reduce((s, k) => s + (k - k0) ** 2, 0);
       return { step, from: mean - k0 * step, off: Math.max(...ks.map(k => Math.abs(mean + (k - k0) * step - at[k]))) };
     };
-    const all = [1, 2, 4, 5, 7, 8], out = [];
+    const inner = [1, 2, 4, 5, 7, 8], sure = inner.filter(k => seen[k]), all = sure.length > 3 ? sure : inner, out = [];
     let even = fit(all);
     for (let n = 1; n < 3 && even.off > slack; n++) {
       all.forEach(p => all.forEach(q => {

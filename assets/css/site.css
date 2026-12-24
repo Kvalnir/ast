@@ -184,7 +184,7 @@
   --key-up:rgba(241,238,230,.2);
   --key-ghost:rgba(241,238,230,.06);
   --paper:#23262E;
-  --rule:#3A3D46;
+  --rule:#353842;
   --given:#F1EEE6;
   --pencil:#B8BAC1;
   --pencil-2:#9FA2AC;
@@ -697,9 +697,14 @@ body > div > footer p{max-width:100ch;margin:0}
    Nine squares by nine, all one size, and that is load-bearing: picking() in core.js
    divides by nine, the lines over a board are drawn in a 9 by 9 box, and scan.js
    reads a picture of one by its evenly spaced lines. So the gaps between the boxes
-   are not laid out. They are painted over the squares in the mat's colour, one mask
-   for all three sizes, and a square beside a gap moves its digit over by half of it
-   (--l, --r, --t and --b).
+   are not laid out. They are painted over the squares, by one mask for all three
+   sizes, and a square beside a gap moves its digit over by half of it (--l, --r, --t
+   and --b).
+
+   They are --tray, the mat's colour taken halfway to the ink of your own digits, and the
+   same goes round the outside, so the nine boxes sit in one tray. In the mat's own colour
+   they were fainter than the lines inside a box, and at night on a phone all but gone:
+   the thin lines have to be the fainter of the two in both themes, at every level.
 
    A WASH says where to look, and a TILE says something about one square. Both fill it
    edge to edge and are told apart by how strong they are. A square is 41 pixels on a
@@ -707,8 +712,8 @@ body > div > footer p{max-width:100ch;margin:0}
    the corners of a box are turned, and what is in one of those is turned with it.
    ============================================================ */
 :root{
-  --gaps:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0h9v9H0zM0.3 0h2.35a0.3 0.3 0 0 1 0.3 0.3v2.35a0.3 0.3 0 0 1-0.3 0.3h-2.35a0.3 0.3 0 0 1-0.3-0.3v-2.35a0.3 0.3 0 0 1 0.3-0.3zM3.35 0h2.3a0.3 0.3 0 0 1 0.3 0.3v2.35a0.3 0.3 0 0 1-0.3 0.3h-2.3a0.3 0.3 0 0 1-0.3-0.3v-2.35a0.3 0.3 0 0 1 0.3-0.3zM6.35 0h2.35a0.3 0.3 0 0 1 0.3 0.3v2.35a0.3 0.3 0 0 1-0.3 0.3h-2.35a0.3 0.3 0 0 1-0.3-0.3v-2.35a0.3 0.3 0 0 1 0.3-0.3zM0.3 3.05h2.35a0.3 0.3 0 0 1 0.3 0.3v2.3a0.3 0.3 0 0 1-0.3 0.3h-2.35a0.3 0.3 0 0 1-0.3-0.3v-2.3a0.3 0.3 0 0 1 0.3-0.3zM3.35 3.05h2.3a0.3 0.3 0 0 1 0.3 0.3v2.3a0.3 0.3 0 0 1-0.3 0.3h-2.3a0.3 0.3 0 0 1-0.3-0.3v-2.3a0.3 0.3 0 0 1 0.3-0.3zM6.35 3.05h2.35a0.3 0.3 0 0 1 0.3 0.3v2.3a0.3 0.3 0 0 1-0.3 0.3h-2.35a0.3 0.3 0 0 1-0.3-0.3v-2.3a0.3 0.3 0 0 1 0.3-0.3zM0.3 6.05h2.35a0.3 0.3 0 0 1 0.3 0.3v2.35a0.3 0.3 0 0 1-0.3 0.3h-2.35a0.3 0.3 0 0 1-0.3-0.3v-2.35a0.3 0.3 0 0 1 0.3-0.3zM3.35 6.05h2.3a0.3 0.3 0 0 1 0.3 0.3v2.35a0.3 0.3 0 0 1-0.3 0.3h-2.3a0.3 0.3 0 0 1-0.3-0.3v-2.35a0.3 0.3 0 0 1 0.3-0.3zM6.35 6.05h2.35a0.3 0.3 0 0 1 0.3 0.3v2.35a0.3 0.3 0 0 1-0.3 0.3h-2.35a0.3 0.3 0 0 1-0.3-0.3v-2.35a0.3 0.3 0 0 1 0.3-0.3z'/%3E%3C/svg%3E");
-  --gaps-small:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0h9v9H0zM0.5 0h1.925a0.5 0.5 0 0 1 0.5 0.5v1.925a0.5 0.5 0 0 1-0.5 0.5h-1.925a0.5 0.5 0 0 1-0.5-0.5v-1.925a0.5 0.5 0 0 1 0.5-0.5zM3.575 0h1.85a0.5 0.5 0 0 1 0.5 0.5v1.925a0.5 0.5 0 0 1-0.5 0.5h-1.85a0.5 0.5 0 0 1-0.5-0.5v-1.925a0.5 0.5 0 0 1 0.5-0.5zM6.575 0h1.925a0.5 0.5 0 0 1 0.5 0.5v1.925a0.5 0.5 0 0 1-0.5 0.5h-1.925a0.5 0.5 0 0 1-0.5-0.5v-1.925a0.5 0.5 0 0 1 0.5-0.5zM0.5 3.075h1.925a0.5 0.5 0 0 1 0.5 0.5v1.85a0.5 0.5 0 0 1-0.5 0.5h-1.925a0.5 0.5 0 0 1-0.5-0.5v-1.85a0.5 0.5 0 0 1 0.5-0.5zM3.575 3.075h1.85a0.5 0.5 0 0 1 0.5 0.5v1.85a0.5 0.5 0 0 1-0.5 0.5h-1.85a0.5 0.5 0 0 1-0.5-0.5v-1.85a0.5 0.5 0 0 1 0.5-0.5zM6.575 3.075h1.925a0.5 0.5 0 0 1 0.5 0.5v1.85a0.5 0.5 0 0 1-0.5 0.5h-1.925a0.5 0.5 0 0 1-0.5-0.5v-1.85a0.5 0.5 0 0 1 0.5-0.5zM0.5 6.075h1.925a0.5 0.5 0 0 1 0.5 0.5v1.925a0.5 0.5 0 0 1-0.5 0.5h-1.925a0.5 0.5 0 0 1-0.5-0.5v-1.925a0.5 0.5 0 0 1 0.5-0.5zM3.575 6.075h1.85a0.5 0.5 0 0 1 0.5 0.5v1.925a0.5 0.5 0 0 1-0.5 0.5h-1.85a0.5 0.5 0 0 1-0.5-0.5v-1.925a0.5 0.5 0 0 1 0.5-0.5zM6.575 6.075h1.925a0.5 0.5 0 0 1 0.5 0.5v1.925a0.5 0.5 0 0 1-0.5 0.5h-1.925a0.5 0.5 0 0 1-0.5-0.5v-1.925a0.5 0.5 0 0 1 0.5-0.5z'/%3E%3C/svg%3E");
+  --gaps:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0h9v9H0zM0.3 0h2.34a0.3 0.3 0 0 1 0.3 0.3v2.34a0.3 0.3 0 0 1 -0.3 0.3h-2.34a0.3 0.3 0 0 1 -0.3-0.3v-2.34a0.3 0.3 0 0 1 0.3-0.3zM3.36 0h2.28a0.3 0.3 0 0 1 0.3 0.3v2.34a0.3 0.3 0 0 1 -0.3 0.3h-2.28a0.3 0.3 0 0 1 -0.3-0.3v-2.34a0.3 0.3 0 0 1 0.3-0.3zM6.36 0h2.34a0.3 0.3 0 0 1 0.3 0.3v2.34a0.3 0.3 0 0 1 -0.3 0.3h-2.34a0.3 0.3 0 0 1 -0.3-0.3v-2.34a0.3 0.3 0 0 1 0.3-0.3zM0.3 3.06h2.34a0.3 0.3 0 0 1 0.3 0.3v2.28a0.3 0.3 0 0 1 -0.3 0.3h-2.34a0.3 0.3 0 0 1 -0.3-0.3v-2.28a0.3 0.3 0 0 1 0.3-0.3zM3.36 3.06h2.28a0.3 0.3 0 0 1 0.3 0.3v2.28a0.3 0.3 0 0 1 -0.3 0.3h-2.28a0.3 0.3 0 0 1 -0.3-0.3v-2.28a0.3 0.3 0 0 1 0.3-0.3zM6.36 3.06h2.34a0.3 0.3 0 0 1 0.3 0.3v2.28a0.3 0.3 0 0 1 -0.3 0.3h-2.34a0.3 0.3 0 0 1 -0.3-0.3v-2.28a0.3 0.3 0 0 1 0.3-0.3zM0.3 6.06h2.34a0.3 0.3 0 0 1 0.3 0.3v2.34a0.3 0.3 0 0 1 -0.3 0.3h-2.34a0.3 0.3 0 0 1 -0.3-0.3v-2.34a0.3 0.3 0 0 1 0.3-0.3zM3.36 6.06h2.28a0.3 0.3 0 0 1 0.3 0.3v2.34a0.3 0.3 0 0 1 -0.3 0.3h-2.28a0.3 0.3 0 0 1 -0.3-0.3v-2.34a0.3 0.3 0 0 1 0.3-0.3zM6.36 6.06h2.34a0.3 0.3 0 0 1 0.3 0.3v2.34a0.3 0.3 0 0 1 -0.3 0.3h-2.34a0.3 0.3 0 0 1 -0.3-0.3v-2.34a0.3 0.3 0 0 1 0.3-0.3z'/%3E%3C/svg%3E");
+  --gaps-small:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0h9v9H0zM0.36 0h2.195a0.36 0.36 0 0 1 0.36 0.36v2.195a0.36 0.36 0 0 1 -0.36 0.36h-2.195a0.36 0.36 0 0 1 -0.36-0.36v-2.195a0.36 0.36 0 0 1 0.36-0.36zM3.445 0h2.11a0.36 0.36 0 0 1 0.36 0.36v2.195a0.36 0.36 0 0 1 -0.36 0.36h-2.11a0.36 0.36 0 0 1 -0.36-0.36v-2.195a0.36 0.36 0 0 1 0.36-0.36zM6.445 0h2.195a0.36 0.36 0 0 1 0.36 0.36v2.195a0.36 0.36 0 0 1 -0.36 0.36h-2.195a0.36 0.36 0 0 1 -0.36-0.36v-2.195a0.36 0.36 0 0 1 0.36-0.36zM0.36 3.085h2.195a0.36 0.36 0 0 1 0.36 0.36v2.11a0.36 0.36 0 0 1 -0.36 0.36h-2.195a0.36 0.36 0 0 1 -0.36-0.36v-2.11a0.36 0.36 0 0 1 0.36-0.36zM3.445 3.085h2.11a0.36 0.36 0 0 1 0.36 0.36v2.11a0.36 0.36 0 0 1 -0.36 0.36h-2.11a0.36 0.36 0 0 1 -0.36-0.36v-2.11a0.36 0.36 0 0 1 0.36-0.36zM6.445 3.085h2.195a0.36 0.36 0 0 1 0.36 0.36v2.11a0.36 0.36 0 0 1 -0.36 0.36h-2.195a0.36 0.36 0 0 1 -0.36-0.36v-2.11a0.36 0.36 0 0 1 0.36-0.36zM0.36 6.085h2.195a0.36 0.36 0 0 1 0.36 0.36v2.195a0.36 0.36 0 0 1 -0.36 0.36h-2.195a0.36 0.36 0 0 1 -0.36-0.36v-2.195a0.36 0.36 0 0 1 0.36-0.36zM3.445 6.085h2.11a0.36 0.36 0 0 1 0.36 0.36v2.195a0.36 0.36 0 0 1 -0.36 0.36h-2.11a0.36 0.36 0 0 1 -0.36-0.36v-2.195a0.36 0.36 0 0 1 0.36-0.36zM6.445 6.085h2.195a0.36 0.36 0 0 1 0.36 0.36v2.195a0.36 0.36 0 0 1 -0.36 0.36h-2.195a0.36 0.36 0 0 1 -0.36-0.36v-2.195a0.36 0.36 0 0 1 0.36-0.36z'/%3E%3C/svg%3E");
 }
 .boardwrap{
   position:relative;aspect-ratio:1;width:100%;touch-action:manipulation;
@@ -718,10 +723,16 @@ body > div > footer p{max-width:100ch;margin:0}
 }
 :is(.board,.grid){
   display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);
-  position:relative;width:100%;height:100%;background:var(--paper);border-radius:3.6%;overflow:hidden;
+  position:relative;width:100%;height:100%;border-radius:3.6%;overflow:hidden;
 }
+:is(.board,.grid,.mini){
+  --tray:color-mix(in srgb,var(--mine) 55%,var(--mat));box-shadow:0 0 0 var(--lip,3px) var(--tray);
+  /* The tray's colour under the edge as well, or a hairline of paper shows round it. */
+  background:linear-gradient(var(--paper),var(--paper)) 50%/97% 97% no-repeat var(--tray);
+}
+@media (max-width:485px){.board{--lip:2px}}
 :is(.board,.grid,.mini)::after{
-  content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:var(--mat);
+  content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:var(--tray);
   -webkit-mask:var(--gaps) 0 0/100% 100%;mask:var(--gaps) 0 0/100% 100%;
 }
 .board{
@@ -761,10 +772,10 @@ body > div > footer p{max-width:100ch;margin:0}
 :is(.sqrow:nth-of-type(3n+1) .sq:nth-child(3n),.cell:is(:nth-child(27n+3),:nth-child(27n+6),:nth-child(27n+9))){--turn:0 31% 0 0}
 :is(.sqrow:nth-of-type(3n) .sq:nth-child(3n),.cell:is(:nth-child(27n+21),:nth-child(27n+24),:nth-child(27n))){--turn:0 0 31% 0}
 :is(.sqrow:nth-of-type(3n) .sq:nth-child(3n+1),.cell:is(:nth-child(27n+19),:nth-child(27n+22),:nth-child(27n+25))){--turn:0 0 0 31%}
-:is(.sq:nth-child(3n+1):not(:first-child),.cell:nth-child(9n+4),.cell:nth-child(9n+7)){--l:5%}
-:is(.sq:nth-child(3n):not(:last-child),.cell:nth-child(9n+3),.cell:nth-child(9n+6)){--r:5%}
-:is(.sqrow:nth-of-type(3n+1):not(:first-of-type) .sq,.cell:nth-child(n+28):nth-child(-n+36),.cell:nth-child(n+55):nth-child(-n+63)){--t:5%}
-:is(.sqrow:nth-of-type(3n):not(:last-of-type) .sq,.cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54)){--b:5%}
+:is(.sq:nth-child(3n+1):not(:first-child),.cell:nth-child(9n+4),.cell:nth-child(9n+7)){--l:6%}
+:is(.sq:nth-child(3n):not(:last-child),.cell:nth-child(9n+3),.cell:nth-child(9n+6)){--r:6%}
+:is(.sqrow:nth-of-type(3n+1):not(:first-of-type) .sq,.cell:nth-child(n+28):nth-child(-n+36),.cell:nth-child(n+55):nth-child(-n+63)){--t:6%}
+:is(.sqrow:nth-of-type(3n):not(:last-of-type) .sq,.cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54)){--b:6%}
 
 /* ---- the board you play on ---- */
 /* The row, column and box of the square you are on. */
@@ -990,7 +1001,7 @@ body > div > footer p{max-width:100ch;margin:0}
 .miniwrap{position:relative;width:max-content;margin-inline:auto;isolation:isolate;background:var(--mat);padding:5px;border-radius:calc(5px + var(--gcell,16px)*.5)}
 .mini{
   position:relative;display:grid;grid-template-columns:repeat(9,var(--gcell,16px));grid-template-rows:repeat(9,var(--gcell,16px));
-  width:max-content;background:var(--paper);border-radius:6%;overflow:hidden;
+  width:max-content;border-radius:6%;overflow:hidden;--lip:2px;
 }
 .mini::after{z-index:auto;-webkit-mask-image:var(--gaps-small);mask-image:var(--gaps-small)}
 .mini i{
@@ -1342,7 +1353,7 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
   .padtop:has(.drop:not([hidden])) .padcap{flex:none}
   .padtop:has(.drop:not([hidden])) :is(.padcap > span,.padcap:not(:has(.minitog))){display:none}
   .minitog{height:28px;padding:0 10px}
-  .drop{flex:1 1 0;order:0;height:36px;border-radius:12px;font-size:14.5px}
+  .drop{flex:1 1 0;order:0;top:1px;height:36px;border-radius:12px;font-size:14.5px}
   .drop::after{inset:-5px -4px -4px}
   .drop i{width:11px;height:11px}
   .tools{order:3;grid-column:1 / -1;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:36px;gap:6px}

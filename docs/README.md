@@ -1304,8 +1304,11 @@ One typeface, a handful of flat colours, and corners that are turned. Four thing
   they aren't: see below.
 
 **The board** is nine equal ninths, because picking, the lines and the screenshot reader all divide by nine. So the
-gaps between the boxes are not laid out: they are painted over the squares in the mat's colour, by one mask
-(`--gaps`), and the squares beside a gap move their digit over by half of it. **A wash** says where to look, so a row
+gaps between the boxes are not laid out: they are painted over the squares, by one mask (`--gaps`), and the squares
+beside a gap move their digit over by half of it. They are `--tray`, which is the mat's colour taken halfway to the
+ink of your own digits, and the same goes round the outside, so the boxes sit in a tray. They used to be the mat's own
+colour, and at night on a phone that was fainter than the thin lines inside a box. The gaps have to be the plainer of
+the two, at every level and in both themes, and `layout.test.js` holds them to it. **A wash** says where to look, so a row
 reads as a row. **A tile** says something about one square, and is told from a wash by how strong it is. Both fill the
 square. Tiles used to stand inside it with round corners and room about them, which on a phone took a tenth off each
 side of a square 41 pixels across and pushed its nine notes together. Only the corners of a box are turned now, and a

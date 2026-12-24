@@ -94,7 +94,8 @@ only at the end, so a killed run leaves `bank.json` intact.
   goes is a digit on a red tile in a hatched square, never struck through; corners are turned by about a third of the
   thing's height, except inside a square, where there is no room for it. One typeface, Rubik. The old ones in `tests/fonts` are for drawing test pictures and no page loads them.
 - **The board's squares** are even ninths and the gaps between boxes are painted over them (`--gaps` in `site.css`).
-  Never lay the gaps out: `picking()`, the lines and `scan.js` all divide by nine. A finding is a tile (`::before`) and
+  Never lay the gaps out: `picking()`, the lines and `scan.js` all divide by nine. They are `--tray`, never the mat's own
+  colour, and plainer than `--rule` in both themes; any wider than .12 and small notes run together for the reader. A finding is a tile (`::before`) and
   a place to look is a wash; both fill the square, and only a box's own corners are turned (`--turn`). A ring runs just
   inside the square's edge, and a note's chip is its ninth of the square, so nothing meets anything else.
 - **A lit digit is found at a glance**: every note of it is `--b-hit`, highlighted or not (a highlight on one is an amber
