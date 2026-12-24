@@ -410,7 +410,8 @@ the home bar with the site opened from the home screen, so anything added to tha
 `layout.test.js` measures it.
 
 With nothing selected, the right pad lights that digit across the board instead. That is the one
-place the old rule survives, and it is what the focus square on a note means everywhere else.
+place the old rule survives, and it is what the focus square on a note means everywhere else. With several squares
+selected it lets go of them and lights the digit too.
 
 **The row, column and box of the square you're on are tinted**: the one you have selected or, with
 nothing selected, the one the mouse is over. The mouse's goes quiet while the coach has a picture on
@@ -428,8 +429,10 @@ step of the hunt. Both at once is the second step: with a digit lit as well, onl
 squares still holding it stay white, and those are the only squares a wing can be. It stays on
 across puzzles, because you switch it on for a hunt and a drill is several hunts in a row.
 
-**A selection is a set.** Drag across the board, with a finger or a mouse, and every square you cross is
-in it. A tap moves it to one square, a tap on a selected square takes that one off and leaves the
+**A selection is a set.** Drag across the board, with a finger or a mouse, and every empty square you cross is
+in it. One with a digit in it, printed or yours, is passed over, and so is the one you started on: several squares are
+for marking, and a digit has no marks. To have one in the selection, tap it. That is how to take several digits back
+at once in Erase: **multi** on, and tap them. A tap moves it to one square, a tap on a selected square takes that one off and leaves the
 others, and a drag that starts on a selected square carries on from the ones you have. The **multi**
 toggle over the left pad, or a held <kbd>Shift</kbd> or <kbd>Ctrl</kbd>, makes a tap or a drag
 add instead, for squares that aren't next to each other. One-square play still costs one tap, because
@@ -456,9 +459,12 @@ Both boards share this, and it is `picking()` in `core.js`. Three things in it w
 - **Only a square's middle counts in a drag**, or a diagonal picks up the squares whose corners it clips.
 - **The path is walked between events**, or a quick flick along a row misses some.
 
-The pen writes into one square and refuses a multiple selection rather than obliging it — the same
-digit in two selected squares is never a legal position, so obeying would only ever make a board to
-undo. The left pad is the one that takes several at once.
+The pen writes into one square. With several selected a number on it can't be meant for them, because the same digit in
+two of them is never a legal position, so it lets go of them all and lights that number: you have finished with those
+and are looking for the next thing. It lights it even if it was lit already, and writes nothing, so there is nothing to
+undo. It used to refuse, with a message, and left you to clear the squares yourself. Erase is the exception, on both
+boards: there the right pad takes back the digits you wrote in all of them. The left pad is the one that marks several
+at once.
 
 **On the left pad a tap crosses off and a hold highlights**, and the same again takes it back. The hold
 (400ms) lands while the finger is still down, so you see it; a finger that moves is scrolling and does
@@ -510,7 +516,8 @@ still works. The trace is faint on purpose (between 2 and 3 to 1): at a
 contrast that reads easily the pad still looked full. A mouse or the keyboard on a pen key brings it up. A crossed-off note stays on the left pad, where it can
 be put back, and goes out on the right one. A filled square lights its own digit alone, and in Erase the
 right pad lights the digits you can take back. It goes by what is written, never by the answer, so a
-note you removed by mistake goes out too, and a pen key that is out still writes. Nothing goes out where
+note you removed by mistake goes out too, and a pen key that is out still works: it writes in one square, and lights its
+number with several. Nothing goes out where
 there is nothing to go by: an empty square with no notes, or a digit marked wrong, which is there to be
 written over. When you are writing your own notes the left pad stays lit, since every number is one you
 could write.

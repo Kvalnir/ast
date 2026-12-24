@@ -163,6 +163,7 @@
   C.picking(boardEl, {
     now: () => S.sel,
     adding: () => S.multi,
+    full: i => !!S.grid[i],
     tap: select,
     drag: (list, held) => { S.sel = list; S.focus = held.focus; computeReport(); render(); },
     hold: () => ({ sel: S.sel.slice(), focus: S.focus }),
@@ -252,6 +253,10 @@
      lights that digit across the board. Only the pen pad does the second job —
      the marking pad has nothing to say about a board with no selection.
 
+     With several selected it can't be meant for them, as one digit in two of
+     them is never a legal position. So it lets go of them and lights the digit,
+     and never puts it out: the press asked to see it.
+
      In Erase the pen pad takes a digit back rather than writing one, and which
      key you press does not matter: there is one digit in the square and the
      pad's job in this mode is to remove it. */
@@ -265,6 +270,14 @@
   function press(d, keep) {
     if (!S.sel.length) { S.focus = S.focus === d ? null : d; render(); return; }
     if (!S.capture && S.pencil === 'erase') { erase(); return; }
+    if (S.sel.length > 1) {
+      S.at = lastSel();
+      S.sel = [];
+      S.focus = d;
+      computeReport();
+      render();
+      return;
+    }
     enter(d, keep);
   }
 
@@ -383,18 +396,10 @@
     render();
   }
 
-  /* The pen writes into one square. It refuses a multiple selection rather
-     than obliging it: the same digit in two selected squares is never a legal
-     position, so obeying would only ever produce a board to undo. */
+  /* The pen writes into one square, the one selected: see press(). */
   function enter(d, keep) {
     if (S.capture) { captureEnter(d); return; }
     if (S.solved) return;
-    if (S.sel.length !== 1) {
-      flash(S.sel.length
-        ? 'The pen writes in one square at a time, and ' + S.sel.length + ' are selected. Use the left pad to mark several at once.'
-        : 'Tap a square to write in.', 'warn');
-      return;
-    }
     const i = S.sel[0];
     if (S.given[i]) { Mo.play(cells[i].val, 'refuse'); return; }
     snapshot();
@@ -2435,7 +2440,7 @@
        against, so a second line here silently costs the board 17px. That is 44
        characters. */
     $('padHint').textContent = S.capture
-      ? (focusing ? 'Importing: tap a square, then its number'
+      ? (S.sel.length !== 1 ? 'Importing: tap a square, then its number'
                   : 'Tap the number printed in this square')
       : focusing
         ? (S.multi ? 'Multi is on: tap squares to add them'
@@ -2445,7 +2450,7 @@
           : S.sel.length === 1
             ? S.pencil === 'hi' ? 'Left pad highlights a note, right a digit'
               : 'Left pad: tap ' + (jots ? 'writes a note' : 'crosses off') + ', hold highlights'
-            : 'Left pad ' + (jots ? 'notes' : 'marks') + (S.sel.length > 2 ? ' all ' + S.sel.length : ' both') + ' squares';
+            : 'Left pad ' + (jots ? 'notes' : 'marks') + (S.sel.length > 2 ? ' all ' + S.sel.length : ' both') + ', right lights a number';
 
     $('bAutoclear').setAttribute('aria-pressed', S.autoclear);
     $('bHi').setAttribute('aria-pressed', S.pencil === 'hi');
@@ -2857,7 +2862,6 @@
   /* Same digit twice clears the square, which is the fastest correction for the
      commonest slip — you tapped 6 where the puzzle prints 8. */
   function captureEnter(d) {
-    if (S.sel.length !== 1) return;
     const i = S.sel[0];
     snapshot();
     if (S.grid[i] === d) { S.grid[i] = 0; S.given[i] = false; }

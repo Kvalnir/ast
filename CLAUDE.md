@@ -68,7 +68,8 @@ only at the end, so a killed run leaves `bank.json` intact.
   browser here draws text in plain grey and Windows doesn't: `shot.test.js` shows how to make a picture like one from there.
 - **How a puzzle is dealt**: `assets/js/gen.js`. The day's puzzle is a seed through it, so any change to
   how it deals changes today's puzzle for everybody. Not a reason not to, but do it knowingly.
-- **How squares are selected**, on both boards: `picking()` in `assets/js/core.js`. Test a change to it with
+- **How squares are selected**, on both boards: `picking()` in `assets/js/core.js`. A drag takes empty squares only and a
+  tap takes any; with several selected a number on the pen lets go of them and lights up (`press()`, `pen()`). Test a change to it with
   real touch input (CDP `Input.dispatchTouchEvent`), not a mouse or made-up events: the browser's own
   scrolling is what breaks it, and neither of those has any.
 - **A tap and a hold on the left pad**: `tapOrHold()` in `assets/js/trainer.js`. The same goes for testing it. A hold

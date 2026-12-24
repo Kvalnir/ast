@@ -348,15 +348,18 @@
        tap a square        that one, and only that one; with `adding` on, or
                            Shift or Ctrl held, that one as well
        tap a selected one  takes it off, and leaves any others
-       drag                every square you cross. Starting on one that is
-                           already selected carries on from the ones you have
+       drag                every empty square you cross. One with a digit in it
+                           is passed over, the one you started on as well: a
+                           drag is for marking, and only a tap means a digit.
+                           Starting on one that is already selected carries on
+                           from the ones you have
        tap anywhere else   lets go of them all
 
      A finger drags too, so one finger on the board cannot scroll the page:
      .board says so with touch-action, which is read when the finger lands, so
      asking for it from here would be too late. Two fingers still zoom.
 
-     `on` is { now() the squares selected, adding(), tap(i, add), drag(list),
+     `on` is { now() the squares selected, adding(), full(i), tap(i, add), drag(list),
      hold() anything to put back, back(held), letGo() }. */
   function picking(board, on) {
     let press = null, dragged = false;
@@ -400,10 +403,11 @@
         const i = squareAt(press.x + dx * k / n, press.y + dy * k / n);
         if (i < 0 || (!press.list && i === press.i)) continue;
         if (!press.list) {
-          press.list = press.add || press.on ? press.was.slice() : [];
-          if (press.list.indexOf(press.i) < 0) press.list.push(press.i);
+          press.list = (press.add || press.on ? press.was : []).filter(j => j !== press.i);
+          if (!on.full(press.i)) press.list.push(press.i);
+          grew = true;
         }
-        if (press.list.indexOf(i) < 0) { press.list.push(i); grew = true; }
+        if (press.list.indexOf(i) < 0 && !on.full(i)) { press.list.push(i); grew = true; }
       }
       press.x = e.clientX; press.y = e.clientY;
       if (press.list) dragged = true;

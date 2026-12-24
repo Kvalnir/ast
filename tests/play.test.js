@@ -31,6 +31,44 @@ test('with squares selected the two pads still don’t look alike', async t => {
   assert.ok(right.every(k => k.size > left[0].size * 1.4), 'a digit is bigger than a note');
 });
 
+test('with several squares selected a number on the pen lets go of them and lights up, on both boards', async t => {
+  for (const [at, one] of [[GAME, 2], ['check.html', 40]]) {
+    const page = await visit(t, at, PHONE);
+    const now = () => page.evaluate(() => ({
+      picked: document.querySelectorAll('.sq.sel').length, lit: [...document.querySelectorAll('#padPen .focused')].map(k => k.firstChild.data).join(),
+      undo: !document.getElementById('bUndo').disabled, bar: !document.getElementById('bDrop').hidden
+    }));
+    const several = async () => { for (const i of [one, one + 1, one + 9]) await page.click('#sq' + i, { modifiers: ['Shift'] }); };
+    const key = d => page.tap(`#padPen .key:nth-child(${d})`), before = await digits(page);
+    const lit = d => ({ picked: 0, lit: String(d), undo: false, bar: false });
+    await several();
+    assert.equal((await now()).picked, 3);
+    await key(5);
+    assert.deepEqual(await now(), lit(5), at);
+    await several();
+    await key(5);
+    assert.deepEqual(await now(), lit(5), at + ': one that was lit already stays lit');
+    await several();
+    await page.keyboard.press('7');
+    assert.deepEqual(await now(), lit(7), at + ': from the keyboard');
+    assert.equal(await digits(page), before, 'nothing is written');
+    await page.click('#sq' + one);
+    await key(4);
+    assert.equal((await digits(page))[one], '4', at + ': one square is still written in');
+  }
+});
+
+test('in Erase the pen takes the digits back from every square selected', async t => {
+  const page = await visit(t, GAME);
+  await write(page, 2, 4);
+  await write(page, 3, 6);
+  assert.equal((await digits(page)).slice(2, 4), '46');
+  await page.click('#bErase');
+  for (const i of [2, 3]) await page.click('#sq' + i, { modifiers: ['Shift'] });
+  await page.click('#padPen .key:nth-child(9)');
+  assert.equal(await digits(page), PUZZLE);
+});
+
 test('cross a note off, and undo it', async t => {
   const page = await visit(t, GAME);
   const before = await label(page, 2);
@@ -535,14 +573,29 @@ test('drag a finger to pick squares, on both boards', async t => {
       await page.waitForTimeout(60);
     };
     const picked = () => page.$$eval('.sq.sel', all => all.map(q => Number(q.dataset.i)));
+    /* A digit in the way: printed on the one board, written on the other. */
+    if (where !== GAME) for (const i of [20, 31, 34, 35]) await write(page, i, i === 20 ? 8 : i - 28);
+    const full = [...await digits(page)].map(Number), empty = list => list.filter(i => !full[i]);
+    assert.ok(full[31] && full[20]);
     await drag(29, 33);
-    assert.deepEqual(await picked(), [29, 30, 31, 32, 33], where);
+    assert.deepEqual(await picked(), [29, 30, 32, 33], where + ': a square with a digit is passed over');
+    await drag(30);
+    assert.deepEqual(await picked(), [29, 32, 33], 'a tap takes one off');
     await drag(31);
-    assert.deepEqual(await picked(), [29, 30, 32, 33], 'a tap takes one off');
+    assert.deepEqual(await picked(), [31], 'and still selects a digit');
+    await drag(31, 33);
+    assert.deepEqual(await picked(), [32, 33], 'a drag from that square leaves it out');
+    await drag({ x: 200, y: 60 });
+    await drag(31, 29);
+    assert.deepEqual(await picked(), [29, 30], 'and from one that wasn’t selected');
+    assert.equal(await page.locator('.key.focused').count(), 0, 'without lighting it');
+    const [a, b] = where === GAME ? [0, 1] : [34, 35];
+    await drag(a, b);
+    assert.deepEqual([full[a] && full[b] && 1, await picked()], [1, []], 'nothing but digits is nothing');
     await drag({ x: 200, y: 60 });
     assert.deepEqual(await picked(), [], 'a tap anywhere else clears');
     await drag(11, 56);
-    assert.deepEqual(await picked(), [11, 20, 29, 38, 47, 56], 'down a column');
+    assert.deepEqual(await picked(), empty([11, 20, 29, 38, 47, 56]), 'down a column');
     assert.equal(await page.evaluate(() => window.scrollY), 0, 'the page stayed put');
   }
 });

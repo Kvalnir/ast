@@ -129,6 +129,7 @@
   C.picking(boardEl, {
     now: () => S.sel,
     adding: () => S.multi,
+    full: i => !!S.grid[i],
     tap: select,
     drag: list => { S.sel = list; render(); },
     hold: () => S.sel.slice(),
@@ -216,9 +217,10 @@
   const cannot = (i, d) => C.cellName(i) + ' sees the ' + d + ' at ' + C.cellName(seenAt(i, d)) +
     ', so it can’t be ' + (String(d) === '8' ? 'an ' : 'a ') + d + '.';
 
-  /* The right pad, and the trainer's pen: one square at a time, and the same digit
-     again takes it back out. The marks it rules out go under it, and come back when
-     it goes or another is written over it: you copied those in by hand. See cover()
+  /* The right pad, and the trainer's pen: it writes in one square, and the same digit
+     again takes it back out. With several selected it lets go of them and lights
+     the digit instead. The marks it rules out go under it, and come back when it
+     goes or another is written over it: you copied those in by hand. See cover()
      in core.js. A digit that repeats one already in its row, column or box is
      refused rather than drawn, because an audit of an impossible grid answers
      nothing.
@@ -228,11 +230,7 @@
   function pen(d, keep) {
     if (!S.sel.length) { light(d); return; }
     if (S.erase) { takeBack(); return; }
-    if (S.sel.length !== 1) {
-      say('The pen writes in one square at a time, and ' + S.sel.length + ' are selected. Use the ' +
-        'left pad to mark several at once.', 'warn');
-      return;
-    }
+    if (S.sel.length > 1) { S.focus = d; drop(); return; }
     const i = S.sel[0];
     if (S.grid[i] !== d && seenAt(i, d) >= 0) { say(cannot(i, d), 'warn'); return; }
     snapshot();
@@ -513,7 +511,7 @@
         ? 'Left pad removes a mark, right pad a digit'
         : one !== null
           ? 'Left pad marks, right pad writes the digit'
-          : 'Left pad marks ' + (S.sel.length > 2 ? 'all ' + S.sel.length : 'both') + ' squares';
+          : 'Left pad marks ' + (S.sel.length > 2 ? 'all ' + S.sel.length : 'both') + ', right lights a number';
     $('bDrop').hidden = !S.sel.length;
     $('dropSay').textContent = S.sel.length > 1 ? 'Deselect all' : 'Deselect';
 

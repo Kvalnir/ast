@@ -54,8 +54,11 @@ function autoclear(b, squares) {
   }
 }
 const RULES = {
-  /* A digit in one square. The same one again takes it out. */
-  write(b, [i], d, set) {
+  /* A digit in one square. The same one again takes it out. With several selected
+     nothing is written: they are let go of and the digit is lit. */
+  write(b, squares, d, set) {
+    if (squares.length > 1) return;
+    const [i] = squares;
     if (b.grid[i] === d) { RULES.takeOut(b, [i]); return; }
     b.grid[i] = d;
     if (set.autoclear && d === answer[i]) autoclear(b, [i]);
@@ -109,9 +112,10 @@ const RULES = {
 };
 
 /* ---------------- the two, side by side ---------------- */
-const said = b => ALL.map(i => b.grid[i] || NINE.filter(d => has(b, i, d))
+/* A digit is written =9, or it reads the same as a square with a 9 noted and nothing else. */
+const said = b => ALL.map(i => (b.grid[i] ? '=' + b.grid[i] : '') || NINE.filter(d => has(b, i, d))
   .map(d => d + (b.notes[i][d].off ? 'x' : '') + (b.notes[i][d].hi ? 'v' : '')).join(' ')).join('|');
-const seen = v => ALL.map(i => v.grid[i] || v.notes[i].slice().sort()
+const seen = v => ALL.map(i => (v.grid[i] ? '=' + v.grid[i] : '') || v.notes[i].slice().sort()
   .map(d => d + (v.off[i].includes(d) ? 'x' : '') + (v.hi[i].includes(d) ? 'v' : '')).join(' ')).join('|');
 const name = i => 'r' + (row(i) + 1) + 'c' + (col(i) + 1);
 const apart = (page, reading) => page.split('|').map((x, i) => [i, x, reading.split('|')[i]]).filter(([, x, y]) => x !== y)
@@ -146,7 +150,7 @@ async function play(t, set, seed) {
     let what = r < 50 ? 'highlight' : r < 64 ? 'cross' : r < 70 ? 'erase' : r < 90 || !mine.length ? 'write' : 'takeOut';
     let squares = [first], digit = d;
     if (what === 'takeOut') squares = [one(mine)];
-    else if (what === 'write') { squares = [mine.length && !random(4) ? one(mine) : one(open)]; if (random(3)) digit = answer[squares[0]]; }
+    else if (what === 'write') { squares = [mine.length && !random(4) ? one(mine) : one(open)]; if (random(3)) digit = answer[squares[0]]; if (!random(5)) squares = [...new Set([...squares, one(ALL), one(ALL)])]; }
     else {
       const near = [noted, noted.filter(i => box(i) === box(first)), noted.filter(i => row(i) === row(first) || col(i) === col(first)), [first]][random(4)];
       for (let k = random(4); k > 0 && near.length; k--) squares.push(one(near));
@@ -174,6 +178,10 @@ async function play(t, set, seed) {
     /* In Erase the right pad takes a digit out, whichever key it is. */
     RULES[what === 'write' && MODES[mode] === 'erase' ? 'takeOut' : what](b, squares, digit, set);
     await same(press);
+    if (what === 'write' && MODES[mode] !== 'erase' && squares.length > 1) {
+      const now = await page.evaluate(() => [document.querySelectorAll('.sq.sel').length, ...[...document.querySelectorAll('#padPen .focused')].map(k => k.firstChild.data)].join());
+      assert.equal(now, '0,' + digit, 'squares selected and the number lit, after ' + press);
+    }
     if (said(b) !== said(was)) { past.push(was); changed++; }
     done.push(what + ' ' + digit + ' at ' + squares.map(name).join(', '));
     if (n % 30 === 29) { await page.reload(); mode = 0; past.length = 0; await same('closing the page and coming back'); }

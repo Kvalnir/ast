@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v102';  // v102: the boxes stand out on a board, and the patterns' signs are pieces of a real one
+const VERSION = 'v103';  // v103: a drag passes over squares with a digit, and with several selected a number on the pen lets go of them and lights up
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between
