@@ -399,7 +399,14 @@ thing you are working around rather than a thing worth copying: it makes every p
 answer twice. So there are two pads, one job each — **notes on the left, digits on the right** — and
 the tools between them. Both are 3×3 because the notes inside a square are laid out on the same 3×3
 in the same order, which makes "the 7 is bottom-left" one fact rather than two. The notes pad
-draws each digit in its own slot of the key, where that note sits inside a square.
+is drawn as that square made large, a single tile ruled in nine with each digit where the note sits, and the
+other is nine keys with a big digit on each. They were both nine keys once, and with a square selected, when most
+of both goes out, what was left was the same grey digits twice.
+
+**On a phone the keys get what the rest can spare.** `--key` in the phone rules comes from the screen's width and is
+a hair under square: 54 on a 6.3 inch iPhone, where the redesign had left 46. The board, the pads, the tools and the hint line have to end above
+the home bar with the site opened from the home screen, so anything added to that column is taken from the keys.
+`layout.test.js` measures it.
 
 With nothing selected, the right pad lights that digit across the board instead. That is the one
 place the old rule survives, and it is what the focus square on a note means everywhere else.
@@ -496,8 +503,9 @@ there. Highlighting to follow a chain is the case it doesn't suit, and *Two high
 in Settings turns it off.
 
 **The pads show what the selected squares have.** Select one square or several and only the numbers noted
-in them stay lit, on both pads; the rest lose their key and fade to a trace, in the same places, because
-where a number is on the pad is how a thumb finds it. The trace is faint on purpose (about 1.5:1): at a
+in them stay lit, on both pads; the rest fade to a trace, in the same places, because
+where a number is on the pad is how a thumb finds it. On the right the shape of the key stays behind it, since it
+still works. The trace is faint on purpose (between 2 and 3 to 1): at a
 contrast that reads easily the pad still looked full. A mouse or the keyboard on a pen key brings it up. A crossed-off note stays on the left pad, where it can
 be put back, and goes out on the right one. A filled square lights its own digit alone, and in Erase the
 right pad lights the digits you can take back. It goes by what is written, never by the answer, so a
@@ -603,7 +611,7 @@ notes of the square you are on.
 | <kbd>H</kbd> | Show me more — the next rung of the hint ladder |
 | <kbd>P</kbd> | Pause the clock, or carry on |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Z</kbd> | Undo, notes and marks included |
-| <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>, or <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Redo what Undo took away. A new move drops it |
+| <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>, or <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Redo what Undo took away. A new move drops it. There is no button for it: it took room from the keys and wasn’t needed |
 
 <kbd>Shift</kbd> is read off `event.code` rather than `event.key`, because shift+5 arrives as `%`. A digit
 key held down counts once: its repeats would put a mark on and off again.
@@ -1129,7 +1137,7 @@ SEED=9 PRESSES=200 node --test rules.test.js   # other presses, and more of them
 | `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on the left pad, two highlighted crossing off the rest and how far that goes, a slip put right, Check my notes, Catch me up, Restart, the coach, coming back, looking back, copies, and picking squares by touch |
 | `rules.test.js` | the board against a second reading of its rules, on random presses: every square after each one, the left pad's keys before it, Undo, Redo and coming back |
 | `shot.test.js` | boards read out of pictures, drawn by the test in three styles, and this site's own: plain, marked up, in every level's colours, as Windows draws it, and with a hint drawn on it |
-| `layout.test.js` | the measured sizes, nothing wider than the screen, and every page with no network |
+| `layout.test.js` | the measured sizes, the room the keys have on a phone, nothing wider than the screen, and every page with no network |
 
 Nothing runs them by itself. `.github/workflows/test.yml` can, on a machine of GitHub's, but only when you press
 **Run workflow** on the Actions tab, because every run there takes about a minute of the account's Actions

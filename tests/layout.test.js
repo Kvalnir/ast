@@ -24,6 +24,21 @@ test('the board fits beside the pads, and stays put to the end of the page', asy
   assert.equal(await page.$eval('.tplay', e => Math.round(e.getBoundingClientRect().top)), 58);
 });
 
+/* A 6.3 inch iPhone with the site on its home screen: 874 tall less the clock's 62, and the home
+   bar draws over the last 13. The keys were 46 tall here once and felt it. */
+test('on a phone the keys have room, and all of it is on the screen', async t => {
+  const page = await visit(t, 'trainer.html#p=' + PUZZLE, { ...PHONE, viewport: { width: 402, height: 812 } });
+  await page.evaluate(() => document.fonts.ready);
+  const box = q => page.$eval(q, e => { const b = e.getBoundingClientRect(); return { w: b.width, h: b.height, foot: b.bottom, top: b.top }; });
+  for (const q of ['#padMark', '#padPen']) {
+    const k = await box(q + ' .key');
+    assert.ok(k.h >= 53 && k.w >= 53, `${q}: a key is ${k.w} by ${k.h}`);
+  }
+  const [left, right] = [await box('#padMark'), await box('#padPen')];
+  assert.ok(Math.abs(left.top - right.top) < 1 && Math.abs(left.foot - right.foot) < 1, 'the two pads line up');
+  assert.ok((await box('#padHint')).foot <= 802, 'the last line clears the home bar');
+});
+
 test('nothing is wider than the screen, on any page', async t => {
   for (const width of [320, 390, 768, 1280]) {
     const page = await visit(t, undefined, { viewport: { width, height: 844 } });

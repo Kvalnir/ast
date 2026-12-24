@@ -14,8 +14,21 @@ test('write a digit, take it back, and put it in again', async t => {
   assert.equal((await digits(page))[2], '4');
   await page.click('#bUndo');
   assert.equal(await digits(page), PUZZLE, 'Undo');
-  await page.click('#bRedo');
+  await page.keyboard.press('Control+y');
   assert.equal((await digits(page))[2], '4', 'Redo');
+});
+
+/* With a square selected most of both pads goes out, and what was left of them used to be the same grey digits twice. */
+test('with squares selected the two pads still don’t look alike', async t => {
+  const page = await visit(t, GAME);
+  await page.click('#sq2');
+  const look = q => page.$$eval(q, all => all.map(e => { const c = getComputedStyle(e); return { fill: c.backgroundColor, size: parseFloat(c.fontSize), out: e.classList.contains('out') }; }));
+  const none = 'rgba(0, 0, 0, 0)', left = await look('#padMark .key'), right = await look('#padPen .key'), pads = await look('.pad');
+  assert.ok(left.some(k => k.out) && left.some(k => !k.out) && right.some(k => k.out));
+  assert.ok(pads[0].fill !== none && pads[1].fill === none, 'the left pad is one tile and the right one isn’t');
+  assert.ok(left.every(k => (k.fill === none) === k.out), 'on the left only a note the square has comes up');
+  assert.ok(right.every(k => k.fill !== none), 'on the right every key keeps its shape');
+  assert.ok(right.every(k => k.size > left[0].size * 1.4), 'a digit is bigger than a note');
 });
 
 test('cross a note off, and undo it', async t => {

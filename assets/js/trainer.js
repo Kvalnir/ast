@@ -2444,7 +2444,7 @@
           : S.sel.length === 1
             ? S.pencil === 'hi' ? 'Left pad highlights a note, right a digit'
               : 'Left pad: tap ' + (jots ? 'writes a note' : 'crosses off') + ', hold highlights'
-            : 'Left pad ' + (jots ? 'notes' : 'marks') + ' all ' + S.sel.length + ' squares';
+            : 'Left pad ' + (jots ? 'notes' : 'marks') + (S.sel.length > 2 ? ' all ' + S.sel.length : ' both') + ' squares';
 
     $('bAutoclear').setAttribute('aria-pressed', S.autoclear);
     $('bHi').setAttribute('aria-pressed', S.pencil === 'hi');
@@ -2453,7 +2453,6 @@
     $('bMulti').setAttribute('aria-pressed', S.multi);
     $('bTwos').setAttribute('aria-pressed', S.twos);
     $('bUndo').disabled = !S.history.length;
-    $('bRedo').disabled = !S.future.length;
     $('bApply').disabled = !S.pick || !!S.replay;
     /* Capture mode borrows the board, so everything that acts on a position
        rather than builds one steps out of the way for the duration. Undo,
@@ -3164,7 +3163,6 @@
 
   /* ---------------- wiring ---------------- */
   $('bUndo').addEventListener('click', undo);
-  $('bRedo').addEventListener('click', redo);
   const setPencil = p => { if (p !== 'erase') S.wasPencil = p; S.pencil = p; render(); };
   $('bHi').addEventListener('click', () => setPencil('hi'));
   $('bOff').addEventListener('click', () => setPencil('off'));

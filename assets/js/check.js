@@ -155,7 +155,11 @@
   for (let d = 1; d <= 9; d++) {
     const add = (into, label, press) => {
       const b = document.createElement('button');
-      b.className = 'key'; b.type = 'button'; b.textContent = d;
+      b.className = 'key'; b.type = 'button';
+      if (into === pad) {
+        b.innerHTML = '<span class="slot">' + d + '</span>';
+        b.style.setProperty('--c', ((d - 1) % 3) + 1); b.style.setProperty('--r', Math.floor((d - 1) / 3) + 1);
+      } else b.textContent = d;
       b.setAttribute('aria-label', label + ' ' + d);
       b.addEventListener('click', () => pressing(b, () => press(d)));
       into.appendChild(b);
@@ -509,7 +513,7 @@
         ? 'Left pad removes a mark, right pad a digit'
         : one !== null
           ? 'Left pad marks, right pad writes the digit'
-          : 'Left pad marks all ' + S.sel.length + ' squares';
+          : 'Left pad marks ' + (S.sel.length > 2 ? 'all ' + S.sel.length : 'both') + ' squares';
     $('bDrop').hidden = !S.sel.length;
     $('dropSay').textContent = S.sel.length > 1 ? 'Deselect all' : 'Deselect';
 

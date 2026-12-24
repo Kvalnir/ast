@@ -60,6 +60,9 @@
   --glass-2:rgba(34,40,58,.15);
   --key-noted:#66718B;  /* a note's key on the left pad, where the square has it */
   --key-noted-ink:#FFFFFF;
+  --key-rule:rgba(34,40,58,.13);   /* the lines on the left pad, */
+  --key-up:rgba(34,40,58,.11);     /* a number on it that the squares have, */
+  --key-ghost:rgba(34,40,58,.05);  /* and a key of the right one that has gone out */
 
   /* ---- the board ----
      White tiles with thin rules inside each box and the mat between the boxes.
@@ -176,6 +179,9 @@
   --glass-2:rgba(241,238,230,.25);
   --key-noted:#CFCDC7;
   --key-noted-ink:#1D2230;
+  --key-rule:rgba(241,238,230,.15);
+  --key-up:rgba(241,238,230,.2);
+  --key-ghost:rgba(241,238,230,.06);
   --paper:#23262E;
   --rule:#3A3D46;
   --given:#F1EEE6;
@@ -1116,9 +1122,9 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
 .tprog svg{display:block;width:100%;height:100%}
 .tprog .todo{fill:var(--pill)}
 @media (max-width:599px){
-  .tmeta{gap:4px 9px;min-height:38px}
+  .tmeta{gap:4px 9px;min-height:36px}
   .lvl{font-size:22px}
-  .tprog{margin:2px auto 8px}
+  .tprog{margin:2px auto 7px}
 }
 /* The row of 81 says it as well. */
 @media (max-width:479px){.tprog-n{display:none}.tmeta .go{margin-left:auto}}
@@ -1212,7 +1218,7 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
    Three by three because the notes inside a square are, in the same order, so "the
    7 is bottom left" is one fact about the pad and the square both. The height of a
    key is a share of what the board's size is measured against. */
-.pads{--key:44px}
+.pads{--key:44px;--pg:5px}
 :is(.padtop,.padrow){display:grid;grid-template-columns:10fr 15.5fr 10fr;gap:0 13px;align-items:end;margin:0}
 /* The row between the board and the pads. Which hand does what is said once above each
    pad, rather than inferred from a mode indicator somewhere else, and between the two is
@@ -1238,11 +1244,11 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
    the top of the keys. */
 .minitog::after{content:"";position:absolute;inset:-9px -4px -4px}
 .minitog[aria-pressed="true"]{background:var(--sel-bg);border-color:var(--sel-bg);color:var(--sel-ink)}
-.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:var(--key);gap:var(--pg);margin:0}
 /* Scoped to .pad on purpose. `key` is not a unique name: index.html marks the
    decisive pencil mark in a figure as `.m.key`. */
 .pad .key{
-  height:var(--key);padding:0;border:0;border-radius:calc(var(--key)*.34);cursor:pointer;position:relative;
+  padding:0;border:0;border-radius:calc(var(--key)*.34);cursor:pointer;position:relative;
   display:grid;place-items:center;font-size:25px;font-weight:700;line-height:1;
   background:var(--key-bg);color:var(--mine);
 }
@@ -1254,11 +1260,22 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
 .padpen .key:has(.left){padding-bottom:7px}
 .pad .key.focused{background:var(--key-lit-bg);color:var(--key-lit-ink)}
 /* All nine placed. */
-.pad.padpen .key.done:not(.focused){background:transparent;color:var(--mat-soft)}
-/* The marking pad is glass, and its digits stand where the notes stand in a square. */
-.padmark .key{background:var(--panel2);color:var(--on-mat);font-weight:600;font-size:16.5px}
-#padMark .key{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:7px 9px}
-#padMark .key .slot{grid-column:var(--c);grid-row:var(--r);line-height:1}
+.pad.padpen .key.done:not(.focused){background:var(--key-ghost);color:var(--mat-soft)}
+/* The marking pad is one square of the board, made large: a single tile ruled in
+   nine, its digits standing where the notes stand. The pen's are nine keys. So the
+   two can't be taken for each other when most of what is on them has gone out, which
+   is whenever a square is selected. It is as tall as the pen's, gaps and all. */
+.padmark{gap:0;grid-auto-rows:calc(var(--key) + var(--pg)*2/3);background:var(--panel2);border-radius:calc(var(--key)*.34);overflow:hidden}
+.padmark .key{
+  grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:9px 11px;border:0 solid var(--key-rule);border-radius:0;
+  background:none;color:var(--on-mat);font-weight:600;font-size:16.5px;
+}
+.padmark .key:not(:nth-child(3n)){border-right-width:1px}
+.padmark .key:nth-child(-n+6){border-bottom-width:1px}
+.padmark .key .slot{grid-column:var(--c);grid-row:var(--r);line-height:1}
+.padmark .key:focus-visible{outline-offset:-4px}
+/* A note the selected squares have comes up. */
+#padMark:not(.rubmode) .key:not(.out,.done,.noted,.hi){background:var(--key-up)}
 /* It reads back the selection: a key is lit when every selected square carrying that
    note already carries the mark, which is also exactly when pressing it would take
    the mark off. It wears what the mark wears on the board: crossed off is grey with a
@@ -1269,16 +1286,16 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
 /* It is idle whenever nothing is selected, which is most of the time. */
 #padMark .key.done{color:var(--mat-soft)}
 #padMark .key.noted.done{opacity:.6}
-/* Not a number the selected squares have. The key goes and the digit steps back,
-   in both pads and every mode, so what is left standing is what you can use. A
-   trace is left because the pen's keys still work, and because where a number is on
-   the pad is how a thumb finds it. */
-.pad .key.out,.pad.rubmode .key.out{background:transparent;color:color-mix(in srgb,var(--on-mat) 42%,var(--mat))}
+/* Not a number the selected squares have. The digit steps back and so does its key,
+   in both pads and every mode, so what is left standing is what you can use. The
+   pen's leaves the shape of a key, because it still works, and its digit stays the
+   size it was, because where a number is on the pad is how a thumb finds it. */
+.pad .key.out{color:color-mix(in srgb,var(--on-mat) 42%,var(--mat))}
+.padpen .key.out{background:var(--key-ghost)}
 .pad .key.out .left{visibility:hidden}
 /* The pen's still write, so one comes up to be read when you are on it. */
 .pad.padpen .key.out:focus-visible{color:var(--mat-soft)}
 @media (hover:hover){.pad.padpen .key.out:hover{color:var(--mat-soft)}}
-.pad.padpen .key.out{font-size:18px}
 /* In Erase both pads take something away, so both wear the red the board does. */
 .pad.rubmode .key:not(.out){background:var(--rub-bg);color:var(--rub-ink)}
 /* Held rather than tapped, and iOS answers a long press by selecting the nearest
@@ -1291,10 +1308,8 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
 /* The tools, in the same three rows as the keys either side. Pairs by kind: what
    takes something back on top, what a tap on the left pad does in the middle, and
    what writes notes for you below. */
-.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:var(--key);gap:5px;margin:0}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:var(--key);gap:var(--pg);margin:0}
 .tools .tbtn{grid-column:span 2;min-height:0;padding:0 2px;gap:5px;font-size:14px;border-radius:calc(var(--key)*.34)}
-.tools .undos > .tbtn{grid-column:span 1}
-.undos{display:contents}
 .tools :is(#bCapDone,#bCapCancel,.stretch,.wide){grid-column:1 / -1}
 .tools .ic-highlight{background:none;position:relative}
 /* Amber, with a 1 in ink: a highlighted note, on whatever the button is. */
@@ -1302,25 +1317,31 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
 .tools .ic-highlight::after{content:"1";color:var(--amber-ink);font-style:normal;font-size:12.5px;font-weight:700;line-height:1}
 .tools .ic{width:18px;height:18px}
 @media (max-width:485px){
-  .pads{--key:46px}
-  .padrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 12px}
+  /* The keys are what your thumbs are on, so they get what the rest can spare: a hair
+     under square, whatever the phone. */
+  .pads{--key:clamp(46px,calc((100vw - 2*var(--side) - 48px)/6),62px);--pg:6px}
+  .padrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px 14px}
+  .pad .key{font-size:28px}
+  .padmark .key{font-size:18px}
+  .padpen .key:has(.left){padding-bottom:9px}
+  .pad .key .left{bottom:6.5px}
   /* Here the board and the pads are the whole screen, and there is no margin to tap: so
      the row is as tall as a finger, with the switches at its two ends, and with squares
      selected all of it between them lets go. */
-  .deck{margin-top:6px}
-  .padtop{display:flex;align-items:center;gap:8px;height:42px;padding-bottom:6px}
+  .deck{margin-top:4px}
+  .padtop{display:flex;align-items:center;gap:8px;height:40px;padding-bottom:4px}
   .padcap{flex:1 1 0}
   .padtop > .padcap:first-child{flex-direction:row-reverse;justify-content:flex-end;gap:9px}
   .padtop:has(.drop:not([hidden])) .padcap{flex:none}
   .padtop:has(.drop:not([hidden])) :is(.padcap > span,.padcap:not(:has(.minitog))){display:none}
   .minitog{height:28px;padding:0 10px}
   .drop{flex:1 1 0;order:0;height:36px;border-radius:12px;font-size:14.5px}
-  .drop::after{inset:-6px -4px -2px}
+  .drop::after{inset:-5px -4px -4px}
   .drop i{width:11px;height:11px}
-  .tools{order:3;grid-column:1 / -1;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:43px;gap:6px}
-  .tools .tbtn{grid-column:span 4}
-  .tools .undos > .tbtn{grid-column:span 2}
+  .tools{order:3;grid-column:1 / -1;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:36px;gap:6px}
+  .tools .tbtn,.tools #bCapCancel{grid-column:span 4;border-radius:13px}
   .tools .ic{width:19px;height:19px}
+  .padlabel{line-height:16px;margin-top:5px}
 }
 @media (max-width:350px){.tools > .tbtn .ic{display:none}}
 
@@ -1544,6 +1565,8 @@ a.game{text-decoration:none}
    certainly looking, and differently: one writes to it and the other doesn't. */
 .boardwrap.capturing .board{outline:4px solid var(--mat-soft);outline-offset:1px}
 .boardwrap.inspecting .board{outline:4px dashed var(--mat-soft);outline-offset:1px}
+/* The bar that lets go is 4px under the board there. */
+@media (max-width:485px){.boardwrap:is(.capturing,.inspecting) .board{outline-width:2.5px;outline-offset:0}}
 .pastebox{margin:12px 0 0}
 .pastebox .note{margin:0 0 8px}
 /* Sized to what it holds rather than to the panel: a row of the grid is eleven

@@ -73,6 +73,9 @@ only at the end, so a killed run leaves `bank.json` intact.
   scrolling is what breaks it, and neither of those has any.
 - **A tap and a hold on the left pad**: `tapOrHold()` in `assets/js/trainer.js`. The same goes for testing it. A hold
   always highlights and the buttons choose what a tap does.
+- **The two pads must not look alike** with a square selected, when most of both is out: the left is one square made
+  large (`.padmark` is the tile, a key on it has none) and the right is nine keys that keep their shape. On a phone `--key`
+  comes from the width, and whatever is added to that column comes out of the keys. `layout.test.js` holds both.
 - **Two of a digit highlighted cross off the rest**: `ruleOut()` in `assets/js/trainer.js`, called only when a highlight
   goes on. The two have to be in one box: it clears that, and the row or column if they are in line, and never pairs a
   square with one in another box. It is given only what the press has just lit, and Autoclear follows it in that

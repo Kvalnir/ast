@@ -190,9 +190,6 @@ ICONS = {
     "undo": (
         '<path d="M9 8.5h6a4.9 4.9 0 0 1 0 9.8H8"/>'
         '<path d="M9 5.2v6.6L4.3 8.5z" fill="#000" stroke="#000" stroke-width="2"/>'),
-    "redo": (
-        '<path d="M15 8.5H9a4.9 4.9 0 0 0 0 9.8h7"/>'
-        '<path d="M15 5.2v6.6l4.7-3.3z" fill="#000" stroke="#000" stroke-width="2"/>'),
     "erase": (
         '<path d="M5 21.5h14"/>'
         '<g transform="rotate(-45 12 10)"><rect x="4.2" y="5.8" width="15.6" height="8.6" rx="3"/><path d="M7.2 5.8H12v8.6H7.2a3 3 0 0 1-3-3V8.8a3 3 0 0 1 3-3z" fill="#000"/></g>'),

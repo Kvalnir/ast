@@ -131,11 +131,7 @@
          typing is beside the keys you are typing with. -->
     <div class="tools">
       <button class="tbtn" id="bCapDone" hidden>Check it</button>
-      <!-- One slot between them: Redo is only ever wanted straight after an Undo. -->
-      <div class="undos">
-        <button class="tbtn" id="bUndo" aria-label="Undo" title="Undo (also restores notes an entry removed)"><i class="ic ic-undo" aria-hidden="true"></i></button>
-        <button class="tbtn" id="bRedo" aria-label="Redo" title="Redo: put back what Undo just took away" disabled><i class="ic ic-redo" aria-hidden="true"></i></button>
-      </div>
+      <button class="tbtn" id="bUndo" title="Undo (also restores notes an entry removed)"><i class="ic ic-undo" aria-hidden="true"></i><span>Undo</span></button>
       <button class="tbtn" id="bErase" aria-pressed="false" title="Erase — the left pad removes a note, the right pad takes back a digit you wrote and gives back the notes it covered. Press again to go back to marking."><i class="ic ic-erase" aria-hidden="true"></i><span>Erase</span></button>
       <!-- What a tap on the marking pad does when Erase is off; holding a key
            highlights whichever of the two is on. Six plain buttons on one
