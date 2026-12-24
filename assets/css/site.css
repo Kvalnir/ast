@@ -81,6 +81,8 @@
   --b-tgt:#F8E6E0;      /* a square something goes from */
   --b-go:#A04636;       /* the digit that goes: its tile, and its ink */
   --b-go-ink:#FFFFFF;
+  --b-go-2:#A04636;     /* the same on an amber square, where the night's own would sink in */
+  --b-go-2-ink:#FFFFFF;
   --b-wash:#EFF1F4;     /* the row, column or box to look along */
   --b-unit:#DFE7F2;
   --b-peer:#EEEDEA;
@@ -197,6 +199,8 @@
   --b-tgt:#3E2A26;
   --b-go:#E59C8A;
   --b-go-ink:#35150D;
+  --b-go-2:#84291B;
+  --b-go-2-ink:#FFFFFF;
   --b-wash:#292D38;
   --b-unit:#2D364A;
   --b-peer:#2D3038;
@@ -811,6 +815,7 @@ body > div > footer p{max-width:100ch;margin:0}
 .sq.sel.last{--ground:var(--b-sel-fill)}
 .sq.sel.last.hit{--ground:var(--b-hit)}
 .sq.pat{--ground:var(--b-pat)}
+.sq.pat,.fig .cell:is(.base,.ring),.mini i:is(.b,.r),.fullboard .cell:is(.hinge,.wingtip,.trio){--b-go:var(--b-go-2);--b-go-ink:var(--b-go-2-ink)}
 /* Under the tile as well, or a hairline of paper shows between it and the gap. */
 :is(.sq.hit,.sq.bad,.sq.tgt,.sq.pat,.sq.sel.last),:is(.sq.hit,.sq.bad,.sq.tgt,.sq.pat,.sq.sel.last)::before{background:var(--ground)}
 .sq.tgt:not(.pat)::before{background:var(--hatch) center/100% 100% var(--ground)}

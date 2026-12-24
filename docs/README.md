@@ -1325,6 +1325,8 @@ One typeface, a handful of flat colours, and corners that are turned. Four thing
   its sign. Whatever is selected, and every button that matters, is ink: dark by day, light by night.
 - **What goes is a digit reversed out of a red tile**, in a hatched square, so it can be told by its shape as well as
   its colour. It used to be struck through, which turns a 6 into an 8 at this size.
+  On an amber square the tile is `--b-go-2`, which by day is the same red and at night is a deep one: the night's own
+  tile is pale, for the dark squares, and on amber it all but vanished.
 - **Corners are turned by about a third of the thing's own height**, whatever its size. Inside a square of the board
   they aren't: see below.
 
