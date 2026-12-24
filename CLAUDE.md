@@ -62,11 +62,11 @@ only at the end, so a killed run leaves `bank.json` intact.
   `game.js` (`mergeRecord`). Counts live in a part per device and are only ever added to there. Anything new
   that should survive a restore or reach another device goes through `gather()`, `tidy()` and `merge()`.
 - **The calendar of daily puzzles**: `assets/js/days.js` draws it and says what is on it; what a press does to the board is
-  `playDay()` and `partOf()` in `trainer.js`. `prints` in the record is every day finished, `days` only the ones done on their
+  `playDay()` and `partOf()` in `play-games.js`. `prints` in the record is every day finished, `days` only the ones done on their
   day, which `add()` in `game.js` decides. A day is kept as `pack()` in `prints.js` writes it: never change that code's letters.
-- **What a game was, move by move**: `assets/js/replay.js`. `writeDown()` in `trainer.js` compares boards; a
+- **What a game was, move by move**: `assets/js/replay.js`. `writeDown()` in `play-coach.js` compares boards; a
   move the coach makes sets `S.by = 1` before `recompute()`.
-- **Reading a screenshot**: `assets/js/scan.js`, which touches nothing on the page; `readShot()` in `trainer.js`
+- **Reading a screenshot**: `assets/js/scan.js`, which touches nothing on the page; `readShot()` in `play-bring.js`
   puts the answer on the board. Other apps' screenshots are never committed, here or as test pictures. It knows a hint
   on this site's board by `--b-pat`, repeated there as `HINTED`, and it relies on the squares being even ninths. After a change, read this site's own board back with
   notes highlighted, a digit lit and squares selected, in every level's colours, and other styles too: what helps one can break another. The
@@ -77,12 +77,12 @@ only at the end, so a killed run leaves `bank.json` intact.
   tap takes any; with several selected a number on the pen lets go of them and lights up (`press()`, `pen()`). Test a change to it with
   real touch input (CDP `Input.dispatchTouchEvent`), not a mouse or made-up events: the browser's own
   scrolling is what breaks it, and neither of those has any.
-- **A tap and a hold on the left pad**: `tapOrHold()` in `assets/js/trainer.js`. The same goes for testing it. A hold
+- **A tap and a hold on the left pad**: `tapOrHold()` in `assets/js/play-board.js`. The same goes for testing it. A hold
   always highlights and the buttons choose what a tap does.
 - **The two pads must not look alike** with a square selected, when most of both is out: the left is one square made
   large (`.padmark` is the tile, a key on it has none) and the right is nine keys that keep their shape. On a phone `--key`
   comes from the width, and whatever is added to that column comes out of the keys. `layout.test.js` holds both.
-- **Two of a digit highlighted cross off the rest**: `ruleOut()` in `assets/js/trainer.js`, called only when a highlight
+- **Two of a digit highlighted cross off the rest**: `ruleOut()` in `assets/js/play-moves.js`, called only when a highlight
   goes on. The two have to be in one box: it clears that, and the row or column if they are in line, and never pairs a
   square with one in another box. It is given only what the press has just lit, and Autoclear follows it in that
   box alone. Two held together are the pair, and an older highlight saves nothing, in the box or along the line; being
@@ -170,7 +170,7 @@ to stay stuck to the end. Change the bar's height, the page's bottom padding or 
 check the mat's top after scrolling to the end of the page (it should be 58px at a 900px
 window).
 
-The solved board is covered by its print (`#turned`, `turnOver()` in `trainer.js`), a shape on each square: the squares are
+The solved board is covered by its print (`#turned`, `turnOver()` in `play-finish.js`), a shape on each square: the squares are
 even ninths there too. The finished card sits in the pads' own grid area (`.deck.done`), so the page doesn't jump when a
 puzzle is solved. It is allowed to be taller than the pads on a phone and must not be shorter.
 
@@ -190,9 +190,11 @@ the grid on every visit, on every phone.
 
 ## Verifying
 
-`trainer.js` is one long function scope: **two functions with one name is not an error**, the second
-quietly wins. That broke Undo on the live site for a release. Before adding one, search for the name,
-and after touching the board, write a digit and press Undo.
+The Play page's script is ten parts, listed at the top of `play-board.js`: each says at its head what it takes from the
+others and at its foot what it gives them. A new name another part needs goes in both places. Between parts one name
+given twice, or never, stops the page; within a part **two functions with one name is not an error**, the second
+quietly wins, which once broke Undo on the live site, and `files.test.js` is what looks for it. After touching the board,
+write a digit and press Undo.
 
 No node on the usual machine. The engine checks in the README run unchanged in a browser
 console on any page of the site (`SudokuCore`, `SudokuTech`, `SudokuMaster`, `SUDOKU_BANK` are

@@ -7,7 +7,7 @@
    and they get harder to the right.
 
    It draws the dialog in trainer.html and nothing else. What a press does to the board
-   is trainer.js's, given to it here as `on`:
+   is play-games.js's, given to it here as `on`:
 
      part(key)     the board of that day's puzzle, unfinished, or null
      waiting()     the day being made, or ''

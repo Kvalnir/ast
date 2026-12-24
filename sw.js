@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v110';  // v110: the solved board turns into its print, wallpaper, and the cheat sheets on one side of paper
+const VERSION = 'v111';  // v111: the Play page's script in ten parts, and nothing to see
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between
@@ -56,6 +56,15 @@ const PRECACHE = [
   './assets/js/digits.js',
   './assets/js/scan.js',
   './assets/js/keep.js',
+  './assets/js/play-board.js',
+  './assets/js/play-moves.js',
+  './assets/js/play-coach.js',
+  './assets/js/play-drills.js',
+  './assets/js/play-games.js',
+  './assets/js/play-finish.js',
+  './assets/js/play-record.js',
+  './assets/js/play-draw.js',
+  './assets/js/play-bring.js',
   './assets/js/trainer.js',
   './assets/js/check.js',
   './assets/js/figures.js',

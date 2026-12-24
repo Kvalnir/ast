@@ -1,6 +1,6 @@
 /* import.js — take a puzzle off someone else's screen and make it one of ours.
 
-   Pure logic: no DOM, no board, no buttons. trainer.js owns the typing surface
+   Pure logic: no DOM, no board, no buttons. play-bring.js owns the typing surface
    and calls in here to ask whether what was typed is a real puzzle, and what
    kind. Everything a bank entry carries is derived rather than asked for — the
    solution comes from the solver, the technique tags from the coach's own

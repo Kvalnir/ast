@@ -65,10 +65,23 @@ test('no two functions in a script have one name', () => {
   });
 });
 
+const PARTS = fs.readdirSync(path.join(ROOT, 'assets/js')).filter(f => /^play-/.test(f)).map(f => f.slice(0, -3));
+
+/* Two functions with one name in one script isn't an error: the second quietly wins, and
+   it was how Undo came to have nothing to go back to. Between the parts of the Play page
+   the page itself says so; this is within one. */
+test('no script has two functions with one name', () => {
+  fs.readdirSync(path.join(ROOT, 'assets/js')).forEach(f => {
+    const names = [...read('assets/js/' + f).matchAll(/^(?:  )?(?:async )?function\*? (\w+)/gm)].map(m => m[1]);
+    assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], f);
+  });
+});
+
 test('every element a script asks for is on its page', () => {
-  [['trainer'], ['check']].forEach(([name]) => {
+  [['trainer', ...PARTS], ['check']].forEach(names => {
+    const [name] = names;
     const page = read(name + '.html'), ids = new Set([...page.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]));
-    const asked = new Set([...read('assets/js/' + name + '.js').matchAll(/\$\('(\w+)'\)/g)].map(m => m[1]));
+    const asked = new Set([...names.map(n => read('assets/js/' + n + '.js')).join('').matchAll(/\$\('(\w+)'\)/g)].map(m => m[1]));
     assert.deepEqual([...asked].filter(id => !ids.has(id) && !/^sq\d*$/.test(id)), [], name);
   });
 });

@@ -67,7 +67,7 @@ Both tiers are finished and in service — nothing here is a sketch or a stub.
   checked to be one you would need, with no cheaper technique on the board striking the same marks.
 - **A game.** A year of daily puzzles was made and checked: 365 of 365 found, no two alike, the slowest
   about a second on a laptop. Any other new puzzle is usually ready in well under a second.
-- **Offline:** 46 files precached, both tiers, the fonts included, no lazy loading.
+- **Offline:** 55 files precached, both tiers, the fonts included, no lazy loading.
 
 What is deliberately absent is a short list, and it is in *Notes on scope*: sets (almost locked
 sets, Sue de Coq, death blossom), grouped and finned chains, and search. Each is rarer than the
@@ -146,7 +146,16 @@ assets/js/days.js       Day by day: every daily puzzle on a calendar, and the wa
 assets/js/keep.js       everything this browser remembers, as one parcel: copies of it, and merging two
 assets/js/scan.js       a board out of a screenshot: the grid, the digits, the notes
 assets/js/digits.js     which digit a small picture is (generated — see tools/digits.py)
-assets/js/trainer.js    board UI, News+ behaviours, the clock, New game, hint ladder, the two pads
+assets/js/play-board.js the Play page, first of ten parts: the position, the squares, the pads, the selection
+assets/js/play-moves.js   a digit, a mark, Undo, Autoclear
+assets/js/play-coach.js   what the coach sees, the hint ladder, checking your notes
+assets/js/play-drills.js  drills, and Name it
+assets/js/play-games.js   settings, the saved position, New game
+assets/js/play-finish.js  the clock, the solved board and its print, looking back
+assets/js/play-record.js  the copy of it all, the record, the list of games
+assets/js/play-draw.js    the drawing of it, and what moves
+assets/js/play-bring.js   a puzzle typed in, pasted, or read from a picture
+assets/js/trainer.js      which button and key does what, and the first thing on the board
 assets/js/check.js      the scratch board: marks in, conditions out
 assets/js/master.js     the master tier's nine detectors, plus its audits
 assets/js/signs.js      a sign for each pattern (generated — see tools/signs.py)
@@ -266,7 +275,7 @@ the network off. Hold the icon down for **New game** (`trainer.html#new`), **Tod
 Two things worth knowing:
 
 - **Everything is precached on the first visit** — all eight pages, the three stylesheets, the
-  font, all twenty-six scripts, the manifest and the seven icons: 46 files. Both tiers work
+  font, all thirty-five scripts, the manifest and the seven icons: 55 files. Both tiers work
   offline, and so do new puzzles, which are made on the device; there is no lazy loading to go wrong later.
 - **A visit is one version from end to end.** Pages come out of that cache like everything else,
   not off the network. They used to be fetched fresh while the scripts and styles came from the
@@ -336,7 +345,7 @@ and *Show the clock* puts it away for good.
 
 **Finishing turns the board into its print**, a square at a time: what was printed, and then yours in the order
 you filled them in, so the picture is made the way you made it. It lies over the board exactly, a shape on each
-square (`over()` in `prints.js`, `turnOver()` in `trainer.js`), and **Digits** above it, or a press on it, turns it back.
+square (`over()` in `prints.js`, `turnOver()` in `play-finish.js`), and **Digits** above it, or a press on it, turns it back.
 
 **Where the pads were is a card**: the time, the hints and mistakes, how
 it compares with your best and your average, what the puzzle needed, and another at the same level. It takes the pads'
@@ -504,7 +513,7 @@ and a hold would each undo. A square can't show a highlight on a note that is cr
 one brings the note back. One or two squares were pointed at, so both get it, whatever state they are in.
 With more selected, as after a drag down a row, those crossed off are passed over unless all of them are.
 
-It is `tapOrHold()` in `trainer.js`. A click is what counts as a tap, so <kbd>Enter</kbd> on a key is one too,
+It is `tapOrHold()` in `play-board.js`. A click is what counts as a tap, so <kbd>Enter</kbd> on a key is one too,
 and the click some phones send after a long press is ignored. The pads can't be selected as text, because
 iOS answers a long press by selecting whatever words are nearest, and Android's long-press menu is held
 back. The tests press with Chromium's touch input, so Safari on a phone is the one to try by hand after
@@ -635,7 +644,14 @@ it is one you haven't got to. If a wrong digit is what took them, it says so.
 true digit goes back into the notes of any square still without it. Your other cross-offs and highlights stay, it
 says square by square what it did, and one Undo takes it back. The button sits under the coach's message and is only
 there while something is marked wrong: a digit struck out by Autocheck, or what **Check my notes** found. A note that
-is gone without your having asked stays a secret until you do. It is `fixBoard()` in `trainer.js`.
+is gone without your having asked stays a secret until you do. It is `fixBoard()` in `play-coach.js`.
+
+**The page's script is ten files** that share one board, listed at the top of `play-board.js`. Each takes what it needs
+at its head and gives what the others use at its foot, so that is where to look for what depends on what: `P.before` is
+what an earlier part gave, and `P.later` a function in one the page hasn't loaded yet. Two parts giving one name, or one
+asking for a name nobody gives, stops the page at once. As one script of 3,600 lines the second of two functions with the
+same name quietly won, and Undo went out to everybody with nothing to go back to. A variable that changes stays in its own
+part, and another part asks for it through a function (`waitingFor()`, `drawStill()`); what is shared and changes is `S`.
 
 **It is fully playable from the keyboard.** The board is one stop on the way through the page with
 <kbd>Tab</kbd>, not eighty-one, and a screen reader is told the row, the column, the digit and the
@@ -710,7 +726,7 @@ walk that finds them is cached per technique, so the first press on a master tec
 about a second and the rest are free. On the Master tier a drill walks with both tiers'
 detectors. Two master techniques never come up on the bank, because every bank puzzle solves with
 the nine: a unique rectangle is never the cheapest move there, and the AIC search only runs when
-nothing else fires at all. Those two bring six puzzles each of their own, `RARE` in `trainer.js`.
+nothing else fires at all. Those two bring six puzzles each of their own, `RARE` in `play-drills.js`.
 
 **A lesson links to its own drill**: `trainer.html#drill=x-wing`, by the lesson's own anchor. A
 master one switches the tier. The address is cleared once it has been read, so a reload is a reload.
@@ -1240,7 +1256,7 @@ push. All of them are grep; none needs node or Python beyond the generators them
   takes four seconds, so this covers every generated page. A page that differs was hand-edited
   after generation and will be silently reverted the next time anyone rebuilds it.
 - **Every element id the scripts ask for exists, and every id in the page is asked for.**
-  `grep -oP "\$\('\K[A-Za-z]+(?='\))" assets/js/trainer.js` against
+  `grep -oP "\$\('\K[A-Za-z]+(?='\))" assets/js/{play-*,trainer}.js` against
   `grep -oP 'id="\K[A-Za-z]+(?=")' trainer.html`, and the same for the check page. Ids only in
   the HTML are containers and harmless; an id only in the JS is a dead control.
 - **Every class the stylesheet styles is used somewhere.** Pull the class names out of
@@ -1484,7 +1500,7 @@ own.
 - **Reduced motion** is one block that sets every duration to nothing, and one test in `motion.js`.
   It follows the device; there is no switch.
 
-On a board, `changes()` in `trainer.js` compares the last drawing with the new one and decides what
+On a board, `changes()` in `play-draw.js` compares the last drawing with the new one and decides what
 to play. Only the notes with a part in the move change gradually, and past forty of them none do:
 each one that fades is a layer of its own, and a phone feels two hundred.
 

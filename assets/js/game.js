@@ -2,8 +2,8 @@
    whenever you want one, the same one for everybody once a day, and a record of
    the ones you finished.
 
-   Nothing here touches the page. trainer.js owns the board, the clock and every
-   button; this file answers three questions for it:
+   Nothing here touches the page. The Play page's own scripts have the board, the
+   clock and every button; this file answers three questions for it:
 
      what can I play next    make(), take() and fill()
      what is today's         today(), makeToday()

@@ -710,7 +710,7 @@ body > div > footer p{max-width:100ch;margin:0}
 /* ============================================================
    The boards
 
-   Three sizes of one thing: the board you play on (.board, trainer.js and
+   Three sizes of one thing: the board you play on (.board, play-board.js and
    check.js), the one a lesson is written round (.grid, tools/board.py) and the
    small figure on a card (.mini, tools/mini.py).
 

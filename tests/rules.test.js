@@ -1,7 +1,7 @@
 /* The board against a second reading of its rules, on a few hundred random presses.
 
    The reading below was written from what the README says each press does and not
-   from trainer.js, so a rule that says one thing and does another shows up as the
+   from the Play page’s scripts, so a rule that says one thing and does another shows up as the
    two boards parting. After every press all eighty-one squares are compared, and
    before it the left pad: a key is lit exactly when a tap on it would do something,
    and amber exactly when a hold would take a highlight off. Undo and Redo are

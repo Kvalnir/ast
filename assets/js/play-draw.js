@@ -1,0 +1,624 @@
+/* play-draw.js — The Play page, part 8 of 10: the board, the pads and the words beside them, drawn
+   from the position. It changes none of it. What moves is worked out here too. */
+(function () {
+  'use strict';
+  const P = window.SudokuPlay;
+  const Sg = window.SudokuSigns, C = window.SudokuCore, Mo = window.SudokuMotion, Ga = window.SudokuGame;
+  const { onMaster, $, boardEl, geoEl, S, NAMES, ADVANCED, MASTER, tierOf, plural, lessonHref, cells,
+        tintHouses, padPen, padMark, showing, live, lastSel, missed, lighted, canFill, groups,
+        chooseDefault, article, setChips, defLine, coached, needsFix, ROUNDS, quizPool, quizAnswer,
+        savePosition, paintClock, took, renderFinish, renderPrint, renderFacts } = P.before;
+
+  /* ---------------- what just changed ----------------
+     Nothing that makes a move plays an animation. The redraw compares the
+     board with the one it drew last and works out what happened from that, so
+     a digit lands the same way whether you wrote it, Autoclear forced it or
+     the coach played it, and Undo needs no code of its own. motion.js plays
+     the result; the effects themselves are in site.css.
+
+     Two things a comparison cannot tell, and is told: the order Autoclear
+     forced its squares in (S.trail), and that a restored position is not a
+     move at all (drawStill()). */
+  let painted = null;
+  const drawStill = () => { painted = null; };
+  function picture() {
+    const f = S.pick, struck = new Set();
+    if (f && S.level >= 4) f.elims.forEach(e => struck.add(e.cell + ':' + e.digit));
+    return {
+      grid: S.grid.slice(), given: S.given.join(), solved: S.solved, miss: S.noteCheck,
+      notes: S.notes.map((x, i) => new Set(S.grid[i] ? [] : x)), off: S.off.map(x => new Set(x)),
+      pick: f ? f.id + ':' + f.cells.join() + ':' + f.digits.join() : '', level: f ? S.level : 0, struck
+    };
+  }
+  const apart = (a, b) => Math.max(Math.abs(C.rowOf(a) - C.rowOf(b)), Math.abs(C.colOf(a) - C.colOf(b)));
+  /* Corner to corner, for a change with no one square it came from. */
+  const sweep = i => (C.rowOf(i) + C.colOf(i)) * 0.6;
+
+  function changes() {
+    const was = painted, now = picture(), trail = S.trail, list = [];
+    painted = now;
+    S.trail = [];
+    if (!was || Mo.quiet()) return { list, beats: null };
+    const put = (el, fx, i) => list.push([el, fx, i]);
+    const note = (i, d) => cells[i].notes[d - 1];
+
+    if (now.given !== was.given && !S.capture) {
+      /* A different puzzle: the digits go down corner to corner, and the notes
+         come up under them a square at a time. */
+      for (let i = 0; i < 81; i++) {
+        if (now.grid[i]) put(cells[i].val, 'place', sweep(i));
+        else put(cells[i].pencil, 'in', 7 + sweep(i) * 0.4);
+      }
+    } else {
+      const filled = [], at = new Map();
+      for (let i = 0; i < 81; i++) if (now.grid[i] && now.grid[i] !== was.grid[i]) filled.push(i);
+      const forced = trail.filter(i => filled.indexOf(i) >= 0);
+      const per = Math.min(4, 24 / Math.max(1, forced.length));
+      filled.forEach(i => {
+        const k = forced.indexOf(i);
+        at.set(i, k >= 0 ? k * per : filled.length > 1 ? sweep(i) : 0);
+        put(cells[i].val, S.wrong[i] ? 'wrong' : 'place', at.get(i));
+        /* The notes it had stay until it lands. */
+        if (at.get(i)) put(cells[i].pencil, 'wash', at.get(i));
+      });
+      const crossed = [], back = [], gone = [];
+      for (let i = 0; i < 81; i++) {
+        if (now.grid[i]) continue;
+        now.notes[i].forEach(d => { if (!was.notes[i].has(d)) back.push(note(i, d)); });
+        was.notes[i].forEach(d => {
+          if (now.notes[i].has(d)) return;
+          const by = filled.find(c => now.grid[c] === d && C.PEERS[c].has(i));
+          if (by !== undefined) gone.push([note(i, d), at.get(by) + apart(by, i)]);
+        });
+        /* One the coach had already struck in red only changes colour. */
+        now.off[i].forEach(d => {
+          if (!was.off[i].has(d) && now.notes[i].has(d) && !was.struck.has(i + ':' + d)) crossed.push(note(i, d));
+        });
+      }
+      /* Past a couple of dozen it is no longer something you watch happen, it
+         is a different board, and drawing each one is work for a phone. */
+      if (gone.length <= 40) gone.forEach(([el, i]) => put(el, 'wash', i));
+      if (back.length <= 40) back.forEach(el => put(el, 'wash', 0));
+      if (crossed.length <= 24) crossed.forEach((el, k) => put(el, 'strike', k * Math.min(2, 18 / crossed.length)));
+    }
+    if (now.miss && now.miss !== was.miss) {
+      now.miss.forEach((i, k) => put(note(i, S.sol[i]), 'place', k * Math.min(3, 18 / now.miss.length)));
+    }
+
+    /* The ladder: only the rungs climbed since the last redraw, so tapping
+       about on the board with a hint up does not play the hint again. */
+    let beats = null;
+    const from = now.pick === was.pick ? was.level : 0;
+    if (now.pick && now.level > from) {
+      const f = S.pick;
+      const sc = Mo.score({ id: f.id, cells: f.cells, lines: f.lines, units: f.units, kills: f.elims }, from, now.level);
+      sc.cell.forEach((i, c) => put(cells[c].el, 'wash', i));
+      sc.kill.forEach((i, k) => { const [c, d] = k.split(':'); put(note(+c, +d), 'strike', i); });
+      beats = sc.line;
+    }
+    return { list, beats };
+  }
+
+  /* The hint again from the top: back to a bare board, with nothing left
+     half way, and up to the rung you were on. On a phone the board is above
+     the coach and may be off the screen, so it is brought back first. */
+  function again() {
+    if (!S.pick || S.level < 2) return;
+    const run = () => {
+      const lv = S.level;
+      if (!S.pick || lv < 2) return;
+      S.level = 1; render(true);
+      Mo.finish($('boardwrap'));
+      S.level = lv; render(true);
+    };
+    if ($('boardwrap').getBoundingClientRect().bottom < window.innerHeight * 0.4) { Mo.toTop(); setTimeout(run, 450); }
+    else run();
+  }
+
+  /* ---------------- render ---------------- */
+  function render(boardOnly) {
+    const change = changes();
+    /* A new move finishes the last one rather than playing over it. A tap that
+       only moves the selection changes nothing, and lets it run. */
+    if (change.list.length) Mo.finish();
+    const f = S.pick, lvl = S.level;
+    const showUnits = f && lvl >= 2, showCells = f && lvl >= 3, showElims = f && lvl >= 4;
+
+    const unitSet = new Set(), patSet = new Set(), tgtSet = new Set();
+    if (showUnits && f.units) f.units.forEach(u => u.forEach(i => unitSet.add(i)));
+    if (showCells) f.cells.forEach(i => patSet.add(i));
+    const elimMap = new Map();
+    if (showElims) f.elims.forEach(e => {
+      tgtSet.add(e.cell);
+      if (!elimMap.has(e.cell)) elimMap.set(e.cell, new Set());
+      elimMap.get(e.cell).add(e.digit);
+    });
+    /* The validator's marks ride the same red tint an elimination target wears.
+       They have to be a background rather than the struck-through digit .bad
+       gives you: half of what a failed import wants to point at is an EMPTY
+       square — the given you skipped — and a slash through nothing is nothing. */
+    S.mark.forEach(i => tgtSet.add(i));
+
+    const selSet = new Set(S.sel);
+    const last = lastSel();
+    const noteBad = new Set(S.noteCheck || []);
+
+    boardEl.classList.toggle('solo', !!(S.focus && f && lvl >= 3 && f.soloDigit === S.focus));
+    /* Seek mode, which is simply "a focus digit is set" — the coach's own solo
+       above is a special case of it, not a different thing. Not `hunt`: that
+       class already belongs to a text block on the patterns page, and `.hunt
+       span` would repaint every digit on this board amber. */
+    /* Two-mark is the same mode asked a different question — "where are the
+       squares down to two notes" instead of "where are the 7s" — so it wears
+       the same dim rather than a second one. Both at once is the first step of
+       the XY-Wing hunt: the two-mark squares still holding the digit are the
+       only squares a wing can be. Off while transcribing, where there are no
+       notes yet and it would dim the board you are typing into. */
+    const twos = S.twos && !S.capture;
+    boardEl.classList.toggle('seek', !!S.focus || twos);
+    /* A digit lit is something to find, so nothing else on the board may be as strong. */
+    boardEl.classList.toggle('finding', !!S.focus);
+
+    for (let i = 0; i < 81; i++) {
+      const c = cells[i], el = c.el, v = S.grid[i];
+      el.className = 'sq' +
+        (S.given[i] ? ' given' : (v ? ' user' : '')) +
+        (unitSet.has(i) ? ' unit' : '') +
+        (patSet.has(i) ? ' pat' : '') +
+        (tgtSet.has(i) ? ' tgt' : '') +
+        (f && showCells && f.pivot === i ? ' pivot' : '') +
+        (S.wrong[i] ? ' bad' : '') +
+        (S.focus && v === S.focus ? ' hit' : '') +
+        /* Cold: this square cannot hold the focus digit, so it steps back. The
+           test is the same one the note wears .lit for — a filled square counts
+           only if it IS the digit, an empty one only if the digit is still a
+           live note in it. A digit you crossed off yourself is a decision, and
+           the square goes cold on it exactly like the coach's board would. */
+        ((S.focus && !(v === S.focus
+          || (!v && S.notes[i].has(S.focus) && !S.off[i].has(S.focus))))
+         || (twos && (v || live(i).size !== 2)) ? ' cold' : '') +
+        (selSet.has(i) ? ' sel' : '') +
+        (last === i ? ' last' : '');
+      el.setAttribute('aria-selected', String(selSet.has(i)));
+      C.relabel(el, C.squareLabel(i, v, [...live(i)].sort((a, b) => a - b), [
+        S.given[i] && !S.capture ? 'given' : '',
+        S.wrong[i] ? (S.capture ? 'repeated' : 'wrong') : '',
+        patSet.has(i) ? 'in the pattern' : '',
+        elimMap.has(i) ? 'loses ' + [...elimMap.get(i)].sort((a, b) => a - b).join(' and ') : '',
+        S.mark.indexOf(i) >= 0 ? 'check this one' : '',
+        noteBad.has(i) ? 'its true digit has been removed' : ''
+      ].filter(Boolean).join(', ')));
+
+      c.val.textContent = v || '';
+      c.val.style.display = v ? '' : 'none';
+      const showNotes = !v;
+      c.notes.forEach((sp, k) => {
+        const d = k + 1;
+        const on = showNotes && S.notes[i].has(d);
+        const flagged = showNotes && noteBad.has(i) && d === S.sol[i];
+        const crossed = on && S.off[i].has(d);
+        sp.className = 'nt' + (on || flagged ? ' on' : '') +
+          (crossed ? ' xoff' : '') +
+          (on && !crossed && S.hi[i].has(d) ? ' hi' : '') +
+          (on && !crossed && S.focus === d ? ' lit solo' : '') +
+          (on && showCells && patSet.has(i) && f.digits.includes(d) ? ' patd' : '') +
+          (on && elimMap.has(i) && elimMap.get(i).has(d) ? ' dead' : '') +
+          (flagged ? ' miss' : '');
+      });
+    }
+
+    tintHouses();
+
+    /* Which square a screen reader is on while the board has the focus. */
+    const cur = last !== null ? last : S.at;
+    if (cur === null) boardEl.removeAttribute('aria-activedescendant');
+    else boardEl.setAttribute('aria-activedescendant', 'sq' + cur);
+
+    /* geometry overlay — drawn by core.js, which the check board shares */
+    C.drawGeo(geoEl, showCells ? f.lines : null, change.beats);
+    change.list.forEach(([el, fx, i]) => Mo.play(el, fx, i));
+    if (boardOnly === true) return;
+
+    /* keypad. In Notes mode the pad doubles as a readout of the selected
+       square's pencil marks, so a digit key shows whether pressing it will add
+       or remove a note. Only for an empty square: a filled one has no notes to
+       report, and lighting keys there would be a lie.
+
+       `focused` is painted only while the pad is in focus mode. The focus digit
+       survives selecting a square — the board keeps it lit — but the pad shows
+       what the next tap will do, and while a square is selected the next tap is
+       an entry, not a focus. */
+    const focusing = !S.sel.length;
+    /* In Erase the pen pad has one job and it needs a digit to do it to, so it
+       dims when the selection holds none — the same readback the left pad
+       gives, rather than nine live keys that all answer with a refusal. */
+    const erasing = S.pencil === 'erase' && !focusing && !S.capture;
+    const mine = erasing ? S.sel.filter(i => !S.given[i]).map(i => S.grid[i]).filter(Boolean) : [];
+    /* With squares selected, the numbers that aren't in them go out, on both
+       pads. On this one they still work: a digit you rubbed out by mistake has
+       to be one you can write. */
+    const inSel = erasing ? new Set(mine) : showing(live);
+    padPen.classList.toggle('focusmode', focusing);
+    [...padPen.children].forEach((b, k) => {
+      const d = k + 1;
+      const placed = S.grid.filter(v => v === d).length;
+      b.classList.toggle('done', focusing && placed >= 9);
+      b.classList.toggle('out', !focusing && (placed >= 9 || (!!inSel && !inSel.has(d))));
+      b.classList.toggle('focused', focusing && S.focus === d);
+      /* How many are left, as that many dots: see .left in the stylesheet. */
+      b.querySelector('.left').style.setProperty('--n', Math.max(0, 9 - placed));
+      b.setAttribute('aria-label', d + (placed >= 9 ? ', all placed' : ', ' + (9 - placed) + ' left'));
+    });
+    /* The marking pad reads back the selection: a key wears a mark when every
+       selected square that has that note already carries it, which is also
+       exactly when pressing it would take the mark off. It wears both kinds
+       whichever button is on, because a tap and a hold are both to hand. Out
+       when no selected square has the note at all, because the press would do
+       nothing. */
+    const jots = S.own && !S.capture, open = S.sel.filter(i => !S.grid[i]);
+    padMark.classList.toggle('jotmode', jots);
+    padMark.classList.toggle('rubmode', S.pencil === 'erase');
+    padPen.classList.toggle('rubmode', S.pencil === 'erase');
+    [...padMark.children].forEach((b, k) => {
+      const d = k + 1;
+      const writes = jots && S.pencil === 'off';
+      const cells = open.filter(i => writes || S.notes[i].has(d) || (S.pencil !== 'erase' && missed(i, d)));
+      /* Nothing to light in Rub: the press takes the note away rather than
+         toggling a mark, so there is no state to read back. */
+      const among = jots ? open : cells;
+      b.classList.toggle('noted', S.pencil !== 'erase' &&
+        among.length > 0 && among.every(i => (jots ? S.notes : S.off)[i].has(d)));
+      b.classList.toggle('hi', S.pencil !== 'erase' && lighted(cells, d));
+      b.classList.toggle('done', focusing);
+      b.classList.toggle('out', !focusing && !cells.length);
+      b.setAttribute('aria-disabled', !focusing && !cells.length);
+    });
+    /* On a board that started without notes the third mode writes them instead,
+       Autofill takes the room Autoclear leaves, and Autoclear has nothing to
+       go on. */
+    $('bOff').lastElementChild.textContent = jots ? 'Write' : 'Cross off';
+    $('bOff').title = jots ? 'Write — a tap on the left pad puts a note in a square, or takes it out again. Hold a key to highlight.'
+      : 'Cross off — a tap on the left pad is a real elimination, drawn rather than deleted. Tap again to put it back. Hold a key to highlight.';
+    $('bOff').firstElementChild.className = 'ic ic-' + (jots ? 'write' : 'crossoff');
+    $('bAutofill').classList.toggle('stretch', jots);
+    $('bAutoclear').hidden = S.capture || jots;
+    $('capMark').textContent =
+      S.pencil === 'hi' ? 'Highlight' : S.pencil === 'erase' ? 'Erase' : jots ? 'Notes' : 'Cross off';
+    $('capPen').textContent = S.pencil === 'erase' ? 'Erase' : 'Pen';
+    $('bDrop').hidden = !S.sel.length;
+    $('dropSay').textContent = S.sel.length > 1 ? 'Deselect all' : 'Deselect';
+    /* Kept short enough to hold one line down to the 320px board floor. The
+       height of this line is part of the constant .tplay sizes the board
+       against, so a second line here silently costs the board 17px. That is 44
+       characters. */
+    $('padHint').textContent = S.capture
+      ? (S.sel.length !== 1 ? 'Importing: tap a square, then its number'
+                  : 'Tap the number printed in this square')
+      : focusing
+        ? (S.multi ? 'Multi is on: tap squares to add them'
+                   : 'Tap or drag squares, or a number to light it')
+        : S.pencil === 'erase'
+          ? 'Left pad removes a note, right pad a digit'
+          : S.sel.length === 1
+            ? S.pencil === 'hi' ? 'Left pad highlights a note, right a digit'
+              : 'Left pad: tap ' + (jots ? 'writes a note' : 'crosses off') + ', hold highlights'
+            : 'Left pad ' + (jots ? 'notes' : 'marks') + (S.sel.length > 2 ? ' all ' + S.sel.length : ' both') + ', right lights a number';
+
+    $('bAutoclear').setAttribute('aria-pressed', S.autoclear);
+    $('bHi').setAttribute('aria-pressed', S.pencil === 'hi');
+    $('bOff').setAttribute('aria-pressed', S.pencil === 'off');
+    $('bErase').setAttribute('aria-pressed', S.pencil === 'erase');
+    $('bMulti').setAttribute('aria-pressed', S.multi);
+    $('bTwos').setAttribute('aria-pressed', S.twos);
+    $('bUndo').disabled = !S.history.length;
+    $('bApply').disabled = !S.pick || !!S.replay;
+    /* Capture mode borrows the board, so everything that acts on a position
+       rather than builds one steps out of the way for the duration. Undo,
+       Erase and the pen pad stay: those are the transcription controls. The
+       marking pad goes with the rest — there are no notes to mark yet. */
+    ['bAutofill', 'bAutoclear', 'bHi', 'bOff', 'bErase', 'bMore', 'bCheckNotes', 'bNew',
+     'bRestart', 'bCatchUp', 'bLink', 'bClearBase', 'bQuiz', 'bTypeIn', 'bShot', 'bClearRecord', 'bSaveCopy', 'bRestoreCopy']
+      .forEach(id => { $(id).disabled = S.capture; });
+    /* Nothing left for these to work on. */
+    if (!S.capture) $('bAutofill').disabled = !canFill();
+    $('fixRow').hidden = !needsFix();
+    if (S.solved) ['bMore', 'bCheckNotes', 'bClearBase'].forEach(id => { $(id).disabled = true; });
+    if (S.replay) ['bRestart', 'bCheckNotes', 'bClearBase', 'bCatchUp'].forEach(id => { $(id).disabled = true; });
+    /* The tool column swaps over for capture; Undo is the one both share. */
+    ['bErase', 'bHi', 'bOff', 'bAutofill'].forEach(id => { $(id).hidden = S.capture; });
+    ['bCapDone', 'bCapClear', 'bCapCancel'].forEach(id => { $(id).hidden = !S.capture; });
+    /* While typing, the "entered" tag already counts the squares filled. */
+    $('mProg').hidden = S.capture;
+    $('bQuiz').textContent = S.quiz && !S.quiz.done ? 'Stop naming' : 'Name it — ten in a row';
+    $('bQuiz').setAttribute('aria-pressed', !!(S.quiz && !S.quiz.done));
+    [...padMark.children].forEach(b => { b.disabled = S.capture; });
+    [...$('drills').querySelectorAll('.chip'), ...$('record').querySelectorAll('.rowdo')].forEach(b => { b.disabled = S.capture || 'none' in b.dataset; });
+
+    /* meta */
+    const q = S.quiz, tag = S.capture ? S.grid.filter(v => v).length + ' entered'
+      : q ? (q.done ? q.score + ' of ' + ROUNDS : q.n + ' of ' + ROUNDS) : '';
+    $('mLevel').textContent = S.capture ? 'Importing' : S.replay ? 'Looking back' : q ? 'Name it' : S.drill ? 'Drill'
+      : Ga.nameOf(tierOf(S.puzzle));
+    $('mNote').textContent = tag;
+    $('mNote').hidden = !tag;
+    $('bNew').hidden = S.capture;
+    $('mProg').textContent = S.grid.filter(v => v).length + ' of 81';
+    $('boardwrap').classList.toggle('inspecting', S.inspect);
+    renderCoach();
+    renderInspector();
+    renderFacts();
+    renderPrint();
+    renderFinish();
+    paintClock();
+  }
+
+  /* The report. Everything it says comes out of SudokuTech.verify — this only
+     decides the order to say it in: what you have got, what you nearly had,
+     and, when neither, why nothing fits. */
+  function renderInspector() {
+    const btn = $('bInspect'), out = $('nReport'), count = $('nCount');
+    btn.setAttribute('aria-pressed', S.inspect);
+    btn.textContent = S.inspect ? 'Stop inspecting' : 'Inspect the board';
+    btn.disabled = S.capture;
+    $('bInspClear').disabled = !S.sel.length;
+    $('nNote').hidden = S.inspect;
+    count.hidden = !S.inspect;
+    count.textContent = S.sel.length
+      ? S.sel.length + ' square' + (S.sel.length === 1 ? '' : 's') + ' selected'
+      : 'tap the squares you’re looking at';
+
+    if (!S.report) {
+      Mo.write(out, S.inspect
+        ? '<p class="none">Tap the squares you think make a pattern. Tap one again to drop it.</p>' : '');
+      out.hidden = !S.inspect;
+      return;
+    }
+
+    const r = S.report, p = [];
+    const names = a => a.map(C.cellName).join(', ');
+    /* `kills: []` is a result, not a failure — it is the whole reason this
+       exists, so it gets the longer sentence rather than an apology. */
+    const killLine = (k, put) => put
+      ? 'Puts <b>' + put.digit + ' in ' + C.cellName(put.cell) + '</b>.'
+      : k.length
+      ? 'Removes ' + k.length + ' candidate' + (k.length === 1 ? '' : 's') + ': <b>' +
+        k.map(x => x.digit + ' from ' + C.cellName(x.cell)).join(', ') + '</b>.'
+      : '<b>Removes nothing.</b> The pattern is real, but every square it would clear has already lost those digits, which is why the coach never lists it.';
+
+    if (r.filled.length) p.push('<p class="dim">' + names(r.filled) + ' already ' +
+      (r.filled.length === 1 ? 'holds a digit' : 'hold digits') + ', so ' +
+      (r.filled.length === 1 ? 'it’s' : 'they’re') + ' left out.</p>');
+
+    r.shapes.forEach(sh => p.push('<p class="found"><b>' + sh.name + '</b> on ' +
+      sh.digits.join(', ') + ' \u2014 ' + sh.region + '. ' + killLine(sh.kills, sh.placement) +
+      '<span class="why">' + sh.why + '</span></p>'));
+
+    r.near.forEach(nr => {
+      const bits = [];
+      if (nr.missing.length) bits.push('it also needs <b>' + names(nr.missing) + '</b>');
+      if (nr.extra.length) bits.push('<b>' + names(nr.extra) + '</b> ' +
+        (nr.extra.length === 1 ? 'is not' : 'are not') + ' part of it');
+      p.push('<p class="miss">Close: there’s ' + article(nr.name) + '<b>' + nr.name +
+        '</b> on ' + nr.digits.join(', ') + ' here, but ' + bits.join(', and ') + '.</p>');
+    });
+
+    /* Only when there is nothing else to say. A near miss has already explained
+       what is going on, and "no subset can live across these" printed under
+       "there is a Skyscraper here" reads as the panel contradicting itself —
+       true of subsets, irrelevant to the pattern it just named. */
+    if (!r.shapes.length && !r.near.length) {
+      let why;
+      if (!r.cells.length) why = 'Every square you picked already holds a digit.';
+      else if (r.cells.length === 1) why = C.cellName(r.cells[0]) + ' can still be ' +
+        [...r.cand[r.cells[0]]].sort((a, b) => a - b).join(', ') + ', and nothing forces it yet.';
+      else if (!r.shared.length) why = 'These squares don’t share a row, column or box, so they can’t form a pair, a triple or locked candidates, and they don’t make a single-digit pattern either.';
+      else why = onMaster()
+        ? 'None of the nine patterns fits these ' + r.cells.length + ' squares, and nothing on the Master tier removes a mark from here with exactly these.'
+        : 'No pattern the site teaches fits these ' + r.cells.length + ' squares.';
+      p.push('<p class="none">' + why + '</p>');
+    }
+    Mo.write(out, p.join(''));
+    out.hidden = false;
+  }
+
+  const AGAIN = '<button class="again" type="button">Show it again</button>';
+  /* The head of the coach's column: the pattern it has in hand, by its sign, or the
+     simplest there is, or with neither what is going on. What it says there it has
+     already said in the ladder under it. */
+  function coachHead(id, words) {
+    const el = $('cHead'), now = words + (id || '');
+    if (el.dataset.now === now) return;
+    el.dataset.now = now;
+    el.innerHTML = !id ? '<span>' + words + '</span>'
+      : '<span class="signtile" data-mat="' + (MASTER.includes(id) ? 'master' : 'advanced') + '">' + Sg.sign(id) + '</span>' +
+        '<span><small>' + words + ' ' + article(NAMES[id]).trim() + '</small> <b>' + NAMES[id] + '</b></span>';
+  }
+  function renderCoach() {
+    const g = groups(), chipsEl = $('chips');
+    const f = S.pick, on = !S.capture && !S.quiz && !S.solved && S.findings.length > 0 && !(!S.replay && S.wrong.some(Boolean));
+    if (on && f && S.level > 0) coachHead(f.id, S.replay ? 'There was' : 'The coach sees');
+    else if (on && S.coach !== 'off') coachHead(chooseDefault().id, S.replay ? 'The simplest move was' : 'The simplest move is');
+    else if (S.quiz && S.quiz.answered && !S.quiz.done) coachHead(S.quiz.ok ? S.quiz.answered : S.quiz.target, S.quiz.ok ? 'Yes, there’s' : 'What’s here is');
+    else coachHead(null, S.capture ? 'Typing it in' : S.quiz ? (S.quiz.done ? 'Ten named' : 'Which pattern?')
+      : S.solved ? 'Solved' : !S.replay && S.wrong.some(Boolean) ? 'A wrong digit' : 'Coach');
+    /* Nothing there to hint at, so nothing to press for one. */
+    $('hintRow').hidden = S.capture || S.solved || !!(S.quiz && (S.quiz.done || !S.quiz.answered));
+    /* The way on is the button in ink: more of the hint, and then the move. */
+    const last = !!f && S.level >= 4;
+    $('bMore').classList.toggle('go', !last);
+    $('bApply').classList.toggle('go', last);
+    /* `part` is what is new in it, when some of it was already there. */
+    const ladder = (markup, part) => Mo.write($('ladder'), markup, part);
+    if (S.capture) {
+      $('cCount').textContent = S.grid.filter(v => v).length + ' of 81';
+      setChips(chipsEl, []);
+      ladder('<span class="step">Importing — reading the grid</span>' +
+        'Tap a square, then the number printed in it; tap the same number again to take it ' +
+        'back out. Leave the blanks blank. A digit repeated in a row, column or box is ' +
+        'struck through as you go. When the grid matches, press <b>Check it</b>.');
+      return;
+    }
+    const total = S.findings.length;
+    const t = S.tally;
+    const tal = $('cTally');
+    tal.textContent = [t.hints ? plural(t.hints, 'hint') : '', t.checks ? plural(t.checks, 'check') : '',
+      t.applied ? t.applied + ' applied' : ''].filter(Boolean).join(' · ');
+    tal.hidden = !tal.textContent;
+
+    /* Name it. The chips are the answers until one is pressed; after that they
+       read back which was pressed and the ladder says what was there. */
+    const q = S.quiz;
+    $('bQuizNext').hidden = !q || !q.answered || q.done;
+    $('bQuizNext').textContent = q && q.n >= ROUNDS ? 'Finish' : 'Next round';
+    const amiss = !S.replay && S.wrong.some(Boolean);
+    $('bMore').disabled = S.solved || !total || !!(q && !q.answered);
+    $('cCount').textContent = q ? 'Name it · round ' + Math.min(q.n, ROUNDS) + ' of ' + ROUNDS
+      : S.solved ? 'All 81 squares' : S.coach === 'off' ? 'Hidden'
+      : total ? total + ' move' + (total === 1 ? '' : 's') + ' available' : amiss ? 'Struck through on the board' : 'No moves available';
+
+    if (q && q.done) {
+      setChips(chipsEl, []);
+      const missed = [...new Set(q.misses)];
+      ladder('<span class="step">Name it — finished</span><b>' + q.score + ' of ' + ROUNDS +
+        '</b>' + (q.score === ROUNDS ? '. Every one.' :
+          missed.length ? '. Missed: <em>' + missed.map(x => NAMES[x]).join('</em>, <em>') +
+          '</em>. The gallery has practice for exactly those.' : '.') +
+        ' Press <b>Name it</b> again for another ten, or <b>New game</b> to play on.');
+      return;
+    }
+    if (q && !q.answered) {
+      setChips(chipsEl, quizPool().map(id => ({ id, onClick: () => quizAnswer(id) })));
+      ladder('<span class="step">Round ' + q.n + ' of ' + ROUNDS + ' — which pattern is here?</span>' +
+        'There are no singles left on this board. Look it over, then press the pattern you can see. ' +
+        'A board can have more than one, and any pattern that’s really there counts.');
+      return;
+    }
+    if (q) {
+      setChips(chipsEl, quizPool().map(id => ({ id, pressed: id === q.answered })));
+      const target = NAMES[q.target];
+      ladder('<span class="step">Round ' + q.n + ' of ' + ROUNDS + ' — ' + (q.ok ? 'yes' : 'no') + '</span>' +
+        (q.ok
+          ? 'There’s ' + article(NAMES[q.answered]) + '<em>' + NAMES[q.answered] + '</em> here, on the squares in amber.' +
+            (q.answered !== q.target ? ' This board was picked for its ' + '<em>' + target + '</em>, which is also there.' : '')
+          : 'No ' + NAMES[q.answered] + ' here. What’s on the board is ' + article(target) + '<em>' + target +
+            '</em>: the squares in amber.') +
+        ' Score so far: <b>' + q.score + ' of ' + q.n + '</b>.' + defLine(q.ok ? q.answered : q.target) +
+        (S.pick ? AGAIN : ''));
+      return;
+    }
+    setChips(chipsEl, S.coach === 'off' ? [] :
+      [...g.entries()].sort((a, b) => a[1][0].rank - b[1][0].rank).map(([id, arr]) => ({
+          id,
+          count: S.coach === 'full' ? arr.length : 0,
+          pressed: !!(S.pick && S.pick.id === id),
+          title: arr.length > 1 ? 'Click again for the next of the ' + arr.length : '',
+          onClick: () => {
+            /* Clicking the chip you are already on walks to the next instance.
+               Three X-Wings on the board is three different rectangles, and the
+               count printed beside the name is a promise you can reach them. */
+            const cur = S.pick && S.pick.id === id ? arr.indexOf(S.pick) : -1;
+            S.pick = arr[(cur + 1) % arr.length];
+            /* While inspecting, a chip draws. That hands out three rungs of the
+               ladder in one click, which is what the mode is for and exactly
+               why it is not what a chip does the rest of the time. */
+            S.level = S.inspect ? Math.max(3, S.level) : Math.max(1, S.level);
+            if (S.level >= 3 && S.pick.soloDigit) S.focus = S.pick.soloDigit;
+            /* Naming a technique is a hint, whichever way the chip was reached. */
+            if (!S.replay) S.tally.hints++;
+            coached(S.pick);
+            render();
+            savePosition();
+          }
+      })));
+
+    if (S.solved) {
+      ladder('<span class="step">Solved</span>Every square correct' +
+        (S.result ? ', in ' + Ga.clock(S.result.game.ms) : '') + ': ' + took() +
+        '. Try a drill for the technique you leaned on most, or <b>Name it</b> for ten in a row.');
+      return;
+    }
+    if (S.grid.every(v => v)) {
+      ladder('<span class="step">Not quite</span>Every square is filled, but something in it is wrong. ' +
+        (S.autocheck ? 'The wrong digits are struck through.'
+          : 'Look for a digit twice in one row, column or box, or turn on <b>Autocheck</b> in Settings to be shown.'));
+      return;
+    }
+    if (amiss) {
+      ladder('<span class="step">Put this right first</span>There’s a wrong digit on the board, struck through in red. ' +
+        'Anything the coach found would be built on it. Take it out, or write the right one over it, and the notes it took off come back. <b>Fix the board</b> does it for you.');
+      return;
+    }
+    if (!total) {
+      const above = !onMaster() && tierOf(S.puzzle) === 'master';
+      ladder('<span class="step">Nothing found</span>' +
+        (above ? 'None of the nine works from here. This puzzle needs a pattern from the tier above: switch to <b>Master</b> at the top, and the coach will look for those too.'
+          : S.own ? 'No technique works from the digits alone. Press <b>Autofill</b> to have the notes filled in, and the coach can use those.'
+          : S.notes.some(s => s.size)
+          ? 'No technique works on your current notes. Either an elimination was wrong (press <b>Check my notes</b>) or a placed digit is wrong.'
+          : 'Press <b>Autofill</b> to fill in the notes, and the coach can start reading your position.'));
+      return;
+    }
+    if (!f || S.level === 0) {
+      const hardest = chooseDefault();
+      const harder = ADVANCED.concat(MASTER);
+      const adv = [...new Set(S.findings.filter(x => harder.includes(x.id) && x.id !== hardest.id)
+                                        .map(x => x.id))];
+      ladder('<span class="step">Level 0 — what exists</span>' +
+        (S.coach === 'off'
+          ? 'Coach is off. Turn it on in Settings, or press <b>Show me more</b> for one nudge.'
+          : '<span class="sr-only">Simplest move on the board: ' + article(NAMES[hardest.id]) + '<em>' + NAMES[hardest.id] + '</em>. </span>' +
+            (adv.length
+              ? 'Also there, if you want a harder search: <em>' + adv.map(x => NAMES[x]).join('</em>, <em>') + '</em>.'
+              : '') +
+            ' Find it yourself first, then press <b>Show me more</b>.' +
+            (S.own && !hardest.placement ? ' The coach works from the digits, not from notes you write. To have it follow what you rule out, press <b>Autofill</b>.' : '') +
+            defLine(hardest.id)));
+      return;
+    }
+    const steps = [
+      () => '<span class="step">Level 1 — which technique</span>There’s ' + article(NAMES[f.id]) + '<em>' + NAMES[f.id] +
+            '</em> on the board' + (f.digits.length === 1 ? ', on the digit <b>' + f.digits[0] + '</b>' : '') +
+            '. No clues about where yet.' + defLine(f.id),
+      () => '<span class="step">Level 2 — where to look</span>Look at <b>' + f.region +
+            '</b>.' + (f.units && f.units.length ? ' The unit' + (f.units.length > 1 ? 's to look at are' : ' to look at is') +
+            ' tinted on the board.' : ''),
+      () => '<span class="step">Level 3 — the pattern</span>' +
+            (f.cells.length === 1
+              ? 'The square doing the work is <b>' + C.cellName(f.cells[0]) + '</b>. It’s in amber.'
+              : 'The squares doing the work are <b>' + f.cells.map(C.cellName).join(', ') + '</b>' +
+                (f.pivot !== undefined ? ', hinged on <b>' + C.cellName(f.pivot) + '</b>' : '') +
+                '. They’re in amber' + (f.lines && f.lines.length ? ', with lines drawn between them' : '') + '.'),
+      () => '<span class="step">Level 4 — ' + (f.placement ? 'what goes in' : 'what it removes') + '</span>' +
+            (f.placement
+              ? '<b>' + C.cellName(f.placement.cell) + '</b> must be <b>' + f.placement.digit + '</b>.'
+              : f.elims.length + (f.elims.length === 1 ? ' candidate goes: <b>' : ' candidates go: <b>') +
+                f.elims.map(e => e.digit + ' from ' + C.cellName(e.cell)).join(', ') + '</b>.'),
+      () => '<span class="step">Level 5 — why</span>' + f.why +
+            (lessonHref(f.id) ? ' <a href="' + lessonHref(f.id) +
+             '" style="color:var(--accent-text)">Read the full technique &rarr;</a>' : '')
+    ];
+    /* What each rung already told you, one line each, so the answer to level 1
+       is still on screen at level 4. The current rung keeps its full text below. */
+    const shorts = [
+      () => NAMES[f.id] + (f.digits.length === 1 ? ' on ' + f.digits[0] : ''),
+      () => f.region,
+      () => f.cells.map(C.cellName).join(' · '),
+      () => f.placement
+        ? C.cellName(f.placement.cell) + ' is ' + f.placement.digit
+        : f.elims.map(e => e.digit + ' from ' + C.cellName(e.cell)).join(', ')
+    ];
+    const lv = Math.min(S.level, 5);
+    let climbed = '';
+    if (lv > 1) {
+      climbed = '<ol class="rungs">';
+      for (let k = 1; k < lv; k++) {
+        climbed += '<li><span class="rn">' + k + '</span><span>' + shorts[k - 1]() + '</span></li>';
+      }
+      climbed += '</ol>';
+    }
+    ladder(climbed + '<div class="now">' + steps[lv - 1]() + '</div>' + (lv >= 3 ? AGAIN : ''),
+           '.now, .rungs li:last-child');
+  }
+
+  P.give({ drawStill, again, render });
+})();

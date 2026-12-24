@@ -1,0 +1,269 @@
+/* play-record.js — The Play page, part 7 of 10: the file with everything in it, the record beside the
+   board, and the list New game opens. What is kept and how is game.js and keep.js. */
+(function () {
+  'use strict';
+  const P = window.SudokuPlay;
+  const Pr = window.SudokuPrints, Da = window.SudokuDays, C = window.SudokuCore,
+        M = window.SudokuMaster, Ga = window.SudokuGame, Ke = window.SudokuKeep;
+  const { onMaster, $, S, NAMES, MASTER, tierOf, plural, lessonHref, article, known, startDrill,
+        loadSettings, savePosition, shelf, shelve, others, showShelf, takeBack, resume, begin,
+        waitingFor, deal, upNow, playToday, WANT_IDS, want, listed, fillNeeds, makeOne, needsLine,
+        settle, paintClock, lookBack } = P.before;
+  const { renderSaved } = P.later;
+
+  /* ---------------- a copy of it all ----------------
+     Everything this browser keeps, as a file. On a phone it goes to the share
+     sheet, where Files and AirDrop are; anywhere else it is a download. */
+  function saveCopy() {
+    settle();
+    savePosition();
+    Ke.hold();
+    const name = 'sudoku-' + Ga.today().key + '.json', type = 'application/json';
+    const file = new File([Ke.toFile()], name, { type });
+    giveFile(file, () => keepSay('Saved as ' + name + '.', 'good'), () => keepSay('Saved.', 'good'));
+  }
+  /* A file of yours, handed over: the share sheet on a phone, a download elsewhere. */
+  function giveFile(file, saved, shared) {
+    const down = () => {
+      const a = document.createElement('a'), url = URL.createObjectURL(file);
+      a.href = url; a.download = file.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      saved();
+    };
+    if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file] }).then(shared || (() => {}), e => { if (e.name !== 'AbortError') down(); });
+    } else down();
+  }
+  function restoreCopy(file) {
+    file.text().then(text => {
+      settle();
+      savePosition();
+      const got = Ke.fromFile(text);
+      if (!got) { keepSay('That isn’t a copy saved from here.', 'warn'); return; }
+      const bits = [got.solved ? plural(got.solved, 'finished game') : '',
+        got.games ? plural(got.games, 'unfinished puzzle') : ''].filter(Boolean);
+      tookIn(got);
+      keepSay(bits.length ? 'Added ' + listed(bits) + '.' : 'Everything in that copy was here already.', 'good');
+    }, () => keepSay('That file couldn’t be read.', 'warn'));
+  }
+  /* Whatever has just been laid out from somewhere else, shown. */
+  function tookIn(got) {
+    loadSettings();
+    showShelf();
+    renderSaved();
+    renderRecord();
+    renderPlay();
+    if (got.here && !S.capture && !S.replay && !S.quiz) resume(got.here);
+  }
+  function keepSay(msg, kind) {
+    const el = $('rKeep');
+    el.textContent = msg;
+    el.className = 'note' + (kind ? ' ' + kind : '');
+  }
+
+  /* ---------------- the record ---------------- */
+  /* Thursday, or 17 December once that could be a different Thursday. */
+  const dayName = key => {
+    const d = Ga.dateOf(key), week = Date.now() - d < 6.5 * 864e5;
+    return d.toLocaleDateString(undefined, week ? { weekday: 'long' } : { day: 'numeric', month: 'long' });
+  };
+  const shortDay = at => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  /* A row of a list you can press: what it is, what it says about itself, and
+     what is at the end of it. */
+  function pick(name, about, end, go, opts) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'game';
+    const part = (tag, text) => { const e = document.createElement(tag); e.textContent = text; b.appendChild(e); };
+    if (opts && opts.level) { part('i', ''); b.firstChild.className = 'dab'; b.firstChild.dataset.mat = opts.level; }
+    part('b', name); part('span', about); part('em', end);
+    b.disabled = !!(opts && opts.off);
+    if (opts && opts.on) b.setAttribute('aria-current', 'true');
+    b.addEventListener('click', go);
+    return b;
+  }
+  /* What the coach has named for you most, each with its lesson and a way to
+     practise it: a puzzle made to need it, or where that can't be asked for, a
+     drill. */
+  function renderHelp(r) {
+    const list = Ga.weak(r).filter(x => lessonHref(x.id) && (onMaster() || !MASTER.includes(x.id))).slice(0, 5);
+    $('rHelpBox').hidden = !list.length;
+    $('rHelp').replaceChildren(...list.map(x => {
+      const row = document.createElement('div'), a = document.createElement('a'), b = document.createElement('button');
+      row.className = 'gamerow';
+      a.className = 'game';
+      a.href = lessonHref(x.id);
+      a.innerHTML = '<b>' + NAMES[x.id] + '</b><span>' + [x.help || x.alone ? plural(x.help, 'time') + ' with help, ' + (x.alone || 'none') + ' without' : '',
+        x.n ? x.right + ' of ' + x.n + ' in Practise' : ''].filter(Boolean).join('; ') + '</span><em>Lesson</em>';
+      const made = WANT_IDS().includes(x.id);
+      b.type = 'button';
+      b.className = 'rowdo';
+      b.textContent = made ? 'Play one' : 'Drill';
+      b.setAttribute('aria-label', (made ? 'Play a puzzle that needs ' : 'Drill ') + article(NAMES[x.id]) + NAMES[x.id]);
+      b.disabled = S.capture;
+      b.addEventListener('click', () => { if (made) makeFor(x.id); else startDrill(x.id); });
+      row.append(a, b);
+      return row;
+    }));
+  }
+  function makeFor(id) {
+    if (S.capture) return;
+    want.clear();
+    want.add(id);
+    openSheet();
+    $('maker').open = true;
+    makeOne();
+    $('kResult').scrollIntoView({ block: 'nearest' });
+  }
+
+  function renderRecord() {
+    const r = Ga.record(), n = Ga.LEVELS.reduce((t, l) => t + r.levels[l.id].n, 0);
+    renderHelp(r);
+    $('bClearRecord').hidden = !n && !Ga.weak(r).length;
+    $('rCount').hidden = $('rSome').hidden = !n;
+    $('rNone').hidden = !!n;
+    if (!n) return;
+    $('rCount').textContent = n + ' solved';
+    $('rRows').innerHTML = Ga.LEVELS.map(l => {
+      const x = r.levels[l.id], time = v => (v ? Ga.clock(v) : '\u2013');
+      return '<tr><th scope="row">' + l.name + '</th><td>' + x.n + '</td><td>' + x.clean + '</td><td>' +
+        time(x.timed && x.ms / x.timed) + '</td><td>' + time(x.best) + '</td></tr>';
+    }).join('');
+    const run = Ga.run(r), days = new Set(r.days.concat(Object.keys(r.prints))).size;
+    $('rDaily').textContent = days
+      ? plural(days, 'day') + ' done' + (run.best ? ', ' + (run.now || 'none') + ' in a row now, ' + run.best + ' at best.' : '.')
+      : 'None of these yet. There is one for every day of the year, and the ones you missed are still there.';
+    $('rRecent').previousElementSibling.hidden = !r.recent.length;
+    $('rRecent').replaceChildren(...r.recent.slice(0, 8).map(shelfPrint));
+  }
+  /* One finished game, as its print. The picture opens it to look back over, where
+     the moves were kept, and under it is the way to play it again. */
+  function shelfPrint(g) {
+    const li = document.createElement('li'), look = document.createElement('button'), more = document.createElement('button');
+    const name = Ga.nameOf(g.level), time = Ga.clock(g.ms);
+    const how = [shortDay(g.at), g.hints ? plural(g.hints, 'hint') : '', g.checks ? plural(g.checks, 'check') : '', g.applied ? g.applied + ' played for you' : ''].filter(Boolean).join(', ');
+    const full = g.log ? null : C.solve(C.parse(g.p), 1)[0];
+    look.type = more.type = 'button';
+    look.className = 'rowdo look1';
+    look.innerHTML = Pr.picture(g.level, Pr.read(g.p, g.log, full)) +
+      '<span class="pname"><b>' + name + '</b><span>' + time + '</span></span><span class="pwhen">' + how + '</span>';
+    look.setAttribute('aria-label', 'Look back at this ' + name + ' game, ' + shortDay(g.at) + ', ' + time);
+    look.disabled = S.capture || !g.log;
+    if (g.log) look.addEventListener('click', () => lookBack(g)); else look.dataset.none = '';
+    more.className = 'rowdo again';
+    more.textContent = 'Play it again';
+    more.disabled = S.capture;
+    more.addEventListener('click', () => {
+      const p = known(g.p, g.level === 'master' ? M : null);
+      if (!p) return;
+      if (g.daily) p.daily = g.daily;
+      begin(p);
+    });
+    li.append(look, more);
+    return li;
+  }
+  /* Twice, because there is no getting it back. */
+  let sure = null;
+  function clearRecord() {
+    const b = $('bClearRecord');
+    if (!sure) {
+      b.textContent = 'Press again to clear it';
+      sure = setTimeout(() => { sure = null; b.textContent = 'Clear the record'; }, 4000);
+      return;
+    }
+    clearTimeout(sure); sure = null;
+    b.textContent = 'Clear the record';
+    Ga.clear();
+    renderRecord();
+  }
+
+  /* ---------------- the New game list ---------------- */
+  /* A day gone back to: when it is done, another of those is likelier to be wanted. */
+  const goneBack = () => !!S.puzzle && !!S.puzzle.late;
+  function openSheet() {
+    if (S.capture || onSheet()) return;
+    settle();
+    $('sheet').showModal();
+    renderPlay();
+    paintClock();
+    const now = $('pLevels').querySelector('[aria-current]');
+    if (now) now.focus({ preventScroll: true });
+    $('sheet').scrollTop = 0;
+  }
+  function closeSheet() { if ($('sheet').open) $('sheet').close(); Da.close(); }
+  const onSheet = () => $('sheet').open || $('days').open;
+  function openDays(key) {
+    if (S.capture) return;
+    settle();
+    closeSheet();
+    Da.open(key);
+    paintClock();
+  }
+  /* Everything a search in progress shows in: the list, and the button in the
+     finish. */
+  function renderPlay() {
+    const busy = k => !!waitingFor() && waitingFor().key === k;
+    const another = $('bAnother');
+    another.textContent = waitingFor() && !onSheet() ? 'Making it\u2026' : S.solved && goneBack() ? 'Another day' : 'New ' + Ga.nameOf(S.tier) + ' game';
+    another.disabled = !!waitingFor();
+    Da.draw();
+    if (!$('sheet').open) return;
+    const r = Ga.record(), day = Ga.today(), run = Ga.run(r);
+    const had = document.activeElement && document.activeElement.dataset.key;
+    const row = (key, b) => { b.dataset.key = key; return b; };
+
+    const done = Ga.done(r, day.key), last = r.prints[day.key] || r.recent.find(g => g.daily === day.key);
+    const aside = day.puzzle && shelf().some(v => v.puzzle.p === day.puzzle.p);
+    const month = new Set(Object.keys(r.prints).concat(r.days).filter(k => k.slice(0, 7) === day.key.slice(0, 7)));
+    $('pToday').replaceChildren(row('today', pick('Today’s puzzle',
+      Ga.nameOf(day.level) + ' \u00b7 ' + day.date.toLocaleDateString(undefined, { day: 'numeric', month: 'long' }) +
+        (run.now > 1 ? ' \u00b7 ' + run.now + ' days in a row' : ''),
+      busy('day' + day.key) ? 'Making it\u2026' : upNow(day.puzzle) || aside ? 'Carry on'
+        : done ? 'Solved' + (last ? ' ' + Ga.clock(last.ms) : '') : 'Play',
+      playToday, { off: !!waitingFor() })), row('days', pick('Day by day',
+      month.size + ' of ' + day.date.getDate() + ' done in ' + day.date.toLocaleDateString(undefined, { month: 'long' }),
+      'Open', () => openDays(), { off: !!waitingFor() })));
+    $('pToday').firstChild.dataset.mat = day.level;
+    $('pLevels').replaceChildren(...Ga.LEVELS.map(l => row(l.id, pick(l.name, l.asks,
+      busy(l.id) ? 'Making it\u2026' : r.levels[l.id].best ? 'Best ' + Ga.clock(r.levels[l.id].best) : '',
+      () => deal(l.id), { off: !!waitingFor(), on: l.id === S.tier, level: l.id }))));
+
+    const list = shelf();
+    $('pShelfBox').hidden = !list.length;
+    $('pShelf').replaceChildren(...list.map(v => {
+      const wrap = document.createElement('div');
+      wrap.className = 'gamerow';
+      const name = v.puzzle.daily ? dayName(v.puzzle.daily) + '’s puzzle' : Ga.nameOf(tierOf(v.puzzle));
+      const at = v.grid.filter(x => x).length + ' of 81 squares' + (v.ms ? ', ' + Ga.clock(v.ms) : '');
+      const x = document.createElement('button');
+      x.type = 'button'; x.className = 'sheetx'; x.textContent = '×';
+      x.setAttribute('aria-label', 'Throw away ' + name + ', ' + at);
+      x.addEventListener('click', () => { Ke.drop('g', v.puzzle.p); shelve(others(v.puzzle.p)); renderPlay(); $('bSheetX').focus(); });
+      wrap.append(row('s' + v.puzzle.p, pick(name, at, 'Carry on', () => { closeSheet(); takeBack(v.puzzle.p); }, { off: !!waitingFor(), level: tierOf(v.puzzle) })), x);
+      return wrap;
+    }));
+    fillNeeds();
+    /* Drawn again under the keyboard: put it back where it was. */
+    const back = had && [...$('sheet').querySelectorAll('.game')].find(b => b.dataset.key === had);
+    if (back && !back.disabled) back.focus({ preventScroll: true });
+  }
+
+  /* What the puzzle on the board is, under its own heading. */
+  function renderFacts() {
+    const p = S.puzzle, off = S.capture || !p;
+    $('pFacts').parentElement.hidden = off;
+    if (off) return;
+    const play = !S.drill && !S.quiz;
+    $('pFacts').innerHTML = (!play ? 'A position from a real puzzle.'
+      : p.daily ? dayName(p.daily) + '’s puzzle, ' + Ga.nameOf(tierOf(p)) + '.'
+      : p.imported ? 'One you brought in.'
+      : p.generated ? 'A new one, made for you.' : 'One of the thirty-two that come with the site.') +
+      (play ? ' It starts with ' + p.givens + ' digits.' : '') +
+      (play && S.told ? ' It needs ' + needsLine(p, true) + '.' : '');
+    $('bNeeds').hidden = !play || S.told;
+  }
+
+  P.give({ saveCopy, giveFile, restoreCopy, dayName, shortDay, pick, renderRecord, clearRecord,
+        goneBack, openSheet, closeSheet, onSheet, openDays, renderPlay, renderFacts });
+})();
