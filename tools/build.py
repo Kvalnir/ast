@@ -156,7 +156,7 @@ GIST = {
     "hidden-triple": "Three digits only fit in the same three squares.",
     "x-wing": "Two rows, two spots each, making a rectangle.",
     "swordfish": "Three rows whose spots use only three columns.",
-    "skyscraper": "Two rows that line up at one end only.",
+    "skyscraper": "Two rows, or two columns, that line up at one end only.",
     "xy-wing": "A hinge and two wings, two marks each.",
 }
 PCARDS = shell.cards([("#" + c["id"], c["id"], short(c), GIST[c["id"]]) for c in CASES], "advanced",

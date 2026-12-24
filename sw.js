@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v102';  // v102: the patterns' signs drawn again, the finned X-Wing's above all
+const VERSION = 'v102';  // v102: the patterns' signs are pieces of a real board
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

@@ -105,7 +105,8 @@ only at the end, so a killed run leaves `bank.json` intact.
   board and the pads are the whole screen, so tapping away from the board isn't something anyone can find. It takes no
   room of its own: the captions give way to it, and the switches at its two ends stay where they are.
 - **A pattern's sign, and the icons on the buttons**: `tools/signs.py`. A sign is `SudokuSigns.sign(id)` in a script and
-  `sign(id)` from `signs.py` in a generator; an icon is `<i class="ic ic-undo">`.
+  `sign(id)` from `signs.py` in a generator; an icon is `<i class="ic ic-undo">`. A sign is a piece of a real board
+  (`far()` and `near()`), never a tidy shape: take the squares from a position the engine found.
 - **A puzzle as a picture**: `assets/js/prints.js`, which touches nothing on the page. The inks are for each level, on its
   own colour, and set twice: a shape's `fill` is the day's and `--n` beside it the night's, which `site.css` takes up. An ink
   has to stand clear of its ground, of that theme's mat (the row of 81) and of the other eight. The first pages' prints are

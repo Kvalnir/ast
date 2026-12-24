@@ -110,6 +110,7 @@
   --sg-k:#22283A;
   --sg-h:#8A8F9B;
   --sg-b:#F7F5F0;
+  --sg-w:36%;
 
   /* Pads. The marking pad is glass on the mat, the pen's keys are tiles. */
   --key-bg:#FDFCF9;
@@ -219,6 +220,7 @@
   --sg-k:#F1EEE6;
   --sg-h:#8A8D98;
   --sg-b:#14161B;
+  --sg-w:24%;
   --key-bg:#23262E;
   --key-lit-bg:#A6C4F0;
   --key-lit-ink:#1D2230;
@@ -297,9 +299,14 @@ code{font-family:inherit;font-weight:600;font-size:.95em;color:var(--text);backg
 
 /* One drawing for each pattern, in the colours of where it stands: tools/signs.py. */
 .sign{display:block;flex:none;width:28px;height:28px;stroke-linecap:round;stroke-linejoin:round}
-.ls,.lk,.lh{fill:none}
-.fs{fill:var(--sg-s)}.fk{fill:var(--sg-k)}.fh{fill:var(--sg-h)}.fb{fill:var(--sg-b)}.fi{fill:var(--amber-ink)}
-.ls{stroke:var(--sg-s)}.lk{stroke:var(--sg-k)}.lh{stroke:var(--sg-h)}
+.ls,.lk,.lh,.lb,.li{fill:none}
+.sign{--tile:var(--sg-q,color-mix(in srgb,var(--sg-k) 14%,var(--sg-b)))}
+.fs{fill:var(--sg-s)}.fb{fill:var(--sg-b)}.fq{fill:var(--tile)}.fw{fill:color-mix(in srgb,var(--sg-s) var(--sg-w),var(--tile))}
+.ls{stroke:var(--sg-s)}.lk{stroke:var(--sg-k)}.lh{stroke:var(--sg-h)}.lb{stroke:var(--sg-b)}.li{stroke:var(--amber-ink)}
+/* By day a box on a mat is white, as the board's are. Anywhere else, and at night, it is
+   the ink let down with the ground. */
+:root:not([data-theme="dark"]) .mat{--sg-q:var(--paper)}
+:is(.signtile,.toc a[aria-current],.chip[aria-pressed="true"]){--sg-q:initial}
 .signtile{display:grid;place-items:center;flex:none;width:76px;height:76px;border-radius:24px;background:var(--fill);--fill:var(--adv-fill);
   --sg-s:var(--amber);--sg-k:#FFFFFF;--sg-h:rgba(255,255,255,.6);--sg-b:var(--fill);
 }

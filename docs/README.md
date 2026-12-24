@@ -1313,11 +1313,14 @@ ring runs just inside the square's edge. A note's chip is its own ninth of the s
 
 **Printed digits are heavy and yours are light**, in the mat's colour, so they are told apart by weight first.
 
-**Each pattern has a sign**, drawn as what you look for: two dice with the same two pips, two towers of
-different heights, a rectangle with something wrong at one corner, a chain of dominoes. A hidden pair is the naked
-one turned inside out, and a hollow spot is the odd one out. It stands beside the name everywhere the name
-is, in the contents, on the coach's chips and on the cheat sheet, so the two are learned together. The signs and the
-icons on the buttons are in `tools/signs.py`, which says how they are drawn.
+**Each pattern has a sign**, and it is a piece of a real board: the boxes the pattern is in, with its squares
+where they were in some puzzle. They were neat shapes once, a V for the XY-Wing and dominoes for the XY-chain, and
+taught the eye to look for something that is never there: an XY-Wing on a board is one long arm and one short. A
+pattern that is about where a digit's spots are is seen from far enough off to see the boxes, with what goes hatched,
+and one that is about what is in the squares is one box close up, with its marks. There a naked one is squares of solid
+amber and a hidden one is amber digits among the others. A hollow spot is the odd one out, or the other colour. It
+stands beside the name everywhere the name is, in the contents, on the coach's chips and on the cheat sheet, so the two
+are learned together. The signs and the icons on the buttons are in `tools/signs.py`, which says how they are drawn.
 
 **The app's icon is a box of a board**, four bars going round the square you are looking for, in the
 dark board's navy whatever the theme. `tools/icons.py`.
