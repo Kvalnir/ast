@@ -1747,6 +1747,7 @@
     $('mBar').innerHTML = Pr.bar(level, d);
     if (off) return;
     $('pPrint').innerHTML = Pr.picture(level, d);
+    $('pKey').innerHTML = Pr.legend(level);
     $('sofar').querySelector('h2').textContent = S.solved ? 'The print' : 'Your print so far';
     $('pAside').textContent = S.drill || S.replay ? '' : S.solved ? 'Kept in your record' : 'Finish it and it’s kept';
   }

@@ -111,6 +111,17 @@
   /* One shape on its own, for the words beside a print. */
   const key = how => '<svg viewBox="0 0 10 10" aria-hidden="true"><path fill="currentColor" d="' + shape(how, 0, 0) + '"/></svg>';
 
+  /* What to read a print by: the level's nine inks with their digits, and what each
+     shape says. */
+  function legend(level) {
+    const li = (svg, said) => '<li>' + svg + said + '</li>';
+    const ink = d => '<svg viewBox="0 0 10 10"><path ' + fill(t => INK[t][level][d]) + ' d="' + shape(PRINTED, 0, 0) + '"/></svg>';
+    return '<ul class="inks">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => li(ink(d), d)).join('') + '</ul>' +
+      '<ul class="finkey">' + li(key(PRINTED), 'Printed') + li(key(0), 'Yours') + li(key(COACH), 'The coach’s') + '</ul>' +
+      '<p>The point on yours says which quarter of the game:</p>' +
+      '<ul class="finkey">' + ['first', 'second', 'third', 'last'].map((q, k) => li(key(k), q)).join('') + '</ul>';
+  }
+
   /* How many squares were filled each way. */
   const tally = r => ({
     printed: r.how.filter(h => h === PRINTED).length,
@@ -135,5 +146,5 @@
     });
   }
 
-  root.SudokuPrints = { GROUND, INK, PRINTED, COACH, read, picture, bar, key, tally, png };
+  root.SudokuPrints = { GROUND, INK, PRINTED, COACH, read, picture, bar, key, legend, tally, png };
 })(typeof window !== 'undefined' ? window : globalThis);

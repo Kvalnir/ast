@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v100';  // v100: the left pad is one square, the right one nine keys, both bigger on a phone; no Redo button
+const VERSION = 'v101';  // v101: a key under the print, for what its colours and shapes say
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

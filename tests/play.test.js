@@ -429,6 +429,24 @@ test('finishing one counts it, and it can be looked back over', async t => {
   assert.ok(await page.isHidden('#replay'));
 });
 
+test('the key under a print says what its colours are, by day and by night', async t => {
+  for (const colorScheme of ['light', 'dark']) {
+    const page = await visit(t, GAME, { ...PHONE, colorScheme });
+    await solve(page);
+    /* The nines of a finished board are the ink of whatever shape is in a square with a 9 in it. */
+    const said = await page.$$eval('#pKey .inks li', all => all.map(li => [li.textContent, getComputedStyle(li.querySelector('path')).fill]));
+    const drawn = await page.evaluate(answer => [...'123456789'].map(d => {
+      const svg = document.querySelector('#pPrint svg'), i = answer.indexOf(d);
+      const at = new DOMPoint(i % 9 * 10 + 5, Math.floor(i / 9) * 10 + 5);
+      return [d, getComputedStyle([...svg.querySelectorAll('path')].find(p => p.isPointInFill(at))).fill];
+    }), ANSWER);
+    assert.deepEqual(said, drawn, colorScheme);
+    assert.equal(new Set(said.map(x => x[1])).size, 9);
+    const wide = await page.$eval('#pKey', e => e.scrollWidth - e.clientWidth);
+    assert.ok(wide <= 0, 'and it fits');
+  }
+});
+
 test('a new game puts the old one aside', async t => {
   const page = await visit(t, GAME);
   await write(page, 2, 4);

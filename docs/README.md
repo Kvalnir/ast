@@ -335,7 +335,8 @@ square a shape that says who filled it. A printed digit is a rounded square, one
 coach played a dot. The drop's point turns a quarter with each quarter of the game, so two people who
 solve the same puzzle in a different order make different pictures. *Your print so far* is beside the board
 as you play, the row of 81 above the board is the same inks in the order they went in, and *Share the
-print* on the finished card makes a file of it. It says nothing about the answer that the board doesn't
+print* on the finished card makes a file of it. Under the print on the page is what to read it by, `legend()`: that
+level's nine inks with their digits, and what each shape says. A print says nothing about the answer that the board doesn't
 already show. It is pale by day and deep by night, like the board it came off, and a file you share is
 whichever of the two you were looking at.
 
