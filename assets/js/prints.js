@@ -77,6 +77,17 @@
     return { grid: now, how, order };
   }
 
+  /* One small enough to keep hundreds of, for the calendar: a letter a square, which
+     says the digit and the shape. What was printed is the puzzle, so that can be had
+     back out of it as well. Only a finished one has something in every square. */
+  const HOWS = [PRINTED, COACH, 0, 1, 2, 3], CODE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz01';
+  const pack = r => (r.how.every((h, i) => h !== null && r.grid[i]) ? r.how.map((h, i) => CODE[(r.grid[i] - 1) * 6 + HOWS.indexOf(h)]).join('') : '');
+  function unpack(s) {
+    const at = [...s].map(c => CODE.indexOf(c));
+    return { grid: at.map(n => Math.floor(n / 6) + 1), how: at.map(n => HOWS[n % 6]), order: [] };
+  }
+  const puzzleOf = r => r.how.map((h, i) => (h === PRINTED ? r.grid[i] : 0)).join('');
+
   /* The picture itself, as the inside of an svg ninety across: one path an ink. */
   function paths(level, r, only) {
     const by = {};
@@ -90,11 +101,13 @@
       Object.keys(by).map(d => '<path ' + fill(t => INK[t][level][d], only) + ' d="' + by[d] + '"/>').join('');
   }
 
-  /* On its ground, with a margin and turned corners. */
-  function picture(level, r, name, only) {
-    return '<svg class="print" xmlns="http://www.w3.org/2000/svg" viewBox="-5 -5 100 100"' +
+  /* On its ground, with a margin and turned corners. The margin is wider round a very
+     small one, or the shapes run into whatever is next to it. */
+  function picture(level, r, name, only, edge = 5) {
+    const w = 90 + 2 * edge, at = '"-' + edge + '" y="-' + edge + '" width="' + w + '" height="' + w + '"';
+    return '<svg class="print" xmlns="http://www.w3.org/2000/svg" viewBox="-' + edge + ' -' + edge + ' ' + w + ' ' + w + '"' +
       (name ? ' role="img" aria-label="' + name + '"' : ' aria-hidden="true"') + '>' +
-      '<rect x="-5" y="-5" width="100" height="100" rx="9" ' + fill(t => GROUND[t][level], only) + '/>' + paths(level, r, only) + '</svg>';
+      '<rect x=' + at + ' rx="9" ' + fill(t => GROUND[t][level], only) + '/>' + paths(level, r, only) + '</svg>';
   }
 
   /* The puzzle as a row of 81: the digits on the board in the order they went in,
@@ -146,5 +159,5 @@
     });
   }
 
-  root.SudokuPrints = { GROUND, INK, PRINTED, COACH, read, picture, bar, key, legend, tally, png };
+  root.SudokuPrints = { GROUND, INK, PRINTED, COACH, read, picture, bar, key, legend, tally, pack, unpack, puzzleOf, png };
 })(typeof window !== 'undefined' ? window : globalThis);

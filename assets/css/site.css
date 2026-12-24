@@ -1615,6 +1615,56 @@ a.game{text-decoration:none}
 .prints .pname span{color:var(--mist)}
 .prints .pwhen{display:block;margin:0 2px;font-size:13.5px;line-height:1.3;color:var(--mist)}
 
+/* ---- Day by day ----
+   A month of sheets, each in its level's colour, seven across at any size: half the
+   point is seeing the month at once. The mark for today is on its number and the one
+   for the day you are reading about is round its sheet, so neither hides the other. */
+.dhead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;margin:0 -8px 8px}
+.dhead p{margin:0;text-align:center;font-size:15px;color:var(--mist)}
+.dhead i{font-style:normal}
+.dhead b{margin-right:7px;font-size:18px;color:var(--head)}
+.dhead .sheetx{font-size:30px;line-height:.8;padding-bottom:5px;color:var(--head)}
+.dhead .sheetx:disabled{opacity:.3;cursor:default;background:none}
+.dweek,.dgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px 7px}
+.dweek{margin-bottom:5px;font-size:13px;line-height:1.3;text-align:center;color:var(--mist)}
+.day.none{grid-row:6;grid-column:7;visibility:hidden}
+.day{display:grid;gap:5px;justify-items:center;padding:0;background:none;border:0;border-radius:10px;color:var(--text);font:inherit;cursor:pointer}
+.day:disabled{cursor:default;color:var(--mist);opacity:1}
+.dsheet{display:block;width:100%;aspect-ratio:1;border-radius:18%;overflow:hidden;background:var(--mat)}
+.dsheet[data-is="ahead"]{background:var(--panel2)}
+.dsheet .print rect{rx:0}
+.day[aria-pressed="true"] .dsheet{box-shadow:0 0 0 2px var(--bg),0 0 0 4.5px var(--head)}
+.day:hover:not([aria-pressed="true"],:disabled) .dsheet{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--line-ctl)}
+.dnum{min-width:26px;padding:0 6px;border-radius:9px;font-size:13.5px;line-height:1.5;text-align:center}
+.day[aria-current] .dnum{background:var(--primary-bg);color:var(--primary-ink);font-weight:600}
+/* Wherever the month is scrolled to, the day you pressed can be read. */
+.dcard{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:1;display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;align-items:center;margin:12px 0 0;padding:13px;border-radius:26px;box-shadow:0 0 0 10px var(--bg);background:var(--mat);color:var(--on-mat);--head:var(--on-mat);--mist:var(--mat-soft);--focus:var(--text)}
+.dcard b,.dcard div > span{display:block}
+.dcard b{font-size:17px;line-height:1.3}
+.dcard div > span{font-size:14.5px;line-height:1.4;color:var(--mist)}
+.dcard .coachrow{margin-top:9px}
+.dcard .tbtn{min-height:38px;padding:0 14px;font-size:14px;border-radius:13px;background:var(--glass);color:var(--on-mat)}
+.dcard .tbtn.go{background:var(--on-mat);color:var(--on-mat-2)}
+#days .note{margin:12px 2px 0}
+.dside{display:contents}
+@media (max-width:370px){
+  .dhead i{display:none}
+  .dcard{grid-template-columns:78px minmax(0,1fr);gap:13px;padding:10px 12px;border-radius:22px}
+  .dcard b{font-size:16px}
+}
+/* With the width for it, the month on one side and the day on the other, its print large. */
+@media (min-width:700px){
+  #days{width:min(800px,calc(100% - 28px));padding-inline:26px}
+  #days .sheethead{margin-inline:-26px;padding-inline:26px 16px}
+  .dtwo{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);gap:30px;align-items:start}
+  .dside{display:block;position:sticky;top:70px}
+  .dcard{position:static;grid-template-columns:minmax(0,1fr);gap:14px;margin:0;padding:18px;border-radius:32px;box-shadow:none}
+  .dsheet{border-radius:16%}
+  .dcard .dsheet{border-radius:14px}
+  .dcard .tbtn{flex:1 1 auto}
+}
+@media (min-width:700px) and (max-height:560px){.dcard > .dsheet{width:120px}#dRun{display:none}}
+
 /* ---- New game ----
    Over the page rather than in it: it is the one list that has everything in
    it, and it is wanted from the top of the page, not the foot. On a phone it
@@ -1633,9 +1683,9 @@ a.game{text-decoration:none}
 .sheethead h2{margin:0;font-size:25px}
 .sheetx{width:42px;height:42px;padding:0;background:none;border:none;border-radius:14px;cursor:pointer;color:var(--mist);font-size:22px;line-height:1}
 .sheetx:hover{color:var(--text);background:var(--panel2)}
-#pToday .game{padding:14px 16px;background:var(--mat);color:var(--on-mat);--head:var(--on-mat);--mist:var(--mat-soft);--focus:var(--text)}
-#pToday .game b{font-size:18px}
-#pToday .game:not(:disabled) em{padding:9px 14px;border-radius:12px;background:var(--on-mat);color:var(--on-mat-2);font-weight:600}
+#pToday .game:first-child{padding:14px 16px;background:var(--mat);color:var(--on-mat);--head:var(--on-mat);--mist:var(--mat-soft);--focus:var(--text)}
+#pToday .game:first-child b{font-size:18px}
+#pToday .game:first-child:not(:disabled) em{padding:9px 14px;border-radius:12px;background:var(--on-mat);color:var(--on-mat-2);font-weight:600}
 .sheetset{display:flex;align-items:center;gap:10px;margin:14px 0 0;min-height:26px;font-size:15.5px;cursor:pointer}
 .sheetmore{margin:14px 0 0;border-top:1px solid var(--line)}
 .sheetmore summary{padding:15px 34px 11px 0;font-size:15.5px;line-height:1.3;font-weight:600;color:var(--head);cursor:pointer}

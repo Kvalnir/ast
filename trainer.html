@@ -281,7 +281,9 @@
         <thead><tr><th scope="col"><span class="sr-only">Difficulty</span></th><th scope="col">Solved</th><th scope="col">No hints</th><th scope="col">Average</th><th scope="col">Best</th></tr></thead>
         <tbody id="rRows"></tbody>
       </table>
+      <h3 class="reclabel">Day by day</h3>
       <p class="note" id="rDaily"></p>
+      <div class="coachrow"><button class="tbtn" id="bDays" type="button" aria-haspopup="dialog">See the days</button></div>
       <h3 class="reclabel">Your prints</h3>
       <ul class="prints" id="rRecent"></ul>
     </div>
@@ -402,6 +404,29 @@
     </details>
   </dialog>
 
+  <!-- Every day's puzzle, a month at a time. days.js draws it. -->
+  <dialog class="sheet" id="days" aria-labelledby="daysH">
+    <div class="sheethead">
+      <h2 id="daysH">Day by day</h2>
+      <button class="sheetx" id="dX" type="button" aria-label="Close">&times;</button>
+    </div>
+    <div class="dtwo">
+    <div>
+    <div class="dhead">
+      <button class="sheetx" id="dPrev" type="button" aria-label="The month before">&lsaquo;</button>
+      <p role="status"><b id="dMonth"></b> <span id="dCount"></span></p>
+      <button class="sheetx" id="dNext" type="button" aria-label="The month after">&rsaquo;</button>
+    </div>
+    <div class="dweek" id="dWeek" aria-hidden="true"></div>
+    <div class="dgrid" id="dGrid" role="group" aria-labelledby="dMonth"></div>
+    </div>
+    <div class="dside">
+    <div class="dcard" id="dCard"></div>
+    <p class="note" id="dRun"></p>
+    </div>
+    </div>
+  </dialog>
+
 </div>
 
 <script src="assets/js/core.js"></script>
@@ -417,6 +442,7 @@
 <script src="assets/js/keep.js"></script>
 <script src="assets/js/signs.js"></script>
 <script src="assets/js/prints.js"></script>
+<script src="assets/js/days.js"></script>
 <script src="assets/js/trainer.js"></script>
 <i id="board-ready" hidden></i>
 <script src="assets/js/pwa.js" defer></script>

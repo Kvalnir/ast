@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v108';  // v108: the Practise pages ask, keep score, and never show the same figure twice
+const VERSION = 'v109';  // v109: Day by day: every daily puzzle on a calendar, as its print, and the missed ones to play
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between
@@ -52,6 +52,7 @@ const PRECACHE = [
   './assets/js/game.js',
   './assets/js/replay.js',
   './assets/js/prints.js',
+  './assets/js/days.js',
   './assets/js/digits.js',
   './assets/js/scan.js',
   './assets/js/keep.js',

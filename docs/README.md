@@ -67,7 +67,7 @@ Both tiers are finished and in service — nothing here is a sketch or a stub.
   checked to be one you would need, with no cheaper technique on the board striking the same marks.
 - **A game.** A year of daily puzzles was made and checked: 365 of 365 found, no two alike, the slowest
   about a second on a laptop. Any other new puzzle is usually ready in well under a second.
-- **Offline:** 45 files precached, both tiers, the fonts included, no lazy loading.
+- **Offline:** 46 files precached, both tiers, the fonts included, no lazy loading.
 
 What is deliberately absent is a short list, and it is in *Notes on scope*: sets (almost locked
 sets, Sue de Coq, death blossom), grouped and finned chains, and search. Each is rarer than the
@@ -142,6 +142,7 @@ assets/js/game.js       what there is to play and how you have done: the five le
                         for each, today's, and the record
 assets/js/replay.js     a game as it was played: writing the moves down, and playing them back
 assets/js/prints.js     a puzzle as a picture: who filled each square, and how that is drawn
+assets/js/days.js       Day by day: every daily puzzle on a calendar, and the way back to one you missed
 assets/js/keep.js       everything this browser remembers, as one parcel: copies of it, and merging two
 assets/js/scan.js       a board out of a screenshot: the grid, the digits, the notes
 assets/js/digits.js     which digit a small picture is (generated — see tools/digits.py)
@@ -265,7 +266,7 @@ the network off. Hold the icon down for **New game** (`trainer.html#new`), **Tod
 Two things worth knowing:
 
 - **Everything is precached on the first visit** — all eight pages, the three stylesheets, the
-  font, all twenty-five scripts, the manifest and the seven icons: 45 files. Both tiers work
+  font, all twenty-six scripts, the manifest and the seven icons: 46 files. Both tiers work
   offline, and so do new puzzles, which are made on the device; there is no lazy loading to go wrong later.
 - **A visit is one version from end to end.** Pages come out of that cache like everything else,
   not off the network. They used to be fetched fresh while the scripts and styles came from the
@@ -312,6 +313,7 @@ there is to play:
   date is the seed (`ast 2026-12-22`), so there is nothing to download and nothing to run out. It
   gets harder through the week: Easy on Monday, Normal on Tuesday and Wednesday, Challenging on
   Thursday and Friday, Extra at the weekend. It changes at midnight where you are.
+- **Day by day.** Every daily puzzle there has been, a month at a time: see below.
 - **A new puzzle**, at five difficulties. Easy needs nothing but singles, Normal adds pairs, triples and
   pointing, Challenging needs one advanced pattern, Extra needs two or more, and Master needs at least
   one pattern from the Master tier. The level you last played is the one that is marked.
@@ -324,7 +326,8 @@ Extra on a laptop, but the slowest took over a second and a phone takes longer, 
 **one in hand** for each level (`ast:next`), made while nobody is waiting, and a new game is normally on
 the board at once. The bank is what a first visit opens on, and where drills come from. **Changing how
 `gen.js` deals changes what every seed gives**, so today's puzzle would change under anybody part
-way through it; the one they have open is safe, because the puzzle itself is saved with the position.
+way through it, and so would every day on the calendar nobody has done; the one they have open is safe,
+because the puzzle itself is saved with the position.
 
 **The clock starts with your first touch** of the board, stops when you leave the tab, and stops after
 five minutes with nothing pressed. Press it, or <kbd>P</kbd>, to pause: the board is covered, because a
@@ -344,6 +347,17 @@ print* on the finished card makes a file of it. Under the print on the page is w
 level's nine inks with their digits, and what each shape says. A print says nothing about the answer that the board doesn't
 already show. It is pale by day and deep by night, like the board it came off, and a file you share is
 whichever of the two you were looking at.
+
+**Day by day** is the daily puzzles on a calendar (`days.js`), from New game or from your record. Each day has a
+sheet in its level's colour: one you finished is that day's print, one you are part way through is as far as you
+got, and one you missed is blank until you go back and play it. That needs nothing kept, as the date is the seed,
+and the first is 1 January 2026 (`FIRST` in `game.js`). A finished day is kept as 81 letters, one a square, that say
+the digit and the shape (`pack()` in `prints.js`), about 150 bytes with its time, for up to 800 days. The puzzle is
+in there too, being what was printed, so *Play it again* deals the one you played whatever `gen.js` does since.
+Of two copies the first finish is the one that stays. **Days in a row are the ones done on their day**: begun on it and
+finished by the end of the next, so going past midnight costs nothing and a day gone back to is printed but not
+counted. The grid is six rows whether a month needs them or not, so the arrows stay under your thumb, and on a
+phone the day you pressed is held at the foot of the sheet.
 
 **Your record** counts what you solved at each level, how many without a hint or a check of your notes, your average and best, the
 days in a row you did today's puzzle, and the last few you finished, as their prints. It is `ast:record` in this browser.
@@ -1186,6 +1200,7 @@ SEED=9 PRESSES=200 node --test rules.test.js   # other presses, and more of them
 |---|---|
 | `files.test.js` | `VERSION` went up if a kept file changed; the precache list is complete; every page has the same policy and nothing it blocks; no name used twice in a script; the colours are in both themes, and the one `scan.js` looks for is still the board's; the six generated pages, the signs and the icons match their generators |
 | `engine.test.js` | the bank, solved by the coach with every step checked; the check board's audits against what the coach finds; the lessons' boards; merging two copies; the Practise pages' figures, drawn as the page's own are and still true after the swaps |
+| `days.test.js` | a missed day played to the end and put in its place, what counts towards the days in a row, two calendars joined, and how far back it goes |
 | `practise.test.js` | a round of ten, the score and where it is kept, the mixed round, that a figure gives nothing away before its answer, and the page with no scripts |
 | `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on the left pad, two highlighted crossing off the rest and how far that goes, a slip put right, Check my notes, Fix the board, Autofill, Catch me up, Restart, the coach, coming back, looking back, copies, and picking squares by touch |
 | `rules.test.js` | the board against a second reading of its rules, on random presses: every square after each one, the left pad's keys before it, Undo, Redo and coming back |

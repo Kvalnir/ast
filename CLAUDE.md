@@ -59,6 +59,9 @@ only at the end, so a killed run leaves `bank.json` intact.
 - **What is kept, and how two copies of it merge**: `assets/js/keep.js`, with the record's own half in
   `game.js` (`mergeRecord`). Counts live in a part per device and are only ever added to there. Anything new
   that should survive a restore or reach another device goes through `gather()`, `tidy()` and `merge()`.
+- **The calendar of daily puzzles**: `assets/js/days.js` draws it and says what is on it; what a press does to the board is
+  `playDay()` and `partOf()` in `trainer.js`. `prints` in the record is every day finished, `days` only the ones done on their
+  day, which `add()` in `game.js` decides. A day is kept as `pack()` in `prints.js` writes it: never change that code's letters.
 - **What a game was, move by move**: `assets/js/replay.js`. `writeDown()` in `trainer.js` compares boards; a
   move the coach makes sets `S.by = 1` before `recompute()`.
 - **Reading a screenshot**: `assets/js/scan.js`, which touches nothing on the page; `readShot()` in `trainer.js`
@@ -67,7 +70,7 @@ only at the end, so a killed run leaves `bank.json` intact.
   notes highlighted, a digit lit and squares selected, in every level's colours, and other styles too: what helps one can break another. The
   browser here draws text in plain grey and Windows doesn't: `shot.test.js` shows how to make a picture like one from there.
 - **How a puzzle is dealt**: `assets/js/gen.js`. The day's puzzle is a seed through it, so any change to
-  how it deals changes today's puzzle for everybody. Not a reason not to, but do it knowingly.
+  how it deals changes today's puzzle for everybody, and every day on the calendar they haven't done. Not a reason not to, but do it knowingly.
 - **How squares are selected**, on both boards: `picking()` in `assets/js/core.js`. A drag takes empty squares only and a
   tap takes any; with several selected a number on the pen lets go of them and lights up (`press()`, `pen()`). Test a change to it with
   real touch input (CDP `Input.dispatchTouchEvent`), not a mouse or made-up events: the browser's own

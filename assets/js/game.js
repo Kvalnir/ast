@@ -150,26 +150,38 @@
   /* Noon, so that a clock change cannot move it into the day before. */
   const dateOf = key => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d, 12); };
   const dayBefore = key => { const d = dateOf(key); d.setDate(d.getDate() - 1); return keyOf(d); };
+  const levelOf = key => WEEK[dateOf(key).getDay()];
   function today() {
     const now = new Date(), key = keyOf(now), kept = read(DAILY);
     const p = kept && kept.key === key ? I.tidy(kept.puzzle) : null;
-    return { key, date: now, level: WEEK[now.getDay()], puzzle: p && p.daily === key ? p : null };
+    return { key, date: now, level: levelOf(key), puzzle: p && p.daily === key ? p : null };
   }
   function makeToday(on, spare) {
     const day = today();
     if (day.puzzle) { on.done(day.puzzle); return () => {}; }
-    return make({ tier: day.level, seed: 'ast ' + day.key }, Object.assign({}, on, {
+    return makeDay(day.key, Object.assign({}, on, {
+      done: p => { write(DAILY, { key: day.key, puzzle: p }); on.done(p); }
+    }), spare);
+  }
+  /* Any other day's is made the same way, so a day you missed can be gone back to,
+     as far as the first. One dealt after its day says so (`late`), and doesn't
+     count towards the days in a row. */
+  const FIRST = '2026-01-01';
+  function makeDay(key, on, spare) {
+    return make({ tier: levelOf(key), seed: 'ast ' + key }, Object.assign({}, on, {
       done: p => {
-        p.daily = day.key;
-        write(DAILY, { key: day.key, puzzle: p });
+        p.daily = key;
+        if (key !== today().key) p.late = true;
         on.done(p);
       }
     }), spare);
   }
 
   /* ---------------- the record ----------------
-     A count for each difficulty, the days whose puzzle you finished, and the
-     last few games in enough detail to play one again.
+     A count for each difficulty, the last few games in enough detail to play one
+     again, and every day's puzzle you finished: `prints` is what the calendar
+     draws, one for each whenever it was done, and `days` is the ones done on
+     their day, which is what the days in a row are counted from.
 
      A time counts only if it was yours: your first go at the puzzle, from the
      start of it, with no move played for you. Hints are fine, since pressing for one costs you the
@@ -195,6 +207,7 @@
      parts added up. `since` is when it was last cleared, and beats anything from
      before then. A record from before there were parts becomes this browser's. */
   const HELP = ['asked', 'missed', 'alone'];
+  const isDay = k => /^\d{4}-\d\d-\d\d$/.test(k);
   const isTech = id => /^[a-z][a-z0-9_]{2,24}$/.test(id);
   function tidyPart(v) {
     const out = { levels: {}, help: {}, seen: {} }, lv = (v && v.levels) || {}, hp = (v && v.help) || {}, sn = (v && v.seen) || {};
@@ -214,10 +227,13 @@
   }
   function tidyRecord(v) {
     v = v || {};
-    const out = { v: 2, since: count(v.since), parts: {}, days: [], recent: [] };
+    const out = { v: 2, since: count(v.since), parts: {}, days: [], prints: {}, recent: [] };
     const parts = v.parts && typeof v.parts === 'object' ? v.parts : v.levels ? { [device()]: v } : {};
     Object.keys(parts).filter(k => /^[a-z0-9]{10}$/.test(k)).slice(0, DEVICES).forEach(k => { out.parts[k] = tidyPart(parts[k]); });
-    if (Array.isArray(v.days)) out.days = [...new Set(v.days.filter(k => /^\d{4}-\d\d-\d\d$/.test(k)))].sort().slice(-DAYS);
+    if (Array.isArray(v.days)) out.days = [...new Set(v.days.filter(isDay))].sort().slice(-DAYS);
+    const pr = v.prints && typeof v.prints === 'object' ? v.prints : {};
+    Object.keys(pr).filter(k => isDay(k) && pr[k] && /^[A-Za-z01]{81}$/.test(pr[k].s) && nameOf(pr[k].level)).sort().slice(-DAYS)
+      .forEach(k => { out.prints[k] = { s: pr[k].s, level: pr[k].level, ms: count(pr[k].ms), at: count(pr[k].at) }; });
     if (Array.isArray(v.recent)) {
       out.recent = v.recent.filter(g => g && /^[0-9.]{81}$/.test(g.p) && nameOf(g.level)).map(g => ({
         p: g.p, level: g.level, ms: count(g.ms), hints: count(g.hints), checks: count(g.checks), applied: count(g.applied),
@@ -256,6 +272,11 @@
       else if (Object.keys(out.parts).length < DEVICES) out.parts[k] = b.parts[k];
     });
     out.days = [...new Set(a.days.concat(b.days))].sort().slice(-DAYS);
+    /* The first time it was finished, of two. */
+    const sooner = (x, y) => x.at - y.at || x.ms - y.ms || (x.s < y.s ? -1 : 1), all = Object.assign({}, a.prints);
+    Object.keys(b.prints).forEach(k => { if (!own(all, k) || sooner(b.prints[k], all[k]) < 0) all[k] = b.prints[k]; });
+    out.prints = {};
+    Object.keys(all).sort().slice(-DAYS).forEach(k => { out.prints[k] = all[k]; });
     const by = new Map();
     a.recent.concat(b.recent).forEach(g => {
       const had = by.get(g.p);
@@ -269,26 +290,30 @@
   function record() {
     const v = kept();
     const all = Object.keys(v.parts).reduce((t, k) => join(t, v.parts[k], (x, y) => x + y), tidyPart(null));
-    return { levels: all.levels, help: all.help, seen: all.seen, days: v.days, recent: v.recent };
+    return { levels: all.levels, help: all.help, seen: all.seen, days: v.days, prints: v.prints, recent: v.recent };
   }
   const mine = v => (v.parts[device()] = v.parts[device()] || tidyPart(null));
 
   /* A game just finished: { p, level, ms, hints, checks, applied, slips, again, begun,
-     daily, log }. Having your notes checked against the answer is help, as a hint is. `begun` is how many digits were in already when it arrived. The answer is what the finish has to say about it. */
+     daily, late, print, log }. Having your notes checked against the answer is help, as a hint is. `begun` is how many digits were in already when it arrived. The answer is what the finish has to say about it.
+
+     A day counts as done on its day if that is when you began it, and it was finished by the end of the next. */
   function add(game) {
     const v = kept(), before = record().levels[game.level], l = mine(v).levels[game.level];
-    const again = game.again || v.recent.some(g => g.p === game.p);
+    const again = game.again || v.recent.some(g => g.p === game.p) || (!!game.daily && done(v, game.daily));
+    const now = today().key, prompt = !again && !!game.daily && (game.daily === now || (!game.late && game.daily === dayBefore(now)));
     const fair = !again && !game.applied && !game.begun;
     l.n++;
     if (fair && !game.hints && !game.checks) l.clean++;
     if (fair) { l.timed++; l.ms += game.ms; l.best = least(l.best, game.ms); }
-    if (game.daily && !v.days.includes(game.daily)) v.days = v.days.concat(game.daily).sort().slice(-DAYS);
+    if (prompt) v.days = v.days.concat(game.daily).sort().slice(-DAYS);
+    if (!again && game.daily && game.print) v.prints[game.daily] = { s: game.print, level: game.level, ms: game.ms, at: Date.now() };
     v.recent = [{ p: game.p, level: game.level, ms: game.ms, hints: game.hints, checks: count(game.checks), applied: game.applied,
                   slips: game.slips, at: Date.now(), daily: game.daily || '', log: game.log || null }]
       .concat(v.recent.filter(g => g.p !== game.p)).slice(0, RECENT);
     write(RECORD, v);
     const r = record();
-    return { game, again, fair, before, level: r.levels[game.level],
+    return { game, again, fair, prompt, before, level: r.levels[game.level],
              best: fair && (!before.best || game.ms < before.best), run: run(r) };
   }
 
@@ -328,6 +353,8 @@
   }
   /* Not simply gone: another copy would bring it straight back. */
   function clear() { write(RECORD, { v: 2, since: Date.now() }); }
+  /* Whether that day's puzzle has been finished, on the day or since. */
+  const done = (r, key) => own(r.prints, key) || r.days.includes(key);
   /* Days in a row, up to today, or up to yesterday while today's is still to
      do. And the longest there has been. */
   function run(r) {
@@ -346,7 +373,7 @@
   }
 
   root.SudokuGame = {
-    LEVELS, nameOf, read, write, make, take, fill, hold, today, makeToday, dateOf, keyOf, dayBefore,
-    record, add, clear, run, clock, helped, spotted, weak, kept, mergeRecord, tidyRecord, count, own, random, RECORD
+    LEVELS, nameOf, read, write, make, take, fill, hold, today, makeToday, makeDay, levelOf, FIRST, dateOf, keyOf, dayBefore,
+    record, done, add, clear, run, clock, helped, spotted, weak, kept, mergeRecord, tidyRecord, count, own, random, RECORD
   };
 })(typeof window !== 'undefined' ? window : globalThis);

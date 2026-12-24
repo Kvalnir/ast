@@ -3,7 +3,7 @@
    are game.js. */
 (function () {
   'use strict';
-  const Sg = window.SudokuSigns, Pr = window.SudokuPrints;
+  const Sg = window.SudokuSigns, Pr = window.SudokuPrints, Da = window.SudokuDays;
   const C = window.SudokuCore, T = window.SudokuTech, BANK = window.SUDOKU_BANK,
         I = window.SudokuImport, M = window.SudokuMaster, TIER = window.SudokuTier,
         Mo = window.SudokuMotion, Ga = window.SudokuGame, Re = window.SudokuReplay, Ke = window.SudokuKeep,
@@ -1573,11 +1573,23 @@
     look(level, on => Ga.make({ tier: level }, on), begin, () => begin(fromBank(level)));
   }
   const upNow = p => !!p && !!S.puzzle && S.puzzle.p === p.p && !S.solved && !S.replay && !S.drill && !S.quiz && !S.capture;
-  function playToday() {
-    const day = Ga.today();
-    if (upNow(day.puzzle)) { closeSheet(); wake(); return; }
-    look('today', on => Ga.makeToday(on), begin,
-      () => { closeSheet(); flash('Today’s puzzle couldn’t be made. Try a new one instead.', 'warn'); });
+  const playToday = () => playDay(Ga.today().key);
+  /* Any day's: the one on the board or put to one side if it is under way, the one
+     its print was made from if it is finished, and otherwise made from the date. */
+  function playDay(key) {
+    const here = S.puzzle && S.puzzle.daily === key && upNow(S.puzzle), aside = shelf().find(v => v.puzzle.daily === key);
+    if (here) { closeSheet(); wake(); return; }
+    if (aside) { closeSheet(); takeBack(aside.puzzle.p); return; }
+    const kept = Ga.record().prints[key], was = kept && known(Pr.puzzleOf(Pr.unpack(kept.s)), kept.level === 'master' ? M : null);
+    if (was) { was.daily = key; begin(was); return; }
+    const today = key === Ga.today().key;
+    look('day' + key, on => (today ? Ga.makeToday(on) : Ga.makeDay(key, on)), begin,
+      () => { closeSheet(); flash((today ? 'Today’s' : dayName(key) + '’s') + ' puzzle couldn’t be made. Try a new one instead.', 'warn'); });
+  }
+  /* One you are part way through, on the board or off it. */
+  function partOf(key) {
+    const v = standing();
+    return v && v.puzzle.daily === key && started(v) ? v : shelf().find(x => x.puzzle.daily === key) || null;
   }
   /* The next ones are made once this one is up and the page has settled. */
   let soon = null;
@@ -1657,7 +1669,7 @@
   const IDLE = 5 * 60000;
   const CK = { at: Date.now(), touched: 0, still: true, woke: 0, saved: 0 };
   const onClock = () => !!S.puzzle && !S.drill && !S.quiz && !S.capture && !S.replay;
-  const going = () => onClock() && !S.solved && !S.paused && !CK.still && !document.hidden && !$('sheet').open;
+  const going = () => onClock() && !S.solved && !S.paused && !CK.still && !document.hidden && !onSheet();
   /* Bring the count up to now. Called before anything that starts or stops it. */
   function settle() {
     const now = Date.now();
@@ -1727,7 +1739,7 @@
     settle();
     S.history = []; S.future = []; S.sel = []; S.focus = null; S.told = true;
     S.result = onClock() ? Ga.add({
-      p: S.puzzle.p, level: tierOf(S.puzzle), ms: Math.round(S.ms), daily: S.puzzle.daily,
+      p: S.puzzle.p, level: tierOf(S.puzzle), ms: Math.round(S.ms), daily: S.puzzle.daily, late: S.puzzle.late, print: Pr.pack(drawn()),
       hints: S.tally.hints, checks: S.tally.checks, applied: S.tally.applied, slips: S.tally.slips, begun: S.tally.begun, log: S.log
     }) : null;
     if (S.result) {
@@ -1772,7 +1784,8 @@
         : l.timed === 1 ? 'That’s your first ' + level + ' time to beat.'
         : r.best ? 'Your best ' + level + ' yet. It was ' + Ga.clock(r.before.best) + '.'
         : 'Your best is ' + Ga.clock(l.best) + ' and your average ' + avg + '.';
-      if (S.puzzle.daily && !r.again && r.run.now > 1) say += ' That’s ' + r.run.now + ' days in a row.';
+      if (r.prompt && r.run.now > 1) say += ' That’s ' + r.run.now + ' days in a row.';
+      if (S.puzzle.daily && !r.again && !r.prompt) say += ' That fills in ' + shortDay(Ga.dateOf(S.puzzle.daily)) + '.';
     }
     $('fSay').textContent = say;
     /* The hardest three, where there were more: the rest are under This puzzle. */
@@ -2037,7 +2050,11 @@
   }
 
   /* ---------------- the record ---------------- */
-  const dayName = key => Ga.dateOf(key).toLocaleDateString(undefined, { weekday: 'long' });
+  /* Thursday, or 17 December once that could be a different Thursday. */
+  const dayName = key => {
+    const d = Ga.dateOf(key), week = Date.now() - d < 6.5 * 864e5;
+    return d.toLocaleDateString(undefined, week ? { weekday: 'long' } : { day: 'numeric', month: 'long' });
+  };
   const shortDay = at => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
   /* A row of a list you can press: what it is, what it says about itself, and
      what is at the end of it. */
@@ -2100,11 +2117,10 @@
       return '<tr><th scope="row">' + l.name + '</th><td>' + x.n + '</td><td>' + x.clean + '</td><td>' +
         time(x.timed && x.ms / x.timed) + '</td><td>' + time(x.best) + '</td></tr>';
     }).join('');
-    const run = Ga.run(r);
-    $('rDaily').textContent = r.days.length
-      ? 'Today’s puzzle: ' + plural(r.days.length, 'day') + ' done, ' +
-        (run.now ? run.now + ' in a row now' : 'none in a row now') + ', ' + run.best + ' at best.'
-      : 'Times count for a first go with no move played by the coach.';
+    const run = Ga.run(r), days = new Set(r.days.concat(Object.keys(r.prints))).size;
+    $('rDaily').textContent = days
+      ? plural(days, 'day') + ' done' + (run.best ? ', ' + (run.now || 'none') + ' in a row now, ' + run.best + ' at best.' : '.')
+      : 'None of these yet. There is one for every day of the year, and the ones you missed are still there.';
     $('rRecent').previousElementSibling.hidden = !r.recent.length;
     $('rRecent').replaceChildren(...r.recent.slice(0, 8).map(shelfPrint));
   }
@@ -2150,8 +2166,10 @@
   }
 
   /* ---------------- the New game list ---------------- */
+  /* A day gone back to: when it is done, another of those is likelier to be wanted. */
+  const goneBack = () => !!S.puzzle && !!S.puzzle.late;
   function openSheet() {
-    if (S.capture || $('sheet').open) return;
+    if (S.capture || onSheet()) return;
     settle();
     $('sheet').showModal();
     renderPlay();
@@ -2160,27 +2178,39 @@
     if (now) now.focus({ preventScroll: true });
     $('sheet').scrollTop = 0;
   }
-  function closeSheet() { if ($('sheet').open) $('sheet').close(); }
+  function closeSheet() { if ($('sheet').open) $('sheet').close(); Da.close(); }
+  const onSheet = () => $('sheet').open || $('days').open;
+  function openDays(key) {
+    if (S.capture) return;
+    settle();
+    closeSheet();
+    Da.open(key);
+    paintClock();
+  }
   /* Everything a search in progress shows in: the list, and the button in the
      finish. */
   function renderPlay() {
     const busy = k => !!wait && wait.key === k;
     const another = $('bAnother');
-    another.textContent = wait && !$('sheet').open ? 'Making it\u2026' : 'New ' + Ga.nameOf(S.tier) + ' game';
+    another.textContent = wait && !onSheet() ? 'Making it\u2026' : S.solved && goneBack() ? 'Another day' : 'New ' + Ga.nameOf(S.tier) + ' game';
     another.disabled = !!wait;
+    Da.draw();
     if (!$('sheet').open) return;
     const r = Ga.record(), day = Ga.today(), run = Ga.run(r);
     const had = document.activeElement && document.activeElement.dataset.key;
     const row = (key, b) => { b.dataset.key = key; return b; };
 
-    const done = r.days.includes(day.key), last = r.recent.find(g => g.daily === day.key);
+    const done = Ga.done(r, day.key), last = r.prints[day.key] || r.recent.find(g => g.daily === day.key);
     const aside = day.puzzle && shelf().some(v => v.puzzle.p === day.puzzle.p);
+    const month = new Set(Object.keys(r.prints).concat(r.days).filter(k => k.slice(0, 7) === day.key.slice(0, 7)));
     $('pToday').replaceChildren(row('today', pick('Today’s puzzle',
       Ga.nameOf(day.level) + ' \u00b7 ' + day.date.toLocaleDateString(undefined, { day: 'numeric', month: 'long' }) +
         (run.now > 1 ? ' \u00b7 ' + run.now + ' days in a row' : ''),
-      busy('today') ? 'Making it\u2026' : upNow(day.puzzle) || aside ? 'Carry on'
+      busy('day' + day.key) ? 'Making it\u2026' : upNow(day.puzzle) || aside ? 'Carry on'
         : done ? 'Solved' + (last ? ' ' + Ga.clock(last.ms) : '') : 'Play',
-      playToday, { off: !!wait })));
+      playToday, { off: !!wait })), row('days', pick('Day by day',
+      month.size + ' of ' + day.date.getDate() + ' done in ' + day.date.toLocaleDateString(undefined, { month: 'long' }),
+      'Open', () => openDays(), { off: !!wait })));
     $('pToday').firstChild.dataset.mat = day.level;
     $('pLevels').replaceChildren(...Ga.LEVELS.map(l => row(l.id, pick(l.name, l.asks,
       busy(l.id) ? 'Making it\u2026' : r.levels[l.id].best ? 'Best ' + Ga.clock(r.levels[l.id].best) : '',
@@ -3267,7 +3297,8 @@
   $('bClearHint').addEventListener('click', () => { S.pick = null; S.level = 0; flash(''); render(); });
   $('bNew').addEventListener('click', openSheet);
   $('bChoose').addEventListener('click', openSheet);
-  $('bAnother').addEventListener('click', () => deal(S.tier));
+  $('bAnother').addEventListener('click', () => (goneBack() ? openDays(S.puzzle.daily) : deal(S.tier)));
+  $('bDays').addEventListener('click', () => openDays());
   $('bLookBack').addEventListener('click', () => { if (S.result) lookBack(S.result.game); });
   /* Read before play(), which draws the bar where it was. */
   $('rMove').addEventListener('input', e => { const to = +e.target.value; play(false); showMove(to); });
@@ -3299,7 +3330,11 @@
      lands on the dialog itself. Whatever it was still looking for is dropped. */
   $('bSheetX').addEventListener('click', closeSheet);
   $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
-  $('sheet').addEventListener('close', () => { stopLooking(); wake(); });
+  ['sheet', 'days'].forEach(id => $(id).addEventListener('close', () => { stopLooking(); wake(); }));
+  Da.start({
+    part: partOf, play: playDay, waiting: () => (wait && /^day/.test(wait.key) ? wait.key.slice(3) : ''),
+    back: g => { closeSheet(); lookBack(g); }
+  });
   $('bQuiz').addEventListener('click', () => { if (S.quiz && !S.quiz.done) stopQuiz(); else startQuiz(); });
   $('bQuizNext').addEventListener('click', quizNext);
   $('bRestart').addEventListener('click', restart);
@@ -3403,7 +3438,7 @@
     /* The paste box wants the same digits the pad does. While the caret is in a
        field, every key belongs to that field — otherwise typing 81 characters
        lands 1-9 on the grid and leaves only the 0s behind. */
-    if (isTyping(e.target) || $('sheet').open) return;
+    if (isTyping(e.target) || onSheet()) return;
     if ((e.key === 'p' || e.key === 'P') && !e.metaKey && !e.ctrlKey && !e.altKey && !S.capture) { pause(!S.paused); return; }
     if (S.paused) return;
     if (S.replay) { replayKey(e); return; }
