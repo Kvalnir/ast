@@ -248,7 +248,7 @@
 
   /* Everything a bank entry carries, read off the walk: the technique tags in
      the bank's vocabulary, which of the four advanced patterns are among them,
-     which of the master nine, and the level. One rule, because two things
+     which of the master thirteen, and the level. One rule, because two things
      arrive at the board this way — a puzzle typed in and a puzzle made by
      gen.js — and they must be described alike. The caller adds how it came. */
   function describe(p, solution, w, master) {

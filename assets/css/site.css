@@ -1812,12 +1812,16 @@ a.game{text-decoration:none}
 .cribhead{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;padding:12px 0 0}
 .cribhead h1{font-size:clamp(25px,6vw,32px);margin:0}
 .cribhead .tabs{margin-left:auto}
+[data-tier="master"] .cribhead{column-gap:20px}   /* a longer name, and Print it still beside the tabs */
 @media (max-width:900px){.cribhead .tabs{flex:1 1 100%;margin:0 -10px}}   /* under the name, on a line of their own */
 .crib .view:not([hidden]){padding-top:18px}
 .crib .cards + .sub{margin-top:28px}
 /* auto-fill rather than auto-fit: with eight cards a fit grid stretches the last
    row's card across the whole width, which reads as a different kind of thing. */
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(350px,100%),1fr));gap:12px}
+/* Thirteen cards leave one over in two columns, three or four, and the key fills that row. */
+.cards .reading{grid-column:1/-1}
+@media (min-width:800px){.cards .reading{grid-column:2/-1;padding:8px 0 0 12px}}
 /* The way it goes wrong runs across the whole card: beside the figure it was a
    column of three-word lines and half the card's height. */
 .card{
@@ -1999,7 +2003,9 @@ a.game{text-decoration:none}
 .spot[data-state="shown"] .cold{display:none}
 .paged .spot[data-state="hidden"] .mini i:is(.b,.r,.a,.x,.xk,.f,.tint){--ground:var(--paper);background:var(--paper);color:var(--pencil);font-weight:400}
 .paged .spot[data-state="hidden"] .mini i:is(.b,.r,.a,.x,.xk,.f)::before{background:none;box-shadow:none}
-.paged .spot[data-state="hidden"] .mini :is(i.x .lab,s){background:var(--paper);color:inherit;font-weight:400}
+.paged .spot[data-state="hidden"] .mini i.x .lab{background:var(--paper);color:inherit;font-weight:400}
+/* No ground of its own: it lay on the gap under a box's last row, and marked the digit that goes. */
+.paged .spot[data-state="hidden"] .mini s{background:none;color:inherit;font-weight:400}
 /* Including its weight. Every other square is set back to the second pencil, so
    without this the pattern was the part of the figure printed darker. */
 .paged .spot[data-state="hidden"] .mini i.d{color:var(--pencil)}
@@ -2067,6 +2073,11 @@ a.game{text-decoration:none}
 .trip[data-step="3"] .cell.unit .marks > .kill{opacity:1}
 .fullboard[data-step="3"] .cell .marks > .kill{color:var(--b-go-ink);background:var(--b-go);font-weight:700;border-radius:.2em;padding:1px .2em;margin:-1px -.1em}
 @media (min-width:1180px){.nine{--gcell:28px}.nine .spots{gap:22px 26px}}
+/* A square of a hidden quad has up to six marks, three across, so its figures stay large: two in a
+   row when there isn't room for three, and one on a phone. */
+@media (max-width:1179px){#hidden-quad .nine .spots{--gcell:24px}}
+@media (max-width:760px){#hidden-quad .nine .spots{grid-template-columns:repeat(2,max-content)}}
+@media (max-width:520px){#hidden-quad .nine .spots{--gcell:30px;grid-template-columns:max-content}#hidden-quad .nine .figcap{min-height:5em}}
 @media (max-width:760px){.gal{--gcell:18px}}
 /* Two across rather than three, and as large as two will go: what is left of
    the row after the shell's sides, the 12px gap and the mat's 10px round each, in
@@ -2174,13 +2185,23 @@ a.game{text-decoration:none}
   #cards :is(dt,dd,.guard span){display:inline;margin:0}
   #cards :is(dt,.guard span)::after{content:". "}
   #cards .guard{margin:5px 0 0}
-  /* The master cards have more to say. */
-  #cards .card.mcard{--gcell:12.6px}
-  #cards .mcard :is(.kv,.guard){font-size:10px;line-height:1.3}
+  /* The master sheet has four more to fit in, and each has more to say. So its words run round
+     the figure and on beneath it, with no caption, and its key is in two columns. */
+  #cards .card.mcard{--gcell:10.4px;display:block;padding:6px 0 0}
+  #cards .mcard .figcap{display:none}
+  #cards .mcard .cardfig{display:block;float:left;margin:-19px 11px 1px 0}
+  #cards .mcard .cardhead{height:17px;margin:0 0 2px;padding-left:113px}
+  #cards .mcard .cardhead .sign{width:17px;height:17px;border-radius:5px}
+  #cards .mcard :is(.kv,.guard){font-size:10px;line-height:1.22;margin:0}
+  #cards .mcard .kv div{margin:0 0 1.5px}
   #cards .reading{border-top:1px solid var(--line-ctl);padding-top:7px}
   #cards .reading .sub{font-size:14.5px;line-height:1.1;margin:0 0 6px}
   #cards .legend{grid-template-columns:1fr;gap:4px;padding:0;background:none;border-radius:0}
   #cards .legend p{font-size:10.5px;line-height:1.25;gap:9px}
+  #cards .cards .reading{grid-column:auto;padding:6px 0 0}
+  #cards .cards .legend{grid-template-columns:1fr 1fr;gap:4px 14px}
+  #cards .cards .legend p{font-size:10px;line-height:1.2}
+  #cards .cards .legend p:is(:nth-child(4),:nth-child(5)){grid-column:1/-1;order:1}
   #cards .swatch{width:17px;height:17px;border-radius:4px;font-size:10px}
   #cards .swatch.k::after{width:11px;height:13px}
   #cards .swatch.l::after{width:17px;height:3px}

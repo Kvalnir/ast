@@ -107,7 +107,7 @@
   };
 
   /* The detectors' own names, so the coach cannot call a technique something
-     the lesson does not. The master tier adds its nine below. */
+     the lesson does not. The master tier adds its thirteen below. */
   const NAMES = Object.assign({}, T.NAME);
   const ADVANCED = ['xwing', 'skyscraper', 'swordfish', 'xy_wing'];
   const MASTER = M ? M.IDS.slice() : [];

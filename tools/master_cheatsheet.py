@@ -43,8 +43,10 @@ def card(t):
 CARDS = "".join(card(TECH[k]) for k in ORDER)
 
 # The trigger table, read feature-first the way the Advanced crib's is: what you
-# are looking at, and which of the nine it means.
+# are looking at, and which of the thirteen it means.
 TRIGGERS = [
+    ("An XY-Wing whose hinge has three marks", "xyz-wing",
+     "XYZ-Wing &mdash; if the third is the digit the wings share, clear it where the far wing&rsquo;s line crosses the hinge&rsquo;s box"),
     ("An X-Wing with a spot too many", "finned-fish",
      "Finned X-Wing &mdash; if the extra spot is in a corner&rsquo;s box, clear the corner&rsquo;s column inside that box"),
     ("A row and a column with two spots each, one of each in the same box", "kite",
@@ -61,17 +63,23 @@ TRIGGERS = [
      "Simple colouring &mdash; colour the trail, and clear any square that sees both colours"),
     ("Every empty square has two marks except one", "bug",
      "BUG+1 &mdash; fill in the digit that appears three times in that square&rsquo;s row"),
+    ("A row, column or box with eight or nine empty squares", "naked-quad",
+     "Naked quad &mdash; four squares with only four digits between them. With all nine empty, try the <a href=\"master.html#hidden-quad\">hidden quad</a> too"),
+    ("A digit that&rsquo;s been placed once, or not at all", "jellyfish",
+     "Jellyfish &mdash; four rows that use only four columns, or four columns that use only four rows"),
     ("Nothing above works", "aic",
      "AIC &mdash; take a square with three marks, suppose one of them isn&rsquo;t there, and follow it round"),
 ]
 
 LOOP = [
     "Work through <a href=\"cheatsheet.html\">the Advanced steps</a> first. Every time.",
+    "Go back over the XY-Wings that nearly worked, where the hinge had three marks: XYZ-Wing.",
     "Go back to the rows and columns with three or four spots for a digit: finned X-Wing.",
     "From your list of rows and columns with exactly two spots, a row and a column that meet in a box: kite. Then any box where the digit&rsquo;s spots make an L: empty rectangle.",
     "Go back over the naked pairs you found inside a box, and follow their lines outwards: unique rectangle.",
     "Two squares with the same two marks that don&rsquo;t see each other: W-Wing. Then step from one two-mark square to the next: XY-chain.",
     "For the digit with the most two-spot rows and columns, colour the trail.",
+    "Is anything still nearly empty? A row, column or box with eight or nine empty squares: naked quad. A digit placed once at most: jellyfish.",
     "Only then follow an AIC. Expect five steps, and check each one.",
 ]
 
@@ -95,7 +103,7 @@ GLOSS = "".join("<div><dt>%s</dt><dd>%s</dd></div>" % (t, d) for t, d in GLOSSAR
 LEGEND = shell.legend([
     ("b", "Amber squares are the pattern"),
     ("a", "Blue squares are the second colour, in colouring"),
-    ("p", "Ringed squares are its ends, fins and links"),
+    ("p", "Ringed squares are its wings, ends, fins and links"),
     ("l", "Solid lines are strong links, and dotted lines show where two of them meet. Four links in a rectangle are one frame"),
     ("k", "Digits on a red tile, in a hatched square, are the marks it removes"),
     ("n", "Grey is the digit&rsquo;s other spots")])
@@ -112,27 +120,27 @@ HTML = shell.head("Master cheat sheet &mdash; Advanced Sudoku Techniques",
 
   <header class="cribhead" id="bar-ready">
     {shell.switch("cheatsheet", "master")}
-    <h1>Nine more, <em>one sheet</em></h1>
+    <h1>Thirteen more, <em>one sheet</em></h1>
     {shell.tabs("On this sheet", [("cards", "Patterns"), ("triggers", "What you see"), ("loop", "Where they go"), ("glossary", "Words"), ("warning", "Caution")])}
     {shell.paper()}
   </header>
 
   <section class="view" id="cards" data-home data-title="Master cheat sheet &mdash; Advanced Sudoku Techniques">
-    <h2 class="sr-only">The nine master patterns</h2>
+    <h2 class="sr-only">The thirteen master patterns</h2>
     {shell.jump([TECH[k] for k in ORDER])}
     <div class="cards">{CARDS}
-    </div>
     <div class="reading">
     <h3 class="sub">Reading the figures</h3>
     {LEGEND}
     <p class="galnote">Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. Each pattern&rsquo;s name opens its full lesson. The <a href="cheatsheet.html">Advanced sheet</a> still comes first, because everything on it still comes first.</p>
+    </div>
     </div>
     {shell.paper()}
   </section>
 
   <section class="view cribblock" id="triggers" data-title="What you see, what to try">
     <h2>What you see, what to try</h2>
-    <p>What you&rsquo;re looking at, and which of the nine it points to. Roughly from the quickest to find to the slowest.</p>
+    <p>What you&rsquo;re looking at, and which of the thirteen it points to. Roughly from the quickest to find to the slowest.</p>
     <ol class="triage">{TRIG}</ol>
     <p class="hint">If nothing works, the likeliest explanations are still the simple ones: a missed pointing pair, a wrong digit, or a mark you crossed off by hand that you shouldn&rsquo;t have. Check those three before you go looking for a longer chain.</p>
   </section>

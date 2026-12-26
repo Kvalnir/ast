@@ -1,4 +1,4 @@
-# Generates ../master.html: the lesson page for the tier above the nine.
+# Generates ../master.html: the lesson page for the tier above the nine, thirteen of them.
 #
 # Same job as build.py does for index.html, and the same layout, from lesson.py.
 # The lessons' words and boards are in master_lesson_data.py; what the pattern is
@@ -30,7 +30,7 @@ def leads(t):
     return out
 
 
-# The contents, in reading order. The families come in the order the nine do.
+# The contents, in reading order. The families come in the order the thirteen do.
 FAMILIES = []
 for k in ORDER:
     t = TECH[k]
@@ -44,6 +44,10 @@ SEQ = shell.order(CONTENTS)
 
 FIRST_NINE = [c for c in ADVANCED if not c.get("extra_one")]
 GIST = {
+    "naked-quad": "Four squares, four digits.",
+    "hidden-quad": "Four digits with four places to go.",
+    "xyz-wing": "An XY-Wing with a third mark in the hinge.",
+    "jellyfish": "A swordfish with a fourth line.",
     "unique-rectangle": "The same two marks on four corners, in two boxes.",
     "bug": "Every square is down to two marks but one.",
     "finned-fish": "An X-Wing with a spot too many.",
@@ -55,7 +59,7 @@ GIST = {
     "aic": "Is, isn&rsquo;t, is: the one behind the rest.",
 }
 PCARDS = shell.cards([("#" + TECH[k]["id"], TECH[k]["id"], TECH[k]["title"], GIST[k]) for k in ORDER], "master",
-                     "The nine, by sight", "Learn the sign and you&rsquo;ll know what to look for.")
+                     "The thirteen, by sight", "Learn the sign and you&rsquo;ll know what to look for.")
 FIRST = shell.cards([("index.html#" + c["id"], c["id"], c.get("short", c["title"]), "") for c in FIRST_NINE], "advanced",
                     "The first nine, at Advanced", "They still come first, in every puzzle.", small=True)
 SECTIONS = "".join(section(TECH[k]) for k in ORDER)
@@ -63,7 +67,7 @@ SECTIONS = "".join(section(TECH[k]) for k in ORDER)
 LEGEND = shell.legend([
     ("b", "Amber squares are the pattern"),
     ("a", "Blue squares are the second colour, in colouring"),
-    ("p", "Ringed squares are its ends, fins and links"),
+    ("p", "Ringed squares are its wings, ends, fins and links"),
     ("l", "Solid lines are strong links, and dotted lines show where two of them meet. Four links in a rectangle are one frame"),
     ("k", "Digits on a red tile, in a hatched square, are the marks it removes")])
 
@@ -81,7 +85,7 @@ LINKS = '<ul class="trio">%s</ul>' % "".join(
     ])
 
 PAGE = shell.head("Master techniques &mdash; Advanced Sudoku Techniques",
-                  "The tier above the nine: unique rectangles, BUG+1, finned fish, kites, empty rectangles, colouring, W-Wings, XY-chains and the alternating inference chain that generates most of them.") + f"""
+                  "The tier above the nine: quads, XYZ-Wings, jellyfish, unique rectangles, BUG+1, finned fish, kites, empty rectangles, colouring, W-Wings, XY-chains and the alternating inference chain that generates most of them.") + f"""
 <body data-page="patterns" data-tier="master">
 {signs.sheet([TECH[k]["id"] for k in ORDER] + [c["id"] for c in FIRST_NINE])}
 <div class="wrap">
@@ -92,14 +96,14 @@ PAGE = shell.head("Master techniques &mdash; Advanced Sudoku Techniques",
   {shell.rail("Lessons", CONTENTS, shell.switch("patterns", "master"),
               '<p class="tocmore"><a href="index.html">Advanced tier: the first nine</a></p>')}
 <main>
-<h1 class="sr-only" id="bar-ready">The nine master patterns, a lesson each</h1>
+<h1 class="sr-only" id="bar-ready">The thirteen master patterns, a lesson each</h1>
 
 <section class="view home" id="overview" data-home data-title="Master techniques &mdash; Advanced Sudoku Techniques">
   <header class="hero two">
     <div class="herowords">
     <p class="kicker">Master tier</p>
-    <h2 class="headline">Nine more, and really one idea.</h2>
-    <p class="lede">The <a href="index.html">first nine</a> will get you through every News+ challenging puzzle. Beyond that, a puzzle will now and then reach a point where none of them can find a move. These can, and seven of them are one idea laid out in different ways: the <b>strong link</b>, a row, column or box where a digit has exactly two spots, so one of them must be right.</p>
+    <h2 class="headline">Thirteen more, and mostly one idea.</h2>
+    <p class="lede">The <a href="index.html">first nine</a> will get you through every News+ challenging puzzle. Beyond that, a puzzle will now and then reach a point where none of them can find a move. These can. Four are <b>a size up</b> from patterns you know. Seven of the rest are one idea laid out in different ways: the <b>strong link</b>, a row, column or box where a digit has exactly two spots, so one of them must be right.</p>
     <p class="ways"><a class="button" href="#links">Start with strong links</a> <a class="button quiet" href="master-cheatsheet.html">Open the cheat sheet</a> <a class="button quiet carryon" hidden>Carry on: <b></b></a></p>
     </div>
     {shell.hero("master")}
@@ -142,7 +146,7 @@ PAGE = shell.head("Master techniques &mdash; Advanced Sudoku Techniques",
   <header class="viewhead">
     <span class="eyebrow">Before you start</span>
     <h2>Strong and weak links</h2>
-    <p>Almost everything on this tier is built from two small ideas. You&rsquo;ve been using both already: a skyscraper is two strong links joined by a weak one.</p>
+    <p>Most of this tier is built from two small ideas. You&rsquo;ve been using both already: a skyscraper is two strong links joined by a weak one.</p>
   </header>
   {LINKS}
   <div class="cols">
@@ -154,7 +158,7 @@ PAGE = shell.head("Master techniques &mdash; Advanced Sudoku Techniques",
   </ul>
   <h3>Joining them up</h3>
   <p>Take turns, strong, weak, strong, and you have a chain. If its first end is wrong, then the next one&rsquo;s right, the one after that is wrong, and the last one&rsquo;s right. So <b>at least one of the two ends is right</b>, and you don&rsquo;t need to know which. Any square that would clash with both ends loses its mark.</p>
-  <p>That&rsquo;s how all of these work except two, the unique rectangle and BUG+1. The others have names because they come up often. When none of them is there, you can build <a href="#aic">a chain of your own</a>.</p>
+  <p>That&rsquo;s how seven of these work, from the finned X-Wing to the AIC. They have names because they come up often. (The other six are the four <a href="#naked-quad">a size up</a>, and <a href="#uniqueness">the two that trust the puzzle</a>.) When none of them is there, you can build <a href="#aic">a chain of your own</a>.</p>
     </div>
     <div>
   <h3 class="top">What to look for now</h3>
@@ -165,7 +169,7 @@ PAGE = shell.head("Master techniques &mdash; Advanced Sudoku Techniques",
     <li><b>Know your two-mark squares.</b> Each is a strong link between two digits. W-Wings and XY-chains are made of them.</li>
   </ul>
   <h3>How often you&rsquo;ll need this tier</h3>
-  <p>In 4,000 hard puzzles made by this site&rsquo;s own generator, seven in ten were solved with the first nine alone. Of the rest, nearly half needed a <a href="#finned-fish">finned X-Wing</a> somewhere, so start with that if you only want one.</p>
+  <p>In 4,000 hard puzzles made by this site&rsquo;s own generator, seven in ten were solved with the first nine alone. Of the rest, two in five needed a <a href="#finned-fish">finned X-Wing</a> somewhere, so start with that if you only want one.</p>
     </div>
   </div>
   {shell.foot(SEQ, "links")}
@@ -182,15 +186,17 @@ PAGE = shell.head("Master techniques &mdash; Advanced Sudoku Techniques",
     <div>
   <ol class="order">
     <li>Work through the <a href="index.html#order">Advanced order</a> to the end, from singles to the XY-Wing.</li>
+    <li><b>XYZ-Wing.</b> You&rsquo;ve just been looking for XY-Wings. Look again where the hinge has three marks.</li>
     <li><b>Finned X-Wing.</b> You&rsquo;ve already counted the rows and columns. Go back to the ones with three or four spots.</li>
     <li><b>Kite, then empty rectangle.</b> Both come from the list of rows and columns with exactly two spots.</li>
     <li><b>Unique rectangle.</b> Go back over your naked pairs, and follow their lines out of the box.</li>
     <li><b>W-Wing, then XY-chain.</b> Both start from the squares with two marks.</li>
     <li><b>Colouring</b>, starting with the digit that has the most two-spot rows and columns.</li>
     <li><b>AIC.</b> Start from a square with three marks, and expect a chain of five links. Every three-link one already has a name.</li>
+    <li><b>The quads and the jellyfish</b> are only worth a look when something is still nearly empty: a row, column or box with eight or nine empty squares, or a digit that&rsquo;s been placed once at most.</li>
     <li><b>BUG+1</b> has no place in the list, because you don&rsquo;t look for it. You notice it near the end, when every other square is down to two marks.</li>
   </ol>
-  <p>The coach on the <b>Play</b> page names them in the order of the lessons, so it may offer you a unique rectangle before a finned X-Wing. Both are fine. This is the order that&rsquo;s quickest to look in.</p>
+  <p>The coach on the <b>Play</b> page names them in the order of the lessons, so it may offer you a naked quad or a unique rectangle before a finned X-Wing. Both are fine. This is the order that&rsquo;s quickest to look in.</p>
     </div>
     <div>
   <h3 class="top">What comes after these</h3>

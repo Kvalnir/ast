@@ -297,13 +297,15 @@
   /* ---------------- a puzzle with patterns you pick ----------------
      It will need every one of them, and whatever else the walk to the answer
      turns up. The chips are the four advanced patterns and, on the Master tier,
-     its nine. Flipping the switch to Advanced drops any master pattern that was
+     its own, but for two that a search would hardly ever find: one puzzle in 2,800
+     needs a jellyfish and one in 10,000 a hidden quad. Their drills have some. Flipping the switch to Advanced drops any master pattern that was
      pressed rather than keeping it as an invisible demand.
 
      The hidden triple is the one pattern below the four that can be asked for.
      The bank never needs one, so it has no drill; this is where the gallery's
      twelve boards send you when they run out. */
-  const WANT_IDS = () => ['hidden_triple'].concat(ADVANCED, onMaster() ? MASTER : []);
+  const TOO_RARE = ['hidden_quad', 'jellyfish'];
+  const WANT_IDS = () => ['hidden_triple'].concat(ADVANCED, onMaster() ? MASTER.filter(id => !TOO_RARE.includes(id)) : []);
   const want = new Set();
   const makeSay = (msg, kind) => {
     const el = $('kResult');

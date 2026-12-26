@@ -5,8 +5,8 @@ wall above that. It has **two tiers**, switched from the site bar and remembered
 
 - **Advanced** — the nine patterns that break the News+ challenging grid. The site's original
   subject, and the tier to read first.
-- **Master** — nine more for the extreme end of a generator (Good Sudoku's hardest, and the like):
-  unique rectangles, BUG+1, finned fish, kites, empty rectangles, colouring, W-Wings, XY-chains,
+- **Master** — thirteen more for the extreme end of a generator (Good Sudoku's hardest, and the like):
+  naked and hidden quads, XYZ-Wings, jellyfish, unique rectangles, BUG+1, finned fish, kites, empty rectangles, colouring, W-Wings, XY-chains,
   and the alternating inference chain that generates most of the others.
 
 It is also a sudoku to play: a new puzzle whenever you want one, at five difficulties, and one a day.
@@ -57,7 +57,7 @@ Both tiers are finished and in service — nothing here is a sketch or a stub.
 
 - **Advanced.** Nine patterns across five surfaces: the reference, the crib, the gallery, the
   trainer's coach and the check board. `solved 32/32  assertions 2047  fails 0`.
-- **Master.** Nine more across the same five, switched from the site bar.
+- **Master.** Thirteen more across the same five, switched from the site bar. The first nine of them:
   `puzzles 96  states 5739  assertions 231571  solved 96/96  FAILS 0`, run over the bank and over
   the bank's own transposes and relabellings.
 - **Every figure on every page is generated from a verified position**, and every elimination shown
@@ -157,7 +157,7 @@ assets/js/play-draw.js    the drawing of it, and what moves
 assets/js/play-bring.js   a puzzle typed in, pasted, or read from a picture
 assets/js/trainer.js      which button and key does what, and the first thing on the board
 assets/js/check.js      the scratch board: marks in, conditions out
-assets/js/master.js     the master tier's nine detectors, plus its audits
+assets/js/master.js     the master tier's thirteen detectors, plus its audits
 assets/js/signs.js      a sign for each pattern (generated — see tools/signs.py)
 assets/js/tier.js       the Advanced/Master switch, and which page is which
 assets/js/theme.js      System, Light or Dark, set before the first paint
@@ -215,7 +215,7 @@ one on screen.
   word still finds it in another lesson and opens that lesson.
 - **`shell.py` is the frame**: the head, the site bar, the contents, the foot of a view, the picture
   cards. Contents are given once, as a list in each generator, and the reading order, the previous
-  and next links and the strip all come from it. The numbers run 1 to 9 and then 10 to 18.
+  and next links and the strip all come from it. The numbers run 1 to 9 and then 10 to 22.
 - **The contents are a column on a wide screen** and, under 1,000px, a strip below the site bar with
   the lesson's name, an arrow each way and the rest behind a press. The strip's height is `--strip`
   in `site.css`. `--bar` and `--strip` are what every landing offset is computed from. The column has
@@ -233,7 +233,7 @@ nothing else. A new lesson is an entry in `lesson_data.py` as well.
 
 ## How a lesson is written
 
-All nineteen are the same page with different words: `lesson.py` lays one out, `lesson_data.py` and
+All twenty-three are the same page with different words: `lesson.py` lays one out, `lesson_data.py` and
 `master_lesson_data.py` hold what they say, and `board.py` draws the board they say it about.
 
 - **One board, and every sentence is about it.** *Why it works* is told on its squares. Each step of
@@ -260,8 +260,8 @@ All nineteen are the same page with different words: `lesson.py` lays one out, `
   its corners, which crosses nothing.
 - **A tip has to help you find it.** Where to look first, what rules a digit out quickly, which squares
   can lose anything at all. The ones with numbers in them are counted, not remembered: from
-  `census.py` over 9,600 puzzles, and for the master tier over the 1,135 of 4,000 that the first nine
-  could not finish. The line under each title (*Needed in about 1 puzzle in 7*) is from the same counts.
+  `census.py` over 9,600 puzzles, and for the master tier `census-master.js` over 60,000, of which the first
+  nine could not finish 17,142. The two quads and the jellyfish are so rare that theirs are over 240,000. The line under each title (*Needed in about 1 puzzle in 7*) is from the same counts.
 
 ## Installing it as an app
 
@@ -726,7 +726,9 @@ walk that finds them is cached per technique, so the first press on a master tec
 about a second and the rest are free. On the Master tier a drill walks with both tiers'
 detectors. Two master techniques never come up on the bank, because every bank puzzle solves with
 the nine: a unique rectangle is never the cheapest move there, and the AIC search only runs when
-nothing else fires at all. Those two bring six puzzles each of their own, `RARE` in `play-drills.js`.
+nothing else fires at all. Nor do the two quads, the XYZ-Wing and the jellyfish. Those six bring six puzzles each of
+their own, `RARE` in `play-drills.js`, which is `tools/rare.json` over again: `engine.test.js` holds the two together
+and checks that each puzzle still needs what it is kept for. After adding a detector, some won't: a cheaper one gets there first.
 
 **A lesson links to its own drill**: `trainer.html#drill=x-wing`, by the lesson's own anchor. A
 master one switches the tier. The address is cleared once it has been read, so a reload is a reload.
@@ -742,7 +744,8 @@ play, so Cancel costs nothing either. Restart is the one thing that throws your 
 takes it back. In a drill it goes back to where the drill started, not to the start of its puzzle.
 
 **Made to order.** Under *Pick the patterns it needs*, press the patterns the next puzzle must need — the
-four advanced ones and the hidden triple, and on the Master tier its nine as well — and a worker deals
+four advanced ones and the hidden triple, and on the Master tier its own as well, but for the hidden quad and the
+jellyfish, which a search would hardly ever find — and a worker deals
 until one comes up whose walk to the answer used every pattern you pressed. "Needs" means what it
 means in the bank: the technique turned up in the walk, cheapest move first, with the same
 order-dependence — a puzzle that needed an XY-Wing may have had a skyscraper route too. It is *at
@@ -899,7 +902,8 @@ glossary. The reasoning is in *Notes on scope* below.
 with how to read them in the tenth place, and only what a card is for: the figure, what to look for, what to cross
 off, where it goes wrong. It is as tall as the shorter of the two pages (`height:249mm`, the *On paper* section of
 `site.css`) and the rows share out what is left over, so a card that gets longer has about 30px to do it in before
-`layout.test.js` says so. `theme.js` puts the page in its light colours while it prints. Any other view prints as
+`layout.test.js` says so. The Master sheet has thirteen and the key, in seven rows, so there the words run round a smaller
+figure and on beneath it, with no caption, and there is about 5px to spare between the rows. `theme.js` puts the page in its light colours while it prints. Any other view prints as
 itself without the buttons and the bar, and the Play page prints the board.
 
 ## The gallery
@@ -1002,11 +1006,20 @@ several, tap a selected square to take it off, tap anywhere else or press <kbd>E
 
 ## The master tier
 
-**Nine more techniques, and really one idea.** Seven of the nine are the *strong link* — a unit
-where a digit has exactly two homes — in different geometry. The skyscraper on the Advanced tier is
+**Thirteen more techniques, and mostly one idea.** Four are a size up from ones below: a quad is a pair or a triple
+with four squares, a jellyfish an X-Wing with four lines, and an XYZ-Wing an XY-Wing whose hinge has the third digit
+too. Seven of the other nine are the *strong link* — a unit where a digit has exactly two homes — in different geometry. The skyscraper on the Advanced tier is
 already two of them; a kite is two whose near ends share a box, colouring is the whole network at
 once, a W-Wing is one link between two identical pairs, and an AIC is the general form that
-produces the rest. The lesson page leads with that rather than with nine separate facts.
+produces the rest. The lesson page leads with that rather than with thirteen separate facts.
+
+**How rare the four are is said on each page.** An XYZ-Wing is needed in one in five of the puzzles the first nine can't
+finish, a naked quad in one in 180, a jellyfish in one in 800 and a hidden quad in one in 3,000
+(`node tools/census-master.js SEED COUNT` counts them, a thousand puzzles in about 7 seconds). There's a reason. In a row, column or box with
+*n* empty squares a naked quad is the same thing as a hidden one of *n* − 4, so with seven or fewer empty there is always a
+pair or a triple that does the same job, and a hidden quad needs all nine. A jellyfish needs a digit placed once at most,
+as with two a swordfish does it. The lessons say when it isn't worth looking. They're on Master because the
+daily puzzles and every other level are made and named by the Advanced ones alone, so none of those changed.
 
 **The two exceptions reason from the puzzle, not from the grid**, and they are the reason the
 Advanced tier does not have them. The unique rectangle and BUG+1 argue from the puzzle having one
@@ -1018,9 +1031,10 @@ added at all. It cannot catch a candidate you struck by mistake, and the pages s
 
 **One implementation, not two.** The Advanced figures are generated by `tools/engine.py`, a second
 copy of the nine detectors written in Python. That was tolerable for nine shapes and is not for
-nine chains, so the master tier has exactly one implementation — `assets/js/master.js`, the file
+chains, so the master tier has exactly one implementation — `assets/js/master.js`, the file
 the trainer runs — and `tools/harvest-master.js` walks real puzzles with it and writes the
-positions to `tools/master-examples.json`. The Python generators render from that JSON and detect
+positions to `tools/master-examples.json`. The bank never comes near a jellyfish, so those are found in the puzzles
+of `tools/rare.json`. The Python generators render from that JSON and detect
 nothing themselves.
 
 **How the switch works.** `assets/js/tier.js` owns the mapping from page name to file per tier, and
@@ -1068,6 +1082,7 @@ python3 master_build.py       # ../master.html
 python3 master_cheatsheet.py  # ../master-cheatsheet.html
 python3 master_gallery.py     # ../master-gallery.html
 
+node census-master.js 1 1000  # writes nothing: how often each master technique is needed, from a seed
 node check-lessons.js         # after changing any lesson's board: is it what the lesson says it is?
 ```
 
@@ -1274,8 +1289,8 @@ shape of bug a `git log -L` on the wiring block finds and a read-through does no
 
 ### Checking the master detectors
 
-Eighteen detectors is twice as many chances to be confidently wrong, and the master nine include
-four that reason over chains rather than shapes. They are checked the same way and harder: every
+Twenty-two detectors is more than twice as many chances to be confidently wrong, and the master ones include
+four that reason over chains rather than shapes. The first nine of them were checked the same way and harder: every
 banked puzzle is walked with both tiers running, every finding's eliminations and placements are
 asserted against the known solution, and then the whole run is repeated over the bank's own
 symmetries — transposed and relabelled, which is where a row/column bug hides.
@@ -1284,7 +1299,12 @@ symmetries — transposed and relabelled, which is where a row/column bug hides.
 puzzles 96   states 5739   assertions 231571   solved 96/96   FAILS 0
 ```
 
-That run predates the hidden triple joining the Advanced detectors, and every finding listed is
+The four that came later were checked over 4,300 fresh puzzles of `gen.js`, every finding of theirs at every step against the
+answer, and *Check*'s reading of a seventh of them. That turned up one fault, a limit on how many squares a jellyfish may have.
+The Practise figures turned up another: three squares in one line are a naked triple, and the XYZ-Wing's detector called them
+its own. `engine.test.js` now asks of every figure whether it is what it says.
+
+The run above predates the hidden triple joining the Advanced detectors, and every finding listed is
 asserted, so a rerun now counts more. The script was not kept. A reproduction made for that change
 (the bank, its transposes and a relabelling, both tiers) walks 5,740 states and makes 241,630
 assertions with hidden triples and 213,675 without — the same walk, solved 96/96, no failures

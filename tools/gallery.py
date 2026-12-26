@@ -1134,7 +1134,7 @@ def page(sections):
   {shell.bar("gallery", "advanced")}
   <script src="assets/js/tier.js"></script>
 <div class="paper">
-  {shell.rail("Drills", CONTENTS, "", '<p class="tocmore"><a href="master-gallery.html">Master tier: eight more</a></p>')}
+  {shell.rail("Drills", CONTENTS, "", '<p class="tocmore"><a href="master-gallery.html">Master tier: twelve more</a></p>')}
 <main>
 <h1 class="sr-only" id="bar-ready">Practise the nine patterns</h1>
 

@@ -14,6 +14,7 @@
 
 
 import html
+import math
 import re
 
 
@@ -114,7 +115,7 @@ def lines(geo):
     per = beat(len(geo))
     def line(cls, ink, x1, y1, x2, y2):
         out.append('<line class="%s c%d" style="--i:%g"%s x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f"/>'
-                   % (cls, ink, round(k * per, 1), '' if cls == "cross" else ' pathLength="1"', x1, y1, x2, y2))
+                   % (cls, ink, tenth(k * per), '' if cls == "cross" else ' pathLength="1"', x1, y1, x2, y2))
     for k, ((x1, y1, x2, y2, cls), (a, b)) in enumerate(zip(geo, colours(geo))):
         if a == b:
             line(cls, a, x1, y1, x2, y2)
@@ -125,6 +126,12 @@ def lines(geo):
             line(cls, a, x1, y1, mx, my)
             line(cls, b, x2, y2, mx, my)
     return "".join(out)
+
+
+def tenth(x):
+    """To one place, a half going up as Math.round has it: Python's own goes to the even
+       one, and fresh.js has to write the same figure."""
+    return math.floor(x * 10 + .5) / 10
 
 
 def stack(label, across):
@@ -147,7 +154,7 @@ def mini(t, timed=False):
     struck = sorted(tuple(int(x) for x in k.split("-")) for k, (cls, label) in t["cells"].items()
                     if set(cls.split()) & {"x", "xk"} or "<s>" in label)
     start, gap = (6 + len(geo) * beat(len(geo)) + 4) if geo else 6, min(3.0, 18.0 / max(1, len(struck)))
-    due = {rc: round(start + k * gap, 1) for k, rc in enumerate(struck)} if timed else {}
+    due = {rc: tenth(start + k * gap) for k, rc in enumerate(struck)} if timed else {}
     # The longest line of marks, in characters, and how many lines: the stylesheet
     # sizes the type to the two. Four marks or more stand in two lines, since four
     # across came to 6px and six to under 4. A label with two faces, cold and warm, is
@@ -159,10 +166,12 @@ def mini(t, timed=False):
     ringed = lambda cls: bool(set(cls.split()) & {"r", "f"})
     tight = any(long(f) == 3 and ("<s>" in f or ringed(cls)) for cls, s in t["cells"].values() for f in s.split('<span class="warm">'))
     across = 3 if most > 4 else 2 if most == 4 or tight else most
+    # One dot on its tile (Board.small, brief) is no wider than a digit.
+    tiles = lambda f: f.count("<s>") - f.count("<s>&middot;</s>")
     size, tall = 1, 1
     for cls, s in t["cells"].values():
         for f in s.split('<span class="warm">'):
-            size = max(size, min(long(f), across) * (1.3 if ringed(cls) else 1) + .17 * min(across, f.count("<s>")))
+            size = max(size, min(long(f), across) * (1.3 if ringed(cls) else 1) + .17 * min(across, tiles(f)))
             if long(f) > across: tall = 2
     # A label is wrapped: .mini .lab is what lifts it over a line and off its tile.
     lab = lambda s: '<span class="lab">%s</span>' % stack(s, across) if s else ""

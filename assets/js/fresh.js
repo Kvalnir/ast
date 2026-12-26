@@ -52,11 +52,11 @@
   }
 
   /* "2-4-8" to [[2, false], [4, true], [8, true]], moved, and in order again. A
-     hidden pair's answer has the pair first and what goes after it. */
+     hidden pair's or quad's answer has what stays first and what goes after it. */
   const marks = (lab, m, keepFirst) => [...lab.matchAll(/(-?)(\d)/g)].map(x => [m.digit[x[2]], !!x[1]])
     .sort((a, b) => (keepFirst && a[1] - b[1]) || a[0] - b[0]);
 
-  const FISH = ['xwing', 'swordfish', 'finned'];
+  const FISH = ['xwing', 'swordfish', 'jellyfish', 'finned'];
   /* key: which pattern. item: one line of figures.js. m: a swap(), or nothing for
      the position as it was found. */
   function deal(key, item, m) {
@@ -65,7 +65,7 @@
     const was = squares.split(',').map(s => ({ i: +s.slice(0, 2), cls: s[2], faces: s.slice(3).split('|') }));
     const cells = new Map(was.map(({ i, cls, faces }) => [square(m, i), {
       cls: cls === 'k' ? 'xk' : cls,
-      faces: faces.map((f, n) => (f === '.' ? '·' : marks(f, m, key === 'hidden_pair' && n === 1)))
+      faces: faces.map((f, n) => (f === '.' ? '·' : marks(f, m, /^hidden/.test(key) && n === 1)))
     }]));
     /* A fish's line runs from its first spot to its last, and after a swap those
        may be two others. */

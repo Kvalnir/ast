@@ -61,7 +61,7 @@ test('a figure gives nothing away before the answer', async t => {
           if (!i.textContent) return;
           const c = getComputedStyle(i), b = getComputedStyle(i, '::before');
           looks.add([c.color, c.backgroundColor, c.fontWeight, b.backgroundColor, b.boxShadow].join(' '));
-          i.querySelectorAll('s').forEach(s => { if (s.offsetParent) looks.add('s ' + (getComputedStyle(s).color === c.color && see(s).includes(c.backgroundColor))); });
+          i.querySelectorAll('s').forEach(s => { if (s.offsetParent) looks.add('s ' + (getComputedStyle(s).color === c.color && getComputedStyle(s).backgroundColor === 'rgba(0, 0, 0, 0)')); });
           const lab = i.querySelector('.lab'), marks = lab.innerText.replace(/\D/g, '');
           if (marks !== [...marks].sort().join('')) odd.push(marks);
         });

@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v112';  // v112: a puzzle put to one side is never lost for want of room, and other faults a full read turned up
+const VERSION = 'v113';  // v113: four more on Master: naked quad, hidden quad, XYZ-Wing and jellyfish
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

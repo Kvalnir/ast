@@ -134,7 +134,7 @@ only at the end, so a killed run leaves `bank.json` intact.
   colour for `theme-color` and the iOS status-bar style; each page head loads it before the
   stylesheet, after both metas.
 - **On paper**: the *On paper* section of `site.css`. A cheat sheet is one side of A4 or Letter and its rows are counted, so
-  after making a card longer run `layout.test.js`. `theme.js` has it light while it prints.
+  after making a card longer run `layout.test.js`. The Master sheet is full: about 5px between its rows. `theme.js` has it light while it prints.
 - **Motion**: durations, curve and effects are the Motion section at the foot of `site.css`; what
   plays and when is `assets/js/motion.js`. Nothing else holds a duration or a keyframe. Never put
   opacity or a transform on `.sq` (its notes drop under the connector lines). `tier.js` loads right
@@ -147,6 +147,8 @@ only at the end, so a killed run leaves `bank.json` intact.
   picture is `tools/card.js`.
 - **What a master technique is, in short**: `tools/master_data.py`, shared by three pages. Its lesson
   is in `tools/master_lesson_data.py`.
+- **Puzzles that need a rare one**: `tools/rare.json`, repeated as `RARE` in `play-drills.js`; a test holds the two together
+  and checks each still needs it, which a new detector can end. `node tools/census-master.js SEED COUNT` says how rare one is.
 - **A lesson's board**: `tools/examples.json`, `triple-examples.json` and `master-lessons.json`. Every
   figure of it (lesson, overview, cheat sheet) is drawn from there. The lesson states what it says
   about the board as `b.spots`, `b.marks` and so on, and the build stops if that isn't so. After

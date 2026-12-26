@@ -124,11 +124,13 @@ class Board:
         return "".join(out)
 
 
-    def small(self, cap, hot, base=(), alt=(), ring=(), kill=None, near=(), wash=(), geo=(), solo=None, around=()):
+    def small(self, cap, hot, base=(), alt=(), ring=(), kill=None, near=(), wash=(), geo=(), solo=None, around=(), brief=False):
         """The same picture as a mini.py spec, for the cards: the pattern's
            squares and what goes, on an empty grid. One digit's patterns get
            every spot for that digit; the rest get the marks that matter.
-           around: rows, columns or boxes whose other marks are drawn in grey."""
+           around: rows, columns or boxes whose other marks are drawn in grey.
+           brief: what goes from a square of the pattern is one dot, however many
+           they are. A hidden quad's have up to seven marks, and what stays is the point."""
         kill = kill or {}
         used = set(d for ds in hot.values() for d in ds)
         one = list(used)[0] if len(used) == 1 else None
@@ -142,6 +144,7 @@ class Board:
             cls = "r" if i in ring and (one or len(c) < 3) else "a" if i in alt else "b" if i in base else ""
             if cls:
                 if one: lab = str(one)
+                elif brief: lab = "".join(str(d) for d in c if d not in lost) + ("<s>&middot;</s>" if lost else "")
                 elif len(c) <= 4: lab = strike(c)
                 else: lab = "".join(str(d) for d in c if d not in lost) + "<s>&middot;&middot;&middot;</s>"
                 out[key(i)] = (cls, lab)

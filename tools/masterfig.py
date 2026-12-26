@@ -15,26 +15,29 @@
 #   p   a placed digit
 #   d   another spot for the digit, or another cell's marks
 #
-# A figure is drawn one of two ways, and which one depends on how the technique
-# is hunted rather than on what family it is in. The four single-digit ones get
-# the digit's whole map, which is the view the News+ highlight gives you. The
+# A figure is drawn one of three ways, and which one depends on how the technique
+# is hunted rather than on what family it is in. The five single-digit ones get
+# the digit's whole map, which is the view the News+ highlight gives you. A quad
+# gets the whole of the row, column or box it is in, as a pair does in gallery.py. The
 # rest get only the squares the argument runs through, because a chain is an
 # argument about those squares and painting the other sixty around it is noise.
 
 from mini import seg
 
-SOLO = {"finned", "kite", "empty_rect", "colouring"}
+SOLO = {"jellyfish", "finned", "kite", "empty_rect", "colouring"}
 MAXLAB = 4
+# In a hidden quad's, any square may hold one of the four, so none can be a dot.
+QUAD = {"naked_quad": 4, "hidden_quad": 6}
 
 
 def key(i):
     return "%d-%d" % (i // 9 + 1, i % 9 + 1)
 
 
-def marks(cs, kill=()):
+def marks(cs, kill=(), fit=MAXLAB):
     """A cell's marks, with the dying ones struck. None if it will not fit."""
     ds = [int(x) for x in cs]
-    if len(ds) > MAXLAB:
+    if len(ds) > fit:
         return None
     return "".join(("<s>%d</s>" % d) if d in kill else str(d) for d in ds)
 
@@ -102,7 +105,38 @@ def cell_figure(inst, ok):
     return cells
 
 
+def unit_figure(inst, ok):
+    """Every empty square of the quad's row, column or box, with its marks."""
+    g, c, fit, four = inst["g"], inst["c"], QUAD[inst["id"]], set(inst["digits"])
+    dead = {}
+    for i, d in inst["elims"]: dead.setdefault(i, set()).add(d)
+    cells = {}
+    for i in inst["unit"]:
+        if g[i] != "0":
+            cells[key(i)] = ("p", g[i])
+            continue
+        cold = marks(c[i], fit=fit) or "·"
+        cls, lab = "b" if i in inst["cells"] else "d", cold
+        if ok and i in dead:
+            if inst["id"] == "hidden_quad":     # what stays comes first, once it is out
+                lab = dual(cold, "".join(x for x in c[i] if int(x) in four) + "".join("<s>%s</s>" % x for x in c[i] if int(x) not in four))
+            else:
+                cls, lab = "xk", marks(c[i], dead[i]) or dual("·", "".join("<s>%d</s>" % d for d in sorted(dead[i])))
+        cells[key(i)] = (cls, lab)
+    if not ok: cells[key(inst["bad"])] = ("f", cells[key(inst["bad"])][1])
+    return cells
+
+
+def unit_of(inst):
+    """("row", 5) and so on, as mini.py tints it, for the nine squares of a unit."""
+    a, z = inst["unit"][0], inst["unit"][8]
+    if z - a == 8: return ("row", a // 9 + 1)
+    if z - a == 72: return ("col", a % 9 + 1)
+    return ("box", a // 27 * 3 + a % 9 // 3)
+
+
 def tint_of(inst):
+    if inst["id"] in QUAD: return unit_of(inst)
     if inst["id"] != "empty_rect":
         return None
     boxes = {}
@@ -114,6 +148,7 @@ def tint_of(inst):
 
 
 def geometry(inst):
+    if inst["id"] in QUAD: return []
     return [seg(key(a), key(b), style) for a, b, style in (inst.get("lines") or [])
             if a != b]
 
@@ -124,12 +159,17 @@ def cold_cap(inst):
         return "the %ds" % (inst["soloDigit"] or inst["digits"][0])
     if i == "unique_rect":
         return "four corners"
+    if i in QUAD:
+        kind, n = unit_of(inst)
+        return "the marks in %s" % ("box %d" % (n + 1) if kind == "box" else "%s %d" % ("column" if kind == "col" else kind, n))
     return ("%d squares, their marks and links" if i == "aic" else "%d squares and their marks") % len(set(inst["cells"]) | {i for i, _ in inst["elims"]} | set(inst.get("would") or []))
 
 
 def figure(inst, ok=True):
     if inst["id"] in SOLO:
         cells = solo_cells(inst, ok)
+    elif inst["id"] in QUAD:
+        cells = unit_figure(inst, ok)
     else:
         cells = cell_figure(inst, ok)
     return dict(cap=cold_cap(inst), cells=cells, tint=tint_of(inst), geo=geometry(inst))

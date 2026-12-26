@@ -196,6 +196,12 @@ SIGNS = {
     # Stood on its base, as towers are.
     "skyscraper": far(2, 2, [50, 54, 10, 24], "50-10 54-24 50-54", goes=[21]),
     "xy_wing": far(1, 2, [4, 0, 25], "4-0 4-25", goes=[21]),
+    # The four that are a size up. A quad is a corner of one box, so it is told from the
+    # triple by its four squares; the jellyfish has a line more than the swordfish.
+    "naked_quad": near("(1345) (58) (578) (1359) (15) 2 (1679) (17) (146)", [1, 2, 11, 21], "1578"),
+    "hidden_quad": near("(589) 7 (568) (368) (1248) (1268) (689) (1478) (1678)", [11, 12, 21, 22], "1247"),
+    "xyz_wing": far(1, 2, [23, 14, 20], "23-14 23-20", goes=[24, 25]),
+    "jellyfish": far(2, 2, [0, 1, 13, 14, 30, 34, 51, 53], "0-1 13-14 30-34 51-53", goes=[21]),
     "unique_rect": far(1, 2, [1, 4, 21, 24], "1-4 21-24 1-21 4-24", odd=[21]),
     "bug": near("(89) (289) (67) 3 (67) 4 1 (28) 5", [1], "289"),
     "finned": far(2, 2, [11, 13, 41, 43, 45], "11-13 41-43", odd=[45], goes=[53]),
@@ -303,7 +309,7 @@ def key(page_id):
 
 
 # The ones that are one row of boxes, and so half as tall as the rest.
-LOW = {"pointing", "claiming", "xy_wing", "unique_rect"}
+LOW = {"pointing", "claiming", "xy_wing", "xyz_wing", "unique_rect"}
 
 
 def sign(page_id, cls=""):

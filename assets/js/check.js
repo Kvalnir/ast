@@ -62,6 +62,10 @@
   /* What to mark before you press, for the tier above. Longer, because most of
      these are two things joined — a pattern and the link that arms it. */
   const MASTER_TECHS = [
+    ['naked_quad', 'the four squares'],
+    ['hidden_quad', 'the four squares, with every mark they have'],
+    ['xyz_wing', 'the square with three marks and the two with two'],
+    ['jellyfish', 'every spot in the four lines'],
     ['unique_rect', 'all four corners of the rectangle'],
     ['bug', 'nothing — this one needs the whole board'],
     ['finned', 'the four corners and every fin'],

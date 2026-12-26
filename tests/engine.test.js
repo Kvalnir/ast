@@ -8,6 +8,8 @@ const ROOT = path.join(__dirname, '..');
 globalThis.window = globalThis;
 ['core', 'techniques', 'master', 'bank', 'import', 'gen', 'game', 'replay', 'keep'].forEach(f => require(path.join(ROOT, 'assets/js', f + '.js')));
 const C = SudokuCore, T = SudokuTech, M = SudokuMaster, Ke = SudokuKeep, BANK = SUDOKU_BANK;
+/* Puzzles the first nine can't finish, by what each needs. */
+const NEEDY = require(path.join(ROOT, 'tools/rare.json'));
 
 test('every puzzle in the bank is solved by the coach, and nothing it says is wrong', () => {
   let solved = 0, checked = 0;
@@ -32,24 +34,41 @@ test('every puzzle in the bank is solved by the coach, and nothing it says is wr
   assert.ok(checked >= 2047, 'only ' + checked + ' things checked');
 });
 
+test('the puzzles kept for a drill need what they are kept for', () => {
+  const page = require('fs').readFileSync(path.join(ROOT, 'assets/js/play-drills.js'), 'utf8').match(/const RARE = (\{[\s\S]*?\n {2}\});/)[1];
+  assert.deepEqual(new Function('return ' + page)(), NEEDY);
+  for (const id in NEEDY) for (const p of NEEDY[id]) {
+    const start = C.parse(p);
+    assert.equal(C.solve(start, 2).length, 1, p);
+    const walk = SudokuImport.walk(start, null, 0, M);
+    assert.equal(walk.filled, 81, id + ' ' + p);
+    assert.ok(walk.played.some(x => x[0] === id), id + ' isn’t needed in ' + p);
+  }
+});
+
 test('the lessons’ boards are what the lessons say', () => {
   execFileSync('node', [path.join(ROOT, 'tools/check-lessons.js')], { stdio: 'pipe' });
 });
 
 /* The check board's end of it, both ways about: a pattern the coach finds is never
    refused, and a yes never strikes a digit that is right. Puzzles with nothing left
-   to take out are where the harder patterns are, so these are made on the spot. */
+   to take out are where the harder patterns are, so these are made on the spot. The
+   quads and the jellyfish are rarer than that, so each brings one that needs it. */
 test('Check agrees with the coach about every pattern it finds', () => {
   let seed = 11;
   const any = n => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return Math.floor(seed / 4294967296 * n); };
   const mixed = list => { for (let i = list.length - 1; i > 0; i--) { const j = any(i + 1); [list[i], list[j]] = [list[j], list[i]]; } return list; };
   const met = {};
-  for (let n = 0; n < 40; n++) {
+  const made = () => {
     const start = new Array(81).fill(0);
     [0, 4, 8].forEach(b => { const v = mixed([1, 2, 3, 4, 5, 6, 7, 8, 9]); C.BOXES[b].forEach((i, k) => { start[i] = v[k]; }); });
-    const [answer] = C.solve(start, 1), grid = answer.slice();
+    const grid = C.solve(start, 1)[0].slice();
     mixed([...grid.keys()]).forEach(i => { const d = grid[i]; grid[i] = 0; if (C.solve(grid, 2).length > 1) grid[i] = d; });
-    const notes = C.baseCandidates(grid);
+    return grid;
+  };
+  for (let n = 0; n < 43; n++) {
+    const grid = n < 40 ? made() : C.parse(NEEDY[['naked_quad', 'hidden_quad', 'jellyfish'][n - 40]][0]);
+    const [answer] = C.solve(grid, 1), notes = C.baseCandidates(grid);
     for (let step = 0; step < 200; step++) {
       const easy = T.findAll(grid, notes).findings, hard = M.findAll(grid, notes, { base: easy }).findings;
       const [f] = easy.concat(hard);
@@ -101,6 +120,18 @@ test('Check tries every reading before it says no, and counts a pattern’s own 
   const about = Object.fromEntries([14, 16, 17, 18, 19, 21, 22, 23, 31, 32, 33].map(k => [k, '89']));
   const wing = ask('xy_wing', { ...about, 11: '12', 12: '23', 13: '13', 15: '19' }, ['11', '12', '13']);
   assert.deepEqual([wing.verdict, wing.kills.map(k => k.digit)], ['yes', [1]]);
+  /* Four squares: five digits between them, and then four with the row's others known and not. */
+  assert.equal(ask('naked_quad', { 11: '12', 12: '23', 13: '34', 14: '45' }).verdict, 'no');
+  const quad = ask('naked_quad', { 11: '12', 12: '23', 13: '34', 14: '14', 15: '29' }, ['11', '12', '13', '14']);
+  assert.deepEqual([quad.verdict, quad.kills.map(k => k.digit)], ['yes', [2]]);
+  const row = Object.fromEntries([15, 16, 17, 18, 19].map(k => [k, '56789'])), four = { 11: '127', 12: '23', 13: '349', 14: '14' };
+  const deep = ask('hidden_quad', { ...row, ...four }, ['11', '12', '13', '14']);
+  assert.deepEqual([deep.verdict, deep.kills.map(k => k.digit)], ['yes', [7, 9]]);
+  assert.equal(ask('hidden_quad', { ...row, ...four, 19: '49' }, ['11', '12', '13', '14']).verdict, 'no');
+  /* What sees both wings keeps the digit unless it sees the hinge as well. */
+  const bent = ask('xyz_wing', { 15: '123', 24: '13', 19: '23', 14: '37', 16: '39', 27: '35' }, ['15', '24', '19']);
+  assert.deepEqual([bent.verdict, bent.kills.map(k => k.cell)], ['yes', [3, 5]]);
+  assert.equal(ask('xyz_wing', { 15: '123', 24: '13', 19: '25' }).verdict, 'no');
   /* One mark in it is a digit to write in, not half of a pair. */
   assert.equal(ask('naked_pair', { 11: '1', 12: '12' }).verdict, 'no');
 });
@@ -175,7 +206,7 @@ test('a fresh figure is drawn as the ones on the page are', () => {
       shown.forEach(m => { assert.ok(all.includes([m[1], unescape(m[2]), m[3], F.said(unescape(m[4]), F.SAME)].join('\n')), id + ': ' + m[4]); seen++; });
     }
   }
-  assert.equal(seen, 17 * 9);
+  assert.equal(seen, 21 * 9);
 });
 
 /* The coach's own detectors, on what fresh.js makes. A figure of one digit shows
@@ -185,7 +216,7 @@ test('a fresh figure is still what it says it is', () => {
   const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
   const one = f => f.elims.map(e => e.cell + ':' + e.digit).sort().join();
   const FIND = {
-    finned: M.finnedFish, kite: M.kite, empty_rect: M.emptyRect, colouring: M.colouring
+    jellyfish: M.jellyfish, finned: M.finnedFish, kite: M.kite, empty_rect: M.emptyRect, colouring: M.colouring
   };
   const sets = (fig, i) => fig.cells.get(i).faces[0].map(x => x[0]);
   let asked = 0;
@@ -207,6 +238,23 @@ test('a fresh figure is still what it says it is', () => {
         .filter(([p, a, b]) => new Set([].concat(S(p), S(a), S(b))).size === 3 && new Set([S(p), S(a), S(b)].map(String)).size === 3);
       const pairs = two.flatMap(a => two.filter(b => a < b && String(S(a)) === String(S(b))));
       assert.equal((key === 'xy_wing' ? wings : pairs).length > 0, ok, say);
+      asked++;
+    } else if (/quad/.test(key)) {
+      /* The whole of the row, column or box is there, so the same can be asked of it. A square of
+         too many marks to print is a dot in a naked quad's, and never part of one. */
+      const open = shown.filter(([, c]) => c.cls !== 'p').map(([i]) => i), full = i => fig.cells.get(i).faces[0] === '·';
+      const fours = list => list.flatMap((a, w) => list.slice(w + 1).flatMap((b, x) => list.slice(w + x + 2).flatMap((c, y) => list.slice(w + x + y + 3).map(d => [a, b, c, d]))));
+      const some = key === 'naked_quad'
+        ? fours(open.filter(i => !full(i))).some(q => new Set(q.flatMap(i => sets(fig, i))).size === 4)
+        : fours([1, 2, 3, 4, 5, 6, 7, 8, 9].filter(d => open.some(i => sets(fig, i).includes(d)))).some(q => open.filter(i => sets(fig, i).some(d => q.includes(d))).length === 4);
+      assert.equal(shown.length, 9, say);
+      assert.equal(some, ok, say);
+      asked++;
+    } else if (key === 'xyz_wing') {
+      const S = i => sets(fig, i), of = n => shown.filter(([, c]) => c.cls !== 'p' && c.faces[0].length === n).map(([i]) => i);
+      const wings = of(3).flatMap(h => of(2).flatMap(a => of(2).filter(b => a < b && [a, b].every(w => C.PEERS[h].has(w) && S(w).every(d => S(h).includes(d))) && String(S(a)) !== String(S(b))).map(b => [h, a, b])))
+        .filter(([h, a, b]) => { const z = S(a).find(d => S(b).includes(d)); return shown.some(([i]) => i !== h && i !== a && i !== b && [h, a, b].every(w => C.PEERS[i].has(w)) && S(i).includes(z)); });
+      assert.equal(wings.length > 0, ok, say);
       asked++;
     }
   }

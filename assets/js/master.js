@@ -1,12 +1,17 @@
 /* master.js — the tier above the nine.
  *
- * Nine more techniques, in the same finding shape techniques.js uses, so the
+ * Thirteen more techniques, in the same finding shape techniques.js uses, so the
  * trainer's coach, the inspector and the check page can read them without
  * knowing which tier a move came from. Loaded on every page; only consulted
  * when the tier switch says Master (see tier.js).
  *
- * What they have in common, and why they are worth learning as a set: seven of
- * the nine are one idea — the STRONG LINK, a unit where a digit has exactly two
+ * Four are the next size up of ones below: a quad is a pair or a triple with four
+ * squares, a jellyfish an X-Wing with four lines, and an XYZ-Wing an XY-Wing
+ * whose hinge has the third digit too. The first three are techniques.js's own
+ * detectors, asked for four.
+ *
+ * What the other nine have in common, and why they are worth learning as a set:
+ * seven of them are one idea — the STRONG LINK, a unit where a digit has exactly two
  * homes, so one of them is true. The skyscraper on the Advanced tier is already
  * two strong links sharing an end. A kite is two strong links whose near ends
  * share a box; colouring is the whole network of them at once; a W-Wing is one
@@ -33,20 +38,27 @@
   const { ROWS, COLS, BOXES, UNITS, PEERS, rowOf, colOf, boxOf, cellName, unitName } = C;
 
   const NAME = {
+    naked_quad: 'Naked quad', hidden_quad: 'Hidden quad', xyz_wing: 'XYZ-Wing', jellyfish: 'Jellyfish',
     unique_rect: 'Unique rectangle', bug: 'BUG+1', finned: 'Finned X-Wing',
     kite: '2-string kite', empty_rect: 'Empty rectangle', colouring: 'Simple colouring',
     w_wing: 'W-Wing', xy_chain: 'XY-chain', aic: 'AIC'
   };
   /* Rank continues techniques.js's scale, where 1 is a naked single and 10 the
-     XY-Wing. Order is by what a move costs you to find, not by how clever it
-     is: the two uniqueness moves are nearly free to spot, and the chain that
-     could have found anything is last. */
+     XY-Wing. The four that are a size up from one of those come straight after them,
+     being the same search carried one further. After that the order is by what a move
+     costs you to find, not by how clever it is: the two uniqueness moves are nearly
+     free to spot, and the chain that could have found anything is last. */
   const RANK = {
-    unique_rect: 11, bug: 12, finned: 13, kite: 14, empty_rect: 15,
-    colouring: 16, w_wing: 17, xy_chain: 18, aic: 19
+    naked_quad: 11, hidden_quad: 12, xyz_wing: 13, jellyfish: 14,
+    unique_rect: 15, bug: 16, finned: 17, kite: 18, empty_rect: 19,
+    colouring: 20, w_wing: 21, xy_chain: 22, aic: 23
   };
   const IDS = Object.keys(RANK);
   const EXPLAIN = {
+    naked_quad: 'Four squares in a unit holding only four candidates between them, though no square needs all four. Those four digits are used up, so the rest of the unit loses them.',
+    hidden_quad: 'Four digits in a unit that can only go in the same four squares, though no square needs all four. Those squares must hold the four digits, so their other candidates go.',
+    xyz_wing: 'A hinge square of X/Y/Z that sees one wing of X/Z and another of Y/Z. One of the three must be Z, so any square that sees all three loses Z.',
+    jellyfish: 'A swordfish with four lines: four rows where a digit fits only in the same four columns, two to four spots each (or the same with rows and columns swapped). The rows use up all four, so the rest of those columns lose the digit.',
     unique_rect: 'Four squares on the corners of a rectangle in two boxes, three of them holding just the same two candidates. If the fourth held only those two as well, the puzzle would have two solutions, so it loses them.',
     bug: 'Every unsolved square is down to two candidates except one, which has three. Of those three, the one that appears three times in that square’s row, column or box is the answer: without it, the puzzle would have more than one solution.',
     finned: 'An X-Wing with one or two extra spots in one of its lines, all inside one box. Its eliminations still hold, but only inside that box.',
@@ -59,6 +71,7 @@
   };
   /* Anchors on master.html, for the coach's "read the full technique" link. */
   const LESSON = {
+    naked_quad: 'naked-quad', hidden_quad: 'hidden-quad', xyz_wing: 'xyz-wing', jellyfish: 'jellyfish',
     unique_rect: 'unique-rectangle', bug: 'bug', finned: 'finned-fish', kite: 'kite',
     empty_rect: 'empty-rectangle', colouring: 'colouring', w_wing: 'w-wing',
     xy_chain: 'xy-chain', aic: 'aic'
@@ -77,7 +90,7 @@
   }
 
   /* A strong link: a unit where the digit has exactly two homes, so one of them
-     is true. Seven of the nine below are built out of these, which is why this
+     is true. Seven of the techniques below are built out of these, which is why this
      is the first function in the file rather than a helper buried in one. */
   function strongLinks(g, cand, d) {
     const out = [], seen = new Set();
@@ -93,6 +106,51 @@
   }
 
   const seg = (a, b, style) => [a, b, style || 'lead'];
+
+  /* ---------------- a size up ----------------
+     The finder is the one that looks for two and for three. In a unit of eight empty
+     squares each quad is the other seen from the far side, and in one of seven or
+     fewer the nine have it already as a pair or a triple; the same goes for a
+     jellyfish and the lines its digit has left. So all three are rare as the next
+     move, and any of them that is there is worth having. */
+  const T = root.SudokuTech;
+  const ranked = found => found.map(f => Object.assign(f, { rank: RANK[f.id] }));
+  const nakedQuad = (g, cand) => ranked(T.nakedSubset(g, cand, 4));
+  const hiddenQuad = (g, cand) => ranked(T.hiddenSubset(g, cand, 4));
+  const jellyfish = (g, cand) => ranked(T.fish(g, cand, 4));
+  const SIZED = ['naked_quad', 'jellyfish'];
+
+  /* The XY-Wing with the third digit in the hinge as well. The hinge can be the Z
+     itself, so it isn't enough to see both wings: a square has to see all three. */
+  function xyzWing(g, cand) {
+    const out = [];
+    for (let p = 0; p < 81; p++) {
+      if (g[p] || cand[p].size !== 3) continue;
+      const wings = [...PEERS[p]].filter(i => !g[i] && cand[i].size === 2 && [...cand[i]].every(d => cand[p].has(d)))
+        .sort((a, b) => a - b);
+      wings.forEach((a, k) => wings.slice(k + 1).forEach(b => {
+        const both = [...cand[a]].filter(d => cand[b].has(d));
+        if (both.length !== 1) return;          // the same two marks: a naked pair, or nothing
+        if (sees(a, b)) return;                 // all three in one line or box: a naked triple, which takes out more
+        const Z = both[0], X = [...cand[a]].find(d => d !== Z), Y = [...cand[b]].find(d => d !== Z);
+        const elims = [];
+        for (let i = 0; i < 81; i++) {
+          if (!g[i] && cand[i].has(Z) && i !== p && i !== a && i !== b && sees(i, p) && sees(i, a) && sees(i, b)) elims.push({ cell: i, digit: Z });
+        }
+        if (!elims.length) return;
+        out.push({
+          id: 'xyz_wing', name: NAME.xyz_wing, family: 'Chain', rank: RANK.xyz_wing,
+          digits: [Z], cells: [p, a, b], pivot: p, wings: [a, b], elims,
+          units: [], lines: [seg(p, a), seg(p, b)], region: 'hinge ' + cellName(p),
+          why: 'Hinge ' + cellName(p) + ' is ' + [...cand[p]].sort().join('/') + ' and sees ' + cellName(a) + ' (' + [...cand[a]].sort().join('/') +
+               ') and ' + cellName(b) + ' (' + [...cand[b]].sort().join('/') + '). If the hinge is ' + X + ', ' + cellName(a) + ' is ' + Z +
+               '; if it’s ' + Y + ', ' + cellName(b) + ' is ' + Z + '; and if it’s neither, it’s ' + Z + ' itself. So one of the three is ' +
+               Z + ', and no square that sees all three can be.'
+        });
+      }));
+    }
+    return out;
+  }
 
   /* ---------------- uniqueness ----------------
      Both of these reason from the puzzle having exactly one answer rather than
@@ -700,7 +758,8 @@
      puzzle having one solution, which no board can show; and everything else
      comes back with its links listed as counts you still owe. */
 
-  const audit = (notes, id, sel, grid) => C.bestReading(choose => reading(notes, id, sel, grid, choose));
+  const audit = (notes, id, sel, grid) => SIZED.includes(id) ? T.audit(notes, id, sel, grid, NAME[id])
+    : C.bestReading(choose => reading(notes, id, sel, grid, choose));
   function reading(notes, id, sel, grid, choose) {
     const marked = [];
     for (let i = 0; i < 81; i++) if (notes[i] && notes[i].size) marked.push(i);
@@ -803,6 +862,82 @@
       '. Mark ' + plural(R.unmarked.length, 'it', 'them') + ', or leave ' +
       plural(R.unmarked.length, 'it', 'them') + ' out of the selection.');
     if (!cells.length) return none('Nothing to check yet.', 'Write some pencil marks in first.');
+
+    /* ---- hidden quad: four digits with nowhere else to go. Four squares are never in
+       a line and a box both, so there is one unit to ask about ---- */
+    if (id === 'hidden_quad') {
+      if (cells.length !== 4) { bad('A hidden quad is four squares, and you’ve marked ' + cells.length + '.'); return done(); }
+      ok('Four squares.');
+      const u = UNITS.find(x => cells.every(i => x.includes(i)));
+      if (!u) { bad(andList(cells) + ' don’t share a row, column or box.'); return done(); }
+      ok('They share ' + unitName(u) + '.');
+      const held = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(d => cells.some(i => notes[i].has(d)));
+      const free = held.filter(d => !witness(u, d, cells).length), gone = held.filter(d => !free.includes(d));
+      if (free.length < 4) {
+        bad((held.length < 4 ? 'They hold only ' + held.join('/') + ' between them, and'
+          : gone.map(d => 'the ' + d + ' also fits ' + andList(witness(u, d, cells))).join(', ') + ', and') +
+          ' a hidden quad needs four digits that fit nowhere else in ' + unitName(u) + '.');
+        return done();
+      }
+      const four = choose(() => {
+        const out = [];
+        for (let m = 0; m < 1 << free.length; m++) {
+          const ds = free.filter((d, k) => m >> k & 1);
+          if (ds.length === 4 && cells.every(i => ds.some(d => notes[i].has(d)))) out.push(ds);
+        }
+        return out;
+      });
+      if (!four) { bad('There’s no four digits here that all four squares have a share of, so one of the squares isn’t part of it.'); return done(); }
+      R.digits = four;
+      R.units = [u];
+      const said = four.slice(0, 3).join(', ') + ' and ' + four[3];
+      ok('Between them they can take ' + said + '.');
+      const unknown = u.filter(i => four.some(d => blanks(u, cells, d).includes(i)));
+      if (unknown.length) assume(said + ' must have nowhere else to go in ' + unitName(u) + '. ' + unknown.length + ' of its squares ' +
+        plural(unknown.length, 'is', 'are') + ' blank here, and checking ' + plural(unknown.length, 'it', 'them') + ' is the whole move.' +
+        (free.length > 4 ? ' More than one set of four still fits what you’ve typed, and at most one will be left.' : ''));
+      else ok(said + ' have nowhere else to go in ' + unitName(u) + ', and what you typed shows it.');
+      cells.forEach(i => notes[i].forEach(d => { if (!four.includes(d)) R.kills.push({ cell: i, digit: d }); }));
+      R.zoneText = R.kills.length ? 'Every other mark in ' + andList(cells) + ' goes.'
+        : 'Those four squares already hold nothing but ' + four.join('/') + ', so there’s nothing to delete. ' +
+          'What you have is a naked quad, which tells you the same thing.';
+      return done();
+    }
+
+    /* ---- XYZ-Wing ---- */
+    if (id === 'xyz_wing') {
+      if (cells.length !== 3) { bad('An XYZ-Wing is three squares, and you’ve marked ' + cells.length + '.'); return done(); }
+      const three = cells.filter(i => notes[i].size === 3), two = cells.filter(i => notes[i].size === 2);
+      if (three.length !== 1 || two.length !== 2) {
+        bad(two.length === 3 ? 'All three have two marks, so if it’s anything it’s an XY-Wing.'
+          : 'They have ' + cells.map(i => notes[i].size).join(', ') + ' marks. The hinge needs exactly three and each wing exactly two.');
+        return done();
+      }
+      const hinge = three[0], H = of(hinge), [A, B] = two.map(of);
+      ok('One square with three marks and two with two.');
+      const blind = two.filter(i => !sees(i, hinge));
+      if (blind.length) { bad('The hinge, ' + cellName(hinge) + ', doesn’t see ' + andList(blind) + ', and it has to see both wings.'); return done(); }
+      ok(cellName(hinge) + ' (' + H.join('/') + ') sees both ' + andList(two) + '.');
+      const odd = two.filter(i => of(i).some(d => !H.includes(d)));
+      if (odd.length) { bad(andList(odd) + ' ' + plural(odd.length, 'has', 'have') + ' a mark the hinge doesn’t, so the hinge could be ' +
+        'something that settles neither wing.'); return done(); }
+      const both = A.filter(d => B.includes(d));
+      if (both.length !== 1) { bad('The wings are both ' + A.join('/') + '. They need to share exactly one digit.'); return done(); }
+      const Z = both[0];
+      ok('The wings are ' + A.join('/') + ' and ' + B.join('/') + ', so whatever the hinge turns out to be, one of the three is the ' + Z + '.');
+      R.digits = [Z];
+      R.pivot = hinge;
+      R.wings = two;
+      R.lines = two.map(w => [hinge, w, 'lead']);
+      const all = [...PEERS[hinge]].filter(i => two.every(w => sees(i, w)));
+      land(all, Z, cells);
+      R.zoneText = 'Every square that sees all three loses the ' + Z + ': ' + all.length + ' ' + plural(all.length, 'square', 'squares') + ' in all.';
+      R.note = sees(two[0], two[1])
+        ? 'The wings see each other too, so this is also a naked triple, and that takes out more.'
+        : 'There’s nothing else to check: the three squares are the whole argument. A square that sees only the two wings ' +
+          'is safe, because the hinge might be the ' + Z + '.';
+      return done();
+    }
 
     /* ---- unique rectangle: everything it claims is in the four corners ---- */
     if (id === 'unique_rect') {
@@ -1304,13 +1439,13 @@
      exists on a board where a naked single also exists is not information, it
      is noise, and finding it costs more than every other detector combined. */
   function findAll(grid, notes, opts) {
-    const T = root.SudokuTech;
     const cand = T.effective(grid, notes);
     /* On a board with several wrong digits the count can take minutes, and a
        count that was not finished is not a yes. */
     const effort = { left: 200000 };
     const safe = C.solve(grid, 2, effort).length === 1 && effort.left > 0;
     let all = [].concat(
+      nakedQuad(grid, cand), hiddenQuad(grid, cand), xyzWing(grid, cand), jellyfish(grid, cand),
       uniqueRect(grid, cand, safe), bugPlusOne(grid, cand, safe),
       finnedFish(grid, cand), kite(grid, cand), emptyRect(grid, cand),
       colouring(grid, cand), wWing(grid, cand), xyChain(grid, cand)
@@ -1330,7 +1465,7 @@
 
   root.SudokuMaster = {
     findAll, audit, NAME, EXPLAIN, LESSON, RANK, IDS,
-    strongLinks, uniqueRect, bugPlusOne, finnedFish, kite, emptyRect, colouring,
+    nakedQuad, hiddenQuad, xyzWing, jellyfish, strongLinks, uniqueRect, bugPlusOne, finnedFish, kite, emptyRect, colouring,
     wWing, xyChain, aic
   };
 })(typeof window !== 'undefined' ? window : globalThis);

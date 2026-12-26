@@ -30,11 +30,14 @@ SKIP = {"bug"}
 # which kind of link, is the question there, and the marks alone can't say.
 DRAWN = {"aic"}
 SHOWN = [k for k in ORDER if TECH[k]["key"] not in SKIP]
+MANY = {12: "twelve"}[len(SHOWN)]
 
 
 # The coach's sentences were harvested with the positions, and the coach says
 # "unit" and "candidate". The lessons don't, so neither does this page.
 PLAIN = [
+    ("the rest of the unit loses them", "the other squares there lose them"),
+    ("every other candidate there goes", "every other mark in them goes"),
     ("its other candidates go", "its other marks go"),
     ("one of its other candidates", "one of its other marks"),
     ("has two candidates except", "has two marks except"),
@@ -46,6 +49,8 @@ PLAIN = [
 
 def plainly(s):
     for a, b in PLAIN: s = s.replace(a, b)
+    # "an 8" would be "an 3" once fresh.js has swapped the digits.
+    s = re.sub(r"needs an? \d and", "needs one and", s)
     odd = re.search(r"\b(units?|candidates?|cells?)\b", s)
     if odd: raise SystemExit("master_gallery: %r still says %r; add it to PLAIN" % (s, odd.group()))
     return s
@@ -60,6 +65,8 @@ def answer(inst, ok):
         last = (inst["why"] or "").rstrip().split(". ")[-1]
         if kills and all(cellname(i) in last and ("the %d" % d) in last for i, d in inst["elims"]):
             kills = ""
+        # Up to a dozen marks go in a hidden quad, and it has just said which: all the others.
+        if inst["id"] == "hidden_quad": kills = ""
         warm = '<b>Yes.</b> ' + (inst["why"] or "") + ((' <b>' + kills + '</b>') if kills else '')
     else:
         miss = inst["miss"] or "it fails one of the conditions."
@@ -80,7 +87,8 @@ def spot_html(inst, ok):
 
 # What the Practise page asks of a fresh figure. The near misses for the last two
 # are correct chains that remove nothing.
-ASK = {"unique_rect": "Is this a unique rectangle?", "finned": "Is there a finned X-Wing?", "kite": "Is there a 2-string kite?",
+ASK = {"naked_quad": "Is there a naked quad?", "hidden_quad": "Is there a hidden quad?",
+       "xyz_wing": "Does an XYZ-Wing remove anything?", "jellyfish": "Is there a jellyfish?", "unique_rect": "Is this a unique rectangle?", "finned": "Is there a finned X-Wing?", "kite": "Is there a 2-string kite?",
        "empty_rect": "Is there an empty rectangle?", "colouring": "Does colouring remove anything?",
        "w_wing": "Is this a W-Wing?", "xy_chain": "Is this an XY-chain?", "aic": "Does this chain remove anything?"}
 
@@ -91,7 +99,7 @@ for k in ORDER:
     t = TECH[k]
     if not FAMILIES or FAMILIES[-1][0] != t["family"]: FAMILIES.append((t["family"], []))
     FAMILIES[-1][1].append((t["id"], t["title"]))
-CONTENTS = [(None, [("overview", "Overview"), ("mixed", "All eight, mixed")])] + FAMILIES
+CONTENTS = [(None, [("overview", "Overview"), ("mixed", "All %s, mixed" % MANY)])] + FAMILIES
 SEQ = shell.order(CONTENTS)
 
 
@@ -143,7 +151,7 @@ BUG_SECTION = """
 
 def build(seed=20260909, positives=6, misses=3):
     rng = random.Random(seed)
-    sections, report, stock = [shell.mixed("Eight patterns, one at a time", "eight", SEQ, "master")], [], []
+    sections, report, stock = [shell.mixed("%s patterns, one at a time" % MANY.capitalize(), MANY, SEQ, "master")], [], []
     for k in ORDER:
         t = TECH[k]
         if t["key"] in SKIP:
@@ -168,7 +176,7 @@ def build(seed=20260909, positives=6, misses=3):
 
 LEGEND = shell.legend([
     ("b", "Amber squares are the pattern you were asked about"),
-    ("p", "Ringed squares are its ends, fins and links"),
+    ("p", "Ringed squares are its wings, ends, fins and links"),
     ("l", "Solid lines are strong links, and dotted lines show where two of them meet. Four links in a rectangle are one frame"),
     ("k", "Digits on a red tile, in a hatched square, are the marks it removes"),
     ("f", "A red ring is the mark that breaks it"),
@@ -180,7 +188,7 @@ PCARDS = shell.cards([("#" + TECH[k]["id"], TECH[k]["id"], TECH[k]["title"], "")
 
 def page(sections):
     return shell.head("Master gallery &mdash; Advanced Sudoku Techniques",
-                      "A figure and one question: is the pattern there or isn&rsquo;t it? Endless recognition practice for chains, fins, kites and colouring, with real positions and near misses.") + f"""
+                      "A figure and one question: is the pattern there or isn&rsquo;t it? Endless recognition practice for quads, chains, fins, kites and colouring, with real positions and near misses.") + f"""
 <body data-page="gallery" data-tier="master">
 {signs.sheet([TECH[k]["id"] for k in ORDER])}
 <div class="gal">
@@ -197,7 +205,7 @@ def page(sections):
       <p class="kicker">Master tier</p>
       <h2 class="headline">Yes or no? Half of them are lying.</h2>
       <p class="lede">The same drill as the <a href="gallery.html">Advanced tier</a>, and harder in one particular way: here the near misses are <b>correct readings of something that isn&rsquo;t the technique</b>, like a rectangle that can&rsquo;t swap, fins in two boxes, or a chain that ends on the wrong digit. Say yes or no and see why.</p>
-      <p class="ways"><a class="button" href="#mixed">Start with all eight</a></p>
+      <p class="ways"><a class="button" href="#mixed">Start with all {MANY}</a></p>
     </header>
 
     {PCARDS}
@@ -206,7 +214,7 @@ def page(sections):
       <div>
         <h3 class="sub">About the figures</h3>
         <p>There are two kinds. A single-digit technique (fins, kites, empty rectangles, colouring) shows everywhere one digit can go, the way the News+ highlight does. A chain shows only its own squares and their marks: the question is whether the links hold, not whether you can find them. An AIC has its links drawn from the start, solid for strong and dotted for weak, because there the question is what the chain proves.</p>
-        <p>There are eight here rather than nine, because <a href="#bug">BUG+1</a> can&rsquo;t be drilled. Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. Strong links, fins and the other words are on <a href="master-cheatsheet.html#glossary">the cheat sheet</a>.</p>
+        <p>There are {MANY} here rather than thirteen, because <a href="#bug">BUG+1</a> can&rsquo;t be drilled. Squares are named like <code>r5c3</code>, for row 5, column 3, and boxes are numbered 1 to 9, left to right and top to bottom. Strong links, fins and the other words are on <a href="master-cheatsheet.html#glossary">the cheat sheet</a>.</p>
       </div>
       <div>
         <h3 class="sub">Reading the answers</h3>

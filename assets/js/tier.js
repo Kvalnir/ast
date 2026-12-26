@@ -122,7 +122,7 @@
       b.textContent = t === 'advanced' ? 'Advanced' : 'Master';
       b.title = t === 'advanced'
         ? 'The nine patterns that break the Apple News+ challenging tier'
-        : 'The tier above: uniqueness, finned fish, colouring, wings and chains';
+        : 'The tier above: quads, uniqueness, finned fish, colouring, wings and chains';
       b.addEventListener('click', () => go(t));
       wrap.appendChild(b);
     });

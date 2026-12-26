@@ -111,7 +111,10 @@
     return out;
   }
 
-  /* ---------------- subsets ---------------- */
+  /* ---------------- subsets ----------------
+     Two or three squares here. The Master tier asks both of these, and fish(), for
+     four, and gives what comes back a rank of its own: see master.js. */
+  const SIZE = { 2: ['pair', 'two'], 3: ['triple', 'three'], 4: ['quad', 'four'] };
   function nakedSubset(g, cand, size) {
     const out = [];
     for (const u of UNITS) {
@@ -128,14 +131,14 @@
         if (!elims.length) continue;
         const ds = [...union].sort();
         out.push({
-          id: size === 2 ? 'naked_pair' : 'naked_triple',
-          name: size === 2 ? 'Naked pair' : 'Naked triple',
+          id: 'naked_' + SIZE[size][0],
+          name: 'Naked ' + SIZE[size][0],
           family: 'Subset', rank: size === 2 ? 4 : 6,
           digits: ds, cells: combo, elims, units: [u],
           lines: [[combo[0], combo[combo.length - 1], 'lead']],
           region: unitName(u),
           why: sayList(combo.map(cellName)) + ' in ' + unitName(u) + ' hold only ' + ds.join('/') +
-               ' between them, so those ' + (size === 2 ? 'two' : 'three') + ' digits are used up there, and the rest of the unit loses them.'
+               ' between them, so those ' + SIZE[size][1] + ' digits are used up there, and the rest of the unit loses them.'
         });
       }
     }
@@ -157,8 +160,8 @@
         if (!elims.length) continue;
         const cells = [...spots].sort((a, b) => a - b);
         out.push({
-          id: size === 2 ? 'hidden_pair' : 'hidden_triple',
-          name: size === 2 ? 'Hidden pair' : 'Hidden triple',
+          id: 'hidden_' + SIZE[size][0],
+          name: 'Hidden ' + SIZE[size][0],
           /* The triple ranks with the naked triple, as engine.py orders them.
              In a unit of six open squares each is the other read from the far
              side, striking the same marks, and the naked side is the one a
@@ -167,7 +170,7 @@
           digits: combo, cells, elims, units: [u],
           lines: [[cells[0], cells[cells.length - 1], 'lead']],
           region: unitName(u),
-          why: 'In ' + unitName(u) + ', ' + sayList(combo.map(String)) + ' can only go in ' + sayList(cells.map(cellName)) +
+          why: 'In ' + unitName(u) + ', the ' + sayList(combo.map(String)) + ' can only go in ' + sayList(cells.map(cellName)) +
                '. Those squares must hold them, so every other candidate there goes.'
         });
       }
@@ -178,8 +181,7 @@
   /* ---------------- fish ---------------- */
   function fish(g, cand, size) {
     const out = [];
-    const name = size === 2 ? 'X-Wing' : 'Swordfish';
-    const id = size === 2 ? 'xwing' : 'swordfish';
+    const [id, name] = { 2: ['xwing', 'X-Wing'], 3: ['swordfish', 'Swordfish'], 4: ['jellyfish', 'Jellyfish'] }[size];
     for (let d = 1; d <= 9; d++) {
       for (const [lines, other, kind] of [[ROWS, COLS, 'row'], [COLS, ROWS, 'column']]) {
         const avail = [];
@@ -590,8 +592,10 @@
      board takes a digit's marks off every square seeing it and refuses new
      ones, so no mark here ever argues with a digit. */
 
-  const audit = (notes, id, sel, grid) => C.bestReading(choose => reading(notes, id, sel, grid, choose));
-  function reading(notes, id, sel, grid, choose) {
+  /* `name` is for the three the Master tier has at a size of four, which are read here
+     with the rest of their kind and named there. */
+  const audit = (notes, id, sel, grid, name) => C.bestReading(choose => reading(notes, id, sel, grid, choose, name));
+  function reading(notes, id, sel, grid, choose, name) {
     const marked = [];
     for (let i = 0; i < 81; i++) if (notes[i] && notes[i].size) marked.push(i);
     const src = (sel && sel.length ? sel.slice() : marked.slice());
@@ -600,7 +604,7 @@
     const digitsOf = i => of(i).join('/');
 
     const R = {
-      id, name: NAME[id], cells, unmarked: src.filter(i => !(notes[i] && notes[i].size)),
+      id, name: name || NAME[id], cells, unmarked: src.filter(i => !(notes[i] && notes[i].size)),
       conditions: [], kills: [], zone: [], digits: [], lines: [], pivot: null,
       wings: [], roof: [], units: [], also: [], zoneText: '', note: ''
     };
@@ -678,14 +682,15 @@
     if (!cells.length) return none('Nothing to check yet.', 'Write some pencil marks in first.');
 
     /* ---- the subsets: everything they claim is in the marks themselves ---- */
-    if (id === 'naked_pair' || id === 'naked_triple') {
-      const n = id === 'naked_pair' ? 2 : 3;
+    if (id === 'naked_pair' || id === 'naked_triple' || id === 'naked_quad') {
+      const n = { naked_pair: 2, naked_triple: 3, naked_quad: 4 }[id];
+      const what = n > 3 ? 'quad' : 'pair or triple';
       if (cells.length !== n) { bad('A ' + R.name.toLowerCase() + ' is ' + WORD[n].toLowerCase() +
         ' squares, and you’ve marked ' + cells.length + '.'); return done(); }
       ok(WORD[n] + ' squares.');
       const su = shared(cells);
       if (!su.length) { bad(listc(cells) + ' don’t share a row, column or box, so they can’t form ' +
-        'a pair or triple.'); return done(); }
+        'a ' + what + '.'); return done(); }
       ok('They share ' + su.map(unitName).join(' and ') + '.');
       const big = cells.filter(i => notes[i].size > n);
       if (big.length) { bad(listc(big) + ' ' + plural(big.length, 'holds', 'hold') + ' more than ' +
@@ -694,7 +699,7 @@
       const lone = cells.filter(i => notes[i].size === 1);
       if (lone.length) { bad(listc(lone) + ' ' + plural(lone.length, 'has', 'have') + ' only one mark, so ' +
         plural(lone.length, 'that square is', 'those squares are') + ' settled: write the digit in.'); return done(); }
-      ok('Each holds ' + (n === 2 ? 'two marks' : 'two or three marks') + '.');
+      ok('Each holds ' + ['two marks', 'two or three marks', 'two, three or four marks'][n - 2] + '.');
       const union = new Set();
       cells.forEach(i => notes[i].forEach(d => union.add(d)));
       const ds = [...union].sort((a, b) => a - b);
@@ -706,7 +711,7 @@
       su.forEach(u => { R.units.push(u); ds.forEach(d => land(u, d, cells)); });
       R.zoneText = 'Every other square in ' + su.map(unitName).join(' and ') + ' loses ' +
         andList(ds.map(String)) + '.';
-      R.note = 'There’s nothing else to check. A naked pair or triple depends only on these ' +
+      R.note = 'There’s nothing else to check. A naked ' + what + ' depends only on these ' +
         WORD[n].toLowerCase() + ' squares: if their marks are right, so is the pattern.';
       return done();
     }
@@ -811,11 +816,11 @@
     }
 
     /* ---- the fish ---- */
-    if (id === 'xwing' || id === 'swordfish') {
-      const size = id === 'xwing' ? 2 : 3;
+    if (id === 'xwing' || id === 'swordfish' || id === 'jellyfish') {
+      const size = { xwing: 2, swordfish: 3, jellyfish: 4 }[id];
       const fish = size === 2 ? R.name : R.name.toLowerCase();   // X-Wing keeps its capital
-      if (cells.length < size * 2 || cells.length > size * 3) {
-        bad(an(R.name).replace(/^./, c => c.toUpperCase()) + fish + ' is ' + (size === 2 ? 'four squares' : 'six to nine squares') +
+      if (cells.length < size * 2 || cells.length > size * size) {
+        bad(an(R.name).replace(/^./, c => c.toUpperCase()) + fish + ' is ' + ['four', 'six to nine', 'eight to sixteen'][size - 2] + ' squares' +
           ', and you’ve marked ' + cells.length + '.'); return done(); }
       const ds = common(cells);
       if (!ds.length) { bad('They don’t share a digit, and this pattern is about one digit.'); return done(); }
@@ -826,7 +831,7 @@
       if (rs.length !== size || cls.length !== size) {
         bad('They cover ' + rs.length + ' rows and ' + cls.length + ' columns. ' +
           an(R.name).replace(/^./, c => c.toUpperCase()) + fish + ' needs exactly ' +
-          (size === 2 ? 'two' : 'three') + ' of each.'); return done(); }
+          SIZE[size][1] + ' of each.'); return done(); }
       ok('They cover ' + size + ' rows (' + rs.map(x => x + 1).join(', ') + ') and ' + size +
          ' columns (' + cls.map(x => x + 1).join(', ') + ').');
       const perRow = rs.map(r => cells.filter(i => rowOf(i) === r));
@@ -1056,5 +1061,5 @@
     return null;
   }
 
-  root.SudokuTech = { findAll, cheapest, effective, verify, audit, NAME };
+  root.SudokuTech = { findAll, cheapest, effective, verify, audit, NAME, nakedSubset, hiddenSubset, fish };
 })(typeof window !== 'undefined' ? window : globalThis);

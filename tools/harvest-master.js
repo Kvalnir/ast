@@ -355,7 +355,142 @@
       return out;
     }
 
+    /* ---- the four that are a size up. A quad is asked about on one row, column or
+       box with everything in it shown, and a jellyfish on its digit's whole map, so
+       what these look at is the shape and not whether it is worth anything: a figure
+       that says no can't have one in it that removes nothing. */
+    const some = (list, n) => {
+      const out = [];
+      (function pick(from, got) {
+        if (got.length === n) { out.push(got); return; }
+        for (let i = from; i < list.length; i++) pick(i + 1, got.concat([list[i]]));
+      })(0, []);
+      return out;
+    };
+    const list = cs => cs.slice(0, -1).map(cellName).join(', ') + ' and ' + cellName(cs[cs.length - 1]);
+    const union = (cells, cand) => new Set(cells.flatMap(i => [...cand[i]]));
+    const openIn = (g, u) => u.filter(i => !g[i]);
+    const homes = (g, cand, u, ds) => openIn(g, u).filter(i => ds.some(d => cand[i].has(d)));
+    const digitsIn = (g, cand, u) => [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(d => spots(g, cand, u, d).length);
+    const nakedIn = (g, cand, u, n) => some(openIn(g, u), n).some(cs => union(cs, cand).size <= n);
+    const hiddenIn = (g, cand, u, n) => some(digitsIn(g, cand, u), n).some(ds => homes(g, cand, u, ds).length <= n);
+    /* Four lines whose spots line up in `wide` the other way, and what each of those is.
+       A pair or three of them that already fit are an X-Wing or a swordfish. */
+    function fourLines(g, cand, d, wide) {
+      const out = [];
+      for (const [lines, kind] of [[ROWS, 'row'], [COLS, 'column']]) {
+        const at = kind === 'row' ? colOf : rowOf, has = lines.map((l, li) => ({ li, sp: spots(g, cand, l, d) })).filter(x => x.sp.length);
+        const across = xs => [...new Set(xs.flatMap(x => x.sp.map(at)))];
+        some(has, 4).forEach(xs => {
+          const over = across(xs);
+          if (over.length === wide) out.push({ kind, at, xs, over, whole: ![2, 3].some(n => some(xs, n).some(ys => across(ys).length <= n)) });
+        });
+      }
+      return out;
+    }
+
+    function nearNakedQuad(g, cand) {
+      const out = [];
+      UNITS.forEach(u => {
+        const free = openIn(g, u);
+        if (free.length < 6 || nakedIn(g, cand, u, 4)) return;
+        some(free.filter(i => cand[i].size <= 4), 4).forEach(cells => {
+          const all = [...union(cells, cand)].sort();
+          if (all.length !== 5 || [2, 3].some(n => some(cells, n).some(cs => union(cs, cand).size <= n))) return;
+          const lone = all.filter(d => cells.filter(i => cand[i].has(d)).length === 1);
+          if (lone.length !== 1) return;
+          const bad = cells.find(i => cand[i].has(lone[0]));
+          out.push({ cells, unit: u, digits: all, elims: [], bad,
+            miss: 'the closest four, ' + list(cells) + ', hold five digits between them, ' + all.join('/') + '. Without the ' + lone[0] + ' in ' + cellName(bad) +
+                  ' they’d be a quad, but with it nothing is used up' });
+        });
+      });
+      return out;
+    }
+
+    function nearHiddenQuad(g, cand) {
+      const out = [];
+      UNITS.forEach(u => {
+        const ds = digitsIn(g, cand, u);
+        if (ds.length < 6 || hiddenIn(g, cand, u, 4)) return;
+        some(ds, 4).forEach(four => {
+          const cells = homes(g, cand, u, four);
+          if (cells.length !== 5 || four.some(d => spots(g, cand, u, d).length < 2)) return;
+          /* One square that only one of the four is in, and there is the trouble. */
+          const odd = cells.filter(i => four.filter(d => cand[i].has(d)).length === 1);
+          if (odd.length !== 1) return;
+          const d = four.find(x => cand[odd[0]].has(x)), rest = four.filter(x => x !== d), four4 = cells.filter(i => i !== odd[0]);
+          out.push({ cells: four4, unit: u, digits: four, elims: [], bad: odd[0],
+            miss: 'the ' + rest.slice(0, 2).join(', ') + ' and ' + rest[2] + ' can only go in ' + list(four4) + ', but the ' + d + ' that would make it four also fits ' +
+                  cellName(odd[0]) + '. So those squares might not hold all four, and nothing can come out of them' });
+        });
+      });
+      return out;
+    }
+
+    /* Is there one among the squares a figure would show, whatever it was drawn for? */
+    function holdsXyz(cells, cand) {
+      const of = n => cells.filter(i => cand[i].size === n), twos = of(2);
+      return of(3).some(p => twos.some(a => twos.some(b => {
+        if (a >= b || ![a, b].every(w => sees(p, w) && [...cand[w]].every(d => cand[p].has(d)))) return false;
+        const both = [...cand[a]].filter(d => cand[b].has(d));
+        return both.length === 1 && cells.some(i => cand[i].has(both[0]) && [p, a, b].every(q => q !== i && sees(q, i)));
+      })));
+    }
+
+    function nearXyzWing(g, cand) {
+      const out = [], twos = [];
+      for (let i = 0; i < 81; i++) if (!g[i] && cand[i].size === 2) twos.push(i);
+      const see3 = (d, ...by) => {
+        const got = [];
+        for (let i = 0; i < 81; i++) if (!g[i] && cand[i].has(d) && cand[i].size <= 4 && by.every(b => b !== i && sees(b, i))) got.push(i);
+        return got;
+      };
+      for (let p = 0; p < 81; p++) {
+        if (g[p] || cand[p].size !== 3) continue;
+        for (const a of twos) for (const b of twos) {
+          if (a === b || !sees(p, a) || boxOf(a) !== boxOf(p) || boxOf(b) === boxOf(p) || ![...cand[a]].every(d => cand[p].has(d))) continue;
+          for (const Z of cand[a]) {
+            if (!cand[b].has(Z)) continue;
+            const X = [...cand[a]].find(d => d !== Z), W = [...cand[b]].find(d => d !== Z), Y = [...cand[p]].find(d => d !== Z && d !== X);
+            if (W === X) continue;
+            const say = [...cand[p]].sort().join('/');
+            const add = (would, bad, miss, lines) => { if (would.length && !holdsXyz([p, a, b].concat(would.slice(0, 2)), cand)) out.push({ cells: [p, a, b], pivot: p, roof: [a, b], digits: [Z], elims: [], would: would.slice(0, 2), bad, miss, lines }); };
+            const both = [[p, a, 'lead'], [p, b, 'lead']], all = see3(Z, p, a, b);
+            if (W === Y && sees(p, b) && !all.length) {
+              const near = see3(Z, a, b).filter(i => i !== p && !sees(i, p));
+              if (near.length) add(near, near[0], cellName(near[0]) + ' sees both wings but not the hinge, ' + cellName(p) + '. The hinge could be the ' + Z +
+                ' itself, so only a square that sees all three can lose it, and none here has one', both);
+            } else if (W === Y && !sees(p, b)) {
+              add(all, b, cellName(b) + ' has the right two marks, but the hinge, ' + cellName(p) + ', doesn’t see it. If the hinge is the ' + Y + ', nothing makes ' +
+                cellName(b) + ' the ' + Z, [[p, a, 'lead']]);
+            } else if (W !== Y && sees(p, b)) {
+              add(all, b, 'the hinge, ' + cellName(p) + ', is ' + say + ', and ' + cellName(b) + ' has the ' + W + ', which isn’t one of those. If the hinge is the ' + Y +
+                ', neither wing has to be the ' + Z, both);
+            }
+          }
+        }
+      }
+      /* The three mistakes in turn, or the commonest would be all there is. */
+      return out;
+    }
+
+    function nearJellyfish(g, cand) {
+      const out = [];
+      for (let d = 1; d <= 9; d++) fourLines(g, cand, d, 5).forEach(f => {
+        if (!f.whole || f.xs.some(x => x.sp.length < 2 || x.sp.length > 4)) return;
+        const cells = f.xs.flatMap(x => x.sp), lone = f.over.filter(k => cells.filter(i => f.at(i) === k).length === 1);
+        if (lone.length !== 1) return;
+        const bad = cells.find(i => f.at(i) === lone[0]), other = f.kind === 'row' ? 'columns' : 'rows', n = f.xs.map(x => x.li + 1);
+        out.push({ cells, digits: [d], elims: [], bad, soloDigit: d,
+          miss: f.kind + 's ' + n.slice(0, 3).join(', ') + ' and ' + n[3] + ' have their ' + d + 's in five ' + other + ', not four. The one too many is ' + cellName(bad) +
+                ', and with it there are more ' + other + ' than ' + f.kind + 's to fill them' });
+      });
+      return out;
+    }
+
     const NEAR = {
+      naked_quad: nearNakedQuad, hidden_quad: nearHiddenQuad, xyz_wing: nearXyzWing, jellyfish: nearJellyfish,
       unique_rect: nearUniqueRect, finned: nearFinned, kite: nearKite,
       empty_rect: nearEmptyRect, colouring: nearColouring, w_wing: nearWWing,
       xy_chain: nearXyChain, aic: nearAic
@@ -364,16 +499,29 @@
        both are claims about every unsolved square at once. It is
        taught on the lesson page and detected in the trainer, and the gallery
        says so rather than faking an exercise. */
-    const IDS = ['unique_rect', 'bug', 'finned', 'kite', 'empty_rect', 'colouring',
+    const IDS = ['naked_quad', 'hidden_quad', 'xyz_wing', 'jellyfish', 'unique_rect', 'bug', 'finned', 'kite', 'empty_rect', 'colouring',
                  'w_wing', 'xy_chain', 'aic'];
 
     /* ---- is the figure worth looking at, and can it be read at 24px? ---- */
-    const SOLO = { finned: 1, kite: 1, empty_rect: 1, colouring: 1 };
+    const SOLO = { jellyfish: 1, finned: 1, kite: 1, empty_rect: 1, colouring: 1 };
+    const NEW = { naked_quad: 1, hidden_quad: 1, xyz_wing: 1, jellyfish: 1 };
     function usable(id, mv, g, cand) {
       if (SOLO[id]) {
         let n = 0;
         for (let i = 0; i < 81; i++) if (!g[i] && cand[i].has(mv.digits[0])) n++;
+        /* Four lines of eight or nine: a jellyfish is on a digit with nearly everything
+           still to come, or there is a smaller fish the other way that does the same. */
+        if (id === 'jellyfish') return n >= 14 && n <= 28 && g.filter(v => v === mv.digits[0]).length < 2 &&
+          (!mv.elims.length || fourLines(g, cand, mv.digits[0], 4).some(f => f.whole && sameCells(f.xs.flatMap(x => x.sp), mv.cells)));
         return n >= 5 && n <= 20;
+      }
+      /* Every square of the unit is in the figure. A square with more marks than fit is a
+         dot, which can't be in a naked quad and might be anything in a hidden one. */
+      if (id === 'naked_quad' || id === 'hidden_quad') {
+        const free = openIn(g, mv.unit), naked = id === 'naked_quad';
+        if (free.length < 8 || !naked && free.some(i => cand[i].size > 6) || naked && free.filter(i => cand[i].size > 4).length > 3) return false;
+        const smaller = naked ? n => some(mv.cells, n).some(cs => union(cs, cand).size <= n) : n => some(mv.digits, n).some(ds => homes(g, cand, mv.unit, ds).length <= n);
+        return !smaller(1) && !smaller(2) && !smaller(3);
       }
       if (id === 'bug') return true;
       /* `e.cell || e[0]` would read r1c1 as a falsy zero. */
@@ -409,6 +557,7 @@
         pivot: mv.pivot === undefined ? null : mv.pivot,
         soloDigit: mv.soloDigit || (SOLO[id] ? mv.digits[0] : null),
         lines: (mv.lines || []).slice(),
+        unit: mv.unit,
         units: (mv.units || []).map(u => u.slice(0, 1).concat([u.length])),
         region: mv.region || '',
         why: mv.why || '',
@@ -418,18 +567,25 @@
         kind: mv.kind || ''
       };
     }
+    const sameCells = (a, b) => a.length === b.length && a.every(i => b.includes(i));
 
-    const yes = {}, no = {}, seen = {};
+    const yes = {}, no = {}, seen = {}, once = {}, onceNo = {};
     IDS.forEach(id => { yes[id] = []; no[id] = []; seen[id] = new Set(); });
     const sig = (id, mv) => id + '|' + (mv.digits || []).join('') + '|' +
       (mv.cells || []).slice().sort((a, b) => a - b).join(',');
 
     let walked = 0, problems = [];
-    outer:
-    for (let pass = 0; pass < PASSES; pass++) {
-      for (let bi = 0; bi < bank.length; bi++) {
-        if (IDS.every(id => yes[id].length >= WANT_YES && (!NEAR[id] || no[id].length >= WANT_NO))) break outer;
-        const [p0, sol] = transform(C.parse(bank[bi].p), C.parse(bank[bi].s), pass === 0);
+    /* The bank is made for the first nine and never comes near a jellyfish that is worth
+       having, so those come from puzzles that need one: tools/rare.json. */
+    const bankIds = opts.rare ? IDS.filter(id => id !== 'jellyfish') : IDS;
+    const full = id => yes[id].length >= WANT_YES && (!NEAR[id] || no[id].length >= WANT_NO);
+    const turns = [];
+    for (let pass = 0; pass < PASSES; pass++) bank.forEach(b => turns.push([b, pass === 0, bankIds]));
+    if (opts.rare) for (let pass = 0; pass < PASSES; pass++) opts.rare.forEach(b => turns.push([b, pass === 0, ['jellyfish']]));
+    {
+      for (const [b, plain, ids] of turns) {
+        if (ids.every(full)) continue;
+        const [p0, sol] = transform(C.parse(b.p), C.parse(b.s), plain);
         const g = p0.slice();
         let notes = C.baseCandidates(g);
         walked++;
@@ -442,17 +598,22 @@
             M.xyChain(g, cand)
           );
           if (yes.aic.length < WANT_YES) found.push(...M.aic(g, cand, 2));
-          found.forEach(mv => {
+          /* The walk goes on by the ones above alone, as it did before there were four
+             more, so that the figures already on the page stay the ones they were. */
+          const more = [].concat(M.nakedQuad(g, cand), M.hiddenQuad(g, cand), M.xyzWing(g, cand), M.jellyfish(g, cand));
+          more.forEach(mv => { if (/quad/.test(mv.id)) mv.unit = mv.units[0]; mv.roof = mv.wings; });
+          found.concat(more).forEach(mv => {
             const id = mv.id;
-            if (!yes[id] || yes[id].length >= WANT_YES) return;
+            if (!yes[id] || !ids.includes(id) || yes[id].length >= WANT_YES || once[id] === walked) return;
             if (seen[id].has(sig(id, mv)) || !usable(id, mv, g, cand)) return;
             const bad = verify(id, mv, sol, g, cand);
             if (bad) { problems.push(bad); return; }
             seen[id].add(sig(id, mv));
             yes[id].push(snap(id, mv, g, cand, sol, true));
+            if (NEW[id]) once[id] = walked;       // eighteen boards, and not one board eighteen times
           });
           IDS.forEach(id => {
-            if (!NEAR[id] || no[id].length >= WANT_NO) return;
+            if (!NEAR[id] || !ids.includes(id) || no[id].length >= WANT_NO || onceNo[id] === walked) return;
             /* The sizes there are fewest of first, or every chain would be a short one. */
             const had = n => no[id].filter(x => x.cells.length === n).length;
             const list = SOLO[id] ? NEAR[id](g, cand)
@@ -462,7 +623,13 @@
               if (seen[id].has(s) || !usable(id, mv, g, cand)) continue;
               /* A "no" figure must not contain a genuine one of its own kind in
                  the part of the board it shows. */
-              if (SOLO[id]) {
+              if (id === 'jellyfish') {
+                if (fourLines(g, cand, mv.digits[0], 4).length) continue;
+              } else if (id === 'xyz_wing') {
+                /* One of each kind of mistake, turn about. */
+                const kind = mv.lines.length < 2 ? 0 : mv.bad === mv.cells[2] ? 1 : 2;
+                if (kind !== no[id].length % 3) continue;
+              } else if (SOLO[id]) {
                 const real = { finned: M.finnedFish, kite: M.kite, empty_rect: M.emptyRect,
                                colouring: M.colouring }[id](g, cand);
                 if (real.some(r => r.digits[0] === mv.digits[0])) continue;
@@ -477,6 +644,7 @@
               if (bad) { problems.push(bad); continue; }
               seen[id].add(s);
               no[id].push(snap(id, mv, g, cand, sol, false));
+              if (NEW[id]) onceNo[id] = walked;
               break;
             }
           });
@@ -506,7 +674,9 @@
     require(path.join(dir, 'assets/js/techniques.js'));
     require(path.join(dir, 'assets/js/master.js'));
     const bank = JSON.parse(fs.readFileSync(path.join(dir, 'tools/bank.json'), 'utf8'));
-    const data = harvest(global.SudokuCore, global.SudokuTech, global.SudokuMaster, bank);
+    const rare = JSON.parse(fs.readFileSync(path.join(dir, 'tools/rare.json'), 'utf8')).jellyfish
+      .map(p => ({ p, s: global.SudokuCore.solve(global.SudokuCore.parse(p), 1)[0].join('') }));
+    const data = harvest(global.SudokuCore, global.SudokuTech, global.SudokuMaster, bank, { rare });
     /* Nothing draws a BUG+1: the lesson has a board of its own and the gallery
        only says why there is no exercise. */
     delete data.yes.bug;

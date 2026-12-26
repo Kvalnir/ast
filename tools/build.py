@@ -162,7 +162,7 @@ GIST = {
 PCARDS = shell.cards([("#" + c["id"], c["id"], short(c), GIST[c["id"]]) for c in CASES], "advanced",
                      "The patterns, by sight", "Learn the sign and you&rsquo;ll know what to look for.")
 MORE = shell.cards([("master.html#" + TECH[k]["id"], TECH[k]["id"], TECH[k]["title"], "") for k in ORDER], "master",
-                   "Nine more, at Master", "For the puzzles where the first set finds nothing.", small=True)
+                   "Thirteen more, at Master", "For the puzzles where the first set finds nothing.", small=True)
 
 OVERVIEW = f"""<section class="view home" id="overview" data-home data-title="Advanced Sudoku Techniques &mdash; cracking the News+ Challenging tier">
   <header class="hero two">
@@ -223,7 +223,7 @@ TOP = shell.head("Advanced Sudoku Techniques &mdash; cracking the News+ Challeng
   <script src="assets/js/tier.js"></script>
 <div class="paper">
   {shell.rail("Lessons", CONTENTS, shell.switch("patterns", "advanced"),
-              '<p class="tocmore"><a href="master.html">Master tier: nine more</a></p>')}
+              '<p class="tocmore"><a href="master.html">Master tier: thirteen more</a></p>')}
 <main>
 <h1 class="sr-only" id="bar-ready">The nine patterns, a lesson each</h1>
 
@@ -240,7 +240,7 @@ END = f"""
 """ + shell.close()
 
 ONWARD = {c["id"]: onward(c) for c in CASES}
-ONWARD["after"] = [("master.html", "Master tier", "Nine more patterns, seven of them built from the strong link."),
+ONWARD["after"] = [("master.html", "Master tier", "Thirteen more patterns, seven of them built from the strong link."),
                    ("gallery.html", "Practise", "Each pattern on nine boards, three of them fakes."),
                    ("trainer.html", "Play", "A new puzzle whenever you want one, with a coach for when you&rsquo;re stuck.")]
 
