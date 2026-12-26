@@ -277,8 +277,8 @@
        Autofill takes the room Autoclear leaves, and Autoclear has nothing to
        go on. */
     $('bOff').lastElementChild.textContent = jots ? 'Write' : 'Cross off';
-    $('bOff').title = jots ? 'Write — a tap on the left pad puts a note in a square, or takes it out again. Hold a key to highlight.'
-      : 'Cross off — a tap on the left pad is a real elimination, drawn rather than deleted. Tap again to put it back. Hold a key to highlight.';
+    $('bOff').title = jots ? 'Write — a tap on the left pad puts a note in a square, or takes it out again. Hold a key on either pad to highlight.'
+      : 'Cross off — a tap on the left pad is a real elimination, drawn rather than deleted. Tap again to put it back. Hold a key on either pad to highlight.';
     $('bOff').firstElementChild.className = 'ic ic-' + (jots ? 'write' : 'crossoff');
     $('bAutofill').classList.toggle('stretch', jots);
     $('bAutoclear').hidden = S.capture || jots;
@@ -300,8 +300,8 @@
         : S.pencil === 'erase'
           ? 'Left pad removes a note, right pad a digit'
           : S.sel.length === 1
-            ? S.pencil === 'hi' ? 'Left pad highlights a note, right a digit'
-              : 'Left pad: tap ' + (jots ? 'writes a note' : 'crosses off') + ', hold highlights'
+            ? S.pencil === 'hi' ? 'Left pad highlights, right writes a digit'
+              : 'Tap to ' + (jots ? 'note' : 'cross off') + ' or write, hold to highlight'
             : 'Left pad ' + (jots ? 'notes' : 'marks') + (S.sel.length > 2 ? ' all ' + S.sel.length : ' both') + ', right lights a number';
 
     $('bAutoclear').setAttribute('aria-pressed', S.autoclear);

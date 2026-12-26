@@ -122,6 +122,41 @@ test('on the left pad a tap crosses off and a hold highlights, and each takes it
   await press(600); assert.equal(await marks(), 'hi', 'and a hold still does');
 });
 
+test('on the pen a tap writes and a hold highlights', async t => {
+  const page = await visit(t, GAME, PHONE), cdp = await page.context().newCDPSession(page);
+  const press = async (d, ms) => {
+    const b = await page.locator('#padPen .key').nth(d - 1).boundingBox();
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }] });
+    await page.waitForTimeout(ms);
+    const during = await look();
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(60);
+    return during;
+  };
+  const look = async () => {
+    const at = await stored(page, 'ast:position');
+    return [at && at.grid[2] ? '=' + at.grid[2] : '', at && at.hi[2].includes(1) ? 'hi' : '', at && at.hi[3].includes(6) ? 'hi6' : ''].join('') +
+      '|' + await page.$$eval('.sq.sel', all => all.map(x => x.id).join());
+  };
+  const lit = () => page.$$eval('#padPen .focused', all => all.map(k => k.firstChild.data).join());
+
+  await press(4, 600); assert.equal(await lit(), '4', 'with nothing selected a hold lights the number');
+  await press(4, 60); assert.equal(await lit(), '', 'and a tap puts it out');
+  await page.tap('#sq2');
+  assert.equal(await press(1, 600), 'hi|sq2', 'a hold highlights before you let go');
+  assert.equal(await look(), 'hi|sq2', 'and letting go writes nothing');
+  await press(1, 600); assert.equal(await look(), '|sq2', 'a second hold takes it off');
+  await page.tap('#bMulti'); await page.tap('#sq3');
+  await press(6, 600); assert.equal(await look(), 'hi6|sq2,sq3', 'with several selected it highlights and they stay selected');
+  await page.tap('#bUndo'); await page.tap('#sq3');
+  await press(4, 60); assert.equal((await look())[1], '4', 'a tap still writes');
+  await page.tap('#sq2'); await page.tap('#bErase');
+  await press(4, 600); assert.equal((await look()).split('|')[0], '', 'in Erase a long press takes the digit back, as a tap does');
+  await page.evaluate(() => document.getElementById('bCapture').click());
+  await page.tap('#sq0');
+  await press(7, 600); assert.equal(await page.textContent('#sq0 .val'), '7', 'typing a puzzle in, a long press is a tap');
+});
+
 test('two of a digit highlighted cross off the rest of them there, in one Undo', async t => {
   const page = await visit(t, GAME);
   await page.evaluate(() => { document.getElementById('settings').open = true; });

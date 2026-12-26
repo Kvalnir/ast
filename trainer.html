@@ -136,15 +136,15 @@
       <button class="tbtn" id="bCapDone" hidden>Check it</button>
       <button class="tbtn" id="bUndo" title="Undo (also restores notes an entry removed)"><i class="ic ic-undo" aria-hidden="true"></i><span>Undo</span></button>
       <button class="tbtn" id="bErase" aria-pressed="false" title="Erase — the left pad removes a note, the right pad takes back a digit you wrote and gives back the notes it covered. Press again to go back to marking."><i class="ic ic-erase" aria-hidden="true"></i><span>Erase</span></button>
-      <!-- What a tap on the marking pad does when Erase is off; holding a key
-           highlights whichever of the two is on. Six plain buttons on one
+      <!-- What a tap on the marking pad does when Erase is off; holding a key on
+           either pad highlights whichever of the two is on. Six plain buttons on one
            grid rather than a joined pair among singles: the pair used to be
            wrapped in a segmented control, which made those two wider than the
            four beside them and their fill run edge to edge, so the same amber
            looked like two different sizes depending on which button wore it.
            aria-pressed already says which is live, on all three of these. -->
-      <button class="tbtn" id="bHi" aria-pressed="false" title="Highlight — a tap on the left pad marks a note. Mark two of a digit in one box and the rest of them there are crossed off, and along the row or column if the two are in line. Holding a key highlights whichever button is on."><i class="ic ic-highlight" aria-hidden="true"></i><span>Highlight</span></button>
-      <button class="tbtn" id="bOff" aria-pressed="true" title="Cross off — a tap on the left pad is a real elimination, drawn rather than deleted. Tap again to put it back. Hold a key to highlight."><i class="ic ic-crossoff" aria-hidden="true"></i><span>Cross off</span></button>
+      <button class="tbtn" id="bHi" aria-pressed="false" title="Highlight — a tap on the left pad marks a note. Mark two of a digit in one box and the rest of them there are crossed off, and along the row or column if the two are in line. Holding a key on either pad highlights whichever button is on."><i class="ic ic-highlight" aria-hidden="true"></i><span>Highlight</span></button>
+      <button class="tbtn" id="bOff" aria-pressed="true" title="Cross off — a tap on the left pad is a real elimination, drawn rather than deleted. Tap again to put it back. Hold a key on either pad to highlight."><i class="ic ic-crossoff" aria-hidden="true"></i><span>Cross off</span></button>
       <button class="tbtn" id="bAutofill" title="Fill every empty square with its possible numbers, and clear every mark. Grey when they are all there already."><i class="ic ic-autofill" aria-hidden="true"></i><span>Autofill</span></button>
       <button class="tbtn" id="bAutoclear" aria-pressed="true" title="After every entry, fill any square in that box whose notes have come down to one"><i class="ic ic-autoclear" aria-hidden="true"></i><span>Autoclear</span></button>
       <button class="tbtn" id="bCapClear" hidden>Clear grid</button>

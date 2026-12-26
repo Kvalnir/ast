@@ -79,8 +79,8 @@ only at the end, so a killed run leaves `bank.json` intact.
   tap takes any; with several selected a number on the pen lets go of them and lights up (`press()`, `pen()`). Test a change to it with
   real touch input (CDP `Input.dispatchTouchEvent`), not a mouse or made-up events: the browser's own
   scrolling is what breaks it, and neither of those has any.
-- **A tap and a hold on the left pad**: `tapOrHold()` in `assets/js/play-board.js`. The same goes for testing it. A hold
-  always highlights and the buttons choose what a tap does.
+- **A tap and a hold on the pads**: `tapOrHold()` in `assets/js/play-board.js`. The same goes for testing it. A hold
+  always highlights, on either pad, and the buttons choose what a tap on the left one does.
 - **The two pads must not look alike** with a square selected, when most of both is out: the left is one square made
   large (`.padmark` is the tile, a key on it has none) and the right is nine keys that keep their shape. On a phone `--key`
   comes from the width, and whatever is added to that column comes out of the keys. `layout.test.js` holds both.

@@ -504,7 +504,10 @@ undo. It used to refuse, with a message, and left you to clear the squares yours
 boards: there the right pad takes back the digits you wrote in all of them. The left pad is the one that marks several
 at once.
 
-**On the left pad a tap crosses off and a hold highlights**, and the same again takes it back. The hold
+**On the left pad a tap crosses off and a hold highlights**, and the same again takes it back. On the pen a tap
+writes and a hold highlights, just as on the left: the number is amber in every square selected, they stay
+selected, and nothing is written. With nothing selected it lights the number, as a tap does. There is no hold in
+Erase or while a puzzle is being typed in, and a long press is a tap. The hold
 (400ms) lands while the finger is still down, so you see it; a finger that moves is scrolling and does
 neither. The buttons are there to do it by hand, or for a run of highlights: they choose what a *tap*
 does, and the caption above the pad names it. A hold highlights whichever is on, so that it always
@@ -701,7 +704,7 @@ next instance.
 notes, and on a drill they are the point. But writing your own is half of playing for its own sake, so
 **Start with the notes filled in** in New game can be switched off, and then the board opens empty: the
 left pad's first mode is **Write**, a digit you enter still comes off the notes of the squares it sees,
-and Autoclear has nothing to go on, so its button is away. Holding a key highlights a note you have
+and Autoclear has nothing to go on, so its button is away. Holding a key on either pad highlights a note you have
 written, and doesn't write one. The coach still works. While the notes are
 yours it reads the ones the digits allow instead, so it never takes a note you haven't written yet for
 one you ruled out, and if you ask it to play a note move it fills them in first and says so.
@@ -1248,7 +1251,7 @@ SEED=9 PRESSES=200 node --test rules.test.js   # other presses, and more of them
 | `engine.test.js` | the bank, solved by the coach with every step checked; the check board's audits against what the coach finds; the lessons' boards; merging two copies; the Practise pages' figures, drawn as the page's own are and still true after the swaps |
 | `days.test.js` | a missed day played to the end and put in its place, what counts towards the days in a row, two calendars joined, and how far back it goes |
 | `practise.test.js` | a round of ten, the score and where it is kept, the mixed round, that a figure gives nothing away before its answer, and the page with no scripts |
-| `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on the left pad, two highlighted crossing off the rest and how far that goes, a slip put right, Check my notes, Fix the board, Autofill, Catch me up, Restart, the coach, coming back, looking back, copies, the print over the solved board, the wallpaper, and picking squares by touch |
+| `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on both pads, two highlighted crossing off the rest and how far that goes, a slip put right, Check my notes, Fix the board, Autofill, Catch me up, Restart, the coach, coming back, looking back, copies, the print over the solved board, the wallpaper, and picking squares by touch |
 | `rules.test.js` | the board against a second reading of its rules, on random presses: every square after each one, the left pad's keys before it, Undo, Redo and coming back |
 | `shot.test.js` | boards read out of pictures, drawn by the test in three styles, and this site's own: plain, marked up, in every level's colours, as Windows draws it, and with a hint drawn on it |
 | `layout.test.js` | the measured sizes, the room the keys have on a phone, a phone on its side, the marks in the small figures, the cheat sheets on one side of paper, nothing wider than the screen, and every page with no network |

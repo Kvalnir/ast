@@ -127,7 +127,8 @@
      it, and it stops a mixed selection flickering half on and half off.
 
      The buttons say what a tap does. Holding a key highlights whichever of them
-     is on, so a hold always means the one thing. */
+     is on, so a hold always means the one thing. The pen's keys come here for
+     theirs too. */
   function mark(d, held) {
     if (S.capture || S.solved) return;
     const how = held ? 'hi' : S.pencil;

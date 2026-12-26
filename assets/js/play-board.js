@@ -234,7 +234,7 @@
     const pen = document.createElement('button');
     pen.className = 'key'; pen.type = 'button';
     pen.innerHTML = d + '<span class="left"></span>';
-    pen.addEventListener('click', () => pressing(pen, () => press(d)));
+    tapOrHold(pen, () => pressing(pen, () => press(d)), () => pressing(pen, () => { if (S.sel.length) mark(d, true); else press(d); }));
     padPen.appendChild(pen);
 
     const mk = document.createElement('button');
@@ -247,7 +247,11 @@
     padMark.appendChild(mk);
   }
 
-  /* A tap does one thing and a hold another, and the hold does its thing while
+  /* A hold highlights, on either pad. With nothing selected the pen has nothing to
+     highlight in, so there it lights the digit, as a tap does. In Erase, and while a
+     puzzle is being typed in, there is no hold and a long press is a tap.
+
+     A tap does one thing and a hold another, and the hold does its thing while
      you are still holding, so you see it land. A finger that moves is scrolling
      the page. The click that ends a hold is not a tap, but not every phone
      sends one, so it is only looked for just after letting go. A press from the
@@ -259,7 +263,7 @@
     b.addEventListener('pointerdown', e => {
       clearTimeout(timer);
       timer = spent = 0;
-      if (!e.isPrimary || e.button || S.pencil === 'erase') return;
+      if (!e.isPrimary || e.button || S.capture || S.pencil === 'erase') return;
       x = e.clientX; y = e.clientY;
       timer = setTimeout(() => { timer = 0; spent = Infinity; hold(); }, HOLD);
     });
