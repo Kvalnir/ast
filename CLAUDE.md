@@ -108,7 +108,7 @@ only at the end, so a killed run leaves `bank.json` intact.
   a place to look is a wash; both fill the square, and only a box's own corners are turned (`--turn`). A ring runs just
   inside the square's edge, and a note's chip is its ninth of the square, so nothing meets anything else.
 - **A lit digit is found at a glance**: every note of it is `--b-hit`, highlighted or not (a highlight on one is a
-  ring outside the chip, `--b-ring`), and while one is lit nothing else on the board is as strong: highlights on other digits go to
+  ring outside the chip, `--b-ring`, at .11em: wider, and the screenshot reader runs it into the next note), and while one is lit nothing else on the board is as strong: highlights on other digits go to
   `--b-hi-back` (`.board.finding`). A new kind of chip has to give way the same. The squares it can go in are `--b-open`
   and the rest `--b-cold`: the two have to be told apart at arm's length in both themes, so look at night first.
 - **Letting go of what is selected**: the bar between the board and the pads (`#bDrop`), on both boards. On a phone the

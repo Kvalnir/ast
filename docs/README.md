@@ -612,7 +612,8 @@ marking a pattern, and amber is the pattern everywhere on the site. The two are 
 a question (*where are the 4s?*) and has to be answered at a glance:
 
 - A note that is both is blue like the rest of its digit, with a ring round the outside, a brighter amber than the
-  chips are (`--b-ring`), since a line that thin looks duller than a tile of the same colour. It was amber with a
+  chips are (`--b-ring`), since a line that thin looks duller than a tile of the same colour. It is .11em wide and can't be much more: at .13em it
+  runs into the note beside it, and a screenshot of the board is misread. Inside the chip it touches the digit, which is worse. It was amber with a
   blue edge for a day, and on a board with two dozen highlights the 4s could not be told from the other amber chips:
   a row with three of them looked as if it had one.
 - While a digit is lit, your highlights on the others go quiet (`--b-hi-back`), and come back when it is put out. With
@@ -1260,7 +1261,7 @@ SEED=9 PRESSES=200 node --test rules.test.js   # other presses, and more of them
 | `engine.test.js` | the bank, solved by the coach with every step checked; the check board's audits against what the coach finds; the lessons' boards; merging two copies; the Practise pages' figures, drawn as the page's own are and still true after the swaps |
 | `days.test.js` | a missed day played to the end and put in its place, what counts towards the days in a row, two calendars joined, and how far back it goes |
 | `practise.test.js` | a round of ten, the score and where it is kept, the mixed round, that a figure gives nothing away before its answer, and the page with no scripts |
-| `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on both pads, two highlighted crossing off the rest and how far that goes, a slip put right, Check my notes, Fix the board, Autofill, Catch me up, Restart, the coach, coming back, looking back, copies, the print over the solved board, the wallpaper, and picking squares by touch |
+| `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on both pads, a left key at half when only some squares have it, two highlighted crossing off the rest and how far that goes, a slip put right, Check my notes, Fix the board, Autofill, Catch me up, Restart, the coach, coming back, looking back, copies, the print over the solved board, the wallpaper, and picking squares by touch |
 | `rules.test.js` | the board against a second reading of its rules, on random presses: every square after each one, the left pad's keys before it, Undo, Redo and coming back |
 | `shot.test.js` | boards read out of pictures, drawn by the test in three styles, and this site's own: plain, marked up, in every level's colours, as Windows draws it, and with a hint drawn on it |
 | `layout.test.js` | the measured sizes, the room the keys have on a phone, a phone on its side, the marks in the small figures, the cheat sheets on one side of paper, nothing wider than the screen, and every page with no network |
@@ -1408,7 +1409,8 @@ is comfortably enough for the News+ challenging tier — every puzzle in the ban
 alone, and the tier stops there on purpose: a coach that answers with a chain a position you should
 have solved with a pointing pair is teaching you the wrong reflex.
 
-**The Master tier** adds the unique rectangle, BUG+1, the finned X-Wing, the 2-string kite, the
+**The Master tier** adds four that are a size up from ones above (the naked quad, the hidden quad, the XYZ-Wing and
+the jellyfish), the unique rectangle, BUG+1, the finned X-Wing, the 2-string kite, the
 empty rectangle, simple colouring, the W-Wing, the XY-chain and the AIC. It is switched off by
 default and switched on from the site bar, which is the whole of the answer to *should this be
 here* — the two audiences never have to see each other's techniques.
