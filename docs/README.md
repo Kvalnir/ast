@@ -506,13 +506,13 @@ at once.
 
 **On the left pad a tap crosses off and a hold highlights**, and the same again takes it back. On the pen a tap
 writes and a hold highlights, just as on the left: the number is amber in every square selected, they stay
-selected, and nothing is written. With nothing selected it lights the number, as a tap does. There is no hold in
+selected, and nothing is written. It is a shortcut, and nothing on the page mentions it: the left pad is the one for
+highlighting. With nothing selected it lights the number, as a tap does. There is no hold in
 Erase or while a puzzle is being typed in, and a long press is a tap. The hold
 (400ms) lands while the finger is still down, so you see it; a finger that moves is scrolling and does
 neither. The buttons are there to do it by hand, or for a run of highlights: they choose what a *tap*
 does, and the caption above the pad names it. A hold highlights whichever is on, so that it always
-means the one thing. A key wears both marks as the squares do, amber or struck through, so it shows what a tap
-and a hold would each undo. A square can't show a highlight on a note that is crossed off, so highlighting
+means the one thing. A key wears its mark as the squares do, amber or struck through. A square can't show a highlight on a note that is crossed off, so highlighting
 one brings the note back. One or two squares were pointed at, so both get it, whatever state they are in.
 With more selected, as after a drag down a row, those crossed off are passed over unless all of them are.
 
@@ -563,6 +563,13 @@ there is nothing to go by: an empty square with no notes, or a digit marked wron
 written over. When you are writing your own notes the left pad stays lit, since every number is one you
 could write.
 
+**With several selected, a key at full strength is true of all of them, and one at half is true of some.** It wears
+the strongest thing its number is in any of them (highlighted, or else still in, or else crossed off), and where that
+isn't so in every one its colour and its digit are half as strong (`.some`). So a 7 highlighted in one square of
+two is a dim amber key. Until v115 it was full amber if the other had no 7, and not amber at all if the other had one that
+wasn't highlighted. In Erase it says how many have the note, and the check board's left pad does the same with its marks.
+Only the empty squares count. The right pad doesn't do it.
+
 A key is struck through only for a note that is crossed off. One you wrote yourself fills its key grey
 without the stroke, here and on the check page.
 
@@ -604,7 +611,8 @@ same blue as by day.
 marking a pattern, and amber is the pattern everywhere on the site. The two are not equals, because a lit digit is
 a question (*where are the 4s?*) and has to be answered at a glance:
 
-- A note that is both is blue like the rest of its digit, with an amber ring round the outside. It was amber with a
+- A note that is both is blue like the rest of its digit, with a ring round the outside, a brighter amber than the
+  chips are (`--b-ring`), since a line that thin looks duller than a tile of the same colour. It was amber with a
   blue edge for a day, and on a board with two dozen highlights the 4s could not be told from the other amber chips:
   a row with three of them looked as if it had one.
 - While a digit is lit, your highlights on the others go quiet (`--b-hi-back`), and come back when it is put out. With
@@ -805,7 +813,8 @@ page. `scan.js` reads it in the browser, in about a tenth of a second, and the p
   ninety typefaces. **Notes** go by where they sit in the square, unless the app packs them together,
   and then by what they say. A pale one, or one with a red stroke through it, is crossed off. A lit one is
   read off its chip, ring and all, which is looked for before anything is called a big digit: a ring can touch the
-  note under it, and the two together read as a 9. Windows gives small text orange and blue edges, so a stroke has to be redder
+  note under it, and the two together read as a 9. What is left when a chip is taken is looked at again, as it can be two
+  more that touch, or the bend of the square's round corner. Windows gives small text orange and blue edges, so a stroke has to be redder
   than those come to when each pixel is taken with its neighbours.
 - **Printed or yours** goes by colour: the squares with no digit show what an open one looks like, so a
   digit on that colour is yours. Where every square is the same it goes by the ink: yours is in colour. How much

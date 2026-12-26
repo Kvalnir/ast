@@ -80,7 +80,8 @@ only at the end, so a killed run leaves `bank.json` intact.
   real touch input (CDP `Input.dispatchTouchEvent`), not a mouse or made-up events: the browser's own
   scrolling is what breaks it, and neither of those has any.
 - **A tap and a hold on the pads**: `tapOrHold()` in `assets/js/play-board.js`. The same goes for testing it. A hold
-  always highlights, on either pad, and the buttons choose what a tap on the left one does.
+  always highlights, on either pad, and the buttons choose what a tap on the left one does. The pen's is a shortcut and
+  nothing on the page mentions it. A left key is at full strength when what it wears is so in every selected square, half (`.some`) when in only some.
 - **The two pads must not look alike** with a square selected, when most of both is out: the left is one square made
   large (`.padmark` is the tile, a key on it has none) and the right is nine keys that keep their shape. On a phone `--key`
   comes from the width, and whatever is added to that column comes out of the keys. `layout.test.js` holds both.
@@ -106,8 +107,8 @@ only at the end, so a killed run leaves `bank.json` intact.
   colour, and plainer than `--rule` in both themes; any wider than .12 and small notes run together for the reader. A finding is a tile (`::before`) and
   a place to look is a wash; both fill the square, and only a box's own corners are turned (`--turn`). A ring runs just
   inside the square's edge, and a note's chip is its ninth of the square, so nothing meets anything else.
-- **A lit digit is found at a glance**: every note of it is `--b-hit`, highlighted or not (a highlight on one is an amber
-  ring outside the chip), and while one is lit nothing else on the board is as strong: highlights on other digits go to
+- **A lit digit is found at a glance**: every note of it is `--b-hit`, highlighted or not (a highlight on one is a
+  ring outside the chip, `--b-ring`), and while one is lit nothing else on the board is as strong: highlights on other digits go to
   `--b-hi-back` (`.board.finding`). A new kind of chip has to give way the same. The squares it can go in are `--b-open`
   and the rest `--b-cold`: the two have to be told apart at arm's length in both themes, so look at night first.
 - **Letting go of what is selected**: the bar between the board and the pads (`#bDrop`), on both boards. On a phone the

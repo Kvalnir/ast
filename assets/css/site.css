@@ -90,6 +90,7 @@
   --b-hit:#A6C4F0;      /* the lit digit, */
   --b-hit-ink:#22283A;  /* and what is written on it */
   --b-hi-back:#F3E3BC;  /* a highlight, while some other digit is lit */
+  --b-ring:#F2A81D;     /* and the ring round one on the digit that is */
   --b-sel:#3F66A8;
   --b-sel-fill:#EAF0F8; /* the one square the pen would write in */
   --b-off:#7E838F;      /* a note you crossed off, and the stroke through it */
@@ -207,6 +208,7 @@
   --b-hit:#A6C4F0;
   --b-hit-ink:#1D2230;
   --b-hi-back:#5A4B2C;
+  --b-ring:#FFC936;
   --b-sel:#F1EEE6;
   --b-sel-fill:#3F4D72;
   --b-off:#83868F;
@@ -890,9 +892,9 @@ body > div > footer p{max-width:100ch;margin:0}
 .nt.hi{opacity:1;font-weight:700}
 .sq .nt.hi:not(.dead):not(.miss){color:var(--amber-ink);background:var(--amber);box-shadow:none}
 :is(.board.finding .sq,.sq.cold):not(.pat) .nt.hi:not(.lit):not(.dead):not(.miss){color:var(--pencil);background:var(--b-hi-back);font-weight:600}
-.sq .nt.hi.lit:not(.dead):not(.miss){color:var(--b-hit-ink);background:var(--b-hit);box-shadow:0 0 0 .1em var(--amber)}
+.sq .nt.hi.lit:not(.dead):not(.miss){color:var(--b-hit-ink);background:var(--b-hit);box-shadow:0 0 0 .11em var(--b-ring)}
 .sq.pat .nt.hi:not(.dead):not(.miss){box-shadow:0 0 0 1.5px var(--amber-ink)}
-.sq .nt.hi:is(.dead,.miss){outline:.15em solid var(--amber);outline-offset:-.07em}
+.sq .nt.hi:is(.dead,.miss){outline:.15em solid var(--b-ring);outline-offset:-.07em}
 /* Crossed off. A real elimination, since the coach reads notes minus these, but
    drawn rather than deleted, so it can be taken back by crossing it again. Well
    back: it is out of the game until you change your mind. */
@@ -1324,14 +1326,18 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
 .padmark .key .slot{grid-column:var(--c);grid-row:var(--r);line-height:1}
 .padmark .key:focus-visible{outline-offset:-4px}
 /* A note the selected squares have comes up. */
-#padMark:not(.rubmode) .key:not(.out,.done,.noted,.hi){background:var(--key-up)}
-/* It reads back the selection: a key is lit when every selected square carrying that
-   note already carries the mark, which is also exactly when pressing it would take
-   the mark off. It wears what the mark wears on the board: crossed off is grey with a
-   stroke through it, highlighted is amber. */
-.padmark .key.noted{background:var(--key-noted);color:var(--key-noted-ink)}
+#padMark:not(.rubmode) .key:not(.out,.done,.noted,.hi){background:color-mix(in srgb,var(--key-up) var(--of),transparent)}
+/* It wears what the mark wears on the board: crossed off is grey with a stroke through
+   it, highlighted is amber. All of it when that is so in every selected square, and
+   half (.some) when it is so in some of them and not the rest. */
+.padmark .key{--of:100%}
+.padmark .key.some{--of:44%}
+.padmark .key.some.noted{--of:34%}
+.padmark .key.noted{background:color-mix(in srgb,var(--key-noted) var(--of),transparent);color:var(--key-noted-ink)}
 #padMark:not(.jotmode) .key.noted .slot{text-decoration:line-through;text-decoration-thickness:2px}
-.padmark .key.hi{background:var(--amber);color:var(--amber-ink)}
+.padmark .key.hi{background:color-mix(in srgb,var(--amber) var(--of),transparent);color:var(--amber-ink)}
+.padmark .key.some{color:color-mix(in srgb,var(--on-mat) 72%,var(--mat))}
+.padmark .key.some:is(.hi,.noted){color:var(--on-mat)}
 /* It is idle whenever nothing is selected, which is most of the time. */
 #padMark .key.done{color:var(--mat-soft)}
 #padMark .key.noted.done{opacity:.6}
@@ -1347,6 +1353,7 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
 @media (hover:hover){.pad.padpen .key.out:hover{color:var(--mat-soft)}}
 /* In Erase both pads take something away, so both wear the red the board does. */
 .pad.rubmode .key:not(.out){background:var(--rub-bg);color:var(--rub-ink)}
+.padmark.rubmode .key.some{background:color-mix(in srgb,var(--rub-bg) 50%,transparent)}
 /* Held rather than tapped, and iOS answers a long press by selecting the nearest
    words it can. */
 .padtop,.padrow,.padlabel{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}

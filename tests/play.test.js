@@ -91,6 +91,33 @@ test('a key is struck through for a note crossed off, never for one written', as
   assert.equal(await struck(check, '#pad .key.noted'), false);
 });
 
+/* One 7 highlighted in two squares and one in each of them used to be the same amber key. */
+test('with several selected a left key is at half when only some of them have it', async t => {
+  const strength = (page, q) => page.$$eval(q, all => all.map(k => {
+    const [r, g, b, a = 1] = getComputedStyle(k).backgroundColor.match(/[\d.]+/g).map(Number);
+    return k.classList.contains('out') ? 0 : a;
+  }));
+  const calm = { reducedMotion: 'reduce' };
+  const play = await visit(t, GAME, calm), left = '#padMark .key';
+  const pick = async (page, list) => { await page.keyboard.press('Escape'); for (const i of list) await page.click('#sq' + i, { modifiers: ['Shift'] }); };
+  /* r1c3 has 1 2 4, and r1c4 has 2 6. */
+  await pick(play, [2]); await play.locator(left).nth(1).click({ delay: 520 });
+  const [, alone] = await strength(play, left);
+  await pick(play, [2, 3]);
+  let now = await strength(play, left);
+  assert.ok(now[1] > 0 && now[1] < alone * .7, 'highlighted in one of the two: half as bright, ' + now[1] + ' of ' + alone);
+  assert.ok(now[0] > 0 && now[2] === 0, 'a note only one has is dimmer, and one neither has is out');
+  await play.locator(left).nth(1).click({ delay: 520 });
+  now = await strength(play, left);
+  assert.equal(now[1], alone, 'highlighted in both: as bright as it goes');
+  const check = await visit(t, 'check.html', calm);
+  await pick(check, [2]); await check.click('#pad .key:nth-child(5)');
+  const [, , , , one] = await strength(check, '#pad .key');
+  await pick(check, [2, 3]);
+  const some = (await strength(check, '#pad .key'))[4];
+  assert.ok(some > .2 && some < one * .7, 'and the same on the check board, ' + some + ' of ' + one);
+});
+
 /* Real touch input: what a phone does with a long press is the whole question. */
 test('on the left pad a tap crosses off and a hold highlights, and each takes itself back', async t => {
   const page = await visit(t, GAME, PHONE), cdp = await page.context().newCDPSession(page);

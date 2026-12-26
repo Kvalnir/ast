@@ -4,7 +4,8 @@
    from the Play page’s scripts, so a rule that says one thing and does another shows up as the
    two boards parting. After every press all eighty-one squares are compared, and
    before it the left pad: a key is lit exactly when a tap on it would do something,
-   and amber exactly when a hold would take a highlight off. Undo and Redo are
+   amber when its number is highlighted in any of the squares, struck through when it is
+   crossed off in all that have it, and at half when that isn't so of every square. Undo and Redo are
    among the presses, and so is closing the page and coming back.
 
    The presses are the same every time. SEED=9 npm test tries others, and PRESSES
@@ -166,10 +167,15 @@ async function play(t, set, seed) {
     const would = (rule, x) => { const c = copy(b); RULES[rule](c, squares, x, alone); return c; };
     const keys = cls => page.$$eval('#padMark .key', (all, c) => all.map((k, i) => (k.classList.contains(c) ? i + 1 : 0)).filter(Boolean).join(), cls);
     assert.equal(await keys('out'), NINE.filter(x => said(would(MODES[mode], x)) === said(b)).join(), 'left pad keys that are out, before ' + press);
-    if (MODES[mode] !== 'erase') {
-      const takesOff = x => { const c = would('highlight', x); return squares.some(i => lighted(b, i, x) && !lighted(c, i, x)); };
-      assert.equal(await keys('hi'), NINE.filter(takesOff).join(), 'left pad keys that are amber, before ' + press);
-    }
+    const empty = squares.filter(i => !b.grid[i]), rubbing = MODES[mode] === 'erase';
+    const number = x => {
+      const all = empty.filter(i => has(b, i, x)), lit = all.filter(i => lighted(b, i, x)), left = all.filter(i => live(b, i).includes(x));
+      const [wears, n] = rubbing ? ['', all.length] : lit.length ? ['hi', lit.length] : left.length ? ['', left.length] : [all.length ? 'noted' : '', all.length];
+      return { wears, some: n > 0 && n < empty.length };
+    };
+    assert.equal(await keys('hi'), NINE.filter(x => number(x).wears === 'hi').join(), 'left pad keys that are amber, before ' + press);
+    assert.equal(await keys('noted'), NINE.filter(x => number(x).wears === 'noted').join(), 'left pad keys that are struck through, before ' + press);
+    assert.equal(await keys('some'), NINE.filter(x => number(x).some).join(), 'left pad keys at half, before ' + press);
 
     const was = copy(b);
     if (what === 'write') await page.keyboard.press(String(digit));

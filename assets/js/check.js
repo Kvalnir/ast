@@ -475,7 +475,7 @@
     C.drawGeo(geoEl, r && stands(r) ? r.lines : null, change.beats);
     change.list.forEach(([el, fx, i]) => Mo.play(el, fx, i));
 
-    /* pads: a marking key reports whether the selection already carries it —
+    /* pads: a marking key reports whether the selection already carries it, at half strength if only some of it does —
        and with nothing selected both pads sink a shade, because a press then
        lights a digit rather than writing one. In Erase the pen pad dims when
        there is no digit for it to take back. All three are the trainer's. */
@@ -484,7 +484,9 @@
     const open = openSel();
     const noDigit = S.erase && !focusing && open.length === S.sel.length;
     [...pad.children].forEach((b, k) => {
-      b.classList.toggle('noted', open.length > 0 && open.every(i => S.notes[i].has(k + 1)));
+      const n = open.filter(i => S.notes[i].has(k + 1)).length;
+      b.classList.toggle('noted', n > 0);
+      b.classList.toggle('some', n > 0 && n < open.length);
     });
     [...padPen.children].forEach(b => b.classList.toggle('done', noDigit));
     [pad, padPen].forEach(p => {

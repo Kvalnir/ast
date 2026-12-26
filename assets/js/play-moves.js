@@ -410,5 +410,5 @@
   }
 
   P.give({ snapshot, undo, redo, select, moveTo, deselect, enter, mark, missed, astray, wrongDigits,
-        lighted, erase, takeOut, houseOf, autoclear, clears, anyForced, bury, canFill, autofill });
+        erase, takeOut, houseOf, autoclear, clears, anyForced, bury, canFill, autofill });
 })();

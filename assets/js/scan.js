@@ -455,12 +455,17 @@
     let big = null;
     const place = (x, y) => Math.min(2, Math.max(0, Math.floor((y - Y0) / ch * 3))) * 3 + Math.min(2, Math.max(0, Math.floor((x - X0) / cw * 3))) + 1;
     const good = q => q.sure * (1 - q.junk), drawn = [];
-    blobs(img, x0, y0, x1, y1, g.c, cw * 0.3).forEach(b => {
+    /* What is left when a chip is taken can be two more run together, so that is looked
+       at again. It can be the bend of the square's round corner as well, which is thin
+       and lies along two sides. */
+    const bend = q => (q.x === 0 || q.x + q.w === q.W) && (q.y === 0 || q.y + q.h === q.H) && q.n < q.w * q.h * 0.5;
+    const todo = blobs(img, x0, y0, x1, y1, g.c, cw * 0.3);
+    for (const b of todo) {
       const chip = (b.h >= ch * 0.42 || b.w >= cw * 0.42) && takeChip(img, b, cw, ch);
-      if (!chip) { drawn.push(b); return; }
+      if (!chip) { drawn.push(b); continue; }
       out.notes.push(Object.assign({ slot: place(chip.x, chip.y), peak: chip.on.peak, struck: struck(img, chip.on, chip.fill), lit: true }, glyph(chip.on)));
-      drawn.push(...chip.rest);
-    });
+      todo.push(...chip.rest.filter(q => !bend(q)));
+    }
     drawn.forEach(b => {
       const w = b.w / cw, h = b.h / ch;
       /* What is left of a line, a ring round the square, or a speck. */

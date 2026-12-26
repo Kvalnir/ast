@@ -5,7 +5,7 @@
   const P = window.SudokuPlay;
   const Sg = window.SudokuSigns, C = window.SudokuCore, Mo = window.SudokuMotion, Ga = window.SudokuGame;
   const { onMaster, $, boardEl, geoEl, S, NAMES, ADVANCED, MASTER, tierOf, plural, lessonHref, cells,
-        tintHouses, padPen, padMark, showing, live, lastSel, missed, lighted, canFill, groups,
+        tintHouses, padPen, padMark, showing, live, lastSel, missed, canFill, groups,
         chooseDefault, article, setChips, defLine, coached, needsFix, ROUNDS, quizPool, quizAnswer,
         savePosition, paintClock, took, renderFinish, renderPrint, renderFacts } = P.before;
 
@@ -249,12 +249,13 @@
       b.querySelector('.left').style.setProperty('--n', Math.max(0, 9 - placed));
       b.setAttribute('aria-label', d + (placed >= 9 ? ', all placed' : ', ' + (9 - placed) + ' left'));
     });
-    /* The marking pad reads back the selection: a key wears a mark when every
-       selected square that has that note already carries it, which is also
-       exactly when pressing it would take the mark off. It wears both kinds
-       whichever button is on, because a tap and a hold are both to hand. Out
-       when no selected square has the note at all, because the press would do
-       nothing. */
+    /* The marking pad reads back the selection. A key wears the strongest thing its
+       number is in any of the squares: highlighted, or else still in, or else crossed
+       off (or, where you write your own, written). That is at full strength when it is
+       so in every one of them, which is also when the press would take the mark off,
+       and at half when it is so in only some. It wears them whichever button is on,
+       because a tap and a hold are both to hand. Out when no selected square has the
+       note at all, because the press would do nothing. */
     const jots = S.own && !S.capture, open = S.sel.filter(i => !S.grid[i]);
     padMark.classList.toggle('jotmode', jots);
     padMark.classList.toggle('rubmode', S.pencil === 'erase');
@@ -263,12 +264,15 @@
       const d = k + 1;
       const writes = jots && S.pencil === 'off';
       const cells = open.filter(i => writes || S.notes[i].has(d) || (S.pencil !== 'erase' && missed(i, d)));
-      /* Nothing to light in Rub: the press takes the note away rather than
-         toggling a mark, so there is no state to read back. */
-      const among = jots ? open : cells;
-      b.classList.toggle('noted', S.pencil !== 'erase' &&
-        among.length > 0 && among.every(i => (jots ? S.notes : S.off)[i].has(d)));
-      b.classList.toggle('hi', S.pencil !== 'erase' && lighted(cells, d));
+      /* No mark to show in Erase: the press takes the note away rather than
+         toggling one, so all there is to say is how many of them have it. */
+      const rub = S.pencil === 'erase', had = jots ? open.filter(i => S.notes[i].has(d)) : writes ? [] : cells;
+      const off = rub ? 0 : had.filter(i => S.off[i].has(d)).length;
+      const hi = rub ? 0 : had.filter(i => S.hi[i].has(d) && !S.off[i].has(d)).length;
+      const worn = hi || had.length - off || off;
+      b.classList.toggle('hi', hi > 0);
+      b.classList.toggle('noted', !rub && !hi && had.length > 0 && (jots || off === had.length));
+      b.classList.toggle('some', worn > 0 && worn < open.length);
       b.classList.toggle('done', focusing);
       b.classList.toggle('out', !focusing && !cells.length);
       b.setAttribute('aria-disabled', !focusing && !cells.length);
@@ -277,8 +281,8 @@
        Autofill takes the room Autoclear leaves, and Autoclear has nothing to
        go on. */
     $('bOff').lastElementChild.textContent = jots ? 'Write' : 'Cross off';
-    $('bOff').title = jots ? 'Write — a tap on the left pad puts a note in a square, or takes it out again. Hold a key on either pad to highlight.'
-      : 'Cross off — a tap on the left pad is a real elimination, drawn rather than deleted. Tap again to put it back. Hold a key on either pad to highlight.';
+    $('bOff').title = jots ? 'Write — a tap on the left pad puts a note in a square, or takes it out again. Hold a key to highlight.'
+      : 'Cross off — a tap on the left pad is a real elimination, drawn rather than deleted. Tap again to put it back. Hold a key to highlight.';
     $('bOff').firstElementChild.className = 'ic ic-' + (jots ? 'write' : 'crossoff');
     $('bAutofill').classList.toggle('stretch', jots);
     $('bAutoclear').hidden = S.capture || jots;
@@ -301,7 +305,7 @@
           ? 'Left pad removes a note, right pad a digit'
           : S.sel.length === 1
             ? S.pencil === 'hi' ? 'Left pad highlights, right writes a digit'
-              : 'Tap to ' + (jots ? 'note' : 'cross off') + ' or write, hold to highlight'
+              : 'Left pad: tap ' + (jots ? 'writes a note' : 'crosses off') + ', hold highlights'
             : 'Left pad ' + (jots ? 'notes' : 'marks') + (S.sel.length > 2 ? ' all ' + S.sel.length : ' both') + ', right lights a number';
 
     $('bAutoclear').setAttribute('aria-pressed', S.autoclear);
