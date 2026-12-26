@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v115';  // v115: the left pad says when only some of the selected squares have it, a brighter ring on a lit highlight, and marks that touch are told apart in a screenshot
+const VERSION = 'v116';  // v116: plain notes beside highlighted ones no longer come in crossed off from a screenshot, and New game has End game and From a screenshot
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

@@ -8,7 +8,7 @@
         Sc = window.SudokuScan;
   const { onMaster, $, S, NAMES, plural, judge, blank, snapshot, astray, bury, recompute, flash, moves,
         stopQuiz, standing, savePosition, POSITION, started, makeWay, resume, load, begin,
-        stopLooking, listed, settle, wake, pause, stopReplay, drawStill, render } = P.before;
+        stopLooking, listed, settle, wake, pause, stopReplay, drawStill, closeSheet, render } = P.before;
   const { open } = P.later;
 
   /* ---------------- import ----------------
@@ -171,21 +171,25 @@
      The board as it stands in another app: what was printed, what you have put
      in, your notes, and the ones you have crossed off. scan.js reads it. */
   let scanning = false;
+  const ASK = 'Stuck on one in another app?';
+  /* Under the buttons, and in the New game list, which has one as well. */
   function shotSay(msg, kind) {
-    const el = $('pStuck');
-    el.textContent = msg;
-    el.className = 'note' + (kind ? ' ' + kind : '');
+    [['pStuck', msg || ASK], ['pShotSay', msg]].forEach(([id, says]) => {
+      $(id).textContent = says;
+      $(id).className = 'note' + (kind ? ' ' + kind : '');
+    });
   }
   function readShot(file) {
     if (!file || scanning) return;
     scanning = true;
     shotSay('Reading it\u2026');
     iSay('Reading it\u2026');
-    const done = (msg, kind) => { scanning = false; shotSay(msg || 'Stuck on one in another app?', kind); iSay(msg || '', kind); };
+    const done = (msg, kind) => { scanning = false; shotSay(msg || '', kind); iSay(msg || '', kind); };
     Sc.pixels(file).then(img => new Promise(go => setTimeout(() => go(Sc.board(img)), 30))).then(r => {
       if (!r) { done('There’s no Sudoku grid to be found in that. It has to be a screenshot with the whole grid showing, not a photo of one.', 'warn'); return; }
       const q = r.puzzle, res = q.ok ? I.analyze(q.p.join(''), NAMES, onMaster() ? M : null) : null;
       done('');
+      closeSheet();
       if (res && res.ok) { acceptShot(r, res); return; }
       /* What could be read, on the board, to be put right by hand. */
       const seed = q.grid.map((v, i) => (r.given[i] === false ? 0 : v)).join('');

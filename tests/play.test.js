@@ -869,6 +869,33 @@ test('with no room left, the puzzle gone back to is not the one that is lost', a
   assert.deepEqual(await aside(page), [PUZZLE].concat(six.slice(0, 5)), 'and the others are all there, with the one it changed places with');
 });
 
+test('End game takes it off the board for good, on the second press', async t => {
+  const page = await visit(t, GAME);
+  const six = await crowd(page);
+  await page.reload();
+  await page.click('#bNew');
+  assert.equal(await page.isVisible('#pNow'), false, 'nothing done to it yet, so nothing to end');
+  await page.click('#bSheetX');
+  await write(page, 2, 4);
+  await page.click('#bNew');
+  assert.match(await page.textContent('#pNow'), /31 of 81 squares/);
+  await page.click('#pNow .rowdo');
+  assert.equal(await page.textContent('#pNow .rowdo'), 'Press again');
+  assert.equal((await stored(page, 'ast:position')).puzzle.p, PUZZLE, 'still there');
+  await page.click('#bSheetX');
+  await page.click('#bNew');
+  assert.equal(await page.textContent('#pNow .rowdo'), 'End game', 'thought better of');
+  await page.click('#pNow .rowdo');
+  await page.click('#pNow .rowdo');
+  assert.equal(await page.isVisible('#pNow'), false);
+  assert.equal(await page.isVisible('#sheet'), true, 'with everything there is to play next');
+  assert.notEqual((await stored(page, 'ast:position')).puzzle.p, PUZZLE);
+  assert.deepEqual(await aside(page), six, 'and the ones put to one side are as they were');
+  await page.click('#bSheetX');
+  await page.reload();
+  assert.notEqual((await stored(page, 'ast:position')).puzzle.p, PUZZLE, 'nor does its link bring it back');
+});
+
 test('typing a puzzle in and thinking better of it costs nothing put to one side', async t => {
   const page = await visit(t, GAME);
   const six = await crowd(page);

@@ -11,7 +11,7 @@
   const { onMaster, $, S, NAMES, ADVANCED, MASTER, tierOf, noTally, lessonHref, judge, blank, snapshot,
         bury, recompute, article, setChips, flash, BANK_TAG, RARE, known, placeDrill, KEPT, stopQuiz } = P.before;
   const { wake, stopReplay, dayName, closeSheet, renderPlay, renderFacts, drawStill, render,
-        importPanel, cancelCapture } = P.later;
+        importPanel, cancelCapture, open } = P.later;
 
   /* ---------------- settings ----------------
      How you like the board, as opposed to what is on it: kept under a key of
@@ -225,6 +225,20 @@
     fillSoon();
   }
 
+  /* The one on the board, given up for good: not put to one side, and not counted. A new
+     one takes its place, as on a first visit, because there is always something on the
+     board; with nothing done to it, it goes as soon as anything else is chosen. */
+  function endGame() {
+    const v = standing();
+    if (!started(v)) return;
+    Ke.drop('g', v.puzzle.p);
+    importPanel('start');
+    I.clearHash();
+    open();
+    flash('That game is over, and this is a new one.');
+    fillSoon();
+  }
+
   /* The bank, for when there is nothing in hand and no time to make one: the
      very first visit, and a search that came back empty. Master puzzles are not
      in it, so those come from the drills' own. */
@@ -359,7 +373,7 @@
   const needsLine = (p, linked) => listed(needs(p, linked)) || NOTHING_HARDER[tierOf(p)] || 'no pattern the site teaches';
 
   P.give({ saveSettings, loadSettings, standing, savePosition, savedPosition, POSITION, started, shelf,
-        shelve, others, setAside, showShelf, makeWay, takeBack, resume, load, restart, begin, fromBank,
-        waitingFor, stopLooking, deal, upNow, playToday, playDay, partOf, fillSoon, WANT_IDS, want,
+        shelve, others, setAside, showShelf, makeWay, takeBack, resume, load, restart, begin, endGame,
+        fromBank, waitingFor, stopLooking, deal, upNow, playToday, playDay, partOf, fillSoon, WANT_IDS, want,
         listed, fillNeeds, makeOne, needs, needsLine });
 })();

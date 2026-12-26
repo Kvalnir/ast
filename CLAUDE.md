@@ -65,13 +65,15 @@ only at the end, so a killed run leaves `bank.json` intact.
   `playDay()` and `partOf()` in `play-games.js`. `prints` in the record is every day finished, `days` only the ones done on their
   day, which `add()` in `game.js` decides. A day is kept as `pack()` in `prints.js` writes it: never change that code's letters.
 - **Changing the puzzle on the board**: `makeWay()` in `play-games.js` puts one to one side and takes the other off the shelf, in the
-  order that never loses one. Nothing else calls `setAside()` first and looks for the other after.
+  order that never loses one. Nothing else calls `setAside()` first and looks for the other after. `endGame()` is the only thing that gives up
+  the one on the board.
 - **What a game was, move by move**: `assets/js/replay.js`. `writeDown()` in `play-coach.js` compares boards; a
   move the coach makes sets `S.by = 1` before `recompute()`.
 - **Reading a screenshot**: `assets/js/scan.js`, which touches nothing on the page; `readShot()` in `play-bring.js`
   puts the answer on the board. Other apps' screenshots are never committed, here or as test pictures. It knows a hint
   on this site's board by `--b-pat`, repeated there as `HINTED`, and it relies on the squares being even ninths. After a change, read this site's own board back with
-  notes highlighted, a digit lit and squares selected, in every level's colours, and other styles too: what helps one can break another. The
+  notes highlighted, a digit lit and squares selected, in every level's colours, and other styles too: what helps one can break another. A note
+  is pale, and so crossed off, only beside others in its own ink. The
   browser here draws text in plain grey and Windows doesn't: `shot.test.js` shows how to make a picture like one from there.
 - **How a puzzle is dealt**: `assets/js/gen.js`. The day's puzzle is a seed through it, so any change to
   how it deals changes today's puzzle for everybody, and every day on the calendar they haven't done. Not a reason not to, but do it knowingly.

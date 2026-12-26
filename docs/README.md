@@ -323,10 +323,15 @@ there is to play:
   gets harder through the week: Easy on Monday, Normal on Tuesday and Wednesday, Challenging on
   Thursday and Friday, Extra at the weekend. It changes at midnight where you are.
 - **Day by day.** Every daily puzzle there has been, a month at a time: see below.
+- **From a screenshot.** The same as the button further down, which on a phone is three screens from the top. The same
+  puzzle brought in again takes the place of what is on the board, as the picture is where you have got to with it.
 - **A new puzzle**, at five difficulties. Easy needs nothing but singles, Normal adds pairs, triples and
   pointing, Challenging needs one advanced pattern, Extra needs two or more, and Master needs at least
   one pattern from the Master tier. The level you last played is the one that is marked.
 - **Unfinished.** Up to six you left part way, newest first: see *Your puzzle is kept*.
+- **End game**, at the top, beside the one on the board once you have done something to it. It takes that one off for good,
+  neither kept nor counted, and asks for a second press. A new one takes its place under the list, as there is always
+  something on the board, and that goes the moment you choose anything else.
 - **Pick the patterns it needs**: see *Made to order*.
 
 **Every puzzle is made on the device.** `gen.js` deals random minimal puzzles until one is right. Half
@@ -752,8 +757,8 @@ is at the top of *This puzzle*. A drill is never kept, nor is a puzzle as dealt,
 the same puzzle is never there twice. The one going back on the board comes off the shelf before the other goes
 on it (`makeWay()` in `play-games.js`): the other way round, with six there, the oldest was pushed off the end,
 and it was often the one you had asked for. Typing a puzzle in puts nothing there until there is another puzzle to
-play, so Cancel costs nothing either. Restart is the one thing that throws your work away, and Undo
-takes it back. In a drill it goes back to where the drill started, not to the start of its puzzle.
+play, so Cancel costs nothing either. Restart throws your work away, and Undo
+takes it back. End game throws it away for good, which is why it asks twice. In a drill it goes back to where the drill started, not to the start of its puzzle.
 
 **Made to order.** Under *Pick the patterns it needs*, press the patterns the next puzzle must need — the
 four advanced ones and the hidden triple, and on the Master tier its own as well, but for the hidden quad and the
@@ -812,7 +817,9 @@ page. `scan.js` reads it in the browser, in about a tenth of a second, and the p
   likeliest place is read first, and the next only if what is there makes no sense as a Sudoku.
 - **Digits** are read by a network of 256, 40 and 10 (`digits.js`, 15 KB), trained by `tools/digits.py` on about
   ninety typefaces. **Notes** go by where they sit in the square, unless the app packs them together,
-  and then by what they say. A pale one, or one with a red stroke through it, is crossed off. A lit one is
+  and then by what they say. A pale one, or one with a red stroke through it, is crossed off. Pale is only ever beside
+  others in the same ink: Good Sudoku has plain notes in grey and highlighted ones in yellow, and with most of them
+  highlighted every plain one used to come in crossed off. A lit one is
   read off its chip, ring and all, which is looked for before anything is called a big digit: a ring can touch the
   note under it, and the two together read as a 9. What is left when a chip is taken is looked at again, as it can be two
   more that touch, or the bend of the square's round corner. Windows gives small text orange and blue edges, so a stroke has to be redder

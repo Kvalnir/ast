@@ -7,8 +7,8 @@
         M = window.SudokuMaster, Ga = window.SudokuGame, Ke = window.SudokuKeep;
   const { onMaster, $, S, NAMES, MASTER, tierOf, plural, lessonHref, article, known, startDrill,
         loadSettings, savePosition, shelf, shelve, others, setAside, showShelf, takeBack, resume, begin,
-        waitingFor, stopLooking, deal, upNow, playToday, WANT_IDS, want, listed, fillNeeds, makeOne, needsLine,
-        settle, paintClock, lookBack, stopReplay } = P.before;
+        standing, started, endGame, waitingFor, stopLooking, deal, upNow, playToday, WANT_IDS, want, listed,
+        fillNeeds, makeOne, needsLine, settle, paintClock, lookBack, stopReplay } = P.before;
   const { renderSaved } = P.later;
 
   /* ---------------- a copy of it all ----------------
@@ -169,7 +169,7 @@
     return li;
   }
   /* Twice, because there is no getting it back. */
-  let sure = null;
+  let sure = null, ending = null;
   function clearRecord() {
     const b = $('bClearRecord');
     if (!sure) {
@@ -184,11 +184,22 @@
   }
 
   /* ---------------- the New game list ---------------- */
+  function askEnd() {
+    clearTimeout(ending);
+    if (ending) { ending = null; endGame(); }
+    else ending = setTimeout(() => { ending = null; renderPlay(); }, 4000);
+    renderPlay();
+    /* It has gone, and so has the focus that was on it. */
+    if (!ending) $('pToday').firstChild.focus({ preventScroll: true });
+  }
+  const howFar = v => v.grid.filter(x => x).length + ' of 81 squares' + (v.ms ? ', ' + Ga.clock(v.ms) : '');
   /* A day gone back to: when it is done, another of those is likelier to be wanted. */
   const goneBack = () => !!S.puzzle && !!S.puzzle.late;
   function openSheet() {
     if (S.capture || onSheet()) return;
     settle();
+    clearTimeout(ending); ending = null;
+    $('pShotSay').textContent = '';
     $('sheet').showModal();
     renderPlay();
     paintClock();
@@ -218,6 +229,14 @@
     const had = document.activeElement && document.activeElement.dataset.key;
     const row = (key, b) => { b.dataset.key = key; return b; };
 
+    const here = standing(), end = document.createElement('button');
+    $('pNow').hidden = !started(here);
+    end.type = 'button'; end.className = 'rowdo';
+    end.textContent = ending ? 'Press again' : 'End game';
+    end.title = 'Take it off the board for good. It isn\u2019t kept under Unfinished.';
+    end.addEventListener('click', askEnd);
+    $('pNow').replaceChildren(...(started(here) ? [row('now', pick('On the board', howFar(here), '', closeSheet)), row('end', end)] : []));
+
     const done = Ga.done(r, day.key), last = r.prints[day.key] || r.recent.find(g => g.daily === day.key);
     const aside = day.puzzle && shelf().some(v => v.puzzle.p === day.puzzle.p);
     const month = new Set(Object.keys(r.prints).concat(r.days).filter(k => k.slice(0, 7) === day.key.slice(0, 7)));
@@ -228,7 +247,8 @@
         : done ? 'Solved' + (last ? ' ' + Ga.clock(last.ms) : '') : 'Play',
       playToday, { off: !!waitingFor() })), row('days', pick('Day by day',
       month.size + ' of ' + day.date.getDate() + ' done in ' + day.date.toLocaleDateString(undefined, { month: 'long' }),
-      'Open', () => openDays(), { off: !!waitingFor() })));
+      'Open', () => openDays(), { off: !!waitingFor() })), row('shot', pick('From a screenshot',
+      'A puzzle in another app, notes and all', 'Choose', () => $('fShot').click(), { off: !!waitingFor() })));
     $('pToday').firstChild.dataset.mat = day.level;
     $('pLevels').replaceChildren(...Ga.LEVELS.map(l => row(l.id, pick(l.name, l.asks,
       busy(l.id) ? 'Making it\u2026' : r.levels[l.id].best ? 'Best ' + Ga.clock(r.levels[l.id].best) : '',
@@ -240,7 +260,7 @@
       const wrap = document.createElement('div');
       wrap.className = 'gamerow';
       const name = v.puzzle.daily ? dayName(v.puzzle.daily) + '’s puzzle' : Ga.nameOf(tierOf(v.puzzle));
-      const at = v.grid.filter(x => x).length + ' of 81 squares' + (v.ms ? ', ' + Ga.clock(v.ms) : '');
+      const at = howFar(v);
       const x = document.createElement('button');
       x.type = 'button'; x.className = 'sheetx'; x.textContent = '×';
       x.setAttribute('aria-label', 'Throw away ' + name + ', ' + at);
@@ -250,7 +270,7 @@
     }));
     fillNeeds();
     /* Drawn again under the keyboard: put it back where it was. */
-    const back = had && [...$('sheet').querySelectorAll('.game')].find(b => b.dataset.key === had);
+    const back = had && [...$('sheet').querySelectorAll('[data-key]')].find(b => b.dataset.key === had);
     if (back && !back.disabled) back.focus({ preventScroll: true });
   }
 

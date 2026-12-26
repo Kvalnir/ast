@@ -3,7 +3,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { start, visit, site, PUZZLE, ANSWER, stored, write } = require('./helper');
+const { start, visit, site, PHONE, PUZZLE, ANSWER, stored, write } = require('./helper');
 start();
 
 /* A few ways other apps draw one: with heavy lines, in the dark, and with no
@@ -19,6 +19,10 @@ const sees = (a, b) => a % 9 === b % 9 || Math.floor(a / 9) === Math.floor(b / 9
   (Math.floor(a / 27) === Math.floor(b / 27) && Math.floor(a % 9 / 3) === Math.floor(b % 9 / 3));
 const NOTES = GRID.map((v, i) => (v ? [] : [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(d => !GRID.some((x, j) => x === d && sees(i, j)))));
 
+/* Some of the notes, for a style that draws those another way: crossed off, and plain
+   where the rest are highlighted. */
+const gone = (i, d) => i % 4 === 1 && d === NOTES[i][0], quiet = (i, d) => (i + d) % 4 === 0;
+
 function draw(s) {
   const size = 378, c = size / 9, box = (x, y, w, h, more, inside = '') =>
     `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;${more}">${inside}</div>`;
@@ -28,7 +32,8 @@ function draw(s) {
     html += box(i % 9 * c, Math.floor(i / 9) * c, c, c,
       `background:${given ? s.given : s.open};color:${given ? s.ink : s.mine};font-size:${c * 0.6}px;line-height:${c}px;text-align:center`,
       v || NOTES[i].map(d => box((d - 1) % 3 * c / 3, Math.floor((d - 1) / 3) * c / 3, c / 3, c / 3,
-        `font-size:${c * 0.25}px;line-height:${c / 3}px;color:${s.note}`, d)).join(''));
+        `font-size:${c * 0.25}px;line-height:${c / 3}px;color:${s.note};${s.each ? s.each(i, d) : ''}`,
+        d + (s.stroke && gone(i, d) ? box(c * 0.03, c / 6 - c * 0.016, c * 0.27, c * 0.032, `background:${s.stroke};transform:rotate(-45deg)`) : ''))).join(''));
   });
   for (let q = 0; q <= 9; q++) {
     const heavy = q % 3 === 0, w = heavy ? 3 : 1, colour = heavy ? s.box : s.line;
@@ -62,6 +67,69 @@ for (const name of Object.keys(STYLES)) {
     assert.deepEqual(got.notes.map(n => n.sort().join('')), NOTES.map(n => n.join('')));
   });
 }
+
+/* Plain notes in grey and highlighted ones in yellow, as Good Sudoku has them: beside that
+   much yellow the grey ones were down as faded, and so as crossed off. And one that only
+   fades them, where a pale note is the same ink as the rest and is crossed off. */
+const night = { page: '#000', open: '#333', given: '#000', line: '#18150b', box: '#2f260d', ink: '#d0d0d0', mine: '#d0d0d0', font: 'Instrument Sans' };
+for (const [name, type, style] of [
+  ['most notes highlighted in yellow and some struck', 'png', { note: '#ffcf3e', stroke: '#3e0001', each: (i, d) => (gone(i, d) ? 'color:#525252' : quiet(i, d) ? 'color:#8c8c8c' : '') }],
+  ['the same, saved as a JPEG', 'jpeg', { note: '#ffcf3e', stroke: '#3e0001', each: (i, d) => (gone(i, d) ? 'color:#525252' : quiet(i, d) ? 'color:#8c8c8c' : '') }],
+  ['crossed-off notes faded, in grey', 'png', { note: '#ddd', each: (i, d) => (gone(i, d) ? 'opacity:.35' : '') }],
+  ['crossed-off notes faded, in blue', 'png', { note: '#5aa9ff', each: (i, d) => (gone(i, d) ? 'opacity:.35' : '') }]
+]) {
+  test('only what is crossed off comes in crossed off: ' + name, async t => {
+    const page = await visit(t, undefined, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
+    await page.route('**/drawn.html', r => r.fulfill({ contentType: 'text/html', body: draw({ ...night, ...style }) }));
+    await page.goto(site.base + 'drawn.html');
+    await page.evaluate(() => document.fonts.ready);
+    const picture = await page.screenshot(type === 'png' ? { type } : { type, quality: 80 });
+    const play = await visit(t, 'trainer.html');
+    await bringIn(play, picture);
+    const got = await stored(play, 'ast:position');
+    assert.equal(got.grid.join(''), GRID.join(''), await play.textContent('#pStuck'));
+    assert.deepEqual(got.notes.map(n => n.sort().join('')), NOTES.map(n => n.join('')));
+    /* A dark stroke can be lost in a JPEG, which leaves a note in. One never goes that shouldn't. */
+    if (type === 'jpeg') assert.deepEqual(got.off.map((n, i) => n.filter(d => !gone(i, d))).flat(), []);
+    else assert.deepEqual(got.off.map(n => n.sort().join('')), NOTES.map((n, i) => n.filter(d => gone(i, d)).join('')));
+  });
+}
+
+/* The way in from the top of the page, and again with the same picture further on. */
+test('a screenshot from New game, and the same one again after playing on or ending it', async t => {
+  const page = await visit(t, undefined, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
+  await page.route('**/drawn.html', r => r.fulfill({ contentType: 'text/html', body: draw(STYLES.lines) }));
+  await page.goto(site.base + 'drawn.html');
+  await page.evaluate(() => document.fonts.ready);
+  const buffer = await page.screenshot(), none = await (await visit(t, 'cheatsheet.html')).screenshot();
+  const play = await visit(t, 'trainer.html', PHONE);
+  const bring = async buffer => {
+    if (!await play.isVisible('#sheet')) await play.tap('#bNew');
+    const asked = play.waitForEvent('filechooser');
+    await play.tap('#pToday [data-key="shot"]');
+    await (await asked).setFiles({ name: 'shot.png', mimeType: 'image/png', buffer });
+  };
+  const there = async () => {
+    await play.waitForFunction(() => !document.getElementById('sheet').open);
+    assert.equal((await stored(play, 'ast:position')).grid.join(''), GRID.join(''));
+    assert.equal(await stored(play, 'ast:shelf'), null, 'nothing of it is left under Unfinished');
+  };
+  await bring(none);
+  await play.waitForFunction(() => /no Sudoku grid/.test(document.getElementById('pShotSay').textContent));
+  assert.equal(await play.isVisible('#pShotSay'), true, 'it says so where you are looking');
+  await bring(buffer);
+  await there();
+  const i = GRID.indexOf(0);
+  await write(play, i, +ANSWER[i]);
+  assert.notEqual((await stored(play, 'ast:position')).grid.join(''), GRID.join(''));
+  await bring(buffer);
+  await there();
+  await play.tap('#bNew');
+  await play.tap('#pNow .rowdo');
+  await play.tap('#pNow .rowdo');
+  await bring(buffer);
+  await there();
+});
 
 test('this site’s own board, with a note crossed off and a digit wrong', async t => {
   for (const theme of ['light', 'dark']) {

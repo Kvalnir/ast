@@ -365,7 +365,8 @@
   /* Two inks in one blob, one of them red: a note with a stroke through it. Red in
      itself, and redder than the square is: plain grey ink is redder than a green
      square, which had every note in the selected one down as crossed off. Red, too,
-     and not the amber of a note in a hint.
+     and not the amber of a note in a hint, nor the orange that yellow ink has for an edge
+     in a picture saved as a JPEG.
      Each pixel is taken with the ones beside it. Windows draws small text with its
      left edges orange and its right edges blue, and together they are very nearly
      plain ink: 21 at most of what `own` measures, where a stroke is 56 or more. */
@@ -377,7 +378,7 @@
       const l = (row + Math.max(0, at - 1)) * 4, m = (row + at) * 4, n = (row + Math.min(img.width - 1, at + 1)) * 4;
       const c = [0, 1, 2].map(k => (p[l + k] + p[m + k] + p[n + k]) / 3);
       const own = c[0] - Math.max(c[1], c[2]), r = own - (bg[0] - Math.max(bg[1], bg[2]));
-      if (r > 22 && own > 36 && c[1] - c[2] < (c[0] - c[2]) * 0.5) red++; else if (r < 12 || own < 6) not++;
+      if (r > 22 && own > 36 && c[1] - c[2] < (c[0] - c[2]) * 0.35) red++; else if (r < 12 || own < 6) not++;
     });
     return red > (red + not) * 0.15 && not > (red + not) * 0.15;
   }
@@ -519,7 +520,8 @@
       }
       if (h < 0.1 || (it === b && (h >= 0.42 || w > 0.45))) return;
       const slot = place(b.x0 + b.x + b.w / 2, b.y0 + b.y + b.h / 2);
-      out.notes.push(Object.assign({ slot, peak: it.peak, struck: struck(img, it, on), lit: it !== b }, says || glyph(it)));
+      out.notes.push(Object.assign({ slot, peak: it.peak, struck: struck(img, it, on), lit: it !== b,
+        tone: ink(img, it).map((v, k) => v - on[k]) }, says || glyph(it)));
     });
     if (big) {
       Object.assign(out, big.a);
@@ -630,7 +632,13 @@
        disagree the app packs them together, so it is what they say that counts. */
     const flat = [].concat(...all.map(c => c.notes));
     const placed = flat.filter(n => n.slot === n.d).length >= flat.length * 0.6;
-    const usual = median(flat.filter(n => !n.lit).map(n => n.peak));
+    /* A pale one is crossed off, going by the others in the same ink: one that is faded is
+       the same colour, only nearer to the square's. An app can have its plain notes in grey
+       and the highlighted ones in yellow, and with most of them highlighted every plain one
+       is pale beside the rest. */
+    const plain = flat.filter(n => !n.lit), long = t => Math.hypot(...t);
+    const alike = (a, b) => a.tone.reduce((s, v, k) => s + v * b.tone[k], 0) > long(a.tone) * long(b.tone) * 0.95;
+    const pale = n => !n.lit && n.peak < median(plain.filter(o => alike(n, o)).map(o => o.peak)) * 0.5;
     const bit = d => 1 << d, notes = [], off = [];
     all.forEach(c => {
       let a = 0, x = 0;
@@ -638,7 +646,7 @@
         if (!placed && (n.sure < 0.5 || n.junk > 0.4)) return;
         const d = placed ? n.slot : n.d;
         a |= bit(d);
-        if (n.struck || (!n.lit && n.peak < usual * 0.5)) x |= bit(d);
+        if (n.struck || pale(n)) x |= bit(d);
       });
       notes.push(a); off.push(x);
     });

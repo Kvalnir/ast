@@ -1598,6 +1598,10 @@ details.coach > summary.coachhead:focus-visible{outline-offset:-3px;border-radiu
 /* What the coach has named for you: its lesson, and beside it one to play. */
 .gamerow .rowdo{min-width:86px;padding:0 13px;background:var(--panel2);color:var(--head);border:0;border-radius:15px;cursor:pointer;font-size:14px;font-weight:600;line-height:1.2}
 .gamerow .rowdo:hover:not(:disabled){background:var(--line)}
+/* The one on the board. As wide as what the button says when it asks again. */
+#pNow{margin-bottom:6px}
+#pNow .rowdo{min-width:112px}
+#pShotSay:empty{margin:0}
 a.game{text-decoration:none}
 .games.small{gap:5px}
 .games.small .game{padding:7px 14px;border-radius:15px}
