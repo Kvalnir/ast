@@ -735,7 +735,10 @@ master one switches the tier. The address is cleared once it has been read, so a
 puts a puzzle you had done something to on one side first, under `ast:shelf`, with its notes, its clock
 and its hints. The last six are under **Unfinished** in New game, and after a drill **Back to my puzzle**
 is at the top of *This puzzle*. A drill is never kept, nor is a puzzle as dealt, nor a solved one, and
-the same puzzle is never there twice. Restart is the one thing that throws your work away, and Undo
+the same puzzle is never there twice. The one going back on the board comes off the shelf before the other goes
+on it (`makeWay()` in `play-games.js`): the other way round, with six there, the oldest was pushed off the end,
+and it was often the one you had asked for. Typing a puzzle in puts nothing there until there is another puzzle to
+play, so Cancel costs nothing either. Restart is the one thing that throws your work away, and Undo
 takes it back. In a drill it goes back to where the drill started, not to the start of its puzzle.
 
 **Made to order.** Under *Pick the patterns it needs*, press the patterns the next puzzle must need — the

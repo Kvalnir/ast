@@ -8,7 +8,7 @@
         Mo = window.SudokuMotion, Ga = window.SudokuGame;
   const { onMaster, S, NAMES, MASTER, DRILLS, noTally, LESSON, lessonHref, blank, bury, allFindings,
         recompute, article, flash } = P.before;
-  const { standing, setAside, stopReplay, renderRecord, render, importPanel, cancelCapture } = P.later;
+  const { standing, setAside, stopLooking, stopReplay, renderRecord, render, importPanel, cancelCapture } = P.later;
 
   /* ---------------- drills ---------------- */
   /* Fast-forward a real puzzle to a position where `id` is the move to find.
@@ -124,6 +124,7 @@
   /* Put a drill position on the board. Shared by the drills and Name it, which
      differ only in whether the technique is announced. */
   function placeDrill(d) {
+    stopLooking();
     S.puzzle = d.puzzle;
     S.given = C.parse(d.puzzle.p).map(v => v > 0);
     S.grid = d.grid.slice();

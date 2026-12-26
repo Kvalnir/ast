@@ -400,8 +400,10 @@
   function tidy(x) {
     if (!x || !/^[0-9.]{81}$/.test(x.p) || !/^[1-9]{81}$/.test(x.s)) return null;
     const list = v => (Array.isArray(v) ? v.filter(t => typeof t === 'string') : []);
-    return Object.assign({}, x, { t: list(x.t), adv: list(x.adv), mst: list(x.mst),
+    const out = Object.assign({}, x, { t: list(x.t), adv: list(x.adv), mst: list(x.mst),
       givens: C.parse(x.p).filter(v => v).length });
+    if (!/^\d{4}-\d\d-\d\d$/.test(x.daily)) delete out.daily;
+    return out;
   }
   function saved() {
     try {

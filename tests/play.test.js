@@ -782,3 +782,130 @@ test('the wallpaper is the size of the screen, upright on a phone', async t => {
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], want);
   }
 });
+
+/* Six puzzles put to one side, which is all there is room for, the last of them the oldest. */
+const crowd = page => page.evaluate(() => {
+  const C = SudokuCore, all = SUDOKU_BANK.slice(0, 6).map((p, k) => {
+    const grid = C.parse(p.p), base = C.baseCandidates(grid), i = grid.indexOf(0);
+    grid[i] = C.parse(p.s)[i];
+    return { puzzle: p, grid, notes: base.map((s, j) => (grid[j] ? [] : [...s])), off: grid.map(() => []), hi: grid.map(() => []), ms: 1000, at: 1000 - k };
+  });
+  localStorage['ast:shelf'] = JSON.stringify(all);
+  return all.map(v => v.puzzle.p);
+});
+const aside = async page => (await stored(page, 'ast:shelf')).map(v => v.puzzle.p);
+
+test('with no room left, the puzzle gone back to is not the one that is lost', async t => {
+  const page = await visit(t, GAME);
+  const six = await crowd(page);
+  await page.reload();
+  await write(page, 2, 4);
+  await page.click('#bNew');
+  await page.click('#pShelf .gamerow:last-child .game');
+  const now = await digits(page), last = six[5].replace(/\./g, '0');
+  assert.ok([...last].every((d, i) => d === '0' || now[i] === d), 'the oldest of them is on the board');
+  assert.deepEqual(await aside(page), [PUZZLE].concat(six.slice(0, 5)), 'and the others are all there, with the one it changed places with');
+});
+
+test('typing a puzzle in and thinking better of it costs nothing put to one side', async t => {
+  const page = await visit(t, GAME);
+  const six = await crowd(page);
+  await page.reload();
+  await write(page, 2, 4);
+  await page.evaluate(() => document.getElementById('bCapture').click());
+  await page.click('#bCapCancel');
+  assert.equal((await digits(page))[2], '4');
+  assert.deepEqual(await aside(page), six);
+});
+
+test('a link to one put to one side brings it back as it was, with no room left', async t => {
+  const page = await visit(t, GAME);
+  const six = await crowd(page), last = six[5].replace(/\\./g, '0');
+  await page.reload();
+  await write(page, 2, 4);
+  const there = async () => {
+    const now = await digits(page);
+    assert.equal([...now].filter(d => d !== '0').length, [...last].filter(d => d !== '0').length + 1, 'with the digit that was in it');
+    assert.deepEqual(await aside(page), [PUZZLE].concat(six.slice(0, 5)));
+  };
+  await page.evaluate(p => { location.hash = 'p=' + p; }, last);
+  await page.waitForFunction(() => document.getElementById('iResult').textContent);
+  await there();
+  /* The same, on the way in: the one kept is not on the board yet. */
+  await page.evaluate(({ last, six }) => {
+    const all = JSON.parse(localStorage['ast:shelf']), now = localStorage['ast:position'];
+    localStorage['ast:position'] = JSON.stringify(all[0]);
+    localStorage['ast:shelf'] = JSON.stringify(all.slice(1).concat(JSON.parse(now)));
+  }, { last, six });
+  const again = await page.context().newPage();
+  await again.goto(site.base + 'trainer.html#p=' + last);
+  const now = await digits(again);
+  assert.equal([...now].filter(d => d !== '0').length, [...last].filter(d => d !== '0').length + 1);
+  assert.deepEqual(await aside(again), [PUZZLE].concat(six.slice(0, 5)));
+});
+
+test('a damaged record or a damaged puzzle put to one side doesn’t stop the page', async t => {
+  const page = await visit(t, GAME);
+  await crowd(page);
+  await page.reload();
+  await solve(page);
+  await page.waitForSelector('#finish:not([hidden])');
+  await page.evaluate(() => {
+    const all = JSON.parse(localStorage['ast:shelf']), r = JSON.parse(localStorage['ast:record']);
+    all[0].puzzle.daily = 7;
+    (r.recent || Object.values(r.parts)[0].recent)[0].log[3] = { not: 'a move' };
+    localStorage['ast:shelf'] = JSON.stringify(all);
+    localStorage['ast:record'] = JSON.stringify(r);
+    localStorage['ast:read'] = '5';
+  });
+  await page.reload();
+  await page.click('#bNew');
+  assert.equal(await page.locator('#pShelf .gamerow').count(), 6);
+  await page.goto(site.base + 'index.html#xy-wing');
+  assert.equal(await page.isVisible('#xy-wing'), true);
+});
+
+test('a puzzle still being looked for doesn’t land on top of what was chosen instead', async t => {
+  const page = await visit(t, GAME);
+  await page.evaluate(() => {
+    /* A search that answers when it is told to. */
+    window.Worker = function () { window.found = p => this.onmessage({ data: { type: 'done', puzzle: p, tries: 1, ms: 1 } }); this.postMessage = () => {}; this.terminate = () => { this.onmessage = () => {}; }; };
+    localStorage.removeItem('ast:next');
+  });
+  await solve(page);
+  await page.click('#bAnother');
+  assert.match(await page.textContent('#bAnother'), /Making/);
+  await page.evaluate(() => document.querySelector('#rRecent .again').click());
+  await write(page, 2, 4);
+  await page.evaluate(() => window.found(SUDOKU_BANK[3]));
+  assert.equal((await digits(page))[2], '4', 'it is still the one being played');
+});
+
+test('with nowhere to keep anything, it doesn’t make puzzles for ever', async t => {
+  const page = await visit(t, undefined);
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } });
+    window.made = 0;
+    window.Worker = function () { window.made++; this.terminate = () => {}; this.postMessage = () => setTimeout(() => this.onmessage && this.onmessage({ data: { type: 'done', puzzle: Object.assign({}, SUDOKU_BANK[window.made % 30]), tries: 1, ms: 1 } }), 5); };
+  });
+  await page.goto(site.base + GAME);
+  await page.waitForTimeout(2600);
+  const n = await page.evaluate(() => window.made);
+  assert.ok(n > 0 && n <= 7, n + ' in a second');
+});
+
+test('Play one starts looking again when it is already looking for something else', async t => {
+  const page = await visit(t, GAME);
+  await page.evaluate(() => {
+    window.Worker = function () { this.postMessage = () => {}; this.terminate = () => {}; };
+    for (let k = 0; k < 3; k++) SudokuGame.helped('asked', ['hidden_triple', 'xwing']);
+  });
+  await page.reload();
+  await page.evaluate(() => { window.Worker = function () { this.postMessage = () => {}; this.terminate = () => {}; }; });
+  const one = page.locator('#record .rowdo[aria-label^="Play a puzzle"]').first();
+  const press = () => one.evaluate(b => b.click());
+  await press();
+  assert.equal(await page.textContent('#bMake'), 'Stop');
+  await press();
+  assert.equal(await page.textContent('#bMake'), 'Stop');
+});

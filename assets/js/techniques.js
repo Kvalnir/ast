@@ -961,7 +961,9 @@
         wrong.map(i => notes[i].size).join('/') + ' marks. All three squares need exactly two.');
         return done(); }
       ok('Three squares, two marks each.');
-      const hinge = cells.filter(p => cells.every(i => i === p || PEERS[p].has(i)))[0];
+      /* In one row, column or box any of the three can be the hinge. */
+      const hinges = cells.filter(p => cells.every(i => i === p || PEERS[p].has(i)));
+      const hinge = hinges.length ? choose(() => hinges) : undefined;
       if (hinge === undefined) {
         const pairs = [];
         cells.forEach(a => cells.forEach(b => {

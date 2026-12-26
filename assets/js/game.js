@@ -120,7 +120,8 @@
     return p;
   }
   /* The one you are likeliest to ask for first, then today's, then the rest,
-     one search at a time. */
+     one search at a time. Where one can't be kept it stops there: it would be missing
+     again the next time round, and be made for ever. */
   function fill(first) {
     if (filling) return;
     const level = [first].concat(LEVELS.map(l => l.id)).find(id => nameOf(id) && !inHand()[id]);
@@ -128,10 +129,10 @@
     const next = on => {
       if (level && (level === first || day.puzzle)) {
         filling = make({ tier: level }, {
-          done: p => { inHand()[level] = p; write(NEXT, hand); on(); }, fail: () => { filling = null; }
+          done: p => { inHand()[level] = p; if (write(NEXT, hand)) on(); else filling = null; }, fail: () => { filling = null; }
         }, true);
       } else if (!day.puzzle) {
-        filling = makeToday({ done: on, fail: () => { filling = null; } }, true);
+        filling = makeToday({ done: () => { filling = null; if (today().puzzle) on(); }, fail: () => { filling = null; } }, true);
       }
     };
     next(() => { filling = null; fill(first); });
@@ -238,7 +239,7 @@
       out.recent = v.recent.filter(g => g && /^[0-9.]{81}$/.test(g.p) && nameOf(g.level)).map(g => ({
         p: g.p, level: g.level, ms: count(g.ms), hints: count(g.hints), checks: count(g.checks), applied: count(g.applied),
         slips: count(g.slips), at: count(g.at), daily: typeof g.daily === 'string' ? g.daily : '',
-        log: Array.isArray(g.log) ? g.log : null
+        log: Array.isArray(g.log) && g.log.every(m => Array.isArray(m) && m.every(n => Number.isInteger(n) && n >= 0)) ? g.log : null
       })).slice(0, RECENT);
     }
     return out;

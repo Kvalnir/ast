@@ -107,13 +107,14 @@
   const others = p => shelf().filter(v => v.puzzle.p !== p);
   function setAside(v) { return started(v) && shelve([v].concat(others(v.puzzle.p))); }
   function showShelf() { $('bShelf').hidden = $('bShelf2').hidden = !shelf().length; }
-  /* Back on the board as it was left, if it is one of them. */
-  function bring(p) {
-    const v = shelf().find(x => x.puzzle.p === p);
-    if (!v) return false;
-    shelve(others(p));
-    resume(v);
-    return true;
+  /* The board makes way for the puzzle `p`: what is on it goes to one side, and `p`
+     comes off there as it was left, if it is one of them. It comes off first. There is
+     only so much room, and the one going on used to push the oldest off the end before
+     anybody looked, which was the very one asked for. `here` is what is on the board. */
+  function makeWay(p, here = standing()) {
+    const same = started(here) && here.puzzle.p === p, back = same ? here : shelf().find(v => v.puzzle.p === p) || null;
+    if (back) shelve(others(p));
+    return { back, kept: !same && setAside(here) };
   }
   function takeBack(p) {
     stopReplay();
@@ -122,10 +123,10 @@
     const v = p ? shelf().find(x => x.puzzle.p === p) : shelf()[0];
     if (!v) { showShelf(); return; }
     /* The two change places if the one on the board is a puzzle as well. */
-    setAside(standing());
+    const { back } = makeWay(v.puzzle.p);
     importPanel('start');
     I.clearHash();
-    bring(v.puzzle.p);
+    resume(back);
     wake();
     Mo.toTop();
   }
@@ -152,6 +153,8 @@
 
   /* ---------------- puzzles ---------------- */
   function load(p) {
+    /* One still being looked for would land on top of this. */
+    stopLooking();
     S.quiz = null; S.drill = false; S.from = null;
     S.puzzle = p;
     const g = C.parse(p.p);
@@ -211,12 +214,12 @@
     stopReplay();
     if (S.capture) cancelCapture();
     if (S.quiz) stopQuiz();
-    const aside = setAside(standing());
+    const { back, kept } = makeWay(p.p);
     importPanel('start');
     I.clearHash();
     /* On the Advanced tier the coach would run out of moves on one of these. */
     if (tierOf(p) === 'master' && !onMaster() && TIER) TIER.set('master');
-    if (!bring(p.p)) { load(p); if (aside) flash(KEPT); }
+    if (back) resume(back); else { load(p); if (kept) flash(KEPT); }
     wake();
     Mo.toTop();
     fillSoon();
@@ -354,7 +357,7 @@
   const needsLine = (p, linked) => listed(needs(p, linked)) || NOTHING_HARDER[tierOf(p)] || 'no pattern the site teaches';
 
   P.give({ saveSettings, loadSettings, standing, savePosition, savedPosition, POSITION, started, shelf,
-        shelve, others, setAside, showShelf, bring, takeBack, resume, load, restart, begin, fromBank,
+        shelve, others, setAside, showShelf, makeWay, takeBack, resume, load, restart, begin, fromBank,
         waitingFor, stopLooking, deal, upNow, playToday, playDay, partOf, fillSoon, WANT_IDS, want,
         listed, fillNeeds, makeOne, needs, needsLine });
 })();

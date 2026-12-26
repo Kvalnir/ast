@@ -97,6 +97,10 @@ test('Check tries every reading before it says no, and counts a pattern’s own 
   assert.equal(ask('aic', { 11: '123', 15: '13', 55: '35', 51: '356' }).verdict, 'maybe');
   const ring = ask('colouring', { 11: '3', 15: '3', 55: '3', 52: '3', 32: '3' });
   assert.deepEqual([ring.verdict, ring.kills], ['maybe', []]);
+  /* Three in one row: any of them can be the hinge, and only one of those gets rid of the 1. */
+  const about = Object.fromEntries([14, 16, 17, 18, 19, 21, 22, 23, 31, 32, 33].map(k => [k, '89']));
+  const wing = ask('xy_wing', { ...about, 11: '12', 12: '23', 13: '13', 15: '19' }, ['11', '12', '13']);
+  assert.deepEqual([wing.verdict, wing.kills.map(k => k.digit)], ['yes', [1]]);
   /* One mark in it is a digit to write in, not half of a pair. */
   assert.equal(ask('naked_pair', { 11: '1', 12: '12' }).verdict, 'no');
 });

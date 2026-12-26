@@ -7,7 +7,7 @@
         Mo = window.SudokuMotion, Re = window.SudokuReplay, Ke = window.SudokuKeep,
         Sc = window.SudokuScan;
   const { onMaster, $, S, NAMES, plural, judge, blank, snapshot, astray, bury, recompute, flash, moves,
-        stopQuiz, standing, POSITION, started, shelve, others, setAside, bring, load, begin,
+        stopQuiz, standing, savePosition, POSITION, started, makeWay, resume, load, begin,
         stopLooking, listed, settle, wake, pause, stopReplay, drawStill, render } = P.before;
   const { open } = P.later;
 
@@ -74,10 +74,10 @@
       pause(false);
       /* A puzzle still being looked for would land on top of the typing. */
       stopLooking();
-      /* Put to one side now, while it is still what is on the board. Cancel
-         takes it back off the shelf. */
-      setAside(standing());
-      S.before = {};
+      savePosition();
+      /* As it would be put to one side, while it is still what is on the board. It
+         only goes there if another puzzle comes of this: see acceptImport(). */
+      S.before = { here: standing() };
       POSITION.forEach(k => { S.before[k] = S[k]; });
     }
     S.quiz = null; S.own = false; S.result = null;
@@ -128,7 +128,6 @@
       judge();
       S.sel = [];
       drawStill();   // put back, not played
-      shelve(others(back.puzzle.p));
       recompute();
       importPanel(back.puzzle.imported ? 'after' : 'start');
     } else open();
@@ -146,16 +145,17 @@
     if ($('capMsg').getBoundingClientRect().top < 48) Mo.toTop();
   }
 
-  function acceptImport(res) {
+  /* `kept` is a puzzle to put to one side that isn't on the board yet. */
+  function acceptImport(res, kept) {
     stopReplay();
     const p = res.puzzle;
     $('iText').value = '';
     held = 0;
+    const here = kept || (S.capture ? S.before.here : standing());
     endCapture();
-    setAside(standing());
     /* One you have already made a start on comes back as you left it. */
-    const had = bring(p.p);
-    if (!had) load(p);
+    const had = makeWay(p.p, here).back;
+    if (had) resume(had); else load(p);
     I.save(p);
     I.setHash(p.p);
     importPanel('after');
@@ -201,8 +201,7 @@
     stopReplay();
     if (S.capture) cancelCapture();
     if (S.quiz) stopQuiz();
-    setAside(standing());
-    shelve(others(p.p));                    // this is where you have got to with it
+    makeWay(p.p);                           // the picture is where you have got to with it
     load(p);
     /* With a hint drawn on it the notes are part faded and part covered, and a
        note misread is a mistake nobody would think to look for. */

@@ -299,7 +299,7 @@
   const quick = shortcut();
   const first = readLink(), kept = savedPosition(), asked = readDrill();
   showShelf();
-  if (first && first.ok && !(kept && kept.puzzle.p === first.puzzle.p)) { setAside(kept); acceptImport(first); }
+  if (first && first.ok && !(kept && kept.puzzle.p === first.puzzle.p)) acceptImport(first, kept);
   else {
     if (first && !first.ok) I.clearHash();
     if (kept) resume(kept); else open();
@@ -327,7 +327,7 @@
     if (shortcut()) { takeShortcut(shortcut()); return; }
     const res = readLink();
     if (!res || (res.ok && S.puzzle && S.puzzle.p === res.puzzle.p)) return;
-    if (res.ok) { stopReplay(); if (S.quiz) stopQuiz(); setAside(standing()); acceptImport(res); return; }
+    if (res.ok) { stopReplay(); if (S.quiz) stopQuiz(); acceptImport(res); return; }
     if (S.puzzle && S.puzzle.imported) I.setHash(S.puzzle.p); else I.clearHash();
     badLink(res, 'The board is as you left it.');
   });

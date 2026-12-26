@@ -6,9 +6,9 @@
   const Pr = window.SudokuPrints, Da = window.SudokuDays, C = window.SudokuCore,
         M = window.SudokuMaster, Ga = window.SudokuGame, Ke = window.SudokuKeep;
   const { onMaster, $, S, NAMES, MASTER, tierOf, plural, lessonHref, article, known, startDrill,
-        loadSettings, savePosition, shelf, shelve, others, showShelf, takeBack, resume, begin,
-        waitingFor, deal, upNow, playToday, WANT_IDS, want, listed, fillNeeds, makeOne, needsLine,
-        settle, paintClock, lookBack } = P.before;
+        loadSettings, savePosition, shelf, shelve, others, setAside, showShelf, takeBack, resume, begin,
+        waitingFor, stopLooking, deal, upNow, playToday, WANT_IDS, want, listed, fillNeeds, makeOne, needsLine,
+        settle, paintClock, lookBack, stopReplay } = P.before;
   const { renderSaved } = P.later;
 
   /* ---------------- a copy of it all ----------------
@@ -54,7 +54,10 @@
     renderSaved();
     renderRecord();
     renderPlay();
-    if (got.here && !S.capture && !S.replay && !S.quiz) resume(got.here);
+    if (!got.here) return;
+    if (S.quiz) { setAside(got.here); showShelf(); return; }
+    stopReplay();
+    resume(got.here);
   }
   function keepSay(msg, kind) {
     const el = $('rKeep');
@@ -109,6 +112,8 @@
   }
   function makeFor(id) {
     if (S.capture) return;
+    /* The button under it stops a search as well as starting one. */
+    stopLooking();
     want.clear();
     want.add(id);
     openSheet();

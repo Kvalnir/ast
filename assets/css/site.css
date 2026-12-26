@@ -23,7 +23,6 @@
   --head:#22283A;
   --mist:#565C6C;
   --line:#E0DDD5;
-  --line-card:#E0DDD5;
   --line-ctl:#C2BFB6;
   --bar-bg:rgba(247,245,240,.94);
   --code-bg:#ECEAE4;
@@ -152,7 +151,6 @@
   --head:#F1EEE6;
   --mist:#ABAEB6;
   --line:#2E3139;
-  --line-card:#2E3139;
   --line-ctl:#4B4F5A;
   --bar-bg:rgba(20,22,27,.94);
   --code-bg:#24272F;
@@ -1035,7 +1033,7 @@ body > div > footer p{max-width:100ch;margin:0}
   font-style:normal;color:var(--pencil);
   /* --n is the longest line of marks in the figure and --l how many lines, which
      mini.py counts: half the square for one or two marks, and less for three across. */
-  font-size:min(var(--gtop,99px),var(--gcell,16px)*.56,var(--gcell,16px)/(var(--n,1)*.73),var(--gcell,16px)/(var(--l,1)*1.1));
+  font-size:min(var(--gcell,16px)*.56,var(--gcell,16px)/(var(--n,1)*.73),var(--gcell,16px)/(var(--l,1)*1.1));
 }
 .mini i:nth-child(9n){border-right:none}
 .mini i:nth-child(n+73){border-bottom:none}

@@ -142,7 +142,10 @@
   function lay(v) {
     const was = gather();
     v.record.since = was.record.since;
-    const all = merge(was, v), on = revive(read(POSITION)), p = on && on.puzzle.p;
+    const all = merge(was, v), on = revive(read(POSITION));
+    /* Not a drill's, and not one that Name it has had put to one side: neither is the
+       board you were playing, and its puzzle belongs on the shelf like any other. */
+    const p = on && !on.drill && !shelf().some(x => x.puzzle.p === on.puzzle.p) && on.puzzle.p;
     const same = p && all.games.find(x => x.puzzle.p === p);
     write(Ga.RECORD, all.record);
     const rest = all.games.filter(x => x.puzzle.p !== p).slice(0, ROOM);
@@ -153,7 +156,7 @@
     const n = r => Object.keys(r.parts).reduce((t, k) => t + Object.values(r.parts[k].levels).reduce((m, l) => m + l.n, 0), 0);
     const had = new Set(was.games.map(x => x.puzzle.p));
     return {
-      here: same && same.at > on.at ? same : null,
+      here: same && (same.at > on.at || !started(on)) ? same : null,
       solved: n(all.record) - n(was.record),
       games: rest.filter(x => !had.has(x.puzzle.p)).length
     };

@@ -131,7 +131,7 @@
   /* The last lesson you had open, one for each tier, for the way back in at the
      top of the first view. */
   const KEY = 'ast:read';
-  const read = () => { try { return JSON.parse(root.localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+  const read = () => { try { return Object.assign({}, JSON.parse(root.localStorage.getItem(KEY))); } catch (e) { return {}; } };
   function remember(view) {
     if (doc.body.dataset.page !== 'patterns') return;
     const tier = doc.body.dataset.tier, was = read();
