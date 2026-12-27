@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v116';  // v116: plain notes beside highlighted ones no longer come in crossed off from a screenshot, and New game has End game and From a screenshot
+const VERSION = 'v117';  // v117: a crossed-off note's key on the left pad stands back from one still in, and highlighted notes that touch no longer come in from a screenshot as a digit
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

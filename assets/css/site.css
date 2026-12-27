@@ -1327,14 +1327,18 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
 .padmark .key:focus-visible{outline-offset:-4px}
 /* A note the selected squares have comes up. */
 #padMark:not(.rubmode) .key:not(.out,.done,.noted,.hi){background:color-mix(in srgb,var(--key-up) var(--of),transparent)}
-/* It wears what the mark wears on the board: crossed off is grey with a stroke through
-   it, highlighted is amber. All of it when that is so in every selected square, and
+/* It wears what the mark wears on the board: crossed off is set back under a soft red
+   stroke, highlighted is amber. All of it when that is so in every selected square, and
    half (.some) when it is so in some of them and not the rest. */
 .padmark .key{--of:100%}
 .padmark .key.some{--of:44%}
 .padmark .key.some.noted{--of:34%}
 .padmark .key.noted{background:color-mix(in srgb,var(--key-noted) var(--of),transparent);color:var(--key-noted-ink)}
 #padMark:not(.jotmode) .key.noted .slot{text-decoration:line-through;text-decoration-thickness:2px}
+/* The solid grey is for a mark you made. A note crossed off is behind one still in here
+   too: a third of its key, and a digit just above one the squares haven't got. */
+#padMark:not(.jotmode,.rubmode) .key.noted{background:color-mix(in srgb,var(--key-up) calc(var(--of)*.35),transparent);color:color-mix(in srgb,var(--on-mat) 66%,var(--mat))}
+#padMark:not(.jotmode,.rubmode) .key.noted .slot{text-decoration-color:var(--b-off-line)}
 .padmark .key.hi{background:color-mix(in srgb,var(--amber) var(--of),transparent);color:var(--amber-ink)}
 .padmark .key.some{color:color-mix(in srgb,var(--on-mat) 72%,var(--mat))}
 .padmark .key.some:is(.hi,.noted){color:var(--on-mat)}

@@ -186,6 +186,47 @@ test('this site’s own board, with notes highlighted, a digit lit and squares s
   }
 });
 
+/* Two chips that meet, side by side, one over the other or at a corner, are one shape in
+   a picture. Cut wrongly, a 5 and a 7 came in as the digit 2. A phone's own screenshot is
+   a PNG, but one that has been sent to somebody is often a JPEG. */
+test('this site’s own board, with two highlighted in a square however they meet', async t => {
+  const list = [['dark', 402, 3], ['light', 402, 3], ['dark', 1280, 1], ['light', 1280, 1]];
+  await Promise.all(list.map(async ([theme, width, scale]) => {
+    const page = await visit(t, 'trainer.html#p=' + PUZZLE, { viewport: { width, height: 900 }, deviceScaleFactor: scale, theme });
+    await page.evaluate(() => { document.getElementById('settings').open = true; });
+    await page.uncheck('#sPairs');
+    if (await page.getAttribute('#bAutoclear', 'aria-pressed') === 'true') await page.click('#bAutoclear');
+    await page.click('#bHi');
+    const used = {}, plan = [];
+    (await stored(page, 'ast:position')).notes.forEach((n, i) => {
+      const pairs = n.flatMap(a => n.filter(b => b > a).map(b => [a, b])).sort((p, q) => (used[p] || 0) - (used[q] || 0));
+      if (!pairs.length || plan.length === 24) return;
+      used[pairs[0]] = (used[pairs[0]] || 0) + 1;
+      plan.push([i, pairs[0]]);
+    });
+    for (const [i, pair] of plan) {
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+      await page.click('#sq' + i);
+      for (const d of pair) await page.keyboard.press('Shift+' + d);
+    }
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.mouse.move(2, 2);
+    const was = await stored(page, 'ast:position'), sorted = a => a.map(x => [...x].sort().join(''));
+    assert.ok(was.hi.filter(x => x.length === 2).length >= 20 && Object.keys(used).length >= 12, 'pairs of every kind');
+    for (const as of scale > 1 ? [{ type: 'png' }, { type: 'jpeg', quality: 90 }] : [{ type: 'png' }]) {
+      const play = await visit(t, 'trainer.html');
+      await bringIn(play, await page.screenshot(as));
+      const got = await stored(play, 'ast:position'), which = [theme, width, as.type].join(' ');
+      assert.equal(got.grid.join(''), was.grid.join(''), which);
+      assert.deepEqual(sorted(got.notes), sorted(was.notes), which);
+      assert.deepEqual(sorted(got.off), sorted(was.off), which);
+    }
+  }));
+});
+
 /* Windows sets small text by thirds of a pixel, so its left edges come out orange,
    and every note in a picture from there was read as having a red stroke. */
 test('this site’s own board as Windows draws it, with coloured edges to the text', async t => {

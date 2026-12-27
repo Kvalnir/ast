@@ -91,6 +91,27 @@ test('a key is struck through for a note crossed off, never for one written', as
   assert.equal(await struck(check, '#pad .key.noted'), false);
 });
 
+/* Its key used to be the most solid one on the pad, over the notes still to be used. */
+test('a key for a note crossed off stands back from one still in, by day and by night', async t => {
+  /* How far the key and its digit each are from the pad they are on. */
+  const stands = (page, d) => page.$eval('#padMark .key:nth-child(' + d + ')', k => {
+    const g = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const over = (...all) => { all.forEach(c => { g.fillStyle = c; g.fillRect(0, 0, 1, 1); }); return [...g.getImageData(0, 0, 1, 1).data]; };
+    const css = e => getComputedStyle(e), under = [css(document.querySelector('.mat')).backgroundColor, css(k.parentNode).backgroundColor];
+    const far = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])), pad = over(...under), key = over(...under, css(k).backgroundColor);
+    return { key: far(key, pad), digit: far(over(...under, css(k).backgroundColor, css(k).color), key) };
+  });
+  for (const theme of ['light', 'dark']) {
+    const page = await visit(t, GAME, { theme });
+    await page.click('#sq2');                       /* r1c3 has 1 2 4 */
+    await page.click('#padMark .key:nth-child(1)');
+    await page.mouse.move(2, 2);
+    const off = await stands(page, 1), still = await stands(page, 2), none = await stands(page, 3);
+    assert.ok(off.key > 0 && off.key < still.key * .6, theme + ': its key is there, and less so, ' + off.key + ' of ' + still.key);
+    assert.ok(off.digit < still.digit * .85 && off.digit > none.digit * 1.15, theme + ': its digit is between the two, ' + [none.digit, off.digit, still.digit]);
+  }
+});
+
 /* One 7 highlighted in two squares and one in each of them used to be the same amber key. */
 test('with several selected a left key is at half when only some of them have it', async t => {
   const strength = (page, q) => page.$$eval(q, all => all.map(k => {

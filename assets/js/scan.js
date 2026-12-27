@@ -269,16 +269,38 @@
     }
     return { c: m ? sum.map(v => v / m) : mid, part: m / Math.max(1, (x1 - x0) * (y1 - y0)) };
   }
+  /* How far from a chip's colour still counts as it. Saved as a JPEG one colour is a dozen,
+     and one that stands well clear of its square can stray further and not be the square. */
+  const stray = (c, bg) => { const d = apart(c, bg); return Math.min(48, Math.max(26, d * 0.25), d * 0.6); };
+  /* What most of a chip is, and how much of it that is: of its commonest colours, the one
+     with the most near it. */
+  function filling(img, x0, y0, x1, y1, bg) {
+    const px = [], n = new Map();
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const i = (y * img.width + x) * 4, c = [img.data[i], img.data[i + 1], img.data[i + 2]], k = (c[0] >> 4) << 8 | (c[1] >> 4) << 4 | c[2] >> 4;
+      px.push(c); n.set(k, (n.get(k) || 0) + 1);
+    }
+    let best = { c: bg, near: 26, part: 0 };
+    [...n].sort((p, q) => q[1] - p[1]).slice(0, 5).forEach(([k]) => {
+      const mid = [(k >> 8 << 4) + 8, ((k >> 4 & 15) << 4) + 8, ((k & 15) << 4) + 8], own = px.filter(c => apart(c, mid) < 20);
+      const c = [0, 1, 2].map(j => own.reduce((s, q) => s + q[j], 0) / Math.max(1, own.length)), near = stray(c, bg);
+      const part = px.filter(q => apart(q, c) < near).length / px.length;
+      if (apart(c, bg) > 24 && part > best.part) best = { c, near, part };
+    });
+    return best;
+  }
   const apart = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
 
   /* Everything drawn on that colour, as blobs of pixels that touch. */
-  function blobs(img, x0, y0, x1, y1, bg, round) {
+  function blobs(img, x0, y0, x1, y1, bg, round, chip) {
     const { width: w, data: p } = img, W = x1 - x0, H = y1 - y0, v = new Float32Array(W * H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = ((y + y0) * w + x + x0) * 4;
       v[y * W + x] = Math.max(Math.abs(p[i] - bg[0]), Math.abs(p[i + 1] - bg[1]), Math.abs(p[i + 2] - bg[2]));
     }
     if (round) corners(v, W, H, round);
+    /* On a chip only what is well inked: the colour under it wavers in a JPEG. */
+    if (chip) { const least = v.reduce((m, q) => Math.max(m, q), 0) * 0.25; v.forEach((q, i) => { if (q < least) v[i] = 0; }); }
     return touching(v, W, H, x0, y0);
   }
   /* What shows round a square with round corners isn't in it, and nor is the bend of a
@@ -383,53 +405,79 @@
     return red > (red + not) * 0.15 && not > (red + not) * 0.15;
   }
 
+  /* Chips of one colour that meet, along a side or only at a corner, are one shape. They
+     are all one size, so it divides evenly: the part of it in each share, the fullest first. */
+  function parts(b, cw, ch) {
+    const nx = Math.max(1, Math.round(b.w / cw / 0.3)), ny = Math.max(1, Math.round(b.h / ch / 0.3)), all = [];
+    b.px.forEach(q => {
+      const x = q % b.W, y = (q - x) / b.W, k = Math.floor((y - b.y) / b.h * ny) * nx + Math.floor((x - b.x) / b.w * nx);
+      const p = all[k] = all[k] || { l: x, r: x, t: y, m: y, n: 0 };
+      p.l = Math.min(p.l, x); p.r = Math.max(p.r, x); p.t = Math.min(p.t, y); p.m = Math.max(p.m, y); p.n++;
+    });
+    return all.filter(Boolean).map(p => ({ x: p.l, y: p.t, w: p.r - p.l + 1, h: p.m - p.t + 1, n: p.n })).sort((p, q) => q.n - p.n);
+  }
+
   /* A chip has its note on a colour of its own, and with a ring round it as well it
      can touch the note beside it or the edge of the square, and come out as one
      shape too big to be a note. This finds the chip in one of those, by its fill,
      and gives back where it is, what is on it, and the rest without it. A bold 3 is
      as solid as a chip is, but a chip has its fill along every side of it. */
-  function takeChip(img, b, cw, ch) {
+  function takeChip(img, b, bg, cw, ch, place) {
     const colour = q => { const x = q % b.W, i = (((q - x) / b.W + b.y0) * img.width + x + b.x0) * 4; return [img.data[i], img.data[i + 1], img.data[i + 2]]; };
-    const n = new Map();
+    const n = new Map(), one = glyph(b), asOne = one.sure * (1 - one.junk);
     b.px.forEach(q => { const [r, g, u] = colour(q), k = (r >> 3) << 10 | (g >> 3) << 5 | u >> 3; n.set(k, (n.get(k) || 0) + 1); });
     for (const [k] of [...n].sort((x, y) => y[1] - x[1]).slice(0, 4)) {
-      const fill = [(k >> 10 << 3) + 4, ((k >> 5 & 31) << 3) + 4, ((k & 31) << 3) + 4], v = new Float32Array(b.W * b.H);
-      b.px.forEach(q => { if (apart(colour(q), fill) < 26) v[q] = 255; });
-      const a = touching(v, b.W, b.H, b.x0, b.y0).sort((x, y) => y.n - x.n)[0];
-      if (!a || a.w < cw * 0.14 || a.w > cw * 0.42 || a.h < ch * 0.14 || a.h > ch * 0.42 || a.n < a.w * a.h * 0.36) continue;
-      const rim = Math.max(1, Math.round(a.h * 0.06)), cut = Math.round(a.h * 0.2);
-      /* On the edge or just inside it: the note can come very near one side. */
-      const full = (x, y, dx, dy, len) => [rim, rim >> 1, 0].some(m => {
-        let c = 0;
-        for (let i = cut; i < len - cut; i++) if (v[(a.y + (y ? y - m : m * dx) + dy * i) * b.W + a.x + (x ? x - m : m * dy) + dx * i]) c++;
-        return c > (len - cut * 2) * 0.8;
-      });
-      /* One against the edge of the square can have that side of it cut away. */
-      const by = a.h * 0.15;
-      if (!((a.x < by || full(0, 0, 0, 1, a.h)) && (a.x + a.w > b.W - by || full(a.w - 1, 0, 0, 1, a.h)))) continue;
-      const ends = (a.y < by || full(0, 0, 1, 0, a.w)) && (a.y + a.h > b.H - by || full(0, a.h - 1, 1, 0, a.w));
-      const on = blobs(img, b.x0 + a.x, b.y0 + a.y, b.x0 + a.x + a.w, b.y0 + a.y + a.h, fill, a.h * 0.36)
-        .filter(q => q.h > a.h * 0.35 && q.h < a.h).sort((x, y) => y.n - x.n)[0];
-      /* A note as tall as its chip can break the top and bottom of it, and then it has to
-         be a clear one. */
-      if (!on || glyph(on).sure * (1 - glyph(on).junk) < (ends ? 0.5 : 0.9)) continue;
-      /* The ring goes with it: a side at a time, for as long as there is mostly
-         something drawn there. */
-      let l = a.x, r = a.x + a.w - 1, t = a.y, m = a.y + a.h - 1;
-      const drawn = (x, y, dx, dy, len) => {
-        let c = 0;
-        for (let i = 0; i < len; i++) if (b.v[(y + dy * i) * b.W + x + dx * i] > INK) c++;
-        return c > len * 0.6;
-      };
-      for (let i = Math.ceil(cw * 0.07); i > 0; i--) {
-        if (l > 0 && drawn(l - 1, a.y, 0, 1, a.h)) l--;
-        if (r < b.W - 1 && drawn(r + 1, a.y, 0, 1, a.h)) r++;
-        if (t > 0 && drawn(a.x, t - 1, 1, 0, a.w)) t--;
-        if (m < b.H - 1 && drawn(a.x, m + 1, 1, 0, a.w)) m++;
+      const fill = [(k >> 10 << 3) + 4, ((k >> 5 & 31) << 3) + 4, ((k & 31) << 3) + 4], v = new Float32Array(b.W * b.H), near = stray(fill, bg);
+      b.px.forEach(q => { if (apart(colour(q), fill) < near) v[q] = 255; });
+      const small = q => q.w >= cw * 0.14 && q.w <= cw * 0.42 && q.h >= ch * 0.14 && q.h <= ch * 0.42 && q.n >= q.w * q.h * 0.36;
+      const whole = touching(v, b.W, b.H, b.x0, b.y0).sort((x, y) => y.n - x.n)[0];
+      if (!whole) continue;
+      const met = whole.w > cw * 0.42 || whole.h > ch * 0.42;
+      for (const a of (met ? parts(whole, cw, ch) : [whole]).filter(small)) {
+        const rim = Math.max(1, Math.round(a.h * 0.06)), cut = Math.round(a.h * 0.2);
+        /* On the edge or just inside it: the note can come very near one side. */
+        const full = (x, y, dx, dy, len) => [rim, rim >> 1, 0].some(m => {
+          let c = 0;
+          for (let i = cut; i < len - cut; i++) if (v[(a.y + (y ? y - m : m * dx) + dy * i) * b.W + a.x + (x ? x - m : m * dy) + dx * i]) c++;
+          return c > (len - cut * 2) * 0.8;
+        });
+        /* One against the edge of the square can have that side of it cut away. */
+        const by = a.h * 0.15;
+        if (!((a.x < by || full(0, 0, 0, 1, a.h)) && (a.x + a.w > b.W - by || full(a.w - 1, 0, 0, 1, a.h)))) continue;
+        const ends = (a.y < by || full(0, 0, 1, 0, a.w)) && (a.y + a.h > b.H - by || full(0, a.h - 1, 1, 0, a.w));
+        const on = blobs(img, b.x0 + a.x, b.y0 + a.y, b.x0 + a.x + a.w, b.y0 + a.y + a.h, fill, a.h * 0.36, true)
+          .filter(q => q.h > a.h * 0.35 && q.h < a.h).sort((x, y) => y.n - x.n)[0];
+        /* A note as tall as its chip can break the top and bottom of it, and then it has to
+           be a clear one. */
+        const says = on && glyph(on), sure = on ? says.sure * (1 - says.junk) : 0;
+        if (sure < (ends ? 0.5 : 0.9)) continue;
+        /* The hole in a large 9 can pass for a note, and the two loops of an 8 divide like two
+           chips. But what is on a chip reads better than all of it does together, and where
+           two have met it is the note that goes in that part of the square. */
+        if (sure < asOne || (met && says.d !== place(b.x0 + a.x + a.w / 2, b.y0 + a.y + a.h / 2))) continue;
+        /* The ring goes with it: a side at a time, for as long as there is mostly
+           something drawn there. */
+        let l = a.x, r = a.x + a.w - 1, t = a.y, m = a.y + a.h - 1;
+        const drawn = (x, y, dx, dy, len) => {
+          let c = 0;
+          for (let i = 0; i < len; i++) if (b.v[(y + dy * i) * b.W + x + dx * i] > INK) c++;
+          return c > len * 0.6;
+        };
+        for (let i = 0; i < cw * 0.07; i++) {
+          const more = [l > 0 && drawn(l - 1, a.y, 0, 1, a.h), r < b.W - 1 && drawn(r + 1, a.y, 0, 1, a.h), t > 0 && drawn(a.x, t - 1, 1, 0, a.w), m < b.H - 1 && drawn(a.x, m + 1, 1, 0, a.w)];
+          /* A ring goes all the way round. What is on some sides only is the chip beside it. */
+          if (i > cw * 0.02 && ![l === 0, r === b.W - 1, t === 0, m === b.H - 1].every((e, k) => e || more[k])) break;
+          if (more[0]) l--;
+          if (more[1]) r++;
+          if (more[2]) t--;
+          if (more[3]) m++;
+        }
+        /* Not a sliver of the edge it was cut along. */
+        const left = new Float32Array(b.W * b.H);
+        b.px.forEach(q => { const x = q % b.W, y = (q - x) / b.W; if (x < l || x > r || y < t || y > m) left[q] = b.v[q]; });
+        return { x: b.x0 + a.x + a.w / 2, y: b.y0 + a.y + a.h / 2, on, fill,
+          rest: touching(left, b.W, b.H, b.x0, b.y0).filter(q => !((q.w < cw * 0.1 && (q.x === r + 1 || q.x + q.w === l)) || (q.h < ch * 0.1 && (q.y === m + 1 || q.y + q.h === t)))) };
       }
-      const left = new Float32Array(b.W * b.H);
-      b.px.forEach(q => { const x = q % b.W, y = (q - x) / b.W; if (x < l || x > r || y < t || y > m) left[q] = b.v[q]; });
-      return { x: b.x0 + a.x + a.w / 2, y: b.y0 + a.y + a.h / 2, on, fill, rest: touching(left, b.W, b.H, b.x0, b.y0) };
     }
     return null;
   }
@@ -462,7 +510,7 @@
     const bend = q => (q.x === 0 || q.x + q.w === q.W) && (q.y === 0 || q.y + q.h === q.H) && q.n < q.w * q.h * 0.5;
     const todo = blobs(img, x0, y0, x1, y1, g.c, cw * 0.3);
     for (const b of todo) {
-      const chip = (b.h >= ch * 0.42 || b.w >= cw * 0.42) && takeChip(img, b, cw, ch);
+      const chip = (b.h >= ch * 0.42 || b.w >= cw * 0.42) && takeChip(img, b, g.c, cw, ch, place);
       if (!chip) { drawn.push(b); continue; }
       out.notes.push(Object.assign({ slot: place(chip.x, chip.y), peak: chip.on.peak, struck: struck(img, chip.on, chip.fill), lit: true }, glyph(chip.on)));
       todo.push(...chip.rest.filter(q => !bend(q)));
@@ -480,16 +528,16 @@
          8 comes close to both, so whichever reads better as a digit is what it is. */
       let it = b, on = g.c, says = null;
       if (h > 0.14 && h < 0.47 && w < 0.47 && b.h > 7 && b.w > b.h * 0.6) {
-        const bx = b.x0 + b.x, by = b.y0 + b.y, k = ground(img, bx, by, bx + b.w, by + b.h);
+        const bx = b.x0 + b.x, by = b.y0 + b.y, k = filling(img, bx, by, bx + b.w, by + b.h, g.c), near = k.near;
         if (apart(k.c, g.c) > 24 && k.part > 0.25) {
           const least = Math.max(1, Math.round(b.h * 0.05)), small = h < 0.42 && w < 0.42;
-          let m = least - 1, rim = false;
+          let m = least - 1, rim = false, into = [0, 0, 0, 0];
           const side = (x, y, dx, dy, len) => {
             let c = 0;
             const turn = Math.max(m + 2, Math.round(len * 0.27));      // its corners are round
             for (let j = turn; j < len - turn; j++) {
               const i = ((by + y + dy * j) * img.width + bx + x + dx * j) * 4;
-              if (apart([img.data[i], img.data[i + 1], img.data[i + 2]], k.c) < 26) c++;
+              if (apart([img.data[i], img.data[i + 1], img.data[i + 2]], k.c) < near) c++;
             }
             return [c, Math.max(0, len - turn * 2)];
           };
@@ -497,22 +545,27 @@
             m++;
             const all = [side(0, m, 1, 0, b.w), side(0, b.h - 1 - m, 1, 0, b.w), side(m, 0, 0, 1, b.h), side(b.w - 1 - m, 0, 0, 1, b.h)];
             /* Further in, or as big as a digit, each side has to do by itself: a bold
-               3 has three that would. */
-            rim = m === least && small ? all.reduce((s, q) => s + q[0], 0) > all.reduce((s, q) => s + q[1], 0) * 0.75
-              : all.every(q => q[0] > q[1] * 0.7);
+               3 has three that would. Not all as far in as each other, as part of a ring
+               can have gone with the chip beside it. */
+            all.forEach((q, s) => { if (!into[s] && q[0] > q[1] * 0.7) into[s] = m; });
+            rim = into.every(Boolean);
+            if (!rim && m === least && small && all.reduce((s, q) => s + q[0], 0) > all.reduce((s, q) => s + q[1], 0) * 0.75) { rim = true; into = into.map(() => m); }
           }
           if (rim || b.n > b.w * b.h * 0.9) {
-            const n = Math.max(1, Math.round(b.h * 0.07), rim ? m : 0);
-            const inside = blobs(img, bx + n, by + n, bx + b.w - n, by + b.h - n, k.c).filter(q => q.h > b.h * 0.35).sort((p, q) => q.n - p.n)[0];
+            const [n, u, l, r] = into.map(q => Math.max(1, Math.round(b.h * 0.07), rim ? q : 0));
+            const inside = blobs(img, bx + l, by + n, bx + b.w - r, by + b.h - u, k.c, 0, true).filter(q => q.h > b.h * 0.35).sort((p, q) => q.n - p.n)[0];
             const a = glyph(b), z = inside && glyph(inside);
             says = a;
-            if (z && good(z) > good(a)) { it = inside; on = k.c; says = z; }
+            /* Clearly better, not by a hair: the hole in a bold 9 is a fair 4. */
+            if (z && good(z) > good(a) + 0.1) { it = inside; on = k.c; says = z; }
           }
         }
       }
-      /* A digit is the big one, in the middle. */
+      /* A digit is the big one, in the middle. But what is no larger than a chip,
+         as solid as one and hardly a digit at all is the note 5, on a chip that couldn't
+         be made out. */
       const mid = Math.abs((b.x0 + b.x + b.w / 2 - X0) / cw - 0.5) < 0.13 && Math.abs((b.y0 + b.y + b.h / 2 - Y0) / ch - 0.5) < 0.13;
-      if (it === b && (h >= 0.4 && h < 0.92 || (h >= 0.285 && mid && h > w * 0.8))) {
+      if (it === b && (h >= 0.4 && h < 0.92 || (h >= 0.285 && mid && h > w * 0.8 && !(b.n > b.w * b.h * 0.72 && good(says || glyph(b)) < 0.35)))) {
         /* More than one is a digit and something left over from a line or a corner. */
         const a = says || glyph(b);
         if (!big || good(a) > good(big.a)) big = { b, a, side: l || e || t || f };

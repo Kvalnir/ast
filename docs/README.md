@@ -517,7 +517,7 @@ Erase or while a puzzle is being typed in, and a long press is a tap. The hold
 (400ms) lands while the finger is still down, so you see it; a finger that moves is scrolling and does
 neither. The buttons are there to do it by hand, or for a run of highlights: they choose what a *tap*
 does, and the caption above the pad names it. A hold highlights whichever is on, so that it always
-means the one thing. A key wears its mark as the squares do, amber or struck through. A square can't show a highlight on a note that is crossed off, so highlighting
+means the one thing. A key wears its mark as the squares do, amber or set back under a red stroke. A square can't show a highlight on a note that is crossed off, so highlighting
 one brings the note back. One or two squares were pointed at, so both get it, whatever state they are in.
 With more selected, as after a drag down a row, those crossed off are passed over unless all of them are.
 
@@ -575,8 +575,10 @@ two is a dim amber key. Until v115 it was full amber if the other had no 7, and 
 wasn't highlighted. In Erase it says how many have the note, and the check board's left pad does the same with its marks.
 Only the empty squares count. The right pad doesn't do it.
 
-A key is struck through only for a note that is crossed off. One you wrote yourself fills its key grey
-without the stroke, here and on the check page.
+A key is struck through only for a note that is crossed off, and it is quieter than one still in: a third of the key's
+colour, and a digit a step above the ones the squares haven't got. Loudest first, the left pad goes highlighted, still in,
+crossed off, not there. Until v117 crossed off was a solid pale key, the brightest thing on the pad at night after amber (5.5 to 1,
+where a note still in was 1.6). One you wrote yourself still fills its key grey without the stroke, here and on the check page.
 
 One press decides its direction from the whole selection: if every selected square already carries
 the mark it comes off, otherwise it goes on. That is what makes a second press clear a highlight,
@@ -822,7 +824,9 @@ page. `scan.js` reads it in the browser, in about a tenth of a second, and the p
   highlighted every plain one used to come in crossed off. A lit one is
   read off its chip, ring and all, which is looked for before anything is called a big digit: a ring can touch the
   note under it, and the two together read as a 9. What is left when a chip is taken is looked at again, as it can be two
-  more that touch, or the bend of the square's round corner. Windows gives small text orange and blue edges, so a stroke has to be redder
+  more that touch, or the bend of the square's round corner. Two highlighted in one square and next to each other, or only
+  corner to corner, are one shape of one colour. Chips are all one size, so that is divided evenly, and each share has to
+  hold the note that goes there: the two loops of a large 8 divide just as well. Windows gives small text orange and blue edges, so a stroke has to be redder
   than those come to when each pixel is taken with its neighbours.
 - **Printed or yours** goes by colour: the squares with no digit show what an open one looks like, so a
   digit on that colour is yours. Where every square is the same it goes by the ink: yours is in colour. How much
@@ -844,7 +848,9 @@ page. `scan.js` reads it in the browser, in about a tenth of a second, and the p
 It was tried on real screenshots of two apps, both exact, and on some hundreds of boards drawn in six styles
 and ninety typefaces, dark, tinted, compressed and small on a desktop page: 98 in 100 or better came in
 exactly. This site's own boards come in exactly in either theme and every level's colours, with notes highlighted, a digit lit and
-squares selected, on a phone or as Windows draws them. It wants a screenshot, not a photo of paper. A game that arrives part done is counted when you
+squares selected, on a phone or as Windows draws them. That is for the screenshot itself. One saved as a JPEG on the way,
+as a messaging app may do, mostly does from a phone, but a stroke can be lost from a crossed-off note, and a small or rough one can have a
+highlighted pair come in as a digit. It wants a screenshot, not a photo of paper. A game that arrives part done is counted when you
 finish it, but not timed.
 
 Or press **Type it in**, beside it, and type or paste the grid as one run, 0 for each blank: the box lays it out nine to a line,

@@ -73,7 +73,7 @@ only at the end, so a killed run leaves `bank.json` intact.
   puts the answer on the board. Other apps' screenshots are never committed, here or as test pictures. It knows a hint
   on this site's board by `--b-pat`, repeated there as `HINTED`, and it relies on the squares being even ninths. After a change, read this site's own board back with
   notes highlighted, a digit lit and squares selected, in every level's colours, and other styles too: what helps one can break another. A note
-  is pale, and so crossed off, only beside others in its own ink. The
+  is pale, and so crossed off, only beside others in its own ink. Try every pair of highlights that can meet in a square, and a JPEG. The
   browser here draws text in plain grey and Windows doesn't: `shot.test.js` shows how to make a picture like one from there.
 - **How a puzzle is dealt**: `assets/js/gen.js`. The day's puzzle is a seed through it, so any change to
   how it deals changes today's puzzle for everybody, and every day on the calendar they haven't done. Not a reason not to, but do it knowingly.
@@ -84,6 +84,7 @@ only at the end, so a killed run leaves `bank.json` intact.
 - **A tap and a hold on the pads**: `tapOrHold()` in `assets/js/play-board.js`. The same goes for testing it. A hold
   always highlights, on either pad, and the buttons choose what a tap on the left one does. The pen's is a shortcut and
   nothing on the page mentions it. A left key is at full strength when what it wears is so in every selected square, half (`.some`) when in only some.
+  Loudest first it goes highlighted, still in, crossed off, not there; the solid grey is only for a mark you wrote.
 - **The two pads must not look alike** with a square selected, when most of both is out: the left is one square made
   large (`.padmark` is the tile, a key on it has none) and the right is nine keys that keep their shape. On a phone `--key`
   comes from the width, and whatever is added to that column comes out of the keys. `layout.test.js` holds both.
