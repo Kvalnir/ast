@@ -277,7 +277,7 @@ lesson("finned-fish", tag="Rows 2 and 5, with a fin at r5c9. r6c7 loses its 6",
              cells={"2-2": ("b", "6"), "2-7": ("b", "6"), "5-2": ("b", "6"), "5-7": ("b", "6"), "5-9": ("r", "6"), "4-7": ("x", "6"), "6-7": ("x", "6")},
              geo=[mseg("2-2", "2-7"), mseg("5-2", "5-7"), mseg("2-2", "5-2", "cross"), mseg("2-7", "5-7", "cross")])),
         ("Go back to the rows you threw out.", "You've already found these while looking for X-Wings, and dropped them because one row had a spot too many. Check where the extra spot is before you drop it."),
-        ("The corner by the fin can be missing.", "It still works if the fin is there and the corner next to it isn't. About one in six are like that. The same two squares lose the digit.")],
+        ("The corner by the fins can be missing.", "With two fins, it still works if the corner next to them isn't there. About one in six are like that. The same two squares lose the digit. With one fin and no corner, it's a skyscraper.")],
     cost="Yes, more than anything else on this tier. You're already counting spots for X-Wings, so it costs you almost nothing, and two in five of the puzzles the first nine can't finish need one.")
 
 # ---------------- 17 2-string kite ----------------

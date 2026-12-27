@@ -57,11 +57,11 @@
   const EXPLAIN = {
     naked_quad: 'Four squares in a unit holding only four candidates between them, though no square needs all four. Those four digits are used up, so the rest of the unit loses them.',
     hidden_quad: 'Four digits in a unit that can only go in the same four squares, though no square needs all four. Those squares must hold the four digits, so their other candidates go.',
-    xyz_wing: 'A hinge square of X/Y/Z that sees one wing of X/Z and another of Y/Z. One of the three must be Z, so any square that sees all three loses Z.',
+    xyz_wing: 'A hinge square of X/Y/Z that sees one wing of X/Z and another of Y/Z, where the wings don’t see each other. One of the three must be Z, so any square that sees all three loses Z.',
     jellyfish: 'A swordfish with four lines: four rows where a digit fits only in the same four columns, two to four spots each (or the same with rows and columns swapped). The rows use up all four, so the rest of those columns lose the digit.',
     unique_rect: 'Four squares on the corners of a rectangle in two boxes, three of them holding just the same two candidates. If the fourth held only those two as well, the puzzle would have two solutions, so it loses them.',
     bug: 'Every unsolved square is down to two candidates except one, which has three. Of those three, the one that appears three times in that square’s row, column or box is the answer: without it, the puzzle would have more than one solution.',
-    finned: 'An X-Wing with one or two extra spots in one of its lines, all inside one box. Its eliminations still hold, but only inside that box.',
+    finned: 'An X-Wing with one or two extra spots in one of its lines, all inside one corner’s box. Its eliminations still hold, but only inside that box. With two extra spots, the corner beside them can even be missing.',
     kite: 'A row and a column with just two spots each for one digit, where one spot from each shares a box. Those two can’t both be the digit, so one of the other two ends must be, and any square that sees both loses it.',
     empty_rect: 'A box whose spots for a digit all lie on one of its rows and one of its columns, plus a line elsewhere with just two spots for that digit. Together they take the digit out of the one square where the two meet.',
     colouring: 'Follow one digit’s strong links across the board, colouring the spots in two alternating colours. If one colour turns up twice in a unit, every spot of that colour loses the digit; any square that sees both colours loses it too.',
@@ -278,6 +278,13 @@
      as long as they all sit in a single box the argument still runs: either
      the fish is real, or the digit is on one of the fins — and a cell that is
      both in the covered lines and in the fin's box loses it either way. */
+  const cornerless = (d, kind, two, near, fins) => {
+    const at = i => kind === 'row' ? colOf(i) : rowOf(i), beside = two.find(i => at(i) === at(near)), far = two.find(i => i !== beside);
+    return 'This is a finned X-Wing with a corner missing. The ' + d + ' in ' + kind + ' ' + ((kind === 'row' ? rowOf(far) : colOf(far)) + 1) +
+      ' is at ' + cellName(far) + ' or ' + cellName(beside) + '. If it’s at ' + cellName(beside) + ', ' + cellName(near) + ' can’t be the ' + d +
+      ', so it’s on a fin, ' + cellName(fins[0]) + ' or ' + cellName(fins[1]) + '. So either ' + cellName(far) + ' is the ' + d +
+      ' or a fin is, and any square that sees all three loses it.';
+  };
   function finnedFish(g, cand) {
     const out = [];
     for (let d = 1; d <= 9; d++) {
@@ -303,9 +310,13 @@
             const fl = on(fins[0]), other = fl === i ? j : i;
             if (fl !== i && fl !== j) continue;
             if (spots[other].some(k => covers.indexOf(at(k)) < 0)) continue;
-            if (!spots[fl].some(k => covers.indexOf(at(k)) >= 0)) continue;
             const base = all.filter(k => covers.indexOf(at(k)) >= 0);
             const finBox = boxOf(fins[0]);
+            if (spots[fl].every(k => boxOf(k) === finBox)) continue;   // the whole line in one box: claiming
+            /* The corner beside the fins can be missing, as the argument never needs it.
+               With one fin that is two lines of two: a skyscraper, and found as one. */
+            const whole = base.length === 4;
+            if (!whole && fins.length < 2) continue;
             const elims = [];
             covers.forEach(x => cross[x].forEach(k => {
               if (g[k] || !cand[k].has(d)) return;
@@ -322,7 +333,8 @@
               elims, units: [lines[i], lines[j]],
               lines: [seg(sorted[0], sorted[sorted.length - 1], 'cross')],
               region: kind + 's ' + (i + 1) + ' and ' + (j + 1),
-              why: 'The ' + d + 's in ' + kind + 's ' + (i + 1) + ' and ' + (j + 1) + ' would be an ' +
+              why: !whole ? cornerless(d, kind, spots[other], base.find(k => on(k) === fl), fins)
+                 : 'The ' + d + 's in ' + kind + 's ' + (i + 1) + ' and ' + (j + 1) + ' would be an ' +
                    'X-Wing on ' + (kind === 'row' ? 'columns ' : 'rows ') +
                    covers.map(x => x + 1).join(' and ') + ' if it weren\u2019t for ' + andList(fins) + ', in ' +
                    'box ' + (finBox + 1) + '. So either the X-Wing is real or the ' + d + ' is on a fin, ' +
@@ -355,7 +367,8 @@
           if (nearR === nearK || farR === farK) continue;
           if (boxOf(nearR) !== boxOf(nearK)) continue;
           if (rowOf(nearR) === rowOf(nearK) || colOf(nearR) === colOf(nearK)) continue;
-          if (sees(farR, farK)) continue;         // then it is a simpler move
+          /* A line with both its spots in the box is claiming, which takes the other near end out. */
+          if (boxOf(farR) === boxOf(nearR) || boxOf(farK) === boxOf(nearK)) continue;
           const elims = [];
           for (let i = 0; i < 81; i++) {
             if (g[i] || !cand[i].has(d)) continue;
@@ -568,7 +581,8 @@
     const bi = [];
     for (let i = 0; i < 81; i++) if (!g[i] && cand[i].size === 2) bi.push(i);
     const MAX = cap || 6;
-    const seen = new Set();
+    const between = new Map();
+    const holds = (f, elims) => elims.every(e => f.elims.some(x => x.cell === e.cell));
     bi.forEach(start => {
       [...cand[start]].forEach(Z => {
         const other = [...cand[start]].find(x => x !== Z);
@@ -581,18 +595,25 @@
                to, and the whole chain says nothing unless that digit is Z. */
             if (need === Z && cur !== start) {
               const a = start, b = cur;
-              const key = Math.min(a, b) + ':' + Math.max(a, b) + ':' + Z + ':' + path.length;
-              if (!seen.has(key) && !sees(a, b)) {
+              const key = Math.min(a, b) + ':' + Math.max(a, b) + ':' + Z;
+              /* Its ends may see each other, but not all of it in one unit: that is a naked quad, or more. */
+              if (!sees(a, b) || !UNITS.some(u => path.every(i => u.includes(i)))) {
                 const elims = [];
                 for (let i = 0; i < 81; i++) {
                   if (g[i] || !cand[i].has(Z) || path.indexOf(i) >= 0) continue;
                   if (sees(i, a) && sees(i, b)) elims.push({ cell: i, digit: Z });
                 }
-                if (elims.length) {
-                  seen.add(key);
+                /* One move is one chain, the shortest there is, however many ways round there
+                   are between the same two ends. A longer one counts only if it takes out more:
+                   a chain leaves its own squares alone. */
+                if (!between.has(key)) between.set(key, []);
+                const same = between.get(key);
+                if (elims.length && !same.some(f => f.cells.length <= path.length && holds(f, elims))) {
                   const lines = [];
                   for (let k = 0; k + 1 < path.length; k++) lines.push(seg(path[k], path[k + 1]));
-                  out.push({
+                  const longer = same.filter(f => f.cells.length > path.length && f.elims.every(e => elims.some(x => x.cell === e.cell)));
+                  longer.forEach(f => { same.splice(same.indexOf(f), 1); out.splice(out.indexOf(f), 1); });
+                  const chain = {
                     id: 'xy_chain', name: NAME.xy_chain, family: 'Chain', rank: RANK.xy_chain,
                     digits: [Z], cells: path.slice(), roof: [a, b], elims, units: [], lines,
                     region: path.length + ' two-mark squares, ' + cellName(a) + ' to ' + cellName(b),
@@ -601,7 +622,9 @@
                          cellName(a) + ' isn’t the ' + Z + ', every square along the chain is forced in turn, and ' +
                          cellName(b) + ' ends up as the ' + Z + '. So one of them is, and any square that sees ' +
                          'both loses the ' + Z + '.'
-                  });
+                  };
+                  same.push(chain);
+                  out.push(chain);
                 }
               }
             }
@@ -891,6 +914,14 @@
       R.digits = four;
       R.units = [u];
       const said = four.slice(0, 3).join(', ') + ' and ' + four[3];
+      const fits = four.map(d => cells.filter(i => notes[i].has(d))), part = T.within(fits);
+      if (part) {
+        const few = part.map(k => four[k]), where = cells.filter(i => few.some(d => notes[i].has(d)));
+        bad(few.length === 1 ? 'The ' + few[0] + ' only fits ' + cellName(where[0]) + ', so it goes there: that’s a hidden single, and simpler.'
+          : 'The ' + (few.length > 2 ? few[0] + ', ' + few[1] + ' and ' + few[2] : few.join(' and ')) + ' only fit ' + andList(where) +
+            ', so they’re a hidden ' + (few.length > 2 ? 'triple' : 'pair') + ' without the rest. That’s the simpler move.');
+        return done();
+      }
       ok('Between them they can take ' + said + '.');
       const unknown = u.filter(i => four.some(d => blanks(u, cells, d).includes(i)));
       if (unknown.length) assume(said + ' must have nowhere else to go in ' + unitName(u) + '. ' + unknown.length + ' of its squares ' +
@@ -925,6 +956,11 @@
       if (both.length !== 1) { bad('The wings are both ' + A.join('/') + '. They need to share exactly one digit.'); return done(); }
       const Z = both[0];
       ok('The wings are ' + A.join('/') + ' and ' + B.join('/') + ', so whatever the hinge turns out to be, one of the three is the ' + Z + '.');
+      if (sees(two[0], two[1])) {
+        bad('The wings see each other too, and they mustn’t. All three squares are in ' + unitName(UNITS.find(u => cells.every(i => u.includes(i)))) +
+          ', so this is a naked triple, which is simpler and takes out more: the ' + H[0] + ', ' + H[1] + ' and ' + H[2] + ' all go from the rest of it.');
+        return done();
+      }
       R.digits = [Z];
       R.pivot = hinge;
       R.wings = two;
@@ -932,10 +968,8 @@
       const all = [...PEERS[hinge]].filter(i => two.every(w => sees(i, w)));
       land(all, Z, cells);
       R.zoneText = 'Every square that sees all three loses the ' + Z + ': ' + all.length + ' ' + plural(all.length, 'square', 'squares') + ' in all.';
-      R.note = sees(two[0], two[1])
-        ? 'The wings see each other too, so this is also a naked triple, and that takes out more.'
-        : 'There’s nothing else to check: the three squares are the whole argument. A square that sees only the two wings ' +
-          'is safe, because the hinge might be the ' + Z + '.';
+      R.note = 'There’s nothing else to check: the three squares are the whole argument. A square that sees only the two wings ' +
+        'is safe, because the hinge might be the ' + Z + '.';
       return done();
     }
 
@@ -1025,9 +1059,15 @@
       const best = choose(() => layouts);
       if (!best) { bad('These aren’t laid out like a finned X-Wing: two lines whose spots, apart from the ' +
         'fins, line up in the same two places, with every fin in one box beside the pattern.'); return done(); }
+      const bent = cells.filter(i => best.on(i) === best.fl), finned = boxOf(best.fins[0]);
+      if (bent.every(i => boxOf(i) === finned)) { bad('The ' + d + 's in ' + best.word + ' ' + (best.fl + 1) + ' are all in box ' + (finned + 1) +
+        ', so that’s claiming: simpler, and it takes out as much.'); return done(); }
+      const corner = cells.length - best.fins.length === 4;
+      if (!corner && best.fins.length < 2) { bad('That’s two ' + best.word + 's of two that line up at one end, which is a skyscraper. A finned X-Wing with ' +
+        'a corner missing needs two fins beside the gap.'); return done(); }
       ok('Two ' + best.word + 's (' + best.ls.map(x => x + 1).sort().join(' and ') + ') lining up on ' +
          best.crossWord + 's ' + best.covers.map(x => x + 1).join(' and ') + ', with ' +
-         list(best.fins) + ' left over.');
+         list(best.fins) + ' left over' + (corner ? '.' : ' and the corner beside them missing. With two fins it still works.'));
       ok('The ' + plural(best.fins.length, 'fin is', 'fins are') + ' in box ' + (boxOf(best.fins[0]) + 1) +
          '. That’s what makes the eliminations work, and it limits them to that box.');
       best.ls.forEach(l => {
@@ -1079,6 +1119,8 @@
       const found = choose(() => kites);
       if (!found) { bad('These four aren’t a kite. A kite needs two on one row, two on one column, and ' +
         'the two near ends in the same box but not the same line.'); return done(); }
+      const inside = [['Row ' + (rowOf(found.nr) + 1), found.fr], ['Column ' + (colOf(found.nk) + 1), found.fk]].find(x => boxOf(x[1]) === boxOf(found.nr));
+      if (inside) { bad(inside[0] + ' has both its spots in box ' + (boxOf(found.nr) + 1) + ', so that’s claiming, which is simpler: the rest of the box loses the ' + d + '.'); return done(); }
       ok('Row ' + (rowOf(found.nr) + 1) + ' has ' + list([found.nr, found.fr]) + ', and column ' +
          (colOf(found.nk) + 1) + ' has ' + list([found.nk, found.fk]) + '.');
       ok('The near ends, ' + cellName(found.nr) + ' and ' + cellName(found.nk) + ', share box ' +
@@ -1193,7 +1235,8 @@
       R.roof = [found.P, found.Q];
       R.units = [found.u];
       R.lines = [[found.P, found.X, 'cross'], [found.X, found.Y, 'lead'], [found.Y, found.Q, 'cross']];
-      seesBoth(found.P, found.Q, found.A, cells);
+      /* The link's own squares can hold it too, and lose it like any other. */
+      seesBoth(found.P, found.Q, found.A, [found.P, found.Q]);
       R.zoneText = cellName(found.P) + ' or ' + cellName(found.Q) + ' has to be the ' + found.A +
         ', so any square that sees both loses it.';
       return done();
@@ -1236,6 +1279,14 @@
         'the one before it is forced to be, and the two ends have to end up on the same digit.');
         return done(); }
       const a = chain.path[0], b = chain.path[chain.path.length - 1];
+      const home = UNITS.find(u => cells.every(i => u.includes(i))), held = [...new Set([].concat(...cells.map(of)))].sort();
+      if (home) {
+        bad('All ' + cells.length + ' squares are in ' + unitName(home) + (held.length < cells.length
+          ? ', and ' + held.join('/') + ' is too few digits to fill them. One of the marks is missing or wrong.'
+          : ', and they hold only ' + held.join('/') + ', so this is ' + (cells.length === 3 ? 'a naked triple' : cells.length === 4 ? 'a naked quad' : 'a naked set') +
+            ', which is simpler and takes out more: all of those go from the rest of it.'));
+        return done();
+      }
       ok('They make the chain ' + chain.path.map(cellName).join(' → ') + '.');
       ok('Both ends can be the ' + chain.Z + ': if ' + cellName(a) + ' isn’t, every square along the ' +
          'chain is forced in turn, and ' + cellName(b) + ' is.');
@@ -1246,7 +1297,7 @@
       seesBoth(a, b, chain.Z, chain.path);
       R.zoneText = cellName(a) + ' or ' + cellName(b) + ' is the ' + chain.Z + ', so any square that sees both ' +
         'loses it.';
-      R.note = 'There’s nothing else to check. Every link is inside a square you ' +
+      R.note = (cells.length === 3 ? 'A chain of three is an XY-Wing, which is what the coach calls it. ' : '') + 'There’s nothing else to check. Every link is inside a square you ' +
         'typed, which makes this the one chain you can confirm from part of a grid.';
       return done();
     }

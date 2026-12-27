@@ -652,7 +652,16 @@ one pass that reads the whole board — a deliberate press, with no box it could
 and stops at the first advanced pattern. It refuses rather than guesses: a wrong digit on the
 board, or a note that has lost its true digit, stops it before it can prove a false single and
 build on it. The coach does the same: while a digit is struck out it has nothing to say except to put
-that right. With Autocheck off it can't know, and reads the board as it stands.
+that right.
+
+**The coach never offers a move that rests on a mistake.** With Autocheck off, or a true note gone, the board has patterns
+on it that aren't there: one note crossed off by mistake and the first hint was wrong 6 times in 100, one wrong digit and
+it was 12. So `trusted()` in `play-coach.js` looks twice on such a board, at it as it stands and at the same one put right,
+and offers only what is on both. It keeps quiet about why until you ask for a hint, when it says something is wrong
+and how many moves it is leaving out. That is the only thing it says that you hadn't asked **Check my notes** for, and it says it
+because the alternative is a naked single in plain sight that the coach seems not to see. If nothing at all is left that it would trust
+it says so at once. **Read the board** still names what you point at, and adds not to play it. A note that a digit on the board already
+rules out, which stays in sight with *Clear notes on entry* off, isn't a note to the coach at all.
 
 **Check my notes** marks the squares whose notes have lost their true digit, and pressing that digit on the
 left pad puts it back, whether it was crossed off, rubbed out or never written. The others stay marked until they
@@ -1166,8 +1175,9 @@ are the page's whole claim to be worth reading:
   that: four of the six X-Wings, three skyscrapers, two swordfish, a hidden pair that was a naked
   pair, and an XY-Wing. The harvest now reads 36 puzzles to fill the page instead of 20.
 
-One thing the detector allows and the page does not: an XY-Wing whose wings see each other. All
-three squares are then in one unit, which is a naked triple, and the gallery turns those down.
+A pattern with a smaller one inside it is the smaller one, and neither engine finds the bigger: see *What a pattern is
+called*. The gallery used to check that for itself for a triple and an XY-Wing and not for a swordfish, and four of its
+practice boards said *yes, a swordfish* to an X-Wing with a line to spare.
 
 Both engines put the hidden triple after the naked triple, and the hidden-triple prose depends on
 it. `engine.py` tries `naked_3` first, so a hidden triple it plays always sits in a unit of seven
@@ -1258,7 +1268,7 @@ the figures above.
 
 ### The tests
 
-`tests/` is run by hand before a push, in about 40 seconds:
+`tests/` is run by hand before a push, in under a minute, or three on a slow machine:
 
 ```bash
 cd tests
@@ -1272,6 +1282,7 @@ SEED=9 PRESSES=200 node --test rules.test.js   # other presses, and more of them
 |---|---|
 | `files.test.js` | `VERSION` went up if a kept file changed; the precache list is complete; every page has the same policy and nothing it blocks; no name used twice in a script; the colours are in both themes, and the one `scan.js` looks for is still the board's; the six generated pages, the signs and the icons match their generators |
 | `engine.test.js` | the bank, solved by the coach with every step checked; the check board's audits against what the coach finds; the lessons' boards; merging two copies; the Practise pages' figures, drawn as the page's own are and still true after the swaps |
+| `coach.test.js` | every pattern the coach names against `patterns.js`, which says what each one is a second time: right, called what it is, and none missed; and that notes left over from before a digit went in don't fool it |
 | `days.test.js` | a missed day played to the end and put in its place, what counts towards the days in a row, two calendars joined, and how far back it goes |
 | `practise.test.js` | a round of ten, the score and where it is kept, the mixed round, that a figure gives nothing away before its answer, and the page with no scripts |
 | `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on both pads, a left key at half when only some squares have it, two highlighted crossing off the rest and how far that goes, a slip put right, Check my notes, Fix the board, Autofill, Catch me up, Restart, the coach, coming back, looking back, copies, the print over the solved board, the wallpaper, and picking squares by touch |
@@ -1329,6 +1340,32 @@ The four that came later were checked over 4,300 fresh puzzles of `gen.js`, ever
 answer, and *Check*'s reading of a seventh of them. That turned up one fault, a limit on how many squares a jellyfish may have.
 The Practise figures turned up another: three squares in one line are a naked triple, and the XYZ-Wing's detector called them
 its own. `engine.test.js` now asks of every figure whether it is what it says.
+
+### What a pattern is called
+
+All of that asks whether a move is *right*. None of it asks whether it is what the coach calls it, and in December 2026
+somebody sent a picture of an XY-Wing with all three squares in row 1 and asked. It was a naked triple. The move was right
+and so was every other one, but plenty of the bigger patterns the coach listed beside it had the wrong name:
+
+- **a pattern with a smaller one inside it**: a triple holding a pair, a hidden quad holding a hidden single, a
+  swordfish with an X-Wing on two of its lines. `within()` in `techniques.js` asks it of all of them, for the detectors,
+  `verify()` and `audit()`, and `within()` in `engine.py` for the figures;
+- **an XY-Wing whose wings see each other**: all three squares are in one unit, and that is a naked triple, which takes out more;
+- **a kite with both spots of a line in the shared box**: claiming;
+- **a finned X-Wing** whose finned line is all in one box, which is claiming, or that has one fin and no corner beside it, which is a
+  skyscraper. With two fins and no corner it is real, and one in six of those the coach plays are that, but it said there *would be an
+  X-Wing* where there wouldn't. It has words of its own now;
+- **an XY-chain** was listed again for every length it could be made in, and left out if its two ends could see each other. Check
+  said yes to one with every square in one unit, which is a naked triple or quad.
+
+The smaller one is always found first, so none of the wrong names was ever on the simplest move. On the nine the coach plays exactly what
+it did (3,624 puzzles, 173,131 moves), so no puzzle changes difficulty and no day's puzzle changes (545 of them dealt by both). On Master
+the chains do play differently in about one puzzle in 75. What changed is the list beside the move, Name it, Read the board, Check, and twenty
+of the practice boards.
+
+`tests/patterns.js` is every pattern written again from its definition, sharing nothing with the site, and `coach.test.js`
+plays the two against each other on boards solved neatly and boards crossed off in any old order: each move has to be right,
+has to be on the other's list under that name, and has to be all of them.
 
 The run above predates the hidden triple joining the Advanced detectors, and every finding listed is
 asserted, so a rerun now counts more. The script was not kept. A reproduction made for that change

@@ -7,7 +7,7 @@
         M = window.SudokuMaster, Mo = window.SudokuMotion, Ga = window.SudokuGame,
         Re = window.SudokuReplay;
   const { onMaster, $, S, NAMES, ADVANCED, MASTER, plural, EXPLAIN, lessonHref, pressed, liveAll,
-        reading, isWrong, blank, snapshot, astray, wrongDigits, takeOut, houseOf, autoclear, clears,
+        reading, blank, snapshot, astray, wrongDigits, takeOut, houseOf, autoclear, clears,
         bury } = P.before;
   const { savePosition, listed, settle, pause, finish, showMove, renderRecord, render, captureRefresh } = P.later;
 
@@ -28,6 +28,32 @@
     return findings;
   }
 
+  /* The board with what is wrong on it put right, or null when nothing is. The wrong
+     digits come out, and what each could have taken off the squares round it goes back,
+     with the true digit of every square whose notes have lost it. */
+  function mended(grid, notes) {
+    const bad = grid.map((v, i) => i).filter(i => grid[i] && grid[i] !== S.sol[i]);
+    if (!bad.length && !(notes && notes.some((s, i) => s.size && !s.has(S.sol[i])))) return null;
+    const g = grid.map((v, i) => (bad.includes(i) ? 0 : v)), base = C.baseCandidates(g);
+    return { grid: g, notes: notes && notes.map((s, i) => g[i] || !s.size ? base[i]
+      : new Set([...s, S.sol[i], ...bad.filter(j => C.PEERS[i].has(j) && base[i].has(grid[j])).map(j => grid[j])])) };
+  }
+  const saying = f => [f.id, f.cells, f.digits, (f.elims || f.kills).map(e => e.cell + ':' + e.digit).sort(),
+    f.placement ? f.placement.cell + '=' + f.placement.digit : ''].join('|');
+
+  /* What the coach will stand behind. It reads the board as you have it, and a wrong
+     digit or a lost note makes patterns that aren't there. So on a board with one it looks
+     twice, at yours and at the same one put right, and offers only what is on both. How many
+     that leaves out is `held`. That something is wrong it keeps to itself until you ask it
+     for a hint, or there is nothing else to say: see renderCoach(). */
+  function trusted(grid, notes, master) {
+    const all = allFindings(grid, notes, master), right = mended(grid, notes);
+    if (!right) return { moves: all, held: 0, slip: false };
+    const sound = new Set(allFindings(right.grid, right.notes, master).map(saying));
+    const moves = all.filter(f => sound.has(saying(f)));
+    return { moves, held: all.length - moves.length, slip: true };
+  }
+
   /* What has changed since the last time, onto the end of the log. */
   function writeDown() {
     if (!S.seen) return;
@@ -42,7 +68,8 @@
   /* What the coach has to offer here. Nothing while a digit is struck out as
      wrong: every move it found would be built on that one. */
   function lookAgain() {
-    S.findings = S.wrong.some(Boolean) ? [] : allFindings(S.grid, reading(), onMaster());
+    const seen = S.wrong.some(Boolean) ? { moves: [], held: 0, slip: true } : trusted(S.grid, reading(), onMaster());
+    S.findings = seen.moves; S.held = seen.held; S.slip = seen.slip;
     if (!S.pick) return;
     const still = S.findings.find(f => f.id === S.pick.id &&
       f.cells.join() === S.pick.cells.join() && f.digits.join() === S.pick.digits.join());
@@ -171,14 +198,7 @@
     if (f.placement) {
       const { cell, digit } = f.placement;
       S.trail = [cell];
-      if (digit !== S.sol[cell] && !wrongDigits().length) S.tally.slips++;
       C.cover(S, cell, digit, S.autoRemove);
-      /* The coach reads your notes, so a mistake in them can force a wrong
-         digit. It is marked like one you wrote yourself, and explained, because
-         a move the coach played is the last place you would look. */
-      S.wrong[cell] = isWrong(cell);
-      if (S.wrong[cell]) amiss = 'That ' + digit + ' is wrong. The coach reasons from the notes on the board, and one ' +
-        'of them has lost its true digit. Press Undo, then Check my notes to find it.';
     } else {
       if (S.own || !S.notes.some(s => s.size)) {
         const base = C.baseCandidates(S.grid);
@@ -192,14 +212,14 @@
          quietly lost candidates. */
       f.elims.forEach(e => { S.notes[e.cell].add(e.digit); S.off[e.cell].add(e.digit); });
     }
-    if (clears() && !(f.placement && S.wrong[f.placement.cell])) {
+    if (clears()) {
       autoclear(houseOf(f.placement ? [f.placement.cell] : f.elims.map(e => e.cell)));
     }
     S.pick = null; S.level = 0; S.noteCheck = null;
     S.tally.applied++;
     S.by = 1;
     recompute();
-    if (amiss) flash(amiss, f.placement ? 'warn' : '');
+    if (amiss) flash(amiss);
   }
 
   /* The finish says how often you looked and what you had lost. A square is counted
@@ -300,6 +320,12 @@
     S.report = S.inspect && S.sel.length
       ? T.verify(S.grid, reading(), S.sel, S.findings)
       : null;
+    const right = S.report && mended(S.grid, reading());
+    if (!right) return;
+    /* As with the coach's own: what is only there because of something wrong is not a move. The
+       tier above has no tests in verify(), and what it shows of that is what the coach has already. */
+    const sound = new Set(T.verify(right.grid, right.notes, S.sel, []).shapes.map(saying));
+    S.report.shapes.forEach(sh => { sh.shaky = !!T.NAME[sh.id] && !sound.has(saying(sh)); });
   }
 
   /* ---------------- clear the basics ----------------
@@ -387,7 +413,7 @@
     }
   }
 
-  P.give({ allFindings, lookAgain, recompute, groups, chooseDefault, article, setChips, defLine,
+  P.give({ allFindings, trusted, lookAgain, recompute, groups, chooseDefault, article, setChips, defLine,
         coached, more, applyPick, checkNotes, needsFix, fixBoard, flash, setInspect, computeReport,
         moves, clearBasics });
 })();

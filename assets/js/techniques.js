@@ -21,14 +21,29 @@
   /* Two marks are written smallest first, as they sit in the square. */
   const pair = (a, b) => (a < b ? a + '/' + b : b + '/' + a);
 
+  /* Whether it takes all of them. Three squares on three digits with a pair among them
+     are the pair, and what it leaves of the third. So nothing smaller may do it alone:
+     no fewer of these sets with only as many things in them. Asked of a naked set's
+     squares, a hidden set's digits and a fish's lines. */
+  const within = sets => {
+    for (let m = 1; m < (1 << sets.length) - 1; m++) {
+      const at = sets.map((s, k) => k).filter(k => m >> k & 1);
+      if (new Set([].concat(...at.map(k => [...sets[k]]))).size <= at.length) return at;
+    }
+    return null;
+  };
+
   /* Candidates the detectors reason over: the player's notes where they exist,
-     otherwise the candidates implied by placed digits. */
+     otherwise the candidates implied by placed digits. A note some digit on the board
+     already rules out isn't one: with Clear notes on entry off they stay in sight, and
+     a pattern read off them strikes digits that are right. */
   function effective(grid, notes) {
     const base = C.baseCandidates(grid);
     const out = [];
     for (let i = 0; i < 81; i++) {
       if (grid[i]) { out.push(new Set()); continue; }
-      out.push(notes && notes[i] && notes[i].size ? new Set(notes[i]) : base[i]);
+      const live = notes && notes[i] ? [...notes[i]].filter(d => base[i].has(d)) : [];
+      out.push(live.length ? new Set(live) : base[i]);
     }
     return out;
   }
@@ -122,7 +137,7 @@
       for (const combo of combos(cells, size)) {
         const union = new Set();
         combo.forEach(i => cand[i].forEach(d => union.add(d)));
-        if (union.size !== size) continue;
+        if (union.size !== size || within(combo.map(i => cand[i]))) continue;
         const elims = [];
         u.forEach(i => {
           if (combo.includes(i) || g[i]) return;
@@ -154,7 +169,7 @@
       for (const combo of combos(digs, size)) {
         const spots = new Set();
         combo.forEach(d => free.forEach(i => { if (cand[i].has(d)) spots.add(i); }));
-        if (spots.size !== size) continue;
+        if (spots.size !== size || within(combo.map(d => free.filter(i => cand[i].has(d))))) continue;
         const elims = [];
         spots.forEach(i => cand[i].forEach(d => { if (!combo.includes(d)) elims.push({ cell: i, digit: d }); }));
         if (!elims.length) continue;
@@ -189,10 +204,11 @@
           const spots = line.filter(i => !g[i] && cand[i].has(d));
           if (spots.length >= 2 && spots.length <= size) avail.push({ li, spots });
         });
+        const across = kind === 'row' ? colOf : rowOf;
         for (const combo of combos(avail, size)) {
           const cross = new Set();
-          combo.forEach(x => x.spots.forEach(i => cross.add(kind === 'row' ? colOf(i) : rowOf(i))));
-          if (cross.size !== size) continue;
+          combo.forEach(x => x.spots.forEach(i => cross.add(across(i))));
+          if (cross.size !== size || within(combo.map(x => x.spots.map(across)))) continue;
           const base = [].concat(...combo.map(x => x.spots));
           const elims = [];
           cross.forEach(x => other[x].forEach(i => {
@@ -287,6 +303,7 @@
         for (const b of bi) {
           if (b === p || b === a || !PEERS[p].has(b)) continue;
           if (!(cand[b].has(Y) && cand[b].has(Z) && cand[b].size === 2)) continue;
+          if (PEERS[a].has(b)) continue;   // all three in one line or box: a naked triple, which takes out more
           const elims = [];
           for (let i = 0; i < 81; i++) {
             if (g[i] || [p, a, b].includes(i) || !cand[i].has(Z)) continue;
@@ -377,7 +394,7 @@
     if (n >= 2 && n <= 3 && shared.length) {
       const union = new Set();
       cells.forEach(i => cand[i].forEach(d => union.add(d)));
-      if (union.size === n) {
+      if (union.size === n && !within(cells.map(i => cand[i]))) {
         const ds = [...union].sort((a, b) => a - b);
         const kills = [];
         shared.forEach(u => ds.forEach(d => kill(u, d).forEach(k => {
@@ -399,7 +416,7 @@
         const spots = u.filter(i => !grid[i] && cand[i].has(d));
         if (spots.length && spots.every(i => cells.includes(i))) ds.push(d);
       }
-      if (ds.length !== n || !cells.every(i => ds.some(d => cand[i].has(d)))) return;
+      if (ds.length !== n || within(ds.map(d => cells.filter(i => cand[i].has(d))))) return;
       const kills = [];
       cells.forEach(i => cand[i].forEach(d => { if (!ds.includes(d)) kills.push({ cell: i, digit: d }); }));
       push({
@@ -443,7 +460,7 @@
             const spots = lines[li].filter(i => !grid[i] && cand[i].has(d));
             return spots.length >= 2 && spots.every(i => cells.includes(i));
           });
-          if (!ok) continue;
+          if (!ok || within(base.map(li => lines[li].filter(i => cells.includes(i)).map(kind === 'row' ? colOf : rowOf)))) continue;
           const kills = [];
           over.forEach(ci => kill(cross[ci], d).forEach(x => kills.push(x)));
           push({
@@ -500,7 +517,7 @@
     if (n === 3 && cells.every(i => cand[i].size === 2)) {
       for (const p of cells) {
         const [a, b] = cells.filter(i => i !== p);
-        if (!PEERS[p].has(a) || !PEERS[p].has(b)) continue;
+        if (!PEERS[p].has(a) || !PEERS[p].has(b) || PEERS[a].has(b)) continue;
         const P = [...cand[p]], A = [...cand[a]], B = [...cand[b]];
         const Z = A.find(d => B.includes(d) && !P.includes(d));
         if (Z === undefined) continue;
@@ -539,7 +556,8 @@
           return;
         }
         if (f.cells.length - missing.length < 2) return;        // barely overlaps; not a near miss
-        if (missing.length + extra.length > 2) return;
+        /* All of it is there and you have more: a smaller pattern inside what looked like a bigger one. */
+        if (missing.length + extra.length > (missing.length ? 2 : 3)) return;
         near.push({ id: f.id, name: f.name || NAME[f.id], digits: f.digits, cells: f.cells, missing, extra });
       });
       near.sort((a, b) => (a.missing.length + a.extra.length) - (b.missing.length + b.extra.length));
@@ -706,6 +724,13 @@
       if (ds.length !== n) { bad('Between them they hold ' + ds.join('/') + ': ' + ds.length +
         ' digits in ' + n + ' squares, which proves nothing.'); return done(); }
       ok('Between them they hold exactly ' + ds.join('/') + '.');
+      const part = within(cells.map(i => notes[i]));
+      if (part) {
+        const few = part.map(k => cells[k]), theirs = ds.filter(d => few.some(i => notes[i].has(d)));
+        bad(sayList(few.map(cellName)) + ' hold only ' + theirs.join('/') + ', so they’re a naked ' + SIZE[few.length][0] +
+          ' without the rest. That’s the simpler move, and it settles the others.');
+        return done();
+      }
       R.digits = ds;
       R.lines = [[cells[0], cells[cells.length - 1], 'lead']];
       su.forEach(u => { R.units.push(u); ds.forEach(d => land(u, d, cells)); });
@@ -860,6 +885,12 @@
       const base = useRows ? rs.map(r => ROWS[r]) : cls.map(c => COLS[c]);
       const cross = useRows ? cls.map(c => COLS[c]) : rs.map(r => ROWS[r]);
       R.units = base;
+      const part = within(base.map(u => cells.filter(i => u.includes(i)).map(useRows ? colOf : rowOf)));
+      if (part) {
+        bad(sayList(part.map(k => unitName(base[k]))) + ' have all their ' + d + 's in the same ' + SIZE[part.length][1] + ' ' +
+          (useRows ? 'columns' : 'rows') + ', so they’re ' + (part.length === 2 ? 'an X-Wing' : 'a swordfish') + ' without the rest. That’s the simpler move.');
+        return done();
+      }
       base.forEach(u => {
         const unknown = blanks(u, cells, d);
         if (unknown.length) assume(unitName(u) + ' must have no other ' + d + '. ' + unknown.length +
@@ -975,7 +1006,7 @@
           if (a < b && !PEERS[a].has(b)) pairs.push(cellName(a) + ' and ' + cellName(b));
         }));
         bad('None of them sees the other two: ' + pairs.join('; ') + ' don’t share a row, column or ' +
-          'box. The hinge must see both wings, though the wings don’t need to see each other.');
+          'box. The hinge must see both wings.');
         return done();
       }
       const wings = cells.filter(i => i !== hinge);
@@ -994,6 +1025,11 @@
           Y + '. For the pattern to work, the hinge has to have one of each.'); return done(); }
       ok('Hinge ' + H.join('/') + ', wings ' + pair(X, Z) + ' and ' + pair(Y, Z) +
          ': whichever digit the hinge turns out to be, one wing is the ' + Z + '.');
+      if (PEERS[wings[0]].has(wings[1])) {
+        bad('The wings see each other too, and they mustn’t. All three squares are in ' + unitName(shared(cells)[0]) +
+          ', so this is a naked triple, which is simpler and takes out more: the ' + sayList([X, Y, Z].sort()) + ' all go from the rest of it.');
+        return done();
+      }
       R.digits = [Z];
       R.pivot = hinge;
       R.wings = wings;
@@ -1061,5 +1097,5 @@
     return null;
   }
 
-  root.SudokuTech = { findAll, cheapest, effective, verify, audit, NAME, nakedSubset, hiddenSubset, fish };
+  root.SudokuTech = { findAll, cheapest, effective, verify, audit, NAME, nakedSubset, hiddenSubset, fish, within };
 })(typeof window !== 'undefined' ? window : globalThis);

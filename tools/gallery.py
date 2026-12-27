@@ -239,24 +239,11 @@ def usable(kind, mv, s):
         printable = sum(1 for i in free if len(s.c[i]) <= MAXLAB)
         if printable < len(free) - 2: return False   # a unit of dots teaches nothing
         if kind == "hidden_2":
-            # both digits in both cells. A pair whose digits split one to each
-            # cell is a hidden SINGLE wearing a pair's clothes — the reader
-            # would name the single, and be right.
-            if any(d not in s.c[i] for i in mv["base"] for d in mv["digits"]): return False
             # the kept digits plus the dying ones still have to fit the cell
             for i in mv["base"]:
                 if len(s.c[i]) > MAXLAB: return False
-        if kind == "naked_3":
-            # a triple with a pair inside it is a pair; ask about the pair
-            for x, y in itertools.combinations(mv["base"], 2):
-                if len(s.c[x] | s.c[y]) == 2: return False
         return True
     if kind == "xy_wing":
-        # Wings that see each other put all three squares in one unit, and that
-        # is a naked triple. The detector is right that the elimination holds,
-        # but a figure of one teaches the eye the wrong thing to hunt for.
-        a, b = mv["wings"]
-        if b in PEERS[a]: return False
         bi = [i for i in range(81) if not s.g[i] and len(s.c[i]) == 2]
         return 5 <= len(bi) <= 20
     fp = footprint(s, mv["digit"])

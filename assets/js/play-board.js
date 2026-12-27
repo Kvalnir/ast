@@ -138,7 +138,7 @@
     xwing: 'One digit making a rectangle: two rows where it fits only in the same two columns (or two columns where it fits only in the same two rows). It must sit on one diagonal pair of corners, so the rest of those columns (or rows) lose it.',
     skyscraper: 'Two rows (or two columns) where a digit has just two spots, lined up at one end but not the other. The two lined-up spots can’t both be the digit, so one of the far ends is, and any square that sees both far ends loses it.',
     swordfish: 'An X-Wing with three lines: three rows where a digit fits only in the same three columns, two or three spots each (or the same with rows and columns swapped). The rows use up all three, so the rest of those columns lose the digit.',
-    xy_wing: 'A hinge square of X/Y that sees one wing of X/Z and another of Y/Z. Whichever digit the hinge turns out to be, one wing must be Z, so any square that sees both wings loses Z.'
+    xy_wing: 'A hinge square of X/Y that sees one wing of X/Z and another of Y/Z, where the wings don’t see each other. Whichever digit the hinge turns out to be, one wing must be Z, so any square that sees both wings loses Z.'
   };
   const LESSON = {
     pointing: 'pointing', claiming: 'claiming', naked_pair: 'naked-pair',

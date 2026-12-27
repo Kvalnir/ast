@@ -144,13 +144,18 @@ def all_locked_candidates(s):
 
 def locked_candidates(s): return next(all_locked_candidates(s), None)
 
+def within(sets):
+    # within() in techniques.js: whether fewer of these do it alone. A triple with a pair
+    # inside it is a pair, a swordfish with an X-Wing inside it is an X-Wing, and so on.
+    return any(len(set().union(*part)) <= k for k in range(1, len(sets)) for part in itertools.combinations(sets, k))
+
 def all_naked_subset(s, size):
     for u in UNITS:
         cells = [i for i in u if not s.g[i] and len(s.c[i]) <= size and len(s.c[i]) >= 2]
         for combo in itertools.combinations(cells, size):
             union = set()
             for i in combo: union |= s.c[i]
-            if len(union) == size:
+            if len(union) == size and not within([s.c[i] for i in combo]):
                 elim = []
                 for i in u:
                     if i in combo or s.g[i]: continue
@@ -170,7 +175,7 @@ def all_hidden_subset(s, size):
             spots = set()
             for d in combo:
                 spots |= {i for i in free if d in s.c[i]}
-            if len(spots) == size and all(len({d for d in combo if d in s.c[i]})>=1 for i in spots):
+            if len(spots) == size and not within([{i for i in free if d in s.c[i]} for d in combo]):
                 elim = [i for i in spots if s.c[i] - set(combo)]
                 if elim:
                     yield {"type":"hidden_%d"%size,"base":sorted(spots),"digits":sorted(combo),
@@ -193,6 +198,7 @@ def all_fish(s, size):
                     for i in spots:
                         cross.add(col(i) if lines is ROWS else row(i))
                 if len(cross) != size: continue
+                if within([{col(i) if lines is ROWS else row(i) for i in spots} for _, spots in combo]): continue
                 base = [i for _, spots in combo for i in spots]
                 elim = []
                 for x in cross:
@@ -224,6 +230,7 @@ def all_xy_wing(s):
             for b in bi:
                 if b in (p,a) or b not in PEERS[p]: continue
                 if s.c[b] != {Y, Z}: continue
+                if b in PEERS[a]: continue  # all three in one unit: a naked triple, which takes out more
                 elim = [i for i in range(81) if not s.g[i] and i not in (p,a,b)
                         and i in PEERS[a] and i in PEERS[b] and Z in s.c[i]]
                 if elim:

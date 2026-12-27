@@ -116,10 +116,21 @@ test('Check tries every reading before it says no, and counts a pattern’s own 
   assert.equal(ask('aic', { 11: '123', 15: '13', 55: '35', 51: '356' }).verdict, 'maybe');
   const ring = ask('colouring', { 11: '3', 15: '3', 55: '3', 52: '3', 32: '3' });
   assert.deepEqual([ring.verdict, ring.kills], ['maybe', []]);
-  /* Three in one row: any of them can be the hinge, and only one of those gets rid of the 1. */
-  const about = Object.fromEntries([14, 16, 17, 18, 19, 21, 22, 23, 31, 32, 33].map(k => [k, '89']));
-  const wing = ask('xy_wing', { ...about, 11: '12', 12: '23', 13: '13', 15: '19' }, ['11', '12', '13']);
-  assert.deepEqual([wing.verdict, wing.kills.map(k => k.digit)], ['yes', [1]]);
+  /* A smaller one inside is what it is, and it says which: three in one row, a pair among three, two rows of three that
+     are an X-Wing, a line of a kite all in the box, one fin with no corner. */
+  const no = (id, typed, why, picked) => { const r = ask(id, typed, picked); assert.equal(r.verdict, 'no', id); assert.match(r.conditions.filter(c => c.state === 'bad').map(c => c.text).join(' '), why); };
+  no('xy_wing', { 11: '12', 12: '23', 13: '13' }, /in row 1, so this is a naked triple/);
+  no('xyz_wing', { 11: '123', 12: '23', 13: '13' }, /in row 1, so this is a naked triple/);
+  no('xy_chain', { 11: '12', 12: '23', 13: '13' }, /in row 1, and they hold only 1\/2\/3, so this is a naked triple/);
+  no('xy_chain', { 11: '12', 13: '23', 15: '34', 18: '14' }, /in row 1, .*so this is a naked quad/);
+  assert.equal(ask('xy_chain', { 11: '12', 14: '23', 44: '34', 41: '14' }).verdict, 'yes', 'its ends may see each other');
+  no('naked_triple', { 11: '12', 12: '12', 13: '123' }, /r1c1 and r1c2 hold only 1\/2, so they’re a naked pair/);
+  no('naked_quad', { 11: '12', 12: '23', 13: '13', 14: '1234' }, /a naked triple without the rest/);
+  no('hidden_quad', { 11: '126', 12: '127', 13: '348', 14: '349' }, /The 1 and 2 only fit r1c1 and r1c2, so they’re a hidden pair/);
+  no('swordfish', { 11: '5', 14: '5', 31: '5', 34: '5', 74: '5', 77: '5' }, /Rows? 1 and row 3 have all their 5s in the same two columns, so they’re an X-Wing/i);
+  no('kite', { 11: '3', 12: '3', 23: '3', 73: '3' }, /both its spots in box 1, so that’s claiming/);
+  no('finned', { 11: '4', 17: '4', 51: '4', 58: '4' }, /a skyscraper/);
+  assert.equal(ask('finned', { 21: '4', 27: '4', 51: '4', 58: '4', 59: '4' }).verdict, 'maybe', 'two fins and no corner');
   /* Four squares: five digits between them, and then four with the row's others known and not. */
   assert.equal(ask('naked_quad', { 11: '12', 12: '23', 13: '34', 14: '45' }).verdict, 'no');
   const quad = ask('naked_quad', { 11: '12', 12: '23', 13: '34', 14: '14', 15: '29' }, ['11', '12', '13', '14']);
@@ -227,7 +238,7 @@ test('a fresh figure is still what it says it is', () => {
     const shown = [...fig.cells.entries()], gone = shown.flatMap(([i, c]) => c.faces[c.faces.length - 1] === '·' ? [] : c.faces[c.faces.length - 1].filter(x => x[1] || c.cls === 'x').map(x => i + ':' + x[0])).sort().join();
     assert.equal(!!gone, ok, say);
     if (/^the \ds$/.test(fig.cap)) {
-      const d = +fig.cap[4], grid = new Array(81).fill(0), notes = grid.map(() => new Set([0]));
+      const d = +fig.cap[4], grid = new Array(81).fill(0), notes = grid.map(() => new Set([d % 9 + 1]));
       shown.forEach(([i, c]) => { if (c.cls === 'p') { grid[i] = d; notes[i] = new Set(); } else notes[i].add(d); });
       const found = FIND[key] ? FIND[key](grid, notes) : T.findAll(grid, notes).findings.filter(f => f.id === key);
       assert.equal(ok ? found.some(f => one(f) === gone) : found.length === 0, true, say);

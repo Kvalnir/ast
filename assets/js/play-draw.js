@@ -382,7 +382,9 @@
     const names = a => a.map(C.cellName).join(', ');
     /* `kills: []` is a result, not a failure — it is the whole reason this
        exists, so it gets the longer sentence rather than an apology. */
-    const killLine = (k, put) => put
+    const killLine = (k, put, shaky) => shaky
+      ? 'But it’s built on a digit or a note that’s wrong, so don’t play it. <b>Check my notes</b> finds which.'
+      : put
       ? 'Puts <b>' + put.digit + ' in ' + C.cellName(put.cell) + '</b>.'
       : k.length
       ? 'Removes ' + k.length + ' candidate' + (k.length === 1 ? '' : 's') + ': <b>' +
@@ -394,7 +396,7 @@
       (r.filled.length === 1 ? 'it’s' : 'they’re') + ' left out.</p>');
 
     r.shapes.forEach(sh => p.push('<p class="found"><b>' + sh.name + '</b> on ' +
-      sh.digits.join(', ') + ' \u2014 ' + sh.region + '. ' + killLine(sh.kills, sh.placement) +
+      sh.digits.join(', ') + ' \u2014 ' + sh.region + '. ' + killLine(sh.kills, sh.placement, sh.shaky) +
       '<span class="why">' + sh.why + '</span></p>'));
 
     r.near.forEach(nr => {
@@ -555,11 +557,12 @@
     if (!total) {
       const above = !onMaster() && tierOf(S.puzzle) === 'master';
       ladder('<span class="step">Nothing found</span>' +
-        (above ? 'None of the nine works from here. This puzzle needs a pattern from the tier above: switch to <b>Master</b> at the top, and the coach will look for those too.'
+        (S.slip ? 'Something on the board is wrong, a digit or a note, and there’s no move the coach would trust until it’s put right. Press <b>Check my notes</b> to find it.'
+          : above ? 'None of the nine works from here. This puzzle needs a pattern from the tier above: switch to <b>Master</b> at the top, and the coach will look for those too.'
           : S.own ? 'No technique works from the digits alone. Press <b>Autofill</b> to have the notes filled in, and the coach can use those.'
-          : S.notes.some(s => s.size)
-          ? 'No technique works on your current notes. Either an elimination was wrong (press <b>Check my notes</b>) or a placed digit is wrong.'
-          : 'Press <b>Autofill</b> to fill in the notes, and the coach can start reading your position.'));
+          : !S.notes.some(s => s.size) ? 'Press <b>Autofill</b> to fill in the notes, and the coach can start reading your position.'
+          : onMaster() ? 'None of the patterns the site teaches works from here. It isn’t anything you did: nothing on the board is wrong, and the puzzle needs something harder.'
+          : 'None of the nine works from here, though nothing on the board is wrong. Switch to <b>Master</b> at the top, and the coach will look for those patterns too.'));
       return;
     }
     if (!f || S.level === 0) {
@@ -579,6 +582,13 @@
             defLine(hardest.id)));
       return;
     }
+    /* A hint has been asked for, so if the coach is leaving something out it says so. */
+    const held = S.held && !S.replay ? '<span class="def">Something on the board is wrong, a digit or a note. The coach is leaving out ' +
+      plural(S.held, 'move') + ' built on it, so you may see one it doesn’t mention. <b>Check my notes</b> finds what’s wrong.</span>' : '';
+    /* A note some digit already rules out doesn't count, and with Clear notes on entry off it is still there to be seen. */
+    const about = new Set(f.cells.concat(...(f.units || [])));
+    const stale = S.own ? undefined : [...about].flatMap(i => S.grid[i] ? [] : [...live(i)].filter(d => C.seenAt(S.grid, i, d) >= 0).map(d => [d, i]))[0];
+    const old = stale ? ' Notes that a digit on the board already rules out don’t count, like the <b>' + stale[0] + '</b> in <b>' + C.cellName(stale[1]) + '</b>.' : '';
     const steps = [
       () => '<span class="step">Level 1 — which technique</span>There’s ' + article(NAMES[f.id]) + '<em>' + NAMES[f.id] +
             '</em> on the board' + (f.digits.length === 1 ? ', on the digit <b>' + f.digits[0] + '</b>' : '') +
@@ -591,7 +601,7 @@
               ? 'The square doing the work is <b>' + C.cellName(f.cells[0]) + '</b>. It’s in amber.'
               : 'The squares doing the work are <b>' + f.cells.map(C.cellName).join(', ') + '</b>' +
                 (f.pivot !== undefined ? ', hinged on <b>' + C.cellName(f.pivot) + '</b>' : '') +
-                '. They’re in amber' + (f.lines && f.lines.length ? ', with lines drawn between them' : '') + '.'),
+                '. They’re in amber' + (f.lines && f.lines.length ? ', with lines drawn between them' : '') + '.') + old,
       () => '<span class="step">Level 4 — ' + (f.placement ? 'what goes in' : 'what it removes') + '</span>' +
             (f.placement
               ? '<b>' + C.cellName(f.placement.cell) + '</b> must be <b>' + f.placement.digit + '</b>.'
@@ -620,7 +630,7 @@
       }
       climbed += '</ol>';
     }
-    ladder(climbed + '<div class="now">' + steps[lv - 1]() + '</div>' + (lv >= 3 ? AGAIN : ''),
+    ladder(climbed + '<div class="now">' + steps[lv - 1]() + '</div>' + held + (lv >= 3 ? AGAIN : ''),
            '.now, .rungs li:last-child');
   }
 

@@ -6,7 +6,7 @@
   const Pr = window.SudokuPrints, C = window.SudokuCore, I = window.SudokuImport,
         M = window.SudokuMaster, Mo = window.SudokuMotion, Ga = window.SudokuGame,
         Re = window.SudokuReplay, Ke = window.SudokuKeep;
-  const { onMaster, $, boardEl, S, NAMES, tierOf, noTally, plural, reading, judge, blank, allFindings,
+  const { onMaster, $, boardEl, S, NAMES, tierOf, noTally, plural, reading, judge, blank, allFindings, trusted,
         recompute, article, more, flash, computeReport, techs, known, savePosition, POSITION,
         stopLooking, listed, needs, needsLine } = P.before;
   const { giveFile, dayName, shortDay, pick, renderRecord, onSheet, renderPlay, drawStill, render } = P.later;
@@ -304,7 +304,7 @@
     S.noteCheck = null; S.focus = null;
     S.trail = k ? r.log[k].slice(2).map(Re.read).filter(x => x.kind === Re.WRITE).map(x => x.i) : [];
     S.solved = S.grid.every((v, i) => v && v === S.sol[i]);
-    S.findings = allFindings(S.grid, reading(), onMaster() || r.game.level === 'master');
+    S.findings = trusted(S.grid, reading(), onMaster() || r.game.level === 'master').moves;
     const f = stop && stop.find;
     S.pick = f ? S.findings.find(x => x.id === f.id && x.cells.join() === f.cells.join() && x.digits.join() === f.digits.join()) || null : null;
     S.level = S.pick ? 4 : 0;

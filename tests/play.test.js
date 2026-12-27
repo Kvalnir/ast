@@ -506,6 +506,45 @@ test('Fix the board takes the wrong digits out and puts the true notes back, in 
   assert.deepEqual(await board(), right);
 });
 
+/* The notes of r1c3 lose their 4, which is right, and come down to a 2, which isn't. The coach used to say so. */
+test('the coach never builds on a mistake, and says there is one when it is asked for a hint', async t => {
+  const page = await visit(t, GAME), says = () => page.textContent('#ladder'), hint = () => page.click('#bMore');
+  await page.click('#bAutoclear');
+  await page.click('#sq2');
+  await page.click('#padMark .key:nth-child(4)'); await page.click('#padMark .key:nth-child(1)');
+  assert.doesNotMatch(await says(), /wrong/, 'it is yours to find until you ask');
+  await hint();
+  assert.match(await says(), /Something on the board is wrong, a digit or a note\. The coach is leaving out \d+ moves? built on it.*Check my notes/);
+  /* And what it does offer is right, all the way down: it gets there in spite of the note. */
+  await page.evaluate(() => {
+    const more = document.getElementById('bMore'), apply = document.getElementById('bApply');
+    for (let n = 0; n < 200 && !more.disabled; n++) { while (apply.disabled) more.click(); apply.click(); }
+  });
+  assert.equal(await digits(page), ANSWER);
+  /* With every square's true digit gone there is nothing left to be sure of, and then it says so unasked. */
+  const lost = await visit(t, 'trainer.html#p=100007090030020008009600500005300900010080002600004000300000010040000007007000300');
+  await lost.evaluate(() => { const { S, recompute } = SudokuPlay.before; S.sol.forEach((d, i) => { if (!S.grid[i]) S.off[i].add(d); }); recompute(); });
+  assert.match(await lost.textContent('#ladder'), /there’s no move the coach would trust until it’s put right\. Press Check my notes/);
+  await lost.click('#bCheckNotes');
+  await lost.click('#bFix');
+  await lost.click('#bMore');
+  assert.doesNotMatch(await lost.textContent('#ladder'), /is wrong/);
+  /* The same for a wrong digit with Autocheck off, and for what Read the board says of it. */
+  const other = await visit(t, GAME);
+  await other.evaluate(() => { document.getElementById('sAutocheck').click(); });
+  await other.click('#bAutoclear');
+  await write(other, 2, 2);
+  await other.click('#bMore');
+  assert.match(await other.textContent('#ladder'), /Something on the board is wrong/);
+  /* Read the board is asked about the square itself, so it answers, and says what the answer is worth. */
+  const read = await visit(t, GAME);
+  await read.click('#bAutoclear');
+  await read.click('#sq2');
+  await read.click('#padMark .key:nth-child(4)'); await read.click('#padMark .key:nth-child(1)');
+  await read.evaluate(() => document.getElementById('bInspect').click());
+  assert.match(await read.textContent('#nReport'), /Naked single on 2.*it’s built on a digit or a note that’s wrong, so don’t play it/);
+});
+
 test('Autofill is grey when there is nothing for it to do, and never costs an Undo', async t => {
   const page = await visit(t, GAME), grey = () => page.$eval('#bAutofill', b => b.disabled);
   assert.equal(await grey(), true, 'every note is in when a puzzle is dealt');

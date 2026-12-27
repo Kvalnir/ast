@@ -20,7 +20,7 @@ starts by itself.
   fire on its own.
 - **`git add` named paths, never `-A`.** Under WSL the root picks up dotfiles that must not be
   published. `.gitignore` covers the known ones; a blanket add is the wrong habit here.
-- **Run the tests if there is node**: `cd tests && npm ci && npm test`, about 40 seconds. Nothing runs them for
+- **Run the tests if there is node**: `cd tests && npm ci && npm test`, under a minute. Nothing runs them for
   you: the workflow on GitHub is started by hand only, to save Actions minutes, and stays that way. README, *The tests*.
 - **Look at what it did to the pages**: `cd tests && node looks.js` draws every page as published and as it is here, about a
   minute, and lists what differs. Anything on the list you didn't mean to change is a fault. README, *The tests*.
@@ -51,6 +51,11 @@ only at the end, so a killed run leaves `bank.json` intact.
   The bank's "needs" tags come from the Python walk and the coach walks the JS one; a detector
   written on one side and never called on the other is how the coach went four months without
   seeing a hidden triple.
+- **What a pattern is**: `tests/patterns.js` says it a second time for all of them, and `coach.test.js` wants the coach to find exactly
+  those. A pattern with a smaller one inside is the smaller one: `within()` in `techniques.js`, and again in `engine.py`. A name the
+  lesson wouldn't give it is a fault, even when the move is right. Change what one is in the detector, `verify()`, `audit()`, the lesson and there.
+- **Which moves the coach offers**: `trusted()` in `play-coach.js`, never `allFindings()` for a board somebody is playing. On one with
+  a wrong digit or a lost note it offers only what would be there without the mistake. README, *The coach never offers*.
 - **How the check board reads the squares**: `audit()` in `techniques.js` and `master.js`, through `bestReading()` in
   `core.js`, which tries every reading and keeps the best. Where squares can be read two ways (which digit, rows or
   columns, which ends), ask `choose()` and never take the first. A *no* means every one failed.
