@@ -78,7 +78,7 @@
     if (on === S.paused || (on && (!onClock() || S.solved))) return;
     settle();
     S.paused = on;
-    $('cover').hidden = !on;
+    Mo.show($('cover'), on);
     $('cTime').textContent = S.clock ? Ga.clock(S.ms) : '';
     ['board', 'deck', 'coach', 'puzzle', 'bring'].forEach(id => { $(id).inert = on; });
     if (on) { savePosition(); $('bResume').focus({ preventScroll: true }); }
@@ -118,11 +118,12 @@
   }
   function renderFinish() {
     const on = S.solved && !S.capture && !S.replay, r = S.result;
-    $('deck').classList.toggle('done', on || !!S.replay);
+    const deck = $('deck'), had = deck.classList.contains('done');
+    if (!deck.classList.toggle('done', on || !!S.replay) && had) Mo.play(deck.querySelector('.pads'), 'in');
     if ($('finish').hidden !== on) return;     // drawn once, when it comes in
     $('finish').hidden = !on;
     $('bDigits').hidden = !on;
-    if (!on) { $('turned').hidden = true; return; }
+    if (!on) { Mo.show($('turned'), false); return; }
     const level = Ga.nameOf(tierOf(S.puzzle));
     $('fTime').textContent = r ? Ga.clock(r.game.ms) : '';
     const d = drawn(), n = Pr.tally(d);
@@ -171,11 +172,10 @@
   let bare = false;
   function turnOver(on = bare, d) {
     bare = !on;
-    $('turned').hidden = !on;
     $('bDigits').setAttribute('aria-pressed', String(bare));
-    if (!on) return;
+    if (!on || !d) { Mo.show($('turned'), on); return; }
+    $('turned').hidden = false;
     const [under, shapes] = $('turned').querySelectorAll('g'), whole = $('turned').querySelector('.whole');
-    if (!d) { Mo.play($('turned'), 'dim'); return; }
     let beat = 12;
     d.order.forEach((i, k) => {
       beat += d.how[i] === Pr.PRINTED ? 0.3 : 0.7;
@@ -197,7 +197,7 @@
     if (window.matchMedia('(pointer: coarse)').matches) size.sort((a, b) => a - b);
     savePicture(Pr.wallpaper(tierOf(S.puzzle), drawn(), ...size, ink()), 'sudoku-wallpaper-' + Ga.today().key + '.png');
   }
-  let printed = '';
+  let printed = '', inked = ['', 0];
   function renderPrint() {
     const off = S.capture || !S.puzzle, level = off ? 'challenging' : tierOf(S.puzzle);
     $('mat').dataset.mat = level;
@@ -209,6 +209,10 @@
     /* A puzzle being typed in has nothing printed yet: it is all what you typed. */
     const d = off ? Pr.read('0'.repeat(81), null, S.grid) : drawn();
     $('mBar').innerHTML = Pr.bar(level, d);
+    /* What has just gone in grows into the row, as its shape will into the print. */
+    const [of, had] = inked, n = d.order.length;
+    inked = [off ? '' : S.puzzle.p, n];
+    if (of === inked[0] && n > had) for (let k = had; k < n; k++) Mo.play($('mBar').firstChild.children[k], 'ink', (k - had) * Math.min(4, 24 / (n - had)));
     if (off) return;
     $('pPrint').innerHTML = Pr.picture(level, d);
     $('pKey').innerHTML = Pr.legend(level);
@@ -248,7 +252,7 @@
     S.inspect = false; S.report = null;
     r.stops = longest(r);
     const el = $('replay');
-    el.hidden = false;
+    Mo.show(el, true);
     $('rMove').max = log.length - 1;
     $('rTicks').innerHTML = r.stops.map(x => '<i style="left:' + (x.at / Math.max(1, log.length - 1) * 100).toFixed(1) + '%"></i>').join('');
     $('rStopsBox').hidden = !r.stops.length;
@@ -256,7 +260,6 @@
     flash('');
     drawStill();
     showMove(0);
-    Mo.play(el, 'in');
     Mo.toTop();
     $('rMove').focus({ preventScroll: true });
   }
@@ -265,7 +268,7 @@
     if (!r) return;
     clearTimeout(r.timer);
     S.replay = null;
-    $('replay').hidden = true;
+    Mo.show($('replay'), false);
     POSITION.forEach(k => { S[k] = r.before[k]; });
     judge();   // Autocheck may have been switched since
     S.sel = [];

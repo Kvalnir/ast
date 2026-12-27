@@ -97,12 +97,14 @@
     /* Same page, other tier — unless this page is the same in both, in which
        case nothing needs to move and the page re-reads itself in place. */
     if (p && p[tier] && p[tier] !== p[pageTier || 'advanced'] && p.advanced !== p.master) {
-      if (root.SudokuMotion) root.SudokuMotion.leave(tier === 'master' ? 'up' : 'down');
       root.location.href = p[tier] + (root.location.hash || '');
       return;
     }
-    paint();
-    root.dispatchEvent(new CustomEvent('tierchange', { detail: { tier } }));
+    const turn = () => {
+      paint();
+      root.dispatchEvent(new CustomEvent('tierchange', { detail: { tier } }));
+    };
+    if (root.SudokuMotion) root.SudokuMotion.view(turn); else turn();
   }
 
   /* Built here rather than in eight HTML files, six of which are generated.

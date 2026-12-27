@@ -66,7 +66,7 @@
       says.forEach(b => { b.hidden = false; });
       more.hidden = true;
       tiles();
-      if (!quietly && Mo) Mo.play(fig, 'in');
+      if (!quietly && Mo) Mo.play(fig, 'next');
     }
 
     function answer(yes, byKey) {
@@ -93,6 +93,10 @@
       if (byKey || says.includes(doc.activeElement) || doc.activeElement === doc.body) more.focus({ preventScroll: true });
       tiles();
       tally();
+      if (Mo) {
+        [...said.children, more].forEach((x, k) => Mo.play(x, 'in', k * 2));
+        Mo.play(run.children[round.length - 1], 'place');
+      }
     }
 
     says.forEach(b => b.addEventListener('click', () => answer(b.dataset.say === 'yes')));

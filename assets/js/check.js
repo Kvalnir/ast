@@ -396,18 +396,13 @@
   let painted = null;
   function changes() {
     const was = painted, list = [];
-    painted = { grid: S.grid.slice(), notes: S.notes.map(x => new Set(x)), report: S.report };
+    painted = { grid: S.grid.slice(), notes: S.notes.map((x, i) => new Set(S.grid[i] ? [] : x)), report: S.report };
     if (!was || Mo.quiet()) return { list, beats: null };
     const put = (el, fx, i) => list.push([el, fx, i]);
-    for (let i = 0; i < 81; i++) {
-      const d = S.grid[i];
-      if (!d || d === was.grid[i]) continue;
-      put(cells[i].val, 'place', 0);
-      C.PEERS[i].forEach(p => {
-        if (was.notes[p].has(d) && !S.notes[p].has(d)) put(cells[p].notes[d - 1], 'wash',
-          Math.max(Math.abs(C.rowOf(i) - C.rowOf(p)), Math.abs(C.colOf(i) - C.colOf(p))));
-      });
-    }
+    const at = new Map();
+    S.grid.forEach((d, i) => { if (d && d !== was.grid[i]) { at.set(i, 0); put(cells[i].val, 'place', 0); } });
+    if (was.report && was.report !== S.report) was.report.cells.concat(was.report.kills.map(k => k.cell)).forEach(c => put(cells[c].el, 'wash', 0));
+    C.changed(was, painted, cells, at, put);
     const r = S.report;
     if (!r || r === was.report) return { list, beats: null };
     const up = stands(r);
@@ -420,7 +415,7 @@
   /* ---------------- render ---------------- */
   function render() {
     const change = changes();
-    if (change.list.length) Mo.finish();
+    if (change.list.length) Mo.finish($('boardwrap'), true);
     const r = S.report;
     const pat = new Set(r ? r.cells : []);
     const zone = new Set(r ? r.zone : []);
@@ -518,7 +513,7 @@
         : one !== null
           ? 'Left pad marks, right pad writes the digit'
           : 'Left pad marks ' + (S.sel.length > 2 ? 'all ' + S.sel.length : 'both') + ', right lights a number';
-    $('bDrop').hidden = !S.sel.length;
+    Mo.show($('bDrop'), !!S.sel.length);
     $('dropSay').textContent = S.sel.length > 1 ? 'Deselect all' : 'Deselect';
 
     [...chips.children].forEach(b => {

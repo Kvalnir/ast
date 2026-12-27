@@ -64,16 +64,17 @@
     pick.addEventListener('change', () => {
       choice = pick.value;
       try { root.localStorage.setItem(KEY, choice); } catch (e) { /* private mode; holds for this page */ }
-      /* The one place a theme changes under somebody's eyes, so the one place
-         it crossfades. */
-      if (root.SudokuMotion) root.SudokuMotion.view(apply); else apply();
+      change();
     });
     bar.appendChild(wrap);
     apply();
   }
 
+  /* Under somebody's eyes, by their hand or because the evening has come, so it
+     crossfades. The other times nobody is looking. */
+  const change = () => { if (root.SudokuMotion) root.SudokuMotion.view(apply); else apply(); };
   apply();
-  if (dark && dark.addEventListener) dark.addEventListener('change', apply);
+  if (dark && dark.addEventListener) dark.addEventListener('change', change);
   /* Another tab changed it, or this page came back out of the history cache. */
   root.addEventListener('storage', e => { if (e.key === KEY) { choice = stored(); apply(); } });
   /* Paper is white, whatever the screen is. */

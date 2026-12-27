@@ -74,7 +74,7 @@
     n.className = 'dnum';
     n.textContent = +key.slice(8);
     b.append(sheet(d, 12), n);
-    b.addEventListener('click', () => { at = key; draw(); });
+    b.addEventListener('click', () => { at = key; draw(); [...$('dCard').children].forEach(x => Mo.play(x, 'in')); });
     return b;
   }
 
@@ -135,13 +135,13 @@
     const today = Ga.today().key;
     at = key && key >= Ga.FIRST && key <= today ? key : today;
     month = monthOf(at);
-    if (!$('days').open) $('days').showModal();
+    Mo.show($('days'), true);
     draw();
     $('days').scrollTop = 0;
     const lit = $('dGrid').querySelector('[aria-pressed="true"]');
     if (lit) lit.focus({ preventScroll: true });
   }
-  const close = () => { if ($('days').open) $('days').close(); };
+  const close = () => Mo.show($('days'), false);
   function turn(by) {
     const to = move(month, by), today = Ga.today().key;
     if (to < monthOf(Ga.FIRST) || to > monthOf(today)) return false;
@@ -151,7 +151,7 @@
     const all = daysIn(month).filter(k => k <= today);
     at = month === monthOf(today) ? today : all.find(k => !Ga.done(record, k)) || all[0];
     draw();
-    if (Mo) Mo.play($('dGrid'), 'in');
+    [$('dGrid'), $('dMonth')].forEach(x => Mo.play(x, by < 0 ? 'prev' : 'next'));
     return true;
   }
 

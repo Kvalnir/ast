@@ -19,8 +19,12 @@
  *   - Reduced motion is one block in the stylesheet that sets every duration
  *     to nothing, and `quiet` here, which stops marks being made at all.
  *
+ * And one the whole site does: what has a way in has a way out. It goes back the way
+ * it came, one duration quicker, and it has already gone by then. What is left on the
+ * screen is a picture of it, which nothing can press.
+ *
  * Loaded in the head on every page, straight after theme.js, because the
- * page-to-page half has to be listening before the first paint.
+ * page-to-page half has to be there before <body> is.
  */
 (function (root) {
   'use strict';
@@ -35,16 +39,23 @@
      paints: by then every square has its new class and its mark, so the
      browser starts the lot together. */
   const owner = new Map();
+  const after = new Map();      // what is still to do once something has left
   let batch = null;
 
   function unmark(el) {
     owner.delete(el);
     el.removeAttribute('data-fx');
     el.style.removeProperty('--i');
+    const then = after.get(el);
+    if (then) { after.delete(el); then(); }
   }
 
+  /* Nothing plays under a crossfade of the whole page (`view`): that is the way there. */
+  const moves = () => able && !quiet.matches && html.dataset.still === undefined;
+
   function play(el, fx, i) {
-    if (!el || quiet.matches || !able) return;
+    if (!el || !moves()) return;
+    if (after.has(el)) unmark(el);
     if (!batch) { batch = new Set(); Promise.resolve().then(sweep); }
     el.setAttribute('data-fx', fx);
     el.style.setProperty('--i', Math.round((i || 0) * 100) / 100);
@@ -64,18 +75,79 @@
     Promise.allSettled(live.map(a => a.finished)).then(() => mine.forEach(drop));
   }
 
-  /* Jump whatever is playing to its end. With an element, everything under it,
-     transitions included; with none, everything this file started. The read of
+  /* Jump whatever is playing under an element to its end: with `marked`, only what
+     this file started there, and without it the transitions as well. The read of
      offsetWidth makes the browser notice the marks have gone, or putting one
      straight back would carry on with the effect that has just finished. */
-  function finish(el) {
-    if (!able || (!el && !owner.size)) return;
-    const over = el ? el.getAnimations({ subtree: true })
-      : doc.getAnimations().filter(a => a.effect && owner.has(a.effect.target));
+  function finish(el, marked) {
+    if (!able) return;
+    const mine = [...owner.keys()].filter(x => el.contains(x));
+    if (marked && !mine.length) return;
+    const over = marked ? doc.getAnimations().filter(a => a.effect && mine.includes(a.effect.target)) : el.getAnimations({ subtree: true });
     over.forEach(a => { try { a.finish(); } catch (e) { /* nothing to finish */ } });
-    [...owner.keys()].forEach(x => { if (!el || el.contains(x)) unmark(x); });
+    mine.forEach(unmark);
     void html.offsetWidth;
   }
+
+  /* ---------------- coming and going ----------------
+     A thing on its way out. Whatever it does is over already; `then` is only for what
+     would take the picture of it off the screen, and is done when that has gone. */
+  function out(el, then) {
+    if (!moves()) { if (then) then(); return; }
+    play(el, 'out');
+    el.inert = true;
+    after.set(el, () => { el.inert = false; if (then) then(); });
+  }
+
+  /* The one way something is put up or away: a dialog, a cover over the board, a
+     panel. One laid over the page is seen to leave. One in the run of it goes at once,
+     because its room goes with it, and everything under it would wait and then jump. */
+  function show(el, on) {
+    const dialog = el.localName === 'dialog';
+    if (!!on === (dialog ? el.open : !el.hidden)) return;
+    if (after.has(el)) unmark(el);
+    if (dialog) {
+      if (on) el.showModal(); else { el.close(); out(el); }
+      return;
+    }
+    /* Asked before it is hidden: asked after, whatever was playing in it starts again. */
+    const leaves = !on && moves() && /absolute|fixed/.test(root.getComputedStyle(el).position);
+    el.hidden = !on;
+    if (on) play(el, 'in'); else if (leaves) out(el);
+  }
+  /* Escape is the browser closing it, and it would be gone before anyone heard. */
+  doc.addEventListener('cancel', e => {
+    if (e.target.localName !== 'dialog' || !moves()) return;
+    e.preventDefault();
+    show(e.target, false);
+  }, true);
+
+  /* A fold opening makes room as it goes, and shuts the same way. Both heights are
+     measured, as not every browser can count up to one it hasn't been told. It is
+     shut in truth only at the end, since there would be nothing in it to see. */
+  function open(d, on) {
+    const from = d.offsetHeight;
+    if (after.has(d)) unmark(d);
+    if (d.open === on) return;
+    d.open = on;
+    if (!moves() || !d.offsetParent) return;
+    const to = d.offsetHeight;
+    d.style.setProperty('--from', from + 'px');
+    d.style.setProperty('--to', to + 'px');
+    if (!on) d.open = true;
+    play(d, on ? 'open' : 'shut');
+    after.set(d, () => {
+      d.open = on;
+      d.style.removeProperty('--from');
+      d.style.removeProperty('--to');
+    });
+  }
+  doc.addEventListener('click', e => {
+    const s = e.target.closest && e.target.closest('summary'), d = s && s.parentElement;
+    if (!d || d.localName !== 'details' || e.defaultPrevented || !moves()) return;
+    e.preventDefault();
+    open(d, d.dataset.fx === 'shut' || !d.open);
+  });
 
   /* Put markup in an element only if it is different markup, and bring it in.
      The coach redraws on every tap, and text that arrives again each time you
@@ -94,24 +166,61 @@
     return true;
   }
 
+  /* Going somewhere on the page. Each says when it has got there, by the page having
+     stopped: nobody has to guess how long a scroll takes. */
+  const how = () => (quiet.matches ? 'auto' : 'smooth');
+  const stopped = () => new Promise(done => {
+    let y = -1, same = 0;
+    const look = () => {
+      same = root.scrollY === y ? same + 1 : 0;
+      y = root.scrollY;
+      if (same > 2) done(); else root.requestAnimationFrame(look);
+    };
+    look();
+  });
   function toTop() {
-    root.scrollTo({ top: 0, behavior: quiet.matches ? 'auto' : 'smooth' });
+    root.scrollTo({ top: 0, behavior: how() });
+    return stopped();
+  }
+  /* Bring something into sight, once the fold it is in has finished opening: before
+     that it has no height, and there would be nothing to bring. */
+  function toSee(el) {
+    const fold = el.closest('details'), wait = fold && able ? fold.getAnimations() : [];
+    return Promise.allSettled(wait.map(a => a.finished)).then(() => {
+      el.scrollIntoView({ block: 'nearest', behavior: how() });
+      return stopped();
+    });
   }
 
-  /* One change to the whole page at once — the theme. Every colour on it is
-     about to change, and each square and note that knows how to change
-     gradually would set about doing so underneath the crossfade, so they are
-     told to keep still until it is done. */
-  function view(fn) {
+  /* One change to the whole page at once: the theme, the tier, another lesson. Every
+     colour on it may be about to change, and each square and note that knows how to
+     change gradually would set about doing so underneath the crossfade, so they are
+     told to keep still until it is done.
+
+     `via` is where the new one comes from, a word from the list under *between pages*,
+     and with `title` it is the name in `from` that turns into the heading `to()` finds.
+     Says whether the browser could do it; the change is made either way. */
+  let latest = null;
+  function view(fn, via, from, to) {
     const go = () => {
       html.dataset.still = '';
       fn();
       void html.offsetWidth;
       delete html.dataset.still;
+      if (from) { unname(); name(to()); }
     };
-    if (!doc.startViewTransition || quiet.matches || doc.hidden) { go(); return; }
-    delete html.dataset.via;
-    doc.startViewTransition(go);
+    if (!doc.startViewTransition || quiet.matches || doc.hidden) { from = null; go(); return false; }
+    unname();
+    if (from) name(from);
+    if (via) html.dataset.via = via; else delete html.dataset.via;
+    const mine = latest = doc.startViewTransition(go);
+    over(mine, () => { if (latest === mine) { unname(); delete html.dataset.via; } });
+    return true;
+  }
+  /* One that is cut short by the next is no error, and would be reported as one. */
+  function over(v, done) {
+    v.ready.catch(() => {});
+    v.finished.then(done, done);
   }
 
   /* ---------------- a pattern, in the order you would read it ----------------
@@ -203,28 +312,50 @@
   }
 
   /* ---------------- between pages ----------------
-     The browser does the crossfade: site.css opts every page in with
-     @view-transition, and names the parts of the bar so they stay put. What is
-     left is the two kinds of move that mean something.
+     The browser does the crossfade. Every page asks for it here and not in site.css,
+     because the browser settles whether a page takes part when it reaches <body>, and a
+     stylesheet is still on its way then: in there it was heard about one time in eight.
 
-       up, down   the tier switch. Master is the tier above, so it arrives from
-                  above. Called by tier.js
-       title      a technique's name, pressed on a cheat sheet card or in the
-                  gallery, becomes the heading it takes you to
+     Which way things go says where you are in the site, and it is the same for a page,
+     a lesson, a month and a board:
 
-     The page you leave writes a word in sessionStorage and the page you reach
-     reads it before its first paint. */
-  const VIA = 'ast:via';
+       next, prev   along: what comes after arrives from the right, and what came before
+                    from the left. The pages are in the order they have in the bar, and
+                    lessons in the order they have in the contents
+       up, down     the tier. Master is the one above, so it arrives from above
+       title        a technique's name, pressed on a card, becomes the heading it takes
+                    you to, and nothing else on the page goes anywhere
+
+     Each page leaves its name in sessionStorage for the one after it to read, so the
+     back button gets its direction the same way as a link. */
+  const wanted = doc.createElement('style');
+  wanted.textContent = '@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}';
+  doc.head.appendChild(wanted);
+
+  const PAGES = ['index', 'cheatsheet', 'gallery', 'trainer', 'check'];
+  function place(path) {
+    const file = path.split('/').pop().replace(/\.html$/, '');
+    return { at: PAGES.indexOf(file.replace(/^master-?/, '') || 'index'), up: /^master/.test(file) };
+  }
+  function way(from, to) {
+    const a = place(from), b = place(to);
+    if (a.at < 0 || b.at < 0) return '';
+    if (a.at !== b.at) return b.at > a.at ? 'next' : 'prev';
+    return a.up === b.up ? '' : b.up ? 'up' : 'down';
+  }
+
+  const HERE = 'ast:here', VIA = 'ast:via';
+  const keep = (key, v) => { try { root.sessionStorage.setItem(key, v); } catch (e) { /* no storage; a plain crossfade */ } };
+  const take = key => { try { const v = root.sessionStorage.getItem(key); root.sessionStorage.removeItem(key); return v; } catch (e) { return null; } };
+  function came() {
+    const from = take(HERE), said = take(VIA);
+    keep(HERE, root.location.pathname);
+    return said || (from ? way(from, root.location.pathname) : '');
+  }
+
   let named = null;
   const name = el => { if (el) { el.style.viewTransitionName = 'title'; named = el; } };
   const unname = () => { if (named) { named.style.viewTransitionName = ''; named = null; } };
-  function leave(how) {
-    try { root.sessionStorage.setItem(VIA, how); } catch (e) { /* no storage; a plain crossfade */ }
-  }
-
-  let via = null;
-  try { via = root.sessionStorage.getItem(VIA); root.sessionStorage.removeItem(VIA); } catch (e) { /* as above */ }
-  if (via) html.dataset.via = via;
 
   /* Hold the first paint until an element is in the page. Only where the page
      is being served from this site's own cache: over a network it would be a
@@ -241,16 +372,22 @@
     const t = id && doc.getElementById(id);
     return t && (/^H[23]$/.test(t.tagName) ? t : t.querySelector('h2, h3'));
   };
+  let via = came();
   if (via === 'title') expect(root.location.hash.slice(1));
 
+  /* Once for a page being loaded, and again each time the browser brings it back as
+     it was, when none of the above runs again. */
   root.addEventListener('pagereveal', e => {
     unname();
-    if (!e.viewTransition) { delete html.dataset.via; return; }
-    if (via === 'title') name(headingOf(root.location.hash.slice(1)));
+    if (via === null) via = came();
+    const from = via;
     via = null;
-    const done = () => { unname(); delete html.dataset.via; };
-    e.viewTransition.finished.then(done, done);
+    if (!e.viewTransition) return;
+    if (from) html.dataset.via = from;
+    if (from === 'title') name(headingOf(root.location.hash.slice(1)));
+    over(e.viewTransition, () => { unname(); delete html.dataset.via; });
   });
+  root.addEventListener('pageswap', e => { if (e.viewTransition) over(e.viewTransition, () => {}); });
 
   doc.addEventListener('click', e => {
     if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -259,7 +396,7 @@
         a.pathname === root.location.pathname) return;
     unname();
     name(a.closest('h2, h3'));
-    leave('title');
+    keep(VIA, 'title');
   });
 
   /* Safari only honours :active, which is how a key dips under a thumb, on a
@@ -269,5 +406,5 @@
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', figures);
   else figures();
 
-  root.SudokuMotion = { play, finish, write, toTop, view, score, leave, quiet: () => quiet.matches };
+  root.SudokuMotion = { play, out, show, open, finish, write, toTop, toSee, view, score, headingOf, moves, quiet: () => quiet.matches };
 })(window);

@@ -31,6 +31,7 @@
   /* The first view is laid out without the contents beside it: see .at-home. */
   html.classList.toggle('at-home', !id0);
 
+  const Mo = root.SudokuMotion;
   let views = [], home = null, now = null, rail = null, opener = null;
   const site = 'Advanced Sudoku Techniques';
 
@@ -65,7 +66,7 @@
   /* `y` is where the page was when you left this view, and undefined for one
      you have just asked for. */
   function show(to, y, how) {
-    const { view, at } = to, fresh = view !== now;
+    const { view, at } = to, fresh = view !== now, before = at && [...doc.querySelectorAll('.deal > :not([hidden])')];
     if (fresh) {
       views.forEach(v => { if (v === view) v.removeAttribute('hidden'); else v.setAttribute('hidden', HIDE); });
       if (first.isConnected) first.remove();
@@ -84,6 +85,8 @@
         at.tabIndex = -1;
         at.focus({ preventScroll: true });
       }
+      const from = !fresh && Mo && before.find(b => b !== at && b.parentNode === at.parentNode);
+      if (from) Mo.play(at, from.compareDocumentPosition(at) & 4 ? 'next' : 'prev');
       return;
     }
     if (how === 'found') return;
@@ -94,13 +97,21 @@
       at.scrollIntoView();
     } else if (how !== 'load' || root.scrollY) root.scrollTo(0, 0);
     if (how === 'link' && fresh) {
-      if (root.SudokuMotion && !at) root.SudokuMotion.play(view, 'in');
       /* The link you pressed has gone with the view it was in, so the place on
          the page moves to the new heading: the next Tab is the first thing
          under it, and a screen reader says where you are. */
       const h = view.querySelector('h2');
       if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
     }
+  }
+
+  /* The same, seen to happen: a lesson further down the contents arrives from the right
+     and one further up from the left, as the pages in the bar do. From a card, the name
+     on it becomes the heading. A browser that can't turn a page plays the new one in. */
+  function turn(to, change, card) {
+    if (!Mo || to.view === now) { change(); return; }
+    const way = views.indexOf(to.view) > views.indexOf(now) ? 'next' : 'prev';
+    if (!Mo.view(change, card ? 'title' : way, card, () => Mo.headingOf(to.view.id))) Mo.play(to.view, way);
   }
 
   /* The contents, and the strip that stands in for them on a narrow screen. */
@@ -123,9 +134,11 @@
   }
 
   function openPanel(on) {
-    if (!opener) return;
+    if (!opener || on === rail.hasAttribute('data-open')) return;
+    const box = rail.querySelector('.railpanel');
     opener.setAttribute('aria-expanded', String(on));
     rail.toggleAttribute('data-open', on);
+    if (Mo) { if (on) Mo.play(box, 'in'); else Mo.out(box); }
   }
 
   /* The last lesson you had open, one for each tier, for the way back in at the
@@ -172,13 +185,18 @@
     }
     show(to, stateY(root.history.state), 'load');
 
-    let back;
-    root.addEventListener('popstate', e => { back = stateY(e.state); });
+    /* `seen` is the browser having shown the way back itself, as a swipe on an iPhone
+       does, and `went` an address that a press below has dealt with already. */
+    let back, seen = false, went = null;
+    root.addEventListener('popstate', e => { back = stateY(e.state); seen = !!e.hasUAVisualTransition; });
     root.addEventListener('hashchange', () => {
-      const y = back;
+      const y = back, to = resolve(asked()), mine = went === root.location.hash;
       back = undefined;
+      went = null;
+      if (mine) return;
       if (due) { root.clearTimeout(due); due = 0; }
-      show(resolve(asked()), y, y === undefined ? 'link' : 'back');
+      if (y === undefined || seen) show(to, y, y === undefined ? 'link' : 'back');
+      else turn(to, () => show(to, y, 'back'));
     });
     root.addEventListener('scroll', () => {
       if (due) root.clearTimeout(due);
@@ -191,10 +209,23 @@
       const a = e.target.closest && e.target.closest('a[href]');
       if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       noteScroll();
-      if (a.hash && a.pathname === root.location.pathname && a.hash === root.location.hash) {
+      if (!a.hash || a.target || a.pathname !== root.location.pathname) return;
+      if (a.hash === root.location.hash) {
         e.preventDefault();
         show(resolve(asked()), undefined, 'link');
+        return;
       }
+      /* Another lesson. The browser would change the address, and with it what is on
+         the screen, before there was a picture of this one to turn from, so the address
+         is changed here, halfway. */
+      const to = resolve(decodeURIComponent(a.hash.slice(1)));
+      if (!Mo || !Mo.moves() || to.view === now) return;
+      e.preventDefault();
+      turn(to, () => {
+        went = a.hash;
+        root.location.hash = a.hash;
+        show(to, undefined, 'link');
+      }, a.matches('.pcard') && a.querySelector('b'));
     }, true);
 
     /* A search that finds its word in another view. When it was the address

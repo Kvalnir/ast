@@ -41,7 +41,7 @@
     const el = $('capMsg'), on = S.capture && !!msg;
     el.innerHTML = on ? msg : '';
     el.className = 'note capmsg' + (kind ? ' ' + kind : '');
-    el.hidden = !on;
+    Mo.show(el, on);
     $('tmeta').hidden = on;
   }
 
@@ -50,12 +50,12 @@
     /* Anything past 'start' means the panel is being used, so it opens itself —
        a collapsed panel silently swallowing the board into capture mode would
        look like the board had broken. */
-    if (state !== 'start' && state !== 'paste') $('importer').open = true;
-    $('iStart').hidden = state !== 'start';
-    $('iPasteBox').hidden = state !== 'paste';
+    if (state !== 'start' && state !== 'paste') Mo.open($('importer'), true);
+    Mo.show($('iStart'), state === 'start');
+    Mo.show($('iPasteBox'), state === 'paste');
     $('bTypeIn').parentElement.hidden = $('pStuck').hidden = state === 'paste';
-    $('iAfter').hidden = state !== 'after';
-    $('iCount').hidden = state !== 'capture';
+    Mo.show($('iAfter'), state === 'after');
+    Mo.show($('iCount'), state === 'capture');
     $('iNote').hidden = state !== 'start';
   }
 
@@ -308,7 +308,7 @@
     importPanel('paste');
     relayout(null);
     $('iText').focus({ preventScroll: true });
-    $('iPasteBox').scrollIntoView({ block: 'nearest' });
+    Mo.toSee($('iPasteBox'));
   }
 
   function loadPasted() {

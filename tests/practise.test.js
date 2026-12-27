@@ -66,7 +66,7 @@ test('a figure gives nothing away before the answer', async t => {
           if (marks !== [...marks].sort().join('')) odd.push(marks);
         });
         const svg = box.querySelector('svg'), drawn = box.querySelector('.spot').classList.contains('drawn');
-        return { looks: [...looks].filter(x => x !== 's true'), odd, lines: !!svg && getComputedStyle(svg).display !== 'none' && !drawn };
+        return { looks: [...looks].filter(x => x !== 's true'), odd, lines: !!svg && svg.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !drawn };
       });
       assert.ok(shown.looks.length <= 1, shown.looks.join('\n'));
       assert.deepEqual(shown.odd, []);

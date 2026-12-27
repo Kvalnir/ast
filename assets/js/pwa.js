@@ -38,14 +38,16 @@
     var act = document.createElement('button');
     act.className = 'tbtn';
     act.textContent = actionLabel;
-    act.addEventListener('click', function () { el.remove(); onAction(); });
+    var Mo = window.SudokuMotion;
+    function leave() { if (Mo) Mo.out(el, function () { el.remove(); }); else el.remove(); }
+    act.addEventListener('click', function () { leave(); onAction(); });
 
     var dismiss = document.createElement('button');
     dismiss.className = 'pwabar-x';
     dismiss.setAttribute('aria-label', 'Dismiss');
     dismiss.textContent = '×';
     dismiss.addEventListener('click', function () {
-      el.remove();
+      leave();
       if (onDismiss) onDismiss();
     });
 

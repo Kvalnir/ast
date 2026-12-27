@@ -146,7 +146,11 @@ only at the end, so a killed run leaves `bank.json` intact.
 - **On paper**: the *On paper* section of `site.css`. A cheat sheet is one side of A4 or Letter and its rows are counted, so
   after making a card longer run `layout.test.js`. The Master sheet is full: about 5px between its rows. `theme.js` has it light while it prints.
 - **Motion**: durations, curve and effects are the Motion section at the foot of `site.css`; what
-  plays and when is `assets/js/motion.js`. Nothing else holds a duration or a keyframe. Never put
+  plays and when is `assets/js/motion.js`. Nothing else holds a duration or a keyframe, and `motion.test.js` looks. What has
+  a way in has a way out, one duration quicker: a panel goes up and away through `Mo.show()`, a fold through `Mo.open()`, never `.hidden`,
+  `showModal()` or `.open` by hand, and what a move did to a board is `changed()` in `core.js`, for both. A side says where a thing
+  lies: next from the right, before from the left, Master from above. `@view-transition` is asked for in `motion.js`, as in
+  the stylesheet it comes too late to count. A new control goes in the one list of what gives when pressed. Never put
   opacity or a transform on `.sq` (its notes drop under the connector lines). `tier.js` loads right
   after the bar on every page, not at the foot. README, *Motion*.
 - **How large a small figure's marks are**: `mini()` in `tools/mini.py` counts them (`--n` across, `--l` lines) and `.mini i`

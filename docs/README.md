@@ -1288,6 +1288,7 @@ SEED=9 PRESSES=200 node --test rules.test.js   # other presses, and more of them
 | `practise.test.js` | a round of ten, the score and where it is kept, the mixed round, that a figure gives nothing away before its answer, and the page with no scripts |
 | `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on both pads, a left key at half when only some squares have it, two highlighted crossing off the rest and how far that goes, a slip put right, Check my notes, Fix the board, Autofill, Catch me up, Restart, the coach, coming back, looking back, copies, the print over the solved board, the wallpaper, and picking squares by touch |
 | `rules.test.js` | the board against a second reading of its rules, on random presses: every square after each one, the left pad's keys before it, Undo, Redo and coming back |
+| `motion.test.js` | the only one with motion on: every page and lesson turns into the next, from its own side; whatever goes on a board comes off it; what has closed is gone at once and leaves nothing behind; nothing on its way in makes a page wider; one place holds the durations; and with motion off there is none |
 | `shot.test.js` | boards read out of pictures, drawn by the test in three styles, and this site's own: plain, marked up, in every level's colours, as Windows draws it, and with a hint drawn on it |
 | `layout.test.js` | the measured sizes, the room the keys have on a phone, a phone on its side, the marks in the small figures, the cheat sheets on one side of paper, nothing wider than the screen, and every page with no network |
 
@@ -1570,8 +1571,32 @@ On a phone the site's name leaves the bar, which has no room for it and four des
 
 One system for everything that moves. What a movement looks like and how long it takes is the
 *Motion* section at the foot of `site.css`; when it happens is `assets/js/motion.js`. A new
-animation picks one of the four durations, the one curve and the one beat rather than bringing its
-own.
+animation picks one of the four durations, the two distances, the one curve and the one beat rather
+than bringing its own.
+
+There are five things a thing can do. Each has a way back, and it takes one duration less.
+
+| | Going on | Coming off | What does it |
+|---|---|---|---|
+| Comes in | `in`, or `next` and `prev` from a side | `out` | text, panels, lessons, months, boards, pages |
+| Lands | `place`; `light` for a highlight | `lift`; a highlight washes out | a digit, a highlight, and the red tile on what the coach strikes out |
+| Is struck | `strike` | `unstrike` | the slash through a note you cross off |
+| Is drawn | `draw` | `out` | connectors |
+| Washes | `wash` | `wash` | a square's colour, a note written or rubbed out |
+
+- **Which side a thing comes from says where you are.** What comes after arrives from the right and what
+  came before from the left, whether it is a page in the bar, a lesson in the contents, a month or a
+  board. Master is above Advanced. The back button goes back the way you came.
+- **What has gone has gone.** `Mo.show()` puts up and takes away dialogs, covers and panels. One is closed the
+  moment you close it, and what is seen leaving is a picture that nothing can press, so the next tap
+  lands on the board. Something in the run of the page goes at once, as its room goes with it.
+- **Words fade as they come and a panel is solid.** Two pages of words half seen through each other can't be read, so
+  a list slides up on a phone and the contents unroll from under their strip.
+- **A fold** (`<details>`) opens and shuts through one listener in `motion.js`, which measures it, as not
+  every browser can animate to a height it hasn't been told. From a script it is `Mo.open()`, and
+  `Mo.toSee()` waits for it before scrolling to what is inside.
+- **Everything that can be pressed** gives under the finger and washes to its new colour: one list, near the
+  foot of the section. A new control goes in it.
 
 - **The board is never waiting.** A move is finished the moment you make it, and the animation only
   plays the way there. The next move ends whatever is still playing, so tapping quickly is safe.
@@ -1588,18 +1613,25 @@ own.
 - **Reduced motion** is one block that sets every duration to nothing, and one test in `motion.js`.
   It follows the device; there is no switch.
 
-On a board, `changes()` in `play-draw.js` compares the last drawing with the new one and decides what
-to play. Only the notes with a part in the move change gradually, and past forty of them none do:
-each one that fades is a layer of its own, and a phone feels two hundred.
+On a board, `changed()` in `core.js` compares the last drawing with the new one and decides what to play,
+for both boards; `changes()` beside each `render()` adds what only that board has. Only the notes with a part in the move change gradually, and past forty of them none do:
+each one that fades is a layer of its own, and a phone feels two hundred. Lighting a digit changes its
+squares gradually and its notes at once for the same reason: it was measured, and it cost a frame.
 
 On the generated pages the beats are in the markup: `lines()` in `mini.py` times the connectors,
 `mini()` and `Board.draw()` the struck marks. A lesson figure's lines draw when you scroll to it.
 
 Changing page is the browser's own cross-document view transition, so there is no loader and a
-browser without it just changes page. The bar's parts are named one by one in `site.css` so they
+browser without it just changes page. `motion.js` asks for it and not `site.css`: the browser settles whether
+a page takes part when it reaches `<body>`, before a stylesheet has arrived, and while the rule was in
+there one change in eight was animated and nothing said so. From lesson to lesson is the same thing within a
+page (`turn()` in `views.js`), and a browser without that plays the new one in. The bar's parts are named one by one in `site.css` so they
 stay put. That is why `tier.js` is loaded straight after the bar and not at the foot: the switch and
-the theme button have to be there before the first paint. Master arrives from above and Advanced
-from below, and a technique's name on a card grows into the heading it leads to.
+the theme button have to be there before the first paint. A technique's name on a card grows into the
+heading it leads to, and then nothing else on the page goes anywhere.
+
+The other tests all run with motion off. `tests/motion.test.js` has it on: each way on a board and off
+it, each page to the next, and that what has closed has closed.
 
 To look at one, stop it partway in the console, then take the screenshot:
 

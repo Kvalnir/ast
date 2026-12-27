@@ -73,8 +73,8 @@
   $('bDigits').addEventListener('click', () => turnOver());
   $('turned').addEventListener('click', () => turnOver(false));
   $('bSettings').addEventListener('click', () => {
-    $('settings').open = true;
-    $('settings').scrollIntoView({ block: 'nearest' });
+    Mo.open($('settings'), true);
+    Mo.toSee($('settings'));
     $('sCoach').focus({ preventScroll: true });
   });
   $('bClearRecord').addEventListener('click', clearRecord);

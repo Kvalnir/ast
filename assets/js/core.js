@@ -271,6 +271,50 @@
       new Set(all.map(rowOf)).size === 2 && new Set(all.map(colOf)).size === 2 ? [all[0], all[3]] : null;
   }
 
+  /* What a move did to a board, for both of them, worked out by comparing the last
+     drawing with this one: nothing that makes a move plays an animation, so a digit lands
+     the same way whoever wrote it and Undo needs no code of its own. A drawing is its
+     grid, notes, off, hi, wrong and focus, as far as the board has them. `at` is the beat
+     each new digit lands on, and `put(el, effect, beat)` takes what there is to play.
+
+     Everything here has its opposite, and past a couple of dozen of anything it is no
+     longer something you watch happen. It is a different board, and drawing each one of
+     them changing is work for a phone. */
+  const apart = (a, b) => Math.max(Math.abs(rowOf(a) - rowOf(b)), Math.abs(colOf(a) - colOf(b)));
+  function changed(was, now, cells, at, put) {
+    const has = (all, i, d) => !!all && all[i].has(d), note = (i, d) => cells[i].notes[d - 1];
+    const filled = [...at.keys()], few = (list, most, fn) => { if (list.length <= most) list.forEach(fn); };
+    const washed = new Map(), lit = [], unlit = [], crossed = [], cleared = [];
+    for (let i = 0; i < 81; i++) {
+      if (was.grid[i] && !now.grid[i]) {
+        const v = cells[i].val;
+        v.dataset.was = was.grid[i];
+        v.toggleAttribute('data-bad', !!(was.wrong && was.wrong[i]));
+        put(v, 'lift', 0);
+      }
+      if (now.grid[i]) continue;
+      for (let d = 1; d <= 9; d++) {
+        const had = was.notes[i].has(d), on = now.notes[i].has(d);
+        if (had !== on) {
+          /* One that a digit took goes as the news of it gets there. */
+          const by = on ? undefined : filled.find(c => now.grid[c] === d && PEERS[c].has(i));
+          washed.set(note(i, d), by === undefined ? 0 : at.get(by) + apart(by, i));
+        }
+        if (!on) continue;
+        if (has(now.hi, i, d) !== has(was.hi, i, d)) (has(now.hi, i, d) ? lit : unlit).push(note(i, d));
+        /* One the coach had already struck in red only changes colour. */
+        if (has(now.off, i, d) !== has(was.off, i, d) && !(was.struck && was.struck.has(i + ':' + d))) {
+          (has(now.off, i, d) ? crossed : cleared).push(note(i, d));
+        }
+      }
+    }
+    few([...washed], 40, ([el, i]) => put(el, 'wash', i));
+    few(unlit, 24, el => put(el, 'wash', 0));
+    few(lit, 24, el => put(el, 'light', 0));
+    few(cleared, 24, el => put(el, 'unstrike', 0));
+    few(crossed, 24, (el, k) => put(el, 'strike', k * Math.min(2, 18 / crossed.length)));
+  }
+
   /* The boards call this every time they redraw, which is every tap, so lines
      that are already up are left alone. `beats` is given only when they are to
      be drawn in front of you: motion.js's word on when each one starts, and
@@ -278,10 +322,11 @@
   function drawGeo(svg, lines, beats) {
     const key = lines && lines.length ? JSON.stringify(lines) : '';
     if (key === (svg.dataset.drawn || '') && !(beats && beats.length)) return;
+    const motion = root.SudokuMotion, clear = () => { svg.innerHTML = ''; };
     svg.dataset.drawn = key;
-    svg.innerHTML = '';
-    if (!key) return;
-    const motion = root.SudokuMotion;
+    if (!key) { if (motion) motion.out(svg, clear); else clear(); return; }
+    if (motion) motion.finish(svg);
+    clear();
     const box = rectangle(lines);
     if (box) {
       const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
@@ -490,6 +535,6 @@
     rowOf, colOf, boxOf, cellName, unitName,
     parse, baseCandidates, seenAt, solve, step, cover, uncover, buried,
     squareLabel, relabel, rowsIn,
-    lineColours, rectangle, drawGeo, picking, bestReading
+    lineColours, rectangle, changed, drawGeo, picking, bestReading
   };
 })(typeof window !== 'undefined' ? window : globalThis);

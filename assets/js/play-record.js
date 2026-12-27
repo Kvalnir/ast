@@ -4,7 +4,7 @@
   'use strict';
   const P = window.SudokuPlay;
   const Pr = window.SudokuPrints, Da = window.SudokuDays, C = window.SudokuCore,
-        M = window.SudokuMaster, Ga = window.SudokuGame, Ke = window.SudokuKeep;
+        M = window.SudokuMaster, Mo = window.SudokuMotion, Ga = window.SudokuGame, Ke = window.SudokuKeep;
   const { onMaster, $, S, NAMES, MASTER, tierOf, plural, lessonHref, article, known, startDrill,
         loadSettings, savePosition, shelf, shelve, others, setAside, showShelf, takeBack, resume, begin,
         standing, started, endGame, waitingFor, stopLooking, deal, upNow, playToday, WANT_IDS, want, listed,
@@ -117,9 +117,9 @@
     want.clear();
     want.add(id);
     openSheet();
-    $('maker').open = true;
+    Mo.open($('maker'), true);
     makeOne();
-    $('kResult').scrollIntoView({ block: 'nearest' });
+    Mo.toSee($('kResult'));
   }
 
   function renderRecord() {
@@ -200,14 +200,14 @@
     settle();
     clearTimeout(ending); ending = null;
     $('pShotSay').textContent = '';
-    $('sheet').showModal();
+    Mo.show($('sheet'), true);
     renderPlay();
     paintClock();
     const now = $('pLevels').querySelector('[aria-current]');
     if (now) now.focus({ preventScroll: true });
     $('sheet').scrollTop = 0;
   }
-  function closeSheet() { if ($('sheet').open) $('sheet').close(); Da.close(); }
+  function closeSheet() { Mo.show($('sheet'), false); Da.close(); }
   const onSheet = () => $('sheet').open || $('days').open;
   function openDays(key) {
     if (S.capture) return;

@@ -16,7 +16,8 @@
      the coach played it, and Undo needs no code of its own. motion.js plays
      the result; the effects themselves are in site.css.
 
-     Two things a comparison cannot tell, and is told: the order Autoclear
+     What it did to the notes and the digits is worked out in core.js, for the check
+     board as well. Two things a comparison cannot tell, and is told: the order Autoclear
      forced its squares in (S.trail), and that a restored position is not a
      move at all (drawStill()). */
   let painted = null;
@@ -27,10 +28,11 @@
     return {
       grid: S.grid.slice(), given: S.given.join(), solved: S.solved, miss: S.noteCheck,
       notes: S.notes.map((x, i) => new Set(S.grid[i] ? [] : x)), off: S.off.map(x => new Set(x)),
-      pick: f ? f.id + ':' + f.cells.join() + ':' + f.digits.join() : '', level: f ? S.level : 0, struck
+      hi: S.hi.map(x => new Set(x)), wrong: S.wrong.slice(),
+      pick: f ? f.id + ':' + f.cells.join() + ':' + f.digits.join() : '', level: f ? S.level : 0, struck,
+      shown: f ? [...(S.level >= 3 ? f.cells : []), ...(S.level >= 4 ? f.elims.map(e => e.cell) : [])] : []
     };
   }
-  const apart = (a, b) => Math.max(Math.abs(C.rowOf(a) - C.rowOf(b)), Math.abs(C.colOf(a) - C.colOf(b)));
   /* Corner to corner, for a change with no one square it came from. */
   const sweep = i => (C.rowOf(i) + C.colOf(i)) * 0.6;
 
@@ -41,6 +43,8 @@
     if (!was || Mo.quiet()) return { list, beats: null };
     const put = (el, fx, i) => list.push([el, fx, i]);
     const note = (i, d) => cells[i].notes[d - 1];
+    /* A hint going, or giving way to another: what it had coloured goes back with it. */
+    if (now.pick !== was.pick || now.level < was.level) new Set(was.shown).forEach(c => put(cells[c].el, 'wash', 0));
 
     if (now.given !== was.given && !S.capture) {
       /* A different puzzle: the digits go down corner to corner, and the notes
@@ -61,25 +65,7 @@
         /* The notes it had stay until it lands. */
         if (at.get(i)) put(cells[i].pencil, 'wash', at.get(i));
       });
-      const crossed = [], back = [], gone = [];
-      for (let i = 0; i < 81; i++) {
-        if (now.grid[i]) continue;
-        now.notes[i].forEach(d => { if (!was.notes[i].has(d)) back.push(note(i, d)); });
-        was.notes[i].forEach(d => {
-          if (now.notes[i].has(d)) return;
-          const by = filled.find(c => now.grid[c] === d && C.PEERS[c].has(i));
-          if (by !== undefined) gone.push([note(i, d), at.get(by) + apart(by, i)]);
-        });
-        /* One the coach had already struck in red only changes colour. */
-        now.off[i].forEach(d => {
-          if (!was.off[i].has(d) && now.notes[i].has(d) && !was.struck.has(i + ':' + d)) crossed.push(note(i, d));
-        });
-      }
-      /* Past a couple of dozen it is no longer something you watch happen, it
-         is a different board, and drawing each one is work for a phone. */
-      if (gone.length <= 40) gone.forEach(([el, i]) => put(el, 'wash', i));
-      if (back.length <= 40) back.forEach(el => put(el, 'wash', 0));
-      if (crossed.length <= 24) crossed.forEach((el, k) => put(el, 'strike', k * Math.min(2, 18 / crossed.length)));
+      C.changed(was, now, cells, at, put);
     }
     if (now.miss && now.miss !== was.miss) {
       now.miss.forEach((i, k) => put(note(i, S.sol[i]), 'place', k * Math.min(3, 18 / now.miss.length)));
@@ -111,7 +97,7 @@
       Mo.finish($('boardwrap'));
       S.level = lv; render(true);
     };
-    if ($('boardwrap').getBoundingClientRect().bottom < window.innerHeight * 0.4) { Mo.toTop(); setTimeout(run, 450); }
+    if ($('boardwrap').getBoundingClientRect().bottom < window.innerHeight * 0.4) Mo.toTop().then(run);
     else run();
   }
 
@@ -120,7 +106,7 @@
     const change = changes();
     /* A new move finishes the last one rather than playing over it. A tap that
        only moves the selection changes nothing, and lets it run. */
-    if (change.list.length) Mo.finish();
+    if (change.list.length) Mo.finish($('boardwrap'), true);
     const f = S.pick, lvl = S.level;
     const showUnits = f && lvl >= 2, showCells = f && lvl >= 3, showElims = f && lvl >= 4;
 
@@ -283,7 +269,7 @@
     $('capMark').textContent =
       S.pencil === 'hi' ? 'Highlight' : S.pencil === 'erase' ? 'Erase' : jots ? 'Notes' : 'Cross off';
     $('capPen').textContent = S.pencil === 'erase' ? 'Erase' : 'Pen';
-    $('bDrop').hidden = !S.sel.length;
+    Mo.show($('bDrop'), !!S.sel.length);
     $('dropSay').textContent = S.sel.length > 1 ? 'Deselect all' : 'Deselect';
     /* Kept short enough to hold one line down to the 320px board floor. The
        height of this line is part of the constant .tplay sizes the board
@@ -319,7 +305,7 @@
       .forEach(id => { $(id).disabled = S.capture; });
     /* Nothing left for these to work on. */
     if (!S.capture) $('bAutofill').disabled = !canFill();
-    $('fixRow').hidden = !needsFix();
+    Mo.show($('fixRow'), needsFix());
     if (S.solved) ['bMore', 'bCheckNotes', 'bClearBase'].forEach(id => { $(id).disabled = true; });
     if (S.replay) ['bRestart', 'bCheckNotes', 'bClearBase', 'bCatchUp'].forEach(id => { $(id).disabled = true; });
     /* The tool column swaps over for capture; Undo is the one both share. */
