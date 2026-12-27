@@ -90,7 +90,8 @@ only at the end, so a killed run leaves `bank.json` intact.
   always highlights, on either pad, and the buttons choose what a tap on the left one does. The pen's is a shortcut and
   nothing on the page mentions it. A left key is at full strength when what it wears is so in every selected square, half (`.some`) when in only some.
   Loudest first it goes highlighted, still in, crossed off, not there; the solid grey is only for a mark you wrote.
-- **The two pads must not look alike** with a square selected, when most of both is out: the left is one square made
+- **The two pads say different things**: the left what the selected squares have, the right what the board has left. Selecting
+  changes nothing on the right except in Erase; a digit there goes back only with all nine placed. They must not look alike either: the left is one square made
   large (`.padmark` is the tile, a key on it has none) and the right is nine keys that keep their shape. On a phone `--key`
   comes from the width, and whatever is added to that column comes out of the keys. `layout.test.js` holds both.
 - **Two of a digit highlighted cross off the rest**: `ruleOut()` in `assets/js/play-moves.js`, called only when a highlight

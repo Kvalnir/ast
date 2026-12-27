@@ -5,7 +5,7 @@
   const P = window.SudokuPlay;
   const Sg = window.SudokuSigns, C = window.SudokuCore, Mo = window.SudokuMotion, Ga = window.SudokuGame;
   const { onMaster, $, boardEl, geoEl, S, NAMES, ADVANCED, MASTER, tierOf, plural, lessonHref, cells,
-        tintHouses, padPen, padMark, showing, live, lastSel, missed, canFill, groups,
+        tintHouses, padPen, padMark, live, lastSel, missed, canFill, groups,
         chooseDefault, article, setChips, defLine, coached, needsFix, ROUNDS, quizPool, quizAnswer,
         savePosition, paintClock, took, renderFinish, renderPrint, renderFacts } = P.before;
 
@@ -219,31 +219,25 @@
     change.list.forEach(([el, fx, i]) => Mo.play(el, fx, i));
     if (boardOnly === true) return;
 
-    /* keypad. In Notes mode the pad doubles as a readout of the selected
-       square's pencil marks, so a digit key shows whether pressing it will add
-       or remove a note. Only for an empty square: a filled one has no notes to
-       report, and lighting keys there would be a lie.
+    /* The two pads say different things. The pen's is about the board: which digits are
+       still to place, and how many of each. The marking one is about the selected
+       squares: what is noted in them. So the pen's keys stay as they are whatever is
+       selected, and a digit goes back only when all nine of it are down.
 
        `focused` is painted only while the pad is in focus mode. The focus digit
        survives selecting a square — the board keeps it lit — but the pad shows
        what the next tap will do, and while a square is selected the next tap is
        an entry, not a focus. */
     const focusing = !S.sel.length;
-    /* In Erase the pen pad has one job and it needs a digit to do it to, so it
-       dims when the selection holds none — the same readback the left pad
-       gives, rather than nine live keys that all answer with a refusal. */
+    /* The exception is Erase with squares selected. There the pen takes back what you
+       wrote in them, so the digits it would take are red and the others go back, with
+       their dots, rather than nine live keys that all answer with a refusal. */
     const erasing = S.pencil === 'erase' && !focusing && !S.capture;
     const mine = erasing ? S.sel.filter(i => !S.given[i]).map(i => S.grid[i]).filter(Boolean) : [];
-    /* With squares selected, the numbers that aren't in them go out, on both
-       pads. On this one they still work: a digit you rubbed out by mistake has
-       to be one you can write. */
-    const inSel = erasing ? new Set(mine) : showing(live);
-    padPen.classList.toggle('focusmode', focusing);
     [...padPen.children].forEach((b, k) => {
       const d = k + 1;
       const placed = S.grid.filter(v => v === d).length;
-      b.classList.toggle('done', focusing && placed >= 9);
-      b.classList.toggle('out', !focusing && (placed >= 9 || (!!inSel && !inSel.has(d))));
+      b.classList.toggle('done', erasing ? !mine.includes(d) : placed >= 9);
       b.classList.toggle('focused', focusing && S.focus === d);
       /* How many are left, as that many dots: see .left in the stylesheet. */
       b.querySelector('.left').style.setProperty('--n', Math.max(0, 9 - placed));

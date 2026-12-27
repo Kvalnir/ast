@@ -555,25 +555,26 @@ you've finished with them. On a board of your own notes the rest are rubbed out,
 there. Highlighting to follow a chain is the case it doesn't suit, and *Two highlighted cross off the rest*
 in Settings turns it off.
 
-**The pads show what the selected squares have.** Select one square or several and only the numbers noted
-in them stay lit, on both pads; the rest fade to a trace, in the same places, because
-where a number is on the pad is how a thumb finds it. On the right the shape of the key stays behind it, since it
-still works. The trace is faint on purpose (between 2 and 3 to 1): at a
-contrast that reads easily the pad still looked full. A mouse or the keyboard on a pen key brings it up. A crossed-off note stays on the left pad, where it can
-be put back, and goes out on the right one. A filled square lights its own digit alone, and in Erase the
-right pad lights the digits you can take back. It goes by what is written, never by the answer, so a
-note you removed by mistake goes out too, and a pen key that is out still works: it writes in one square, and lights its
-number with several. Nothing goes out where
-there is nothing to go by: an empty square with no notes, or a digit marked wrong, which is there to be
-written over. When you are writing your own notes the left pad stays lit, since every number is one you
-could write.
+**The left pad shows what the selected squares have.** Select one square or several and only the numbers noted
+in them stay lit; the rest fade to a trace, in the same places, because
+where a number is on the pad is how a thumb finds it. The trace is faint on purpose (between 2 and 3 to 1): at a
+contrast that reads easily the pad still looked full. A crossed-off note stays, as it can
+be put back. It goes by what is written, never by the answer, so a
+note you removed by mistake goes out too. A filled square has no notes, so all nine do. When you are writing your own
+notes the pad stays lit, since every number is one you could write.
+
+**The right pad shows what the board has left**, whatever is selected: every digit still to place, with a dot under it for
+each one to go. A digit goes back only when all nine are down. Until v119 the pen faded along with the left pad, dots and
+all, so it said a second time what was in the squares, and how many 7s were left was something you had to deselect to see.
+The one time it follows the selection is in Erase, where the digits you can take back are red and the others step
+back, still with their dots.
 
 **With several selected, a key at full strength is true of all of them, and one at half is true of some.** It wears
 the strongest thing its number is in any of them (highlighted, or else still in, or else crossed off), and where that
 isn't so in every one its colour and its digit are half as strong (`.some`). So a 7 highlighted in one square of
 two is a dim amber key. Until v115 it was full amber if the other had no 7, and not amber at all if the other had one that
 wasn't highlighted. In Erase it says how many have the note, and the check board's left pad does the same with its marks.
-Only the empty squares count. The right pad doesn't do it.
+Only the empty squares count.
 
 A key is struck through only for a note that is crossed off, and it is quieter than one still in: a third of the key's
 colour, and a digit a step above the ones the squares haven't got. Loudest first, the left pad goes highlighted, still in,

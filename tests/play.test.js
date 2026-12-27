@@ -18,17 +18,41 @@ test('write a digit, take it back, and put it in again', async t => {
   assert.equal((await digits(page))[2], '4', 'Redo');
 });
 
-/* With a square selected most of both pads goes out, and what was left of them used to be the same grey digits twice. */
-test('with squares selected the two pads still don’t look alike', async t => {
+/* The left pad is what the squares have and the right one is what the board has left. Until v119 a digit the squares
+   hadn't got faded on both, dots and all, so with squares selected there was no telling how many were still to go. */
+test('what is selected changes the left pad and never the right one, and they don’t look alike', async t => {
   const page = await visit(t, GAME);
   await page.click('#sq2');
   const look = q => page.$$eval(q, all => all.map(e => { const c = getComputedStyle(e); return { fill: c.backgroundColor, size: parseFloat(c.fontSize), out: e.classList.contains('out') }; }));
   const none = 'rgba(0, 0, 0, 0)', left = await look('#padMark .key'), right = await look('#padPen .key'), pads = await look('.pad');
-  assert.ok(left.some(k => k.out) && left.some(k => !k.out) && right.some(k => k.out));
+  assert.ok(left.some(k => k.out) && left.some(k => !k.out) && !right.some(k => k.out));
   assert.ok(pads[0].fill !== none && pads[1].fill === none, 'the left pad is one tile and the right one isn’t');
   assert.ok(left.every(k => (k.fill === none) === k.out), 'on the left only a note the square has comes up');
   assert.ok(right.every(k => k.fill !== none), 'on the right every key keeps its shape');
   assert.ok(right.every(k => k.size > left[0].size * 1.4), 'a digit is bigger than a note');
+  /* Every digit and its dots, the same with nothing selected, one square, three, and a filled one. */
+  const pen = () => page.$$eval('#padPen .key', all => all.map(e => {
+    const c = getComputedStyle(e), dots = e.querySelector('.left'), s = getComputedStyle(dots);
+    return [e.firstChild.data, c.color, c.backgroundColor, s.visibility, s.getPropertyValue('--n').trim()].join(' ');
+  }));
+  const one = await pen(), left9 = d => 9 - [...PUZZLE].filter(x => +x === d).length;
+  one.forEach((k, i) => assert.ok(k.endsWith('visible ' + left9(i + 1)), k));
+  await page.click('#bMulti');
+  await page.click('#sq3'); await page.click('#sq5');
+  assert.deepEqual(await pen(), one, 'three squares');
+  await page.click('#bMulti');
+  await page.keyboard.press('Escape');
+  await page.click('#sq0');
+  assert.deepEqual(await pen(), one, 'a square with a digit in it');
+  await page.click('#bDrop');
+  assert.equal((await pen()).filter((k, i) => k !== one[i]).length, 0, 'nothing selected');
+  /* Erase is about what can be taken back: that digit is red, and the rest go back and keep their dots. */
+  await write(page, 2, 4);
+  await page.click('#bErase');
+  await page.click('#sq2');
+  const rub = await pen(), odd = rub.filter(k => k.split(' ').slice(1, -1).join() !== rub[0].split(' ').slice(1, -1).join());
+  assert.deepEqual(odd.map(k => k[0]), ['4'], 'only the one you wrote');
+  assert.ok(rub.every(k => / visible \d$/.test(k)));
 });
 
 test('with several squares selected a number on the pen lets go of them and lights up, on both boards', async t => {

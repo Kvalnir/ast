@@ -313,19 +313,6 @@
     enter(d, keep);
   }
 
-  /* The numbers the selected squares show, which are the ones the pads keep lit:
-     their notes or, where every one of them is filled, their digits. Null where
-     there is nothing to go by: no notes there yet, or a wrong digit, which is
-     there to be written over. `notes` is what counts as a note, since one you
-     have crossed off is still on the board to be put back but not to be written. */
-  function showing(notes) {
-    if (S.capture || !S.sel.length) return null;
-    const open = S.sel.filter(i => !S.grid[i]), out = new Set();
-    if (open.length) open.forEach(i => notes(i).forEach(d => out.add(d)));
-    else if (!S.sel.some(i => S.wrong[i])) S.sel.forEach(i => out.add(S.grid[i]));
-    return out.size ? out : null;
-  }
-
   /* What the coach sees. A crossed-off note is still on the board — that is the
      whole point of crossing rather than deleting — but it is not a candidate,
      so every reader of the position goes through here. */
@@ -352,5 +339,5 @@
 
   P.give({ onMaster, $, isTyping, boardEl, geoEl, S, NAMES, ADVANCED, MASTER, DRILLS, tierOf, noTally,
         plural, EXPLAIN, LESSON, lessonHref, cells, tintHouses, padPen, padMark, pressed, pressing,
-        press, showing, live, liveAll, reading, lastSel, isWrong, judge, blank });
+        press, live, liveAll, reading, lastSel, isWrong, judge, blank });
 })();

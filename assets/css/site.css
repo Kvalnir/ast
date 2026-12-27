@@ -1303,19 +1303,20 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
   display:grid;place-items:center;font-size:25px;font-weight:700;line-height:1;
   background:var(--key-bg);color:var(--mine);
 }
-/* How many of it are still to place, as dots, so that it is taken in with the digit. */
+/* How many of it are still to place, as dots, so that it is taken in with the digit. The strip has
+   room to spare over and under them: a key rarely starts on a whole pixel, and they lost their feet. */
 .pad .key .left{
-  position:absolute;bottom:5px;left:50%;translate:-50%;width:calc(var(--n,0)*min(4.4px,1.25vw));height:3.6px;font-size:0;
-  background:radial-gradient(circle,currentColor 1.5px,transparent 1.9px) 0 50%/min(4.4px,1.25vw) 3.6px repeat-x;
+  position:absolute;bottom:3.8px;left:50%;translate:-50%;width:calc(var(--n,0)*min(4.4px,1.25vw));height:6px;font-size:0;
+  background:radial-gradient(circle,currentColor 1.5px,transparent 1.9px) 0 50%/min(4.4px,1.25vw) 6px repeat-x;
 }
 .padpen .key:has(.left){padding-bottom:7px}
 .pad .key.focused{background:var(--key-lit-bg);color:var(--key-lit-ink)}
-/* All nine placed. */
+/* All nine placed; or in Erase, not one you can take back, and then its dots are still there. */
 .pad.padpen .key.done:not(.focused){background:var(--key-ghost);color:var(--mat-soft)}
 /* The marking pad is one square of the board, made large: a single tile ruled in
    nine, its digits standing where the notes stand. The pen's are nine keys. So the
-   two can't be taken for each other when most of what is on them has gone out, which
-   is whenever a square is selected. It is as tall as the pen's, gaps and all. */
+   two can't be taken for each other, and one can be about the squares you have selected
+   and the other about the whole board. It is as tall as the pen's, gaps and all. */
 .padmark{gap:0;grid-auto-rows:calc(var(--key) + var(--pg)*2/3);background:var(--panel2);border-radius:calc(var(--key)*.34);overflow:hidden}
 .padmark .key{
   grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:9px 11px;border:0 solid var(--key-rule);border-radius:0;
@@ -1345,16 +1346,11 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
 /* It is idle whenever nothing is selected, which is most of the time. */
 #padMark .key.done{color:var(--mat-soft)}
 #padMark .key.noted.done{opacity:.6}
-/* Not a number the selected squares have. The digit steps back and so does its key,
-   in both pads and every mode, so what is left standing is what you can use. The
-   pen's leaves the shape of a key, because it still works, and its digit stays the
-   size it was, because where a number is on the pad is how a thumb finds it. */
-.pad .key.out{color:color-mix(in srgb,var(--on-mat) 42%,var(--mat))}
-.padpen .key.out{background:var(--key-ghost)}
-.pad .key.out .left{visibility:hidden}
-/* The pen's still write, so one comes up to be read when you are on it. */
-.pad.padpen .key.out:focus-visible{color:var(--mat-soft)}
-@media (hover:hover){.pad.padpen .key.out:hover{color:var(--mat-soft)}}
+/* Not a number the selected squares have. The digit steps back and so does its key, in
+   every mode, so what is left standing is what you can use. It stays the size it was,
+   because where a number is on the pad is how a thumb finds it. The pen's never do this:
+   they are about the board, and what is left to place has to be read with squares selected too. */
+.padmark .key.out{color:color-mix(in srgb,var(--on-mat) 42%,var(--mat))}
 /* In Erase both pads take something away, so both wear the red the board does. */
 .pad.rubmode .key:not(.out){background:var(--rub-bg);color:var(--rub-ink)}
 .padmark.rubmode .key.some{background:color-mix(in srgb,var(--rub-bg) 50%,transparent)}
@@ -1398,7 +1394,7 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
   .pad .key{font-size:28px}
   .padmark .key{font-size:18px}
   .padpen .key:has(.left){padding-bottom:9px}
-  .pad .key .left{bottom:6.5px}
+  .pad .key .left{bottom:5.3px}
   /* Here the board and the pads are the whole screen, and there is no margin to tap: so
      the row is as tall as a finger, with the switches at its two ends, and with squares
      selected all of it between them lets go. */

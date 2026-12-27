@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v118';  // v118: the coach calls every pattern by its right name and never builds on a wrong digit or a lost note, and twenty practice figures with the wrong name are gone
+const VERSION = 'v119';  // v119: the pen's keys and their dots say what the board has left, whatever is selected, and only the left pad follows the squares
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between
