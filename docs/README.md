@@ -144,6 +144,7 @@ assets/js/replay.js     a game as it was played: writing the moves down, and pla
 assets/js/prints.js     a puzzle as a picture: who filled each square, and how that is drawn
 assets/js/days.js       Day by day: every daily puzzle on a calendar, and the way back to one you missed
 assets/js/lies.js       how a pattern lies, in words and to scale, and never where
+assets/js/follow.js     what became of a hint: done, part done, another pattern's, or not what it takes off
 assets/js/keep.js       everything this browser remembers, as one parcel: copies of it, and merging two
 assets/js/scan.js       a board out of a screenshot: the grid, the digits, the notes
 assets/js/digits.js     which digit a small picture is (generated — see tools/digits.py)
@@ -741,6 +742,37 @@ beside it. The coach used to light its own digit over yours and leave it lit whe
 crossed-off notes faded with everything else. It now borrows the light: `S.lit` is yours, `S.focus` is what is lit, and
 touching the light while a hint is up takes it back.
 
+**What became of a hint** is `follow.js`. The coach used to look for the pattern again after every move. Cross off the last
+digit it takes and it isn't there to find, so it said nothing and went on to the next, and on most boards the next has the same
+name: three hints in four have another of their kind on the board with them. So the hint itself is kept (`S.hint`), with
+everything it takes off, until it is done or you ask for another, and every press of yours is held against it:
+
+| It says | When |
+|---|---|
+| **Done** | Everything it takes off is off, or its digit is in. *Done for you* if that was Apply it |
+| **1 of 2** | Some of it is, and how much there is to go |
+| **Another one** | Right, but a different pattern takes that off: which, and whether there is more of it |
+| **Not this one** | The hint doesn't take that off, and neither does anything else the coach can see |
+
+In two words on the button between the board and the pads, which opens the coach, and in full over the words of the
+hint. It never says whether a note was the true one, only whether the hint takes it. When it is done the board is
+yours again, the words go to why it works, *Coach* shows the finished pattern as it was, and every step is
+there to read for nothing. The next thing you do to the board is the end of it, and a highlight isn't one.
+
+- A pair that shares a row and a box is two hints with the same squares and the same name, and different digits to cross
+  off. The region tells them apart: `same()`.
+- About one pattern in twenty-five can't be found once it is half done: half a unique rectangle isn't one. The hint stays up
+  all the same, as what it takes off is no less true.
+- A slip can make Autoclear fill one of the hint's squares. Then the slip is the news, not that the pattern has gone, and it
+  is said over *Put this right first* too.
+- Clear puts the hint away and it speaks only of its own after that. It is kept with the puzzle, in hand and not on the screen.
+- Undo has the hint as it was before the press, but not how far you have read it.
+- On a board of your own notes it says nothing about crossing off. A note that isn't there may be one you never wrote.
+
+Playing this at random turned up something older. A square with every note crossed off is read as if none were, so the coach could
+offer what you had just done there, again and again. `trusted()` now leaves out anything already off, and counts such a square as a
+lost note, which *Check my notes* always did.
+
 **On a screen with no room beside the board** (under 1040px) the coach's words were five hundred pixels below it, so you
 could read a hint or look at it. **Hint**, between the board and the pads, brings the buttons, the steps and the words up
 where the pads are. *Back to the pads* leaves the hint drawn and gives you the keys; so does tapping a square, as a
@@ -1310,10 +1342,10 @@ SEED=9 PRESSES=200 node --test rules.test.js   # other presses, and more of them
 |---|---|
 | `files.test.js` | `VERSION` went up if a kept file changed; the precache list is complete; every page has the same policy and nothing it blocks; no name used twice in a script; the colours are in both themes, and the one `scan.js` looks for is still the board's; the six generated pages, the signs and the icons match their generators |
 | `engine.test.js` | the bank, solved by the coach with every step checked; the check board's audits against what the coach finds; the lessons' boards; merging two copies; the Practise pages' figures, drawn as the page's own are and still true after the swaps; what a hint says of how a pattern lies, read back into squares |
-| `coach.test.js` | every pattern the coach names against `patterns.js`, which says what each one is a second time: right, called what it is, and none missed; and that notes left over from before a digit went in don't fool it |
+| `coach.test.js` | every pattern the coach names against `patterns.js`, which says what each one is a second time: right, called what it is, and none missed; that notes left over from before a digit went in don't fool it; and what a hint says of each thing crossed off, worked out again from the lists |
 | `days.test.js` | a missed day played to the end and put in its place, what counts towards the days in a row, two calendars joined, and how far back it goes |
 | `practise.test.js` | a round of ten, the score and where it is kept, the mixed round, that a figure gives nothing away before its answer, and the page with no scripts |
-| `hint.test.js` | a hint's steps and going back over them, what is counted, your own board under the coach's drawing and back, the coach in the pads' place at eight sizes of screen, and the drawing of how each pattern lies |
+| `hint.test.js` | a hint's steps and going back over them, what is counted, your own board under the coach's drawing and back, the coach in the pads' place at eight sizes of screen, the drawing of how each pattern lies, and a hint part done, done, somebody else's or not it, with Undo, Clear and a reload in between |
 | `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on both pads, a left key at half when only some squares have it, two highlighted crossing off the rest and how far that goes, a slip put right, Check my notes, Fix the board, Autofill, Catch me up, Restart, the coach, coming back, looking back, copies, the print over the solved board, the wallpaper, and picking squares by touch |
 | `rules.test.js` | the board against a second reading of its rules, on random presses: every square after each one, the left pad's keys before it, Undo, Redo and coming back |
 | `motion.test.js` | the only one with motion on: every page and lesson turns into the next, from its own side; whatever goes on a board comes off it; what has closed is gone at once and leaves nothing behind; nothing on its way in makes a page wider; one place holds the durations; and with motion off there is none |

@@ -7,9 +7,9 @@
   const Pr = window.SudokuPrints, C = window.SudokuCore, BANK = window.SUDOKU_BANK,
         I = window.SudokuImport, M = window.SudokuMaster, TIER = window.SudokuTier,
         Mo = window.SudokuMotion, Ga = window.SudokuGame, Re = window.SudokuReplay,
-        Ke = window.SudokuKeep;
+        Ke = window.SudokuKeep, Fo = window.SudokuFollow;
   const { onMaster, $, S, NAMES, ADVANCED, MASTER, tierOf, noTally, lessonHref, judge, blank, snapshot,
-        bury, recompute, article, setChips, flash, BANK_TAG, RARE, known, placeDrill, KEPT, stopQuiz } = P.before;
+        bury, recompute, article, setChips, flash, BANK_TAG, RARE, known, placeDrill, KEPT, stopQuiz, takeUp } = P.before;
   const { wake, stopReplay, dayName, closeSheet, renderPlay, renderFacts, drawStill, render,
         importPanel, cancelCapture, open } = P.later;
 
@@ -73,7 +73,7 @@
       notes: S.notes.map(x => [...x]), off: S.off.map(x => [...x]), hi: S.hi.map(x => [...x]),
       under: S.under.map(x => [...x]), from: S.from,
       tally: S.tally, drill: !!S.drill, ms: Math.round(S.ms), own: S.own, at: S.moved,
-      helped: S.helped, log: S.log
+      helped: S.helped, log: S.log, hint: Fo.pack(S.hint)
     };
   }
   function savePosition() {
@@ -90,7 +90,7 @@
      puzzle. By reference: they replace every one of these rather than writing
      into it. */
   const POSITION = ['puzzle', 'given', 'grid', 'sol', 'notes', 'off', 'hi', 'under', 'wrong', 'history', 'future',
-                    'solved', 'noteCheck', 'tally', 'drill', 'from', 'quiz', 'pick', 'level', 'mine', 'lit', 'took',
+                    'solved', 'noteCheck', 'tally', 'drill', 'from', 'quiz', 'hint', 'pick', 'level', 'mine', 'lit', 'took',
                     'ms', 'own', 'result', 'told', 'log', 'seen', 'moved', 'helped'];
 
   /* The puzzles put to one side, newest first, under a key of its own. A new
@@ -147,6 +147,7 @@
     S.drill = v.drill;
     drawStill();   // where you left it, not something that just happened
     recompute();
+    takeUp(v.hint);
     if (v.puzzle.imported) { I.setHash(v.puzzle.p); importPanel('after'); }
     flash('Back where you left off.');
   }
@@ -170,7 +171,7 @@
     S.notes = []; for (let i = 0; i < 81; i++) S.notes.push(g[i] || S.own ? new Set() : base[i]);
     S.off = blank(); S.hi = blank(); S.under = blank();
     S.wrong = new Array(81).fill(false);
-    S.history = []; S.future = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0; S.card = false;
+    S.history = []; S.future = []; S.sel = []; S.focus = null; S.hint = S.pick = null; S.level = 0; S.card = false;
     S.solved = false; S.noteCheck = null; S.mark = []; S.report = null;
     S.tally = noTally(); S.checkedAt = null;
     S.ms = 0; S.result = null; S.told = !!p.imported;

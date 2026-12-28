@@ -5,8 +5,8 @@
   const P = window.SudokuPlay;
   const Sg = window.SudokuSigns, C = window.SudokuCore, T = window.SudokuTech, I = window.SudokuImport,
         M = window.SudokuMaster, Mo = window.SudokuMotion, Ga = window.SudokuGame,
-        Re = window.SudokuReplay;
-  const { onMaster, $, S, STEP, NAMES, ADVANCED, MASTER, plural, EXPLAIN, lessonHref, pressed, liveAll,
+        Re = window.SudokuReplay, Fo = window.SudokuFollow;
+  const { onMaster, $, cells, S, STEP, NAMES, ADVANCED, MASTER, plural, EXPLAIN, lessonHref, pressed, liveAll,
         reading, blank, snapshot, astray, wrongDigits, takeOut, houseOf, autoclear, clears,
         bury } = P.before;
   const { savePosition, listed, settle, pause, finish, showMove, renderRecord, render, captureRefresh } = P.later;
@@ -33,7 +33,7 @@
      with the true digit of every square whose notes have lost it. */
   function mended(grid, notes) {
     const bad = grid.map((v, i) => i).filter(i => grid[i] && grid[i] !== S.sol[i]);
-    if (!bad.length && !(notes && notes.some((s, i) => s.size && !s.has(S.sol[i])))) return null;
+    if (!bad.length && !(notes && notes.some((s, i) => !grid[i] && !s.has(S.sol[i])))) return null;
     const g = grid.map((v, i) => (bad.includes(i) ? 0 : v)), base = C.baseCandidates(g);
     return { grid: g, notes: notes && notes.map((s, i) => g[i] || !s.size ? base[i]
       : new Set([...s, S.sol[i], ...bad.filter(j => C.PEERS[i].has(j) && base[i].has(grid[j])).map(j => grid[j])])) };
@@ -49,9 +49,13 @@
   function trusted(grid, notes, master) {
     const all = allFindings(grid, notes, master), right = mended(grid, notes);
     if (!right) return { moves: all, held: 0, slip: false };
+    /* A square with everything crossed off is read as if nothing were, so what is found there can be
+       something you have done already. */
+    const still = e => !notes || notes[e.cell].has(e.digit);
     const sound = new Set(allFindings(right.grid, right.notes, master).map(saying));
     const moves = all.filter(f => sound.has(saying(f)));
-    return { moves, held: all.length - moves.length, slip: true };
+    return { moves: moves.filter(f => f.placement || f.elims.some(still)).map(f => (f.elims.every(still) ? f : Object.assign({}, f, { elims: f.elims.filter(still) }))),
+      held: all.length - moves.length, slip: true };
   }
 
   /* What has changed since the last time, onto the end of the log. */
@@ -67,31 +71,59 @@
 
   /* What the coach has to offer here. Nothing while a digit is struck out as
      wrong: every move it found would be built on that one. */
-  function lookAgain() {
+  function lookAgain(did, before) {
     const seen = S.wrong.some(Boolean) ? { moves: [], held: 0, slip: true } : trusted(S.grid, reading(), onMaster());
     S.findings = seen.moves; S.held = seen.held; S.slip = seen.slip;
+    if (S.hint) { follow(did, before); return; }
     if (!S.pick) return;
     const still = S.findings.find(f => f.id === S.pick.id &&
       f.cells.join() === S.pick.cells.join() && f.digits.join() === S.pick.digits.join());
     if (still) S.pick = still; else { S.pick = null; S.level = 0; }
   }
 
+  /* The hint in hand, after a move. It is on the board for as long as it has something to take off, even
+     when the coach would no longer find it: half of a unique rectangle isn't one, and crossing off the
+     wrong thing can spoil the pattern you were asking about. When it is over the board is yours again and
+     the words stay, at why it works, with Coach to look back at what it was. */
+  function follow(did, before) {
+    const was = S.hint, h = S.hint = Fo.judge(was, { grid: S.grid, live: liveAll(), own: S.own }, did, before || []);
+    S.pick = null; S.level = 0;
+    if (!h || h.end === 'moved') { S.mine = false; return; }
+    if (h.end) {
+      if (!was.end) { S.hint = Object.assign({}, h, { level: STEP.WHY, up: true }); S.mine = true; S.card = false; }
+      S.pick = h.f; S.level = S.hint.level;
+      return;
+    }
+    if (was.end) S.mine = false;
+    if (h.up && !S.wrong.some(Boolean) && (h.f.placement || !h.f.cells.some(i => S.grid[i]))) { S.pick = inHand(h); S.level = h.level; }
+  }
+  const inHand = h => S.findings.find(f => Fo.same(f, h.f)) || (h.f.placement ? h.f : Object.assign({}, h.f, { elims: h.left }));
+
   function recompute() {
+    const did = S.did;
+    S.did = null;
     if (S.capture) { captureRefresh(); return; }
     if (S.replay) { showMove(S.replay.at); return; }
+    const before = S.findings;
     writeDown();
     /* A move after round ten is somebody playing the board on. */
     if (S.quiz && S.quiz.done) S.quiz = null;
     if (S.paused) pause(false);
     flash('');
-    lookAgain();
+    lookAgain(did, before);
     const done = S.grid.every((v, i) => v && v === S.sol[i]);
+    if (done && S.hint) dropHint();
     if (done && !S.solved) finish();
     S.solved = done;
     computeReport();
     render();
     savePosition();
+    /* What was crossed off by mistake says so itself, and so does the button under the board. */
+    const told = did && Fo.brief(S.hint), no = !!told && told.tone === 'no';
+    if (told) Mo.play($('bHint'), no ? 'refuse' : 'place');
+    if (no) S.hint.said.miss.map(Fo.uncode).forEach(e => Mo.play(S.grid[e.cell] ? cells[e.cell].val : cells[e.cell].notes[e.digit - 1], 'refuse'));
   }
+  const dropHint = () => { S.hint = S.pick = null; S.level = 0; S.mine = false; };
 
   function groups() {
     const m = new Map();
@@ -182,13 +214,15 @@
      a step is counted once: going back to look again is free, and so is coming back to the hint
      after clearing it. A move of one square lies no particular way, so it has no Pattern step. */
   const stepsOf = f => Object.values(STEP).filter(s => s !== STEP.PATTERN || f.cells.length > 1);
-  const whose = f => f.id + ' ' + f.cells.join('.') + ' ' + f.digits.join('');
-  const opened = f => S.tally.opened[whose(f)] || 0;
+  const opened = f => S.tally.opened[Fo.key(f)] || 0;
   function showStep(f, to) {
-    if (!S.replay && to > opened(f)) {
-      S.tally.opened[whose(f)] = to;
+    const had = S.hint && Fo.same(S.hint.f, f) ? S.hint : null;
+    /* One that is done has nothing left to give away. */
+    if (!S.replay && !(had && had.end) && to > opened(f)) {
+      S.tally.opened[Fo.key(f)] = to;
       S.tally.hints++;
     }
+    if (!S.replay) S.hint = had ? Object.assign({}, had, { level: to, up: true, quiet: false }, had.end ? {} : { said: null }) : Fo.begin(f, to, S.own);
     S.pick = f; S.level = to;
     S.mine = S.took = false;
     coached(f);
@@ -216,8 +250,21 @@
   }
   function closeCard() { S.card = false; render(); }
   function clearHint() {
-    S.pick = null; S.level = 0; S.card = false;
+    /* Cleared, it is off the screen and not off your mind: finish it and it still says so. */
+    if (S.hint) S.hint = S.hint.end ? null : Object.assign({}, S.hint, { up: false, quiet: true, said: null });
+    S.pick = null; S.level = 0; S.card = false; S.mine = false;
     flash('');
+    render();
+    savePosition();
+  }
+  /* The one kept with the puzzle. The pattern has to be there still, and what it had taken off already
+     goes back on its list. It comes back in hand and not on the screen. */
+  function takeUp(v) {
+    const f = v && S.findings.find(x => Fo.key(x) === v.k && (x.placement || x.elims.every(e => v.takes.includes(Fo.code(e)))));
+    if (!f) return;
+    const has = new Set(f.elims.map(Fo.code)), more = f.placement ? [] : v.takes.filter(n => !has.has(n)).map(Fo.uncode).filter(e => S.sol[e.cell] !== e.digit);
+    S.hint = Object.assign(Fo.begin(Object.assign({}, f, { elims: f.elims.concat(more) }), v.level, S.own), { up: false, quiet: v.quiet });
+    lookAgain();
     render();
   }
   /* The coach's drawing over your board, and your board without it, to go between while a hint
@@ -227,16 +274,19 @@
   function showMine(on) { S.mine = on; S.took = false; render(); }
 
   function more() {
-    if (!S.findings.length || (S.quiz && !S.quiz.answered)) return;
+    if (!(S.findings.length || (S.hint && S.hint.end)) || (S.quiz && !S.quiz.answered)) return;
     /* After round ten the board is an ordinary one again, and the coach's. */
     if (S.quiz && S.quiz.done) S.quiz = null;
-    const f = S.pick || chooseDefault();
+    /* On to the next, when this one is done. */
+    if (S.hint && S.hint.end) dropHint();
+    const h = S.hint, f = S.pick || (h && !h.quiet && inHand(h)) || chooseDefault();
+    if (!f) { render(); return; }
     openCard();
     showStep(f, stepsOf(f).find(s => s > (S.pick ? S.level : 0)) || S.level);
   }
 
   function applyPick() {
-    const f = S.pick; if (!f || S.replay) return;
+    const f = S.pick; if (!f || S.replay || (S.hint && S.hint.end)) return;
     let amiss = '';
     snapshot();
     if (f.placement) {
@@ -262,6 +312,7 @@
     S.pick = null; S.level = 0; S.noteCheck = null; S.card = false;
     S.tally.applied++;
     S.by = 1;
+    S.did = { coach: true };
     recompute();
     if (amiss) flash(amiss);
   }
@@ -458,6 +509,6 @@
   }
 
   P.give({ allFindings, trusted, lookAgain, recompute, groups, chooseDefault, article, setChips, defLine,
-        coached, stepsOf, opened, showStep, cardFits, cardUp, openCard, closeCard, clearHint, drawnOn, showMine, more, applyPick, checkNotes, needsFix, fixBoard, flash, setInspect, computeReport,
+        coached, stepsOf, opened, showStep, cardFits, cardUp, openCard, closeCard, clearHint, dropHint, takeUp, drawnOn, showMine, more, applyPick, checkNotes, needsFix, fixBoard, flash, setInspect, computeReport,
         moves, clearBasics });
 })();

@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const P = window.SudokuPlay;
-  const C = window.SudokuCore, Mo = window.SudokuMotion;
+  const C = window.SudokuCore, Mo = window.SudokuMotion, Fo = window.SudokuFollow;
   const { S, plural, cells, live, lastSel, isWrong, judge, blank } = P.before;
   const { recompute, flash, computeReport, listed, render, captureRefresh, captureEnter } = P.later;
 
@@ -16,7 +16,7 @@
     notes: S.notes.map(s => [...s]),
     off: S.off.map(s => [...s]),
     hi: S.hi.map(s => [...s]),
-    under: S.under.map(s => [...s])
+    under: S.under.map(s => [...s]), hint: S.hint
   });
   /* Before every move. A new one is a new way forward, so whatever Redo was
      holding goes. */
@@ -25,6 +25,7 @@
     if (S.history.length > 200) S.history.shift();
     S.future = [];
     S.moved = Date.now();
+    S.did = {};   // and what it was, from whoever is making it: see follow() in play-coach.js
   }
   /* The two are one step in opposite directions: what is on the board goes on
      the far pile, and the top of the near one comes back. */
@@ -38,6 +39,7 @@
     S.hi = h.hi.map(a => new Set(a));
     S.under = h.under.map(a => new Set(a));
     S.solved = false; S.noteCheck = null;
+    S.hint = Fo.back(h.hint, S.hint); S.mine = !!(S.hint && S.hint.end);
     if (S.capture) { captureRefresh(); return; }
     judge();   // Autocheck may have been switched since that step was taken
     recompute();
@@ -95,6 +97,7 @@
     S.trail = [i];
     if (S.grid[i] === d) takeOut([i]);
     else {
+      S.did = { wrote: [i, d] };
       /* News clears notes on entry, before judging whether the entry was right.
          They go rather than being crossed off: this is the board keeping itself,
          not a deduction of yours, and a board wearing three dozen automatic
@@ -147,7 +150,10 @@
        is left on the square to press again, so getting it back is Undo, or Check
        my notes if it was the true one. That is the trade for a board that stays
        readable once you have finished reasoning about a square. */
+    /* What a press of yours takes off, for the hint you may be working from. */
+    const cross = list => { S.did = { cross: list.filter(i => live(i).has(d)).map(i => [i, d]) }; };
     if (how === 'erase') {
+      cross(cells);
       cells.forEach(i => {
         S.notes[i].delete(d); S.off[i].delete(d); S.hi[i].delete(d);
       });
@@ -161,10 +167,13 @@
     back.forEach(i => S.notes[i].add(d));
     if (how === 'hi') {
       const at = meant(cells, d), allOn = lighted(cells, d), lit = at.filter(i => S.off[i].has(d) || !S.hi[i].has(d));
+      /* A highlight changes nothing a hint is about, unless it brings a note back. */
+      if (!at.some(i => S.off[i].has(d))) S.did = null;
       at.forEach(i => { S.off[i].delete(d); if (allOn) S.hi[i].delete(d); else S.hi[i].add(d); });
       if (!allOn && S.pairs) ruled = ruleOut(lit, d, at);
     } else {
       const allOn = back.length > 0 || cells.every(i => S.off[i].has(d));
+      if (!allOn) cross(cells);
       cells.forEach(i => { if (allOn) S.off[i].delete(d); else S.off[i].add(d); });
       /* Crossing off changes the position, so anything it forces should fall out
          the same way it would after an entry. */
@@ -243,6 +252,7 @@
       });
     });
     if (!gone.size) return null;
+    S.did = { cross: [...gone].map(i => [i, d]) };
     /* On a board of your own notes nothing is crossed off: see jot(). */
     gone.forEach(i => { if (S.own) { S.notes[i].delete(d); S.hi[i].delete(d); } else S.off[i].add(d); });
     /* In the pair's own box, as after an entry. Along the line it reaches into two

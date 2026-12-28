@@ -245,7 +245,7 @@
     if (g.daily) p.daily = g.daily;
     S.given = C.parse(p.p).map(v => v > 0);
     S.sol = C.parse(p.s);
-    S.quiz = null; S.drill = false; S.result = null; S.told = true;
+    S.quiz = null; S.hint = null; S.drill = false; S.result = null; S.told = true;
     S.history = []; S.future = []; S.focus = null; S.sel = []; S.mark = [];
     S.tally = Object.assign(noTally(), { hints: g.hints, checks: g.checks, applied: g.applied, slips: g.slips });
     S.log = S.seen = null;

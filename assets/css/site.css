@@ -1298,7 +1298,14 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
 .view2 button{background:none}
 .view2 button[aria-pressed="true"]{background:var(--sel-bg);color:var(--sel-ink)}
 :is(.ask,.view2)[hidden]{display:none}
-.padmid:has(.drop:not([hidden])) #bCoachView{display:none}
+.padmid:has(.drop:not([hidden])) .view2:not(.over) #bCoachView,.padmid:has(.drop:not([hidden])) .view2.over #bMyView{display:none}
+/* What became of the hint, on the button that opens it. It is news, so with squares selected the way
+   to let go of them comes down to its cross, and whose board to look at waits. */
+.ask[data-tone]{display:flex;align-items:center;gap:6px}
+.ask .ic{width:17px;height:17px}
+.padmid:has(.drop:not([hidden])):has(.ask[data-tone]:not([hidden])) .view2{display:none}
+.padmid:has(.ask[data-tone]:not([hidden])) #dropSay{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.padmid:has(.ask[data-tone]:not([hidden])) .drop{flex:none}
 /* The coach in the pads' place. They are still there under it, so that nothing below moves. */
 .pads.coached{display:grid;grid-template-columns:minmax(0,1fr)}
 .pads.coached > :is(.padrow,.padlabel){grid-column:1;visibility:hidden}
@@ -1456,9 +1463,14 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
   .padmid:has(.drop:not([hidden])) .view2{display:none}
   .padtop:has(.padmid) .minitog{padding:0 7px}
   :is(.ask,.view2 button){padding:0 8px}
+  .ask .ic{display:none}
   .padmid ~ .padcap,.padtop:has(.padmid) .padcap{gap:5px}
   .pads .talk .coachrow{gap:6px}
   .pads .talk .tbtn{padding:0 10px}
+}
+@media (max-width:300px){
+  .ask[data-tone]{padding:0 6px;font-size:13px}
+  .padmid:has(.ask[data-tone]:not([hidden])) .view2{display:none}
 }
 
 /* A button. Quiet unless it is the way forward (.go), or says it is on. */
@@ -1557,6 +1569,9 @@ details.coach > summary.coachhead:focus-visible{outline-offset:-3px;border-radiu
 .ladder .again:hover,.facts .again:hover{text-decoration-color:currentColor}
 /* How far the hint has gone. What has been opened can be pressed, and what hasn't is only a
    word: the way on is the button above. */
+.said{display:flex;align-items:flex-start;gap:9px;margin:0 0 12px;padding:9px 13px;border-radius:14px;background:var(--panel2);font-size:15px;line-height:1.4;color:var(--ink)}
+.said[hidden]{display:none}
+.said .ic{flex:none;width:18px;height:18px;margin-top:1.5px}
 .steps6{display:flex;gap:4px;margin:0 0 12px}
 .steps6 button{
   flex:1 1 auto;min-width:0;height:30px;padding:0 3px;position:relative;border:0;border-radius:10px;cursor:pointer;

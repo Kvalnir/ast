@@ -47,7 +47,8 @@
   $('bClearHint').addEventListener('click', clearHint);
   /* The steps of the hint so far, to go back over. */
   $('steps').addEventListener('click', e => { const b = e.target.closest('button'); if (b && S.pick) showStep(S.pick, +b.dataset.step); });
-  $('bCoachView').addEventListener('click', () => showMine(false));
+  /* Where there is room for one of the two it is the one you aren't usually on, so that one goes both ways. */
+  $('bCoachView').addEventListener('click', () => showMine(!!(S.hint && S.hint.end) && !S.mine));
   $('bMyView').addEventListener('click', () => showMine(!S.mine));
   /* What was pressed goes away, so the focus goes on to what took its place. */
   $('bHint').addEventListener('click', () => { openCard(); $('bMore').focus({ preventScroll: true }); });
@@ -184,8 +185,8 @@
     if (!onMaster()) MASTER.forEach(id => want.delete(id));
     fillNeeds();
     S.quiz = null;
-    S.pick = null; S.level = 0;
-    if (S.before) S.before.quiz = S.before.pick = null;
+    S.hint = S.pick = null; S.level = 0;
+    if (S.before) S.before.quiz = S.before.hint = S.before.pick = null;
     recompute();
     renderPlay();
     flash(onMaster()

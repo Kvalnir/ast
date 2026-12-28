@@ -223,3 +223,182 @@ test('the drawing of how a pattern lies has its squares, and no more', async t =
   assert.deepEqual(wrong.bad, []);
   assert.ok(wrong.seen >= 12, 'only ' + wrong.seen + ' kinds came up');
 });
+
+/* What became of it. The coach went straight on to the next one, so with three of a kind on the board there was no
+   knowing whether you had taken the one it meant. */
+/* A drill's board where one of its patterns has at least `most` digits to go, and it is asked for by that one. */
+async function inHand(t, id, options, want = {}) {
+  const page = await visit(t, 'trainer.html#drill=' + id, options);
+  for (let k = 0; k < 60; k++) {
+    const got = await page.evaluate(([i, w]) => {
+      const { S, showStep, startDrill } = SudokuPlay.before, same = S.findings.filter(f => f.id === i), n = e => e.cell * 9 + e.digit;
+      const taken = f => new Set(S.findings.filter(o => o !== f).flatMap(o => o.elims.map(n)));
+      const f = same.find(x => x.elims.length >= (w.least || 2) && x.elims.length <= 4 &&
+        (!w.twin || same.some(o => o !== x && o.elims.every(e => !x.elims.map(n).includes(n(e))))) &&
+        S.notes.some((s, c) => !S.grid[c] && s.size > 2 && !x.cells.includes(c) && [...s].some(d => d !== S.sol[c] && !taken(x).has(c * 9 + d) && !x.elims.map(n).includes(c * 9 + d))));
+      if (!f) { startDrill(i); return null; }
+      showStep(f, 1);
+      const g = same.find(o => o !== f && o.elims.every(e => !f.elims.map(n).includes(n(e)))), all = taken(f), mine = f.elims.map(n);
+      const c = S.notes.findIndex((s, q) => !S.grid[q] && s.size > 2 && !f.cells.includes(q) && [...s].some(d => d !== S.sol[q] && !all.has(q * 9 + d) && !mine.includes(q * 9 + d)));
+      return { takes: f.elims, region: f.region, twin: g && { takes: g.elims, region: g.region },
+        nobody: { cell: c, digit: [...S.notes[c]].find(d => d !== S.sol[c] && !all.has(c * 9 + d) && !mine.includes(c * 9 + d)) } };
+    }, [id, want]);
+    if (got) return { page, ...got };
+    await page.waitForTimeout(60);
+  }
+  throw new Error('no board for ' + id);
+}
+const off = async (page, e) => { if (!(await page.$eval('#sq' + e.cell, q => q.classList.contains('sel')))) await page.click('#sq' + e.cell); await page.click(`#padMark .key:nth-child(${e.digit})`); };
+const said = page => page.$eval('#said', e => (e.hidden ? '' : e.innerText.replace(/\s+/g, ' ').trim()));
+/* Autoclear would go on and fill squares, and which ones is the drill's luck. */
+const plainly = page => page.evaluate(() => { if (SudokuPlay.before.S.autoclear) document.getElementById('bAutoclear').click(); });
+
+test('it says when a hint is part done, done, or not what you crossed off, and Undo takes that back', async t => {
+  const { page, takes, region, nobody } = await inHand(t, 'skyscraper', PHONE), told = async () => ((await page.isVisible('#bHint')) ? page.$eval('#bHint', e => e.textContent) : '');
+  await plainly(page);
+  await off(page, nobody);
+  assert.deepEqual([await told(), await page.getAttribute('#bHint', 'data-tone')], ['Not this one', 'no']);
+  assert.match(await said(page), new RegExp(`^Not this one\\. The Skyscraper in the hint doesn’t take ${nobody.digit} from r\\dc\\d\\. Undo puts it back\\.$`));
+  /* The button is what there is to see on a phone, and what lets go of the square is beside it, still by name. */
+  assert.equal(await page.getByRole('button', { name: 'Deselect' }).isVisible(), true);
+  await page.click('#bUndo');
+  assert.deepEqual([await told(), await said(page)], ['', '']);
+  for (const [k, e] of takes.entries()) {
+    await off(page, e);
+    const last = k === takes.length - 1;
+    assert.equal(await told(), last ? 'Done' : `${k + 1} of ${takes.length}`);
+    assert.match(await said(page), last ? /^Done\. That’s the one, and all of it: / : new RegExp(`^${k + 1} of ${takes.length}\\. Right so far, with ${takes.length - k - 1} more to cross off\\.$`));
+  }
+  assert.equal(await tally(page), 1, 'being told is not a hint');
+  /* Taken back and done again, it is part done and done again. */
+  await page.click('#bUndo');
+  assert.equal(await told(), `${takes.length - 1} of ${takes.length}`);
+  assert.equal(await page.textContent('#bMore'), 'Show me more');
+  await off(page, takes[takes.length - 1]);
+  assert.equal(await told(), 'Done');
+  /* Your own board, with the finished one a press away, and nothing in it to be charged for. */
+  assert.equal(await page.locator('#board .pat').count(), 0);
+  await page.click('#bHint');
+  assert.ok((await text(page, '#ladder')).includes(region), 'which one it was');
+  await page.click('#bCoachView');
+  assert.equal(await page.locator('#board .pat').count(), 4);
+  assert.equal(await page.locator('#board .nt.dead').count(), takes.length);
+  assert.equal(await page.locator('#board .nt.dead.xoff').count(), 0, 'red tiles, with no line through them');
+  assert.deepEqual(await page.$$eval('#board .nt.dead', all => all.map(n => getComputedStyle(n).opacity)), takes.map(() => '1'), 'and all of them to be seen');
+  for (const n of [1, 2, 4, 6]) await page.click(`#steps button:nth-child(${n})`);
+  assert.equal(await tally(page), 1);
+  assert.equal(await page.isDisabled('#bApply'), true);
+  /* And on to the next, or nothing. */
+  assert.equal(await page.textContent('#bMore'), 'Next hint');
+  await page.click('#bMore');
+  assert.equal(await said(page), '');
+  assert.equal(await page.textContent('#bMore'), 'Show me more');
+});
+
+test('it knows one Skyscraper from another, and yours from the coach’s', async t => {
+  const { page, takes, region, twin } = await inHand(t, 'naked_pair', undefined, { twin: true });
+  await plainly(page);
+  await off(page, twin.takes[0]);
+  assert.ok((await said(page)).startsWith('Right, but not the one in the hint.'), await said(page));
+  /* The digit can be more than one pattern's, but there is always one of the same name to give. */
+  assert.match(await said(page), /That’s (another Naked pair: .* The hint’s is|the same Naked pair, but in .* The hint has it in .* That’s) still to do\.$/);
+  /* The rest of it by Apply it, once some of it is yours. */
+  await off(page, takes[0]);
+  assert.match(await said(page), new RegExp(`^1 of ${takes.length}\\.`));
+  for (const n of [1, 2, 3, 4]) await page.click('#bMore');
+  assert.match(await text(page, '#ladder'), /^Naked pair · .* more candidates? go(es)?: .*Crossed off already: \d from r\dc\d\./);
+  await page.click('#bApply');
+  assert.match(await said(page), /^Done for you: /);
+  assert.ok((await text(page, '#ladder')).includes(region));
+  assert.equal(await page.isVisible('#view2'), true);
+  /* A highlight is not a move, and the next thing crossed off is the end of it. */
+  await page.keyboard.press('Escape');
+  const other = await page.evaluate(() => { const { S } = SudokuPlay.before, i = S.notes.findIndex((s, c) => !S.grid[c] && [...s].filter(d => !S.off[c].has(d)).length > 2); return { cell: i, digit: [...S.notes[i]].find(d => d !== S.sol[i] && !S.off[i].has(d)) }; });
+  await page.click('#bHi'); await off(page, other); await page.click('#bOff');
+  assert.match(await said(page), /^Done for you: /);
+  await off(page, other);
+  assert.equal(await said(page), '');
+});
+
+test('a hint you cleared speaks only of its own, and one in hand is kept with the puzzle', async t => {
+  const { page, takes, nobody } = await inHand(t, 'skyscraper');
+  await plainly(page);
+  await page.click('#bClearHint');
+  await off(page, nobody);
+  assert.equal(await said(page), '', 'you had put it away');
+  await page.click('#bUndo');
+  await off(page, takes[0]);
+  assert.match(await said(page), /^1 of \d\./);
+  assert.equal(await page.locator('#board .pat').count(), 0, 'and it stays put away');
+  await page.reload();
+  await page.waitForFunction(() => SudokuPlay.before.S.hint);
+  assert.match(await said(page), /^1 of \d\./, 'with what was crossed off before still counted');
+  for (const e of takes.slice(1)) await off(page, e);
+  assert.match(await said(page), /^Done\. That’s the one, and all of it: /);
+});
+
+test('a digit is a hint done too, and on a board of your own notes nothing is said that can’t be known', async t => {
+  const page = await visit(t, 'trainer.html#p=' + PUZZLE);
+  await plainly(page);
+  await page.click('#bMore');
+  const { cell, digit } = await page.evaluate(() => SudokuPlay.before.S.pick.placement);
+  const other = await page.evaluate(([c, d]) => { const { S } = SudokuPlay.before; return S.notes.findIndex((s, i) => i !== c && !S.grid[i] && s.has(d) && S.sol[i] !== d); }, [cell, digit]);
+  await page.click('#sq' + other); await page.click(`#padPen .key:nth-child(${digit})`);
+  assert.match(await said(page), new RegExp(`^Not this one\\. The \\w+ single in the hint isn’t ${digit} in `));
+  await page.click('#bUndo');
+  await page.keyboard.press('Escape');
+  await page.click('#sq' + cell); await page.click(`#padPen .key:nth-child(${digit})`);
+  assert.match(await said(page), new RegExp(`^Done\\. That’s the one: ${digit} in r\\dc\\d\\.`));
+  /* The notes you haven't written may be ones you never thought of, not ones you ruled out. */
+  const own = await inHand(t, 'skyscraper');
+  await own.page.evaluate(() => { const { S, showStep, recompute } = SudokuPlay.before, f = S.pick; S.own = true; S.notes = S.notes.map(() => new Set()); S.hint = null; showStep(f, 1); recompute(); });
+  assert.equal(await said(own.page), '');
+  await own.page.click('#sq' + own.nobody.cell); await own.page.click(`#padMark .key:nth-child(${own.nobody.digit})`);
+  assert.equal(await said(own.page), '');
+});
+
+/* A square with every note crossed off was read as one with none crossed off, and the coach went on offering what you
+   had done there. */
+test('it never offers what is crossed off already, nor loses count when Redo finishes a hint', async t => {
+  const { page, takes } = await inHand(t, 'skyscraper');
+  await plainly(page);
+  const offers = () => page.evaluate(() => { const { S } = SudokuPlay.before; return { slip: S.slip, stale: S.findings.filter(f => f.elims.some(e => S.grid[e.cell] || !S.notes[e.cell].has(e.digit) || S.off[e.cell].has(e.digit))).length }; });
+  const cell = takes[0].cell, all = await page.evaluate(c => [...SudokuPlay.before.S.notes[c]], cell);
+  assert.deepEqual(await offers(), { slip: false, stale: 0 });
+  for (const digit of all) { await off(page, { cell, digit }); assert.equal((await offers()).stale, 0); }
+  assert.equal((await offers()).slip, true, 'it has lost its true digit with the rest');
+  for (const digit of all) { await page.click('#bUndo'); assert.equal((await offers()).stale, 0, digit); }
+  /* Crossed off, taken back, and another hint asked for that Redo then finishes. */
+  await page.click('#bClearHint');
+  const one = await page.evaluate(() => { const { S, showStep } = SudokuPlay.before, f = S.findings.find(x => x.elims.length === 1); if (f) { S.hint = null; showStep(f, 1); } return f && f.elims[0]; });
+  if (!one) return;
+  await page.evaluate(() => { SudokuPlay.before.dropHint(); });
+  await off(page, one); await page.click('#bUndo');
+  await page.evaluate(([c, d]) => { const { S, showStep } = SudokuPlay.before; showStep(S.findings.find(x => x.elims.length === 1 && x.elims[0].cell === c && x.elims[0].digit === d), 1); }, [one.cell, one.digit]);
+  await page.keyboard.press('Control+Shift+Z');
+  assert.match(await said(page), /^Done\./);
+});
+
+/* Every size of phone: what it says has to go in the row it is said in. */
+test('what became of a hint fits between the board and the pads', async t => {
+  const { page, takes, nobody } = await inHand(t, 'skyscraper', PHONE);
+  await plainly(page);
+  const fits = async at => {
+    for (const [width, height] of [[390, 844], [375, 667], [320, 568], [280, 653], [844, 390], [667, 375], [768, 1024]]) {
+      await page.setViewportSize({ width, height });
+      const boxes = await page.$$eval('.padtop button', list => list.filter(e => e.checkVisibility()).map(e => { const r = e.getBoundingClientRect(), w = document.createRange(); w.selectNodeContents(e); return [r.left, r.right, e.id === 'bDrop' ? 0 : w.getBoundingClientRect().width - r.width, e.textContent]; }));
+      boxes.sort((a, b) => a[0] - b[0]).forEach(([left, right, over, name], i) => assert.ok(over <= 0 && right <= width && (!i || left >= boxes[i - 1][1]), `${at} at ${width}×${height}: ${name}, ${left} to ${right}, over by ${over}`));
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${at} at ${width}: wider than the screen`);
+      assert.ok(await page.isVisible('#bHint'), at);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+  };
+  await page.evaluate(() => SudokuPlay.before.showStep(SudokuPlay.before.S.pick, 4));
+  await off(page, nobody); await fits('Not this one, with a square selected');
+  await page.click('#bDrop'); await fits('Not this one, with nothing selected');
+  await page.click('#bUndo'); await off(page, takes[0]); await fits('Part of it');
+  await page.click('#bDrop'); await fits('Part of it, with nothing selected');
+  for (const e of takes.slice(1)) await off(page, e);
+  await fits('Done');
+  await page.click('#bDrop'); await fits('Done, with nothing selected');
+});

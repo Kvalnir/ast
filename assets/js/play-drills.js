@@ -165,7 +165,7 @@
     S.notes = d.notes.map(s => new Set(s));
     S.off = blank(); S.hi = blank(); S.under = bury();
     S.wrong = new Array(81).fill(false);
-    S.history = []; S.future = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0; S.card = false;
+    S.history = []; S.future = []; S.sel = []; S.focus = null; S.hint = S.pick = null; S.level = 0; S.card = false;
     S.solved = false; S.noteCheck = null; S.mark = []; S.report = null;
     S.tally = noTally(); S.checkedAt = null;
     S.from = { grid: d.grid.slice(), notes: d.notes.map(s => [...s]) };

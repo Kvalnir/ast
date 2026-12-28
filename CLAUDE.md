@@ -59,6 +59,10 @@ only at the end, so a killed run leaves `bank.json` intact.
 - **The steps of a hint**: `STEP` in `play-board.js`, which the buttons in `trainer.html` and `score()` in `motion.js` follow. No other number for one anywhere. `showStep()` in
   `play-coach.js` is the only thing that opens one, and counts it once (`tally.opened`). `S.lit` is the digit the player lit and `S.focus` what is lit:
   the coach borrows the light and never writes `S.lit`. `S.mine` draws the board as if there were no hint, so whatever draws one asks it first.
+- **What became of a hint**: `assets/js/follow.js`, which touches nothing on the page. `S.hint` is the hint in hand and outlasts the pattern
+  being on the board; `follow()` in `play-coach.js` sets `S.pick` and `S.level` from it, so to be rid of one it is `dropHint()`. `S.did` is what the last press
+  crossed off or wrote: `snapshot()` starts it, `mark()`, `ruleOut()` and `enter()` fill it in, `recompute()` uses it up. A hint is replaced, never
+  changed, as Undo keeps the old ones. Two with the same squares are told apart by `same()`, not `key()`. It says whether the hint takes a digit off, never whether that was the true one.
 - **How a pattern lies**: `assets/js/lies.js`, the Pattern step. It never says or shows where: no row, column, box or square by name, and no box edges on the
   drawing, which would give it away. A new technique needs a sentence there and a reader for it in `engine.test.js`.
 - **Where the coach's words are**: `#hint`, one block, beside the board from 1040px and in the pads' place under that, moved by `renderCard()` in

@@ -60,7 +60,7 @@
   }
 
   function captureRefresh() {
-    S.findings = []; S.pick = null; S.level = 0; S.card = false;
+    S.findings = []; S.hint = S.pick = null; S.level = 0; S.card = false;
     S.wrong = new Array(81).fill(false);
     I.conflicts(S.grid).forEach(i => { S.wrong[i] = true; });
     $('iCount').textContent = S.grid.filter(v => v).length + ' entered';
@@ -88,7 +88,7 @@
     S.given = S.grid.map(v => v > 0);
     S.sol = new Array(81).fill(0);
     S.notes = blank(); S.off = blank(); S.hi = blank(); S.under = blank();
-    S.history = []; S.future = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0; S.card = false;
+    S.history = []; S.future = []; S.sel = []; S.focus = null; S.hint = S.pick = null; S.level = 0; S.card = false;
     S.solved = false; S.noteCheck = null; S.mark = [];
     /* Capture wants the board as a typing surface and the inspector wants it as
        a question. Only one of them can have it. */
@@ -341,7 +341,7 @@
     S.off = blank(); S.hi = blank(); S.under = bury();
     S.given = given.map(v => v > 0);
     S.wrong = new Array(81).fill(false);
-    S.sel = []; S.focus = null; S.pick = null; S.level = 0; S.card = false;
+    S.sel = []; S.focus = null; S.hint = S.pick = null; S.level = 0; S.card = false;
     S.solved = false; S.noteCheck = null; S.mark = [];
     S.own = false; S.result = null; S.tally.applied += moves(w);
     S.by = 1; S.moved = Date.now();

@@ -66,6 +66,9 @@
     /* Looking at the coach: `mine` is your own board with the hint up but not drawn, `card` is the
        coach in the pads' place, which it only takes on a screen with no room beside the board. */
     mine: false, card: false,
+    /* The hint in hand, which outlasts the pattern being on the board, and what the last press crossed
+       off or wrote, for telling whether it was that: follow.js. */
+    hint: null, did: null,
     /* The digit you have lit, and whether you have touched the light since the coach's last step.
        What is lit on the board is S.focus, below. */
     lit: null, took: false,

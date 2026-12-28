@@ -4,7 +4,7 @@
   'use strict';
   const P = window.SudokuPlay;
   const Sg = window.SudokuSigns, C = window.SudokuCore, Mo = window.SudokuMotion, Ga = window.SudokuGame,
-        Li = window.SudokuLies;
+        Li = window.SudokuLies, Fo = window.SudokuFollow;
   const { onMaster, $, boardEl, geoEl, S, STEP, NAMES, ADVANCED, MASTER, tierOf, plural, EXPLAIN, lessonHref, cells,
         tintHouses, padPen, padMark, live, lastSel, missed, canFill, groups,
         chooseDefault, article, setChips, defLine, stepsOf, opened, showStep, cardFits, cardUp, openCard, drawnOn, needsFix, ROUNDS, quizPool, quizAnswer,
@@ -120,7 +120,7 @@
     const unitSet = new Set(), patSet = new Set(), tgtSet = new Set();
     if (showUnits && f.units) f.units.forEach(u => u.forEach(i => unitSet.add(i)));
     if (showCells) f.cells.forEach(i => patSet.add(i));
-    const elimMap = new Map();
+    const elimMap = new Map(), over = !!S.hint && !!S.hint.end;
     if (showElims) f.elims.forEach(e => {
       tgtSet.add(e.cell);
       if (!elimMap.has(e.cell)) elimMap.set(e.cell, new Set());
@@ -189,7 +189,8 @@
         const d = k + 1;
         const on = showNotes && S.notes[i].has(d);
         const flagged = showNotes && noteBad.has(i) && d === S.sol[i];
-        const crossed = on && S.off[i].has(d);
+        /* Looking back at a move that is made, what went is drawn as it was before it: a red tile, and no line through it. */
+        const crossed = on && S.off[i].has(d) && !(over && elimMap.has(i) && elimMap.get(i).has(d));
         sp.className = 'nt' + (on || flagged ? ' on' : '') +
           (crossed ? ' xoff' : '') +
           (on && !crossed && S.hi[i].has(d) ? ' hi' : '') +
@@ -303,7 +304,6 @@
     $('bMulti').setAttribute('aria-pressed', S.multi);
     $('bTwos').setAttribute('aria-pressed', S.twos);
     $('bUndo').disabled = !S.history.length;
-    $('bApply').disabled = !S.pick || !!S.replay;
     /* Capture mode borrows the board, so everything that acts on a position
        rather than builds one steps out of the way for the duration. Undo,
        Erase and the pen pad stay: those are the transcription controls. The
@@ -356,9 +356,16 @@
       Mo.play(up ? el : pads.querySelector('.padrow'), 'in');
     }
     pads.classList.toggle('coached', up);
+    /* What became of the hint goes on the button that opens it, and there is room for that beside
+       squares you have selected, where a plain Hint has to wait. */
+    const b = $('bHint'), told = Fo.brief(S.hint), over = !!S.hint && !!S.hint.end;
     $('bPads').hidden = !up;
-    $('bHint').hidden = up || S.sel.length > 0 || !cardFits();
-    $('view2').hidden = !drawnOn();
+    b.hidden = up || !cardFits() || (S.sel.length > 0 && !told);
+    b.innerHTML = told ? sayIcon(told) + told.text : 'Hint';
+    if (told) { b.dataset.tone = told.tone; b.setAttribute('aria-label', told.text + ': the hint'); }
+    else { delete b.dataset.tone; b.removeAttribute('aria-label'); }
+    $('view2').hidden = !drawnOn() || (!up && cardFits() && (over || !!(S.hint && S.hint.said)));
+    $('view2').classList.toggle('over', over);
     $('bCoachView').setAttribute('aria-pressed', !S.mine);
     $('bMyView').setAttribute('aria-pressed', S.mine);
   }
@@ -448,8 +455,9 @@
   }
   function renderCoach() {
     const g = groups(), chipsEl = $('chips');
-    const f = S.pick, on = !S.capture && !S.quiz && !S.solved && S.findings.length > 0 && !(!S.replay && S.wrong.some(Boolean));
-    if (on && f && S.level > 0) coachHead(f.id, S.replay ? 'There was' : 'The coach sees');
+    const amiss = !S.replay && S.wrong.some(Boolean), told = S.quiz || S.replay || S.capture || S.solved ? null : S.hint, h = amiss ? null : told, over = !!h && !!h.end;
+    const f = S.pick, on = !S.capture && !S.quiz && !S.solved && (S.findings.length > 0 || (over && !!f)) && !amiss;
+    if (on && f && S.level > 0) coachHead(f.id, S.replay ? 'There was' : over ? 'That was' : 'The coach sees');
     else if (on && S.coach !== 'off') coachHead(chooseDefault().id, S.replay ? 'The simplest move was' : 'The simplest move is');
     else if (S.quiz && S.quiz.answered && !S.quiz.done) coachHead(S.quiz.ok ? S.quiz.answered : S.quiz.target, S.quiz.ok ? 'Yes, there’s' : 'What’s here is');
     else coachHead(null, S.capture ? 'Typing it in' : S.quiz ? (S.quiz.done ? 'Ten named' : 'Which pattern?')
@@ -457,7 +465,10 @@
     /* Nothing there to hint at, so nothing to press for one. */
     $('hintRow').hidden = S.capture || S.solved || !!(S.quiz && (S.quiz.done || !S.quiz.answered));
     /* The way on is the button in ink: more of the hint, and then the move. */
-    const last = !!f && S.level >= STEP.GOES;
+    const last = !!f && !over && S.level >= STEP.GOES;
+    $('bMore').textContent = over ? 'Next hint' : 'Show me more';
+    $('bApply').disabled = !f || over || !!S.replay;
+    renderSaid(told);
     $('bMore').classList.toggle('go', !last);
     $('bApply').classList.toggle('go', last);
     /* `part` is what is new in it, when some of it was already there. */
@@ -484,8 +495,7 @@
     const q = S.quiz;
     $('bQuizNext').hidden = !q || !q.answered || q.done;
     $('bQuizNext').textContent = q && q.n >= ROUNDS ? 'Finish' : 'Next round';
-    const amiss = !S.replay && S.wrong.some(Boolean);
-    $('bMore').disabled = S.solved || !total || !!(q && !q.answered);
+    $('bMore').disabled = S.solved || (!total && !over) || !!(q && !q.answered);
     $('cCount').textContent = q ? 'Name it · round ' + Math.min(q.n, ROUNDS) + ' of ' + ROUNDS
       : S.solved ? 'All 81 squares' : S.coach === 'off' ? 'Hidden'
       : total ? total + ' move' + (total === 1 ? '' : 's') + ' available' : amiss ? 'Struck through on the board' : 'No moves available';
@@ -524,7 +534,7 @@
       [...g.entries()].sort((a, b) => a[1][0].rank - b[1][0].rank).map(([id, arr]) => ({
           id,
           count: S.coach === 'full' ? arr.length : 0,
-          pressed: !!(S.pick && S.pick.id === id),
+          pressed: !!(S.pick && S.pick.id === id && !over),
           title: arr.length > 1 ? 'Click again for the next of the ' + arr.length : '',
           onClick: () => {
             /* Clicking the chip you are already on walks to the next instance.
@@ -537,7 +547,7 @@
                hint in one click, which is what the mode is for and exactly
                why it is not what a chip does the rest of the time. The next one along starts
                where the last had got to. */
-            const to = Math.max(S.inspect ? STEP.SQUARES : STEP.NAME, S.pick ? S.level : 0);
+            const to = Math.max(S.inspect ? STEP.SQUARES : STEP.NAME, S.pick && !over ? S.level : 0);
             showStep(next, all.includes(to) ? to : STEP.NAME);
           }
       })));
@@ -559,7 +569,7 @@
         'Anything the coach found would be built on it. Take it out, or write the right one over it, and the notes it took off come back. <b>Fix the board</b> does it for you.');
       return;
     }
-    if (!total) {
+    if (!total && !(over && f)) {
       const above = !onMaster() && tierOf(S.puzzle) === 'master';
       ladder('<span class="step">Nothing found</span>' +
         (S.slip ? 'Something on the board is wrong, a digit or a note, and there’s no move the coach would trust until it’s put right. Press <b>Check my notes</b> to find it.'
@@ -588,14 +598,17 @@
       return;
     }
     /* A hint has been asked for, so if the coach is leaving something out it says so. */
-    const held = S.held && !S.replay ? '<span class="def">Something on the board is wrong, a digit or a note. The coach is leaving out ' +
+    const held = S.held && !S.replay && !over ? '<span class="def">Something on the board is wrong, a digit or a note. The coach is leaving out ' +
       plural(S.held, 'move') + ' built on it, so you may see one it doesn’t mention. <b>Check my notes</b> finds what’s wrong.</span>' : '';
     /* A note some digit already rules out doesn't count, and with Clear notes on entry off it is still there to be seen. */
     const about = new Set(f.cells.concat(...(f.units || [])));
     const stale = S.own ? undefined : [...about].flatMap(i => S.grid[i] ? [] : [...live(i)].filter(d => C.seenAt(S.grid, i, d) >= 0).map(d => [d, i]))[0];
     const old = stale ? ' Notes that a digit on the board already rules out don’t count, like the <b>' + stale[0] + '</b> in <b>' + C.cellName(stale[1]) + '</b>.' : '';
     /* The name stays at the head of every step after the first, which is the name. */
-    const head = '<span class="step">' + NAMES[f.id] + (f.digits.length === 1 && !f.placement ? ' on ' + f.digits[0] : '') + '</span>';
+    /* So does which of them it is, once it has said where: there can be three of a kind on the board. */
+    const head = '<span class="step">' + NAMES[f.id] + (f.digits.length === 1 && !f.placement ? ' on ' + f.digits[0] : '') +
+      (S.level > STEP.WHERE || over ? ' · ' + f.region : '') + '</span>';
+    const went = h && !over && !f.placement ? h.f.elims.filter(e => !h.left.includes(e)) : [], from = list => list.map(e => e.digit + ' from ' + C.cellName(e.cell)).join(', ');
     const say = {
       [STEP.NAME]: () => 'There’s ' + article(NAMES[f.id]) + '<em>' + NAMES[f.id] +
             '</em> on the board' + (f.digits.length === 1 ? ', on the digit <b>' + f.digits[0] + '</b>' : '') +
@@ -613,9 +626,9 @@
                 '. They’re in amber' + (f.lines && f.lines.length ? ', with lines drawn between them' : '') + '.') + old,
       [STEP.GOES]: () => head +
             (f.placement
-              ? '<b>' + C.cellName(f.placement.cell) + '</b> must be <b>' + f.placement.digit + '</b>.'
-              : f.elims.length + (f.elims.length === 1 ? ' candidate goes: <b>' : ' candidates go: <b>') +
-                f.elims.map(e => e.digit + ' from ' + C.cellName(e.cell)).join(', ') + '</b>.'),
+              ? '<b>' + C.cellName(f.placement.cell) + '</b> ' + (over ? 'is' : 'must be') + ' <b>' + f.placement.digit + '</b>.'
+              : f.elims.length + (went.length ? ' more' : '') + ' candidate' + (f.elims.length === 1 ? '' : 's') + (over ? ' went' : f.elims.length === 1 ? ' goes' : ' go') +
+                ': <b>' + from(f.elims) + '</b>.' + (went.length ? ' <span class="aside">Crossed off already: ' + from(went) + '.</span>' : '')),
       [STEP.WHY]: () => head + f.why +
             (lessonHref(f.id) ? ' <a href="' + lessonHref(f.id) +
              '" style="color:var(--accent-text)">Read the full technique &rarr;</a>' : '')
@@ -623,11 +636,25 @@
     ladder('<div class="now">' + say[S.level]() + '</div>' + held + (S.level >= STEP.SQUARES ? AGAIN : ''), '.now');
   }
 
+  /* What became of the hint, over the words of the step it is open at. */
+  const sayIcon = told => (told.tone === 'part' ? '' : '<i class="ic ic-' + (told.tone === 'yes' ? 'settled' : 'fails') + '" aria-hidden="true"></i>');
+  function renderSaid(h) {
+    const told = Fo.brief(h), el = $('said'), show = !!told || (!!h && h.end === 'moved');
+    if (show) {
+      const like = S.coach === 'full' ? S.findings.filter(x => x.id === h.f.id).length : 0;
+      const markup = (told ? sayIcon(told) : '') + '<span>' + Fo.words(h, (id, one) => (one ? article(NAMES[id]) : '') + NAMES[id], like) + '</span>';
+      if (el.dataset.now !== markup) { el.dataset.now = markup; el.innerHTML = markup; if (!el.hidden) Mo.play(el, 'in'); }
+    } else delete el.dataset.now;
+    Mo.show(el, show);
+  }
+
   /* The steps of the hint, and what the pattern is. Both are there whatever step it is on, so
      neither is something you have to catch on the way past. The name step says what it is
      in full, so the fold waits for the next. */
   function renderSteps(f) {
-    const up = !!f && S.level > 0, all = up ? stepsOf(f) : [], far = up ? Math.max(opened(f), S.level) : 0;
+    const up = !!f && S.level > 0, all = up ? stepsOf(f) : [];
+    /* With the move made there is nothing left to give away. */
+    const far = !up ? 0 : S.hint && S.hint.end ? STEP.WHY : Math.max(opened(f), S.level);
     Mo.show($('steps'), up);
     if (up) [...$('steps').children].forEach(b => {
       const n = +b.dataset.step;

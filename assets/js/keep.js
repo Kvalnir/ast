@@ -34,6 +34,9 @@
       const given = C.parse(puzzle.p), t = v.tally || {}, whole = n => Math.floor(count(n));
       /* How far each hint has been opened: play-coach.js. */
       const steps = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, n]) => /^\w+ [\d.]+ \d+$/.test(k) && Number.isInteger(n) && n > 0 && n < 7).slice(0, 400));
+      /* The hint you were working from: follow.js. */
+      const inHand = h => (h && /^\w+ [\d.]+ \d+$/.test(h.k) && Number.isInteger(h.level) && h.level > 0 && h.level < 7 && Array.isArray(h.takes)
+        ? { k: h.k, level: h.level, quiet: h.quiet === true, takes: h.takes.filter(n => Number.isInteger(n) && n >= 0 && n < 729).slice(0, 81) } : null);
       return {
         puzzle, grid: v.grid.map((x, i) => given[i] || (digit(x) ? x : 0)),
         notes: layer(v.notes), off: layer(v.off), hi: layer(v.hi), under: is81(v.under) ? layer(v.under, covered) : null,
@@ -41,7 +44,7 @@
         from: from && { grid: from.grid.map((x, i) => given[i] || (digit(x) ? x : 0)), notes: layer(from.notes) },
         tally: { hints: whole(t.hints), checks: whole(t.checks), lost: Array.isArray(t.lost) ? t.lost.filter(i => Number.isInteger(i) && i >= 0 && i < 81) : [], applied: whole(t.applied), slips: whole(t.slips), begun: whole(t.begun), opened: steps(t.opened) },
         helped: Array.isArray(v.helped) ? v.helped.filter(x => typeof x === 'string').slice(0, 40) : [],
-        log: Re.tidy(v.log), ms: count(v.ms), own: v.own === true, at: count(v.at)
+        hint: inHand(v.hint), log: Re.tidy(v.log), ms: count(v.ms), own: v.own === true, at: count(v.at)
       };
     } catch (e) { return null; }
   }
