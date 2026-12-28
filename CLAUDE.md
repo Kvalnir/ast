@@ -79,7 +79,7 @@ only at the end, so a killed run leaves `bank.json` intact.
   that should survive a restore or reach another device goes through `gather()`, `tidy()` and `merge()`.
 - **The calendar of daily puzzles**: `assets/js/days.js` draws it and says what is on it; what a press does to the board is
   `playDay()` and `partOf()` in `play-games.js`. `prints` in the record is every day finished, `days` only the ones done on their
-  day, which `add()` in `game.js` decides. A day is kept as `pack()` in `prints.js` writes it: never change that code's letters.
+  day, which `add()` in `game.js` decides. `FIRST` there is the day it starts, and `soFar()` in `days.js` the one count of a month. A day is kept as `pack()` in `prints.js` writes it: never change that code's letters.
 - **Changing the puzzle on the board**: `makeWay()` in `play-games.js` puts one to one side and takes the other off the shelf, in the
   order that never loses one. Nothing else calls `setAside()` first and looks for the other after. `endGame()` is the only thing that gives up
   the one on the board.

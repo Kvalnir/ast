@@ -29,6 +29,12 @@
     return out;
   }
 
+  /* How a month stands: its days so far, and how many of them are done. */
+  function soFar(r, of) {
+    const today = Ga.today().key, days = daysIn(of || monthOf(today)).filter(k => k >= Ga.FIRST && k <= today);
+    return { days: days.length, done: days.filter(k => Ga.done(r, k)).length };
+  }
+
   let on = null, month = '', at = '', record = null;
 
   /* What there is to show for a day: how it stands, and its picture. */
@@ -106,10 +112,10 @@
   function draw() {
     if (!$('days').open) return;
     record = Ga.record();
-    const today = Ga.today().key, all = daysIn(month), so = all.filter(k => k <= today), n = so.filter(k => Ga.done(record, k)).length;
+    const today = Ga.today().key, all = daysIn(month), so = soFar(record, month);
     const was = root.document.activeElement, had = was && was.dataset.key, onCard = was && $('dCard').contains(was);
     $('dMonth').textContent = say(all[0], { month: 'long', year: 'numeric' });
-    $('dCount').innerHTML = n === all.length ? 'Every one' : n + ' of ' + so.length + '<i> done</i>';
+    $('dCount').innerHTML = so.done === all.length ? 'Every one' : so.done + ' of ' + so.days + '<i> done</i>';
     $('dPrev').disabled = month <= monthOf(Ga.FIRST);
     $('dNext').disabled = month >= monthOf(today);
     /* Monday is the first column, and the first of the month goes under its own day. */
@@ -182,5 +188,5 @@
     $('dWeek').innerHTML = [1, 2, 3, 4, 5, 6, 7].map(n => '<span>' + say('2026-06-0' + n, { weekday: 'short' }) + '</span>').join('');
   }
 
-  root.SudokuDays = { start, open, close, draw };
+  root.SudokuDays = { start, open, close, draw, soFar };
 })(window);

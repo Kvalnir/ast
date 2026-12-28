@@ -324,7 +324,9 @@ there is to play:
   date is the seed (`ast 2026-12-22`), so there is nothing to download and nothing to run out. It
   gets harder through the week: Easy on Monday, Normal on Tuesday and Wednesday, Challenging on
   Thursday and Friday, Extra at the weekend. It changes at midnight where you are.
-- **Day by day.** Every daily puzzle there has been, a month at a time: see below.
+- **Day by day.** The daily puzzles so far, a month at a time: see below. Its row says how many of this month's are left, today's with
+  them (*2 to play*, or *All done* and a tick). It used to say *Open*, which among rows ending in *Solved 3:50* and *Best 4:03* read as a
+  puzzle still open.
 - **From a screenshot.** The same as the button further down, which on a phone is three screens from the top. The same
   puzzle brought in again takes the place of what is on the board, as the picture is where you have got to with it.
 - **A new puzzle**, at five difficulties. Easy needs nothing but singles, Normal adds pairs, triples and
@@ -372,7 +374,8 @@ whichever of the two you were looking at.
 **Day by day** is the daily puzzles on a calendar (`days.js`), from New game or from your record. Each day has a
 sheet in its level's colour: one you finished is that day's print, one you are part way through is as far as you
 got, and one you missed is blank until you go back and play it. That needs nothing kept, as the date is the seed,
-and the first is 1 January 2026 (`FIRST` in `game.js`). A finished day is kept as 81 letters, one a square, that say
+and the first is 1 December 2026 (`FIRST` in `game.js`). It was 1 January, which was most of a year to catch up on. Anything
+finished from before then is still in the record and in *Your prints*. `soFar()` in `days.js` counts a month, for the calendar and for New game. A finished day is kept as 81 letters, one a square, that say
 the digit and the shape (`pack()` in `prints.js`), about 150 bytes with its time, for up to 800 days. The puzzle is
 in there too, being what was printed, so *Play it again* deals the one you played whatever `gen.js` does since.
 Of two copies the first finish is the one that stays. **Days in a row are the ones done on their day**: begun on it and
@@ -1343,7 +1346,7 @@ SEED=9 PRESSES=200 node --test rules.test.js   # other presses, and more of them
 | `files.test.js` | `VERSION` went up if a kept file changed; the precache list is complete; every page has the same policy and nothing it blocks; no name used twice in a script; the colours are in both themes, and the one `scan.js` looks for is still the board's; the six generated pages, the signs and the icons match their generators |
 | `engine.test.js` | the bank, solved by the coach with every step checked; the check board's audits against what the coach finds; the lessons' boards; merging two copies; the Practise pages' figures, drawn as the page's own are and still true after the swaps; what a hint says of how a pattern lies, read back into squares |
 | `coach.test.js` | every pattern the coach names against `patterns.js`, which says what each one is a second time: right, called what it is, and none missed; that notes left over from before a digit went in don't fool it; and what a hint says of each thing crossed off, worked out again from the lists |
-| `days.test.js` | a missed day played to the end and put in its place, what counts towards the days in a row, two calendars joined, and how far back it goes |
+| `days.test.js` | a missed day played to the end and put in its place, what counts towards the days in a row, two calendars joined, how far back it goes, and how many New game says are left |
 | `practise.test.js` | a round of ten, the score and where it is kept, the mixed round, that a figure gives nothing away before its answer, and the page with no scripts |
 | `hint.test.js` | a hint's steps and going back over them, what is counted, your own board under the coach's drawing and back, the coach in the pads' place at eight sizes of screen, the drawing of how each pattern lies, and a hint part done, done, somebody else's or not it, with Undo, Clear and a reload in between |
 | `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on both pads, a left key at half when only some squares have it, two highlighted crossing off the rest and how far that goes, a slip put right, Check my notes, Fix the board, Autofill, Catch me up, Restart, the coach, coming back, looking back, copies, the print over the solved board, the wallpaper, and picking squares by touch |

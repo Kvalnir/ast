@@ -9,9 +9,9 @@ start();
 /* A day of the page's own, so that what is late and what isn't doesn't hang on when this
    is run. Thursday the 17th of December 2026, at two in the afternoon. */
 const NOW = new Date(2026, 11, 17, 14);
-async function at(t, opts) {
+async function at(t, opts, now) {
   const page = await visit(t, undefined, opts);
-  await page.clock.install({ time: NOW });
+  await page.clock.install({ time: now || NOW });
   await page.goto(site.base + 'trainer.html');
   return page;
 }
@@ -101,19 +101,22 @@ test('two records’ calendars come together the same either way, and take only 
 });
 
 test('the calendar goes back to the first day and no further, by button and by key', async t => {
-  const page = await at(t, PHONE);
+  const page = await at(t, PHONE, new Date(2027, 10, 17, 14));
   await page.evaluate(() => { document.getElementById('record').open = true; });
-  await page.evaluate(() => SudokuDays.open('2026-02-01'));
-  assert.equal(await page.textContent('#dMonth'), 'February 2026');
+  await page.evaluate(() => SudokuDays.open('2027-01-01'));
+  assert.equal(await page.textContent('#dMonth'), 'January 2027');
   await page.keyboard.press('ArrowLeft');
-  assert.equal(await page.textContent('#dMonth'), 'January 2026');
-  assert.equal(await page.evaluate(() => document.activeElement.dataset.key), '2026-01-31');
+  assert.equal(await page.textContent('#dMonth'), 'December 2026');
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.key), '2026-12-31');
   assert.equal(await page.isDisabled('#dPrev'), true);
-  await page.evaluate(() => SudokuDays.open('2026-01-02'));
+  await page.evaluate(() => SudokuDays.open('2026-12-02'));
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowUp');
-  assert.equal(await page.evaluate(() => document.activeElement.dataset.key), '2026-01-01');
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.key), '2026-12-01');
+  await page.evaluate(() => SudokuDays.open('2026-11-30'));
+  assert.equal(await page.textContent('#dMonth'), 'November 2027', 'one from before the first opens on today');
+  await page.evaluate(() => SudokuDays.open('2026-12-02'));
   /* Every month has the same height, so the buttons don't move about, and no more of it
      than the phone has. */
   const top = [];
@@ -124,4 +127,30 @@ test('the calendar goes back to the first day and no further, by button and by k
   assert.equal(new Set(top).size, 1, 'the arrows were at ' + top.join());
   assert.equal(await page.isDisabled('#dNext'), true);
   assert.equal(await page.$eval('#days', d => d.scrollWidth - d.clientWidth), 0);
+});
+
+test('New game says how many of this month’s are left, and nothing about the months before', async t => {
+  const page = await at(t, PHONE), row = '#pToday [data-key="days"]';
+  const says = async () => [await page.textContent(row + ' span'), await page.textContent(row + ' em'), await page.locator(row + ' .ic-settled').count()];
+  const did = (...keys) => page.evaluate(ks => {
+    ks.forEach(daily => SudokuGame.add({ p: daily.replace(/\D/g, '').padEnd(81, '.'), level: 'easy', ms: 1000, hints: 0, checks: 0, applied: 0, slips: 0, print: 'A'.repeat(81), daily, late: true }));
+    SudokuPlay.before.renderPlay();
+  }, keys);
+  const dec = n => '2026-12-' + String(n).padStart(2, '0');
+  await page.click('#bNew');
+  assert.deepEqual(await says(), ['0 of 17 done in December', '17 to play', 0]);
+  await did(...[...Array(15)].map((_, i) => dec(i + 1)));
+  assert.deepEqual(await says(), ['15 of 17 done in December', '2 to play', 0]);
+  /* One from before the calendar starts is in the record, and is neither here nor there. */
+  await did('2026-11-30', dec(16));
+  assert.deepEqual(await says(), ['16 of 17 done in December', '1 to play', 0], 'today’s is one of them');
+  await did(dec(17));
+  assert.deepEqual(await says(), ['17 of 17 done in December', 'All done', 1]);
+  await page.click(row);
+  assert.equal(await page.textContent('#dCount'), '17 of 17 done', 'it still opens the calendar');
+  /* The next month starts from nothing, whatever was missed in this one. */
+  await page.click('#dX');
+  await page.clock.setSystemTime(new Date(2027, 0, 2, 9));
+  await page.click('#bNew');
+  assert.deepEqual(await says(), ['0 of 2 done in January', '2 to play', 0]);
 });

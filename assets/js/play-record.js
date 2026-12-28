@@ -73,7 +73,7 @@
   };
   const shortDay = at => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
   /* A row of a list you can press: what it is, what it says about itself, and
-     what is at the end of it. */
+     what is at the end of it, with a tick if there is nothing left to do there. */
   function pick(name, about, end, go, opts) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -81,6 +81,7 @@
     const part = (tag, text) => { const e = document.createElement(tag); e.textContent = text; b.appendChild(e); };
     if (opts && opts.level) { part('i', ''); b.firstChild.className = 'dab'; b.firstChild.dataset.mat = opts.level; }
     part('b', name); part('span', about); part('em', end);
+    if (opts && opts.tick) b.lastChild.insertAdjacentHTML('afterbegin', '<i class="ic ic-settled" aria-hidden="true"></i>');
     b.disabled = !!(opts && opts.off);
     if (opts && opts.on) b.setAttribute('aria-current', 'true');
     b.addEventListener('click', go);
@@ -138,7 +139,7 @@
     const run = Ga.run(r), days = new Set(r.days.concat(Object.keys(r.prints))).size;
     $('rDaily').textContent = days
       ? plural(days, 'day') + ' done' + (run.best ? ', ' + (run.now || 'none') + ' in a row now, ' + run.best + ' at best.' : '.')
-      : 'None of these yet. There is one for every day of the year, and the ones you missed are still there.';
+      : 'None of these yet. There is a new one every day, and any you miss are still there to go back to.';
     $('rRecent').previousElementSibling.hidden = !r.recent.length;
     $('rRecent').replaceChildren(...r.recent.slice(0, 8).map(shelfPrint));
   }
@@ -239,15 +240,17 @@
 
     const done = Ga.done(r, day.key), last = r.prints[day.key] || r.recent.find(g => g.daily === day.key);
     const aside = day.puzzle && shelf().some(v => v.puzzle.p === day.puzzle.p);
-    const month = new Set(Object.keys(r.prints).concat(r.days).filter(k => k.slice(0, 7) === day.key.slice(0, 7)));
+    /* What is at the end of a row reads as how it stands, so this one says how many are left, today's with them.
+       It is this month's alone: an older one you missed is there if you go looking, and never asked after. */
+    const month = Da.soFar(r), left = month.days - month.done;
     $('pToday').replaceChildren(row('today', pick('Today’s puzzle',
       Ga.nameOf(day.level) + ' \u00b7 ' + day.date.toLocaleDateString(undefined, { day: 'numeric', month: 'long' }) +
         (run.now > 1 ? ' \u00b7 ' + run.now + ' days in a row' : ''),
       busy('day' + day.key) ? 'Making it\u2026' : upNow(day.puzzle) || aside ? 'Carry on'
         : done ? 'Solved' + (last ? ' ' + Ga.clock(last.ms) : '') : 'Play',
       playToday, { off: !!waitingFor() })), row('days', pick('Day by day',
-      month.size + ' of ' + day.date.getDate() + ' done in ' + day.date.toLocaleDateString(undefined, { month: 'long' }),
-      'Open', () => openDays(), { off: !!waitingFor() })), row('shot', pick('From a screenshot',
+      month.done + ' of ' + month.days + ' done in ' + day.date.toLocaleDateString(undefined, { month: 'long' }),
+      left ? left + ' to play' : 'All done', () => openDays(), { off: !!waitingFor(), tick: !left })), row('shot', pick('From a screenshot',
       'A puzzle in another app, notes and all', 'Choose', () => $('fShot').click(), { off: !!waitingFor() })));
     $('pToday').firstChild.dataset.mat = day.level;
     $('pLevels').replaceChildren(...Ga.LEVELS.map(l => row(l.id, pick(l.name, l.asks,

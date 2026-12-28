@@ -1661,6 +1661,7 @@ details.coach > summary.coachhead:focus-visible{outline-offset:-3px;border-radiu
 .game b{font-size:16px;line-height:1.35}
 .game span{grid-row:2;font-size:14px;line-height:1.35;color:var(--mist)}
 .game em{grid-row:1 / 3;grid-column:2;font-style:normal;font-size:14px;font-weight:500;color:var(--mist);white-space:nowrap}
+.game em .ic{width:17px;height:17px;margin-right:6px;vertical-align:-3px}
 .game:hover:not(:disabled){background:var(--line)}
 .mat .game:hover:not(:disabled){background:var(--glass-2)}
 .game:disabled{cursor:default}
@@ -1713,6 +1714,8 @@ a.game{text-decoration:none}
 .dhead .sheetx{font-size:30px;line-height:.8;padding-bottom:5px;color:var(--head)}
 .dhead .sheetx:disabled{opacity:.3;cursor:default;background:none}
 .dweek,.dgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px 7px}
+/* Every row as tall as the rest, one with no days in it too: February 2027 is four weeks exactly. */
+.dgrid{grid-auto-rows:1fr}
 .dweek{margin-bottom:5px;font-size:13px;line-height:1.3;text-align:center;color:var(--mist)}
 .day.none{grid-row:6;grid-column:7;visibility:hidden}
 .day{display:grid;gap:5px;justify-items:center;padding:0;background:none;border:0;border-radius:10px;color:var(--text);font:inherit;cursor:pointer}

@@ -166,8 +166,9 @@
   }
   /* Any other day's is made the same way, so a day you missed can be gone back to,
      as far as the first. One dealt after its day says so (`late`), and doesn't
-     count towards the days in a row. */
-  const FIRST = '2026-01-01';
+     count towards the days in a row. The first is late enough that nobody who comes
+     to the calendar has a year of it to catch up on. */
+  const FIRST = '2026-12-01';
   function makeDay(key, on, spare) {
     return make({ tier: levelOf(key), seed: 'ast ' + key }, Object.assign({}, on, {
       done: p => {
