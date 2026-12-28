@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v120';  // v120: one system for everything that moves: pages and lessons turn the way they lie, and whatever comes in or goes on a board has a way back out
+const VERSION = 'v121';  // v121: a hint has a step for how a pattern lies, goes back over its steps, shows your own board, and on a phone comes up where the pads are
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between
@@ -53,6 +53,7 @@ const PRECACHE = [
   './assets/js/replay.js',
   './assets/js/prints.js',
   './assets/js/days.js',
+  './assets/js/lies.js',
   './assets/js/digits.js',
   './assets/js/scan.js',
   './assets/js/keep.js',

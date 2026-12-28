@@ -6,7 +6,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
 globalThis.window = globalThis;
-['core', 'techniques', 'master', 'bank', 'import', 'gen', 'game', 'replay', 'keep'].forEach(f => require(path.join(ROOT, 'assets/js', f + '.js')));
+['core', 'techniques', 'master', 'bank', 'import', 'gen', 'game', 'replay', 'keep', 'lies'].forEach(f => require(path.join(ROOT, 'assets/js', f + '.js')));
 const C = SudokuCore, T = SudokuTech, M = SudokuMaster, Ke = SudokuKeep, BANK = SUDOKU_BANK;
 /* Puzzles the first nine can't finish, by what each needs. */
 const NEEDY = require(path.join(ROOT, 'tools/rare.json'));
@@ -44,6 +44,79 @@ test('the puzzles kept for a drill need what they are kept for', () => {
     assert.equal(walk.filled, 81, id + ' ' + p);
     assert.ok(walk.played.some(x => x[0] === id), id + ' isn’t needed in ' + p);
   }
+});
+
+/* The step between a pattern's name and its place. The words are read back into squares here, from nothing but themselves,
+   and have to come to the ones the coach found; and they may not say where on the board that is. */
+test('what a hint says of how a pattern lies is so, and doesn’t say where it is', () => {
+  const { words } = SudokuLies, seen = {}, row = C.rowOf, col = C.colOf;
+  const bare = s => s.replace(/<\/?b>/g, ''), uniq = a => [...new Set(a)].sort((x, y) => x - y);
+  const gaps = a => { const g = uniq(a).slice(1).map((x, k) => x - uniq(a)[k]); return g; };
+  /* "2 down and 3 left" as [2, -3], "next to each other" and "2 apart, then 3" as the gaps. */
+  const by = s => { const n = (up, down) => +(s.match(new RegExp('(\\d+) ' + down)) || [0, 0])[1] - +(s.match(new RegExp('(\\d+) ' + up)) || [0, 0])[1]; return [n('up', 'down'), n('left', 'right')]; };
+  const from = (a, b) => [row(b) - row(a), col(b) - col(a)];
+  const read = (s, n) => (/^next to each other/.test(s) ? Array(n).fill(1) : (s.match(/\d+/g) || []).map(Number));
+  const is = (a, b, f, w) => assert.deepEqual(a, b, f.id + ' ' + f.cells.map(C.cellName) + ': ' + w);
+  function check(f) {
+    const w = bare(words(f)), one = f.cells.length === 1, m = re => { const x = w.match(re); assert.ok(x, f.id + ': ' + w); return x; };
+    seen[f.id] = (seen[f.id] || 0) + 1;
+    if (one) { assert.equal(w, ''); return; }
+    assert.ok(w.length > 20 && !/undefined|NaN|null/.test(w), f.id + ': ' + w);
+    assert.doesNotMatch(w, /r\dc\d|\b(rows?|columns?|box|boxes) \d|digit \d/, f.id);
+    if (f.pivot !== undefined) {
+      const x = m(/^From the hinge, one wing is (.*?)(, in the hinge’s box)?\. The other is (.*?)(, in the hinge’s box)?\.$/), [p, a, b] = f.cells;
+      is([by(x[1]), by(x[3])], [from(p, a), from(p, b)], f, w);
+      [[a, x[2]], [b, x[4]]].forEach(([c, said]) => said && is(C.boxOf(c), C.boxOf(p), f, w));
+    } else if (f.id === 'skyscraper') {
+      const [a1, a2, b1, b2] = f.cells, x = m(/^(It lies on its side: |It stands upright: |It hangs upside down: |)[Tt]wo (rows|columns), (.*?), lined up (?:at the|in the) (\w+)\. The far ends are (\d) (?:rows?|columns?) out of line(, one on each side)?\.$/);
+      const [on, at] = x[2] === 'rows' ? [row, col] : [col, row];
+      is([on(a1), on(a2), at(a1)], [on(b1), on(b2), at(a2)], f, w);
+      is(read(x[3], 1), [Math.abs(on(a1) - on(a2))], f, w);
+      is(+x[5], Math.abs(at(b1) - at(b2)), f, w);
+      const side = [b1, b2].map(b => Math.sign(at(b) - at(a1)));
+      is({ left: '1,1', right: '-1,-1', top: '1,1', foot: '-1,-1', middle: uniq(side).length === 2 ? side + '' : 'both sides' }[x[4]], side + '', f, w);
+      is(x[1], { left: 'It lies on its side: ', right: 'It lies on its side: ', top: 'It hangs upside down: ', foot: 'It stands upright: ', middle: '' }[x[4]], f, w);
+    } else if (f.fins || /^(xwing|swordfish|jellyfish)$/.test(f.id)) {
+      const cells = f.cells.filter(c => !(f.fins || []).includes(c)), two = /^It’s built on two/.test(w);
+      const x = two ? m(/^It’s built on two (row|column)s, (.*?)\. The corners in each are (.*?)\./) : m(/^It’s built on (?:three|four) (row|column)s: from the \w+, (.*?)\. The (?:row|column)s they share: from the \w+, (.*?)\.$/);
+      const [on, at] = x[1] === 'row' ? [row, col] : [col, row];
+      is(uniq(f.units.map(u => on(u[0]))), uniq(cells.concat(f.fins || []).map(on)), f, w);
+      is([read(x[2], gaps(cells.map(on)).length), read(x[3], gaps(cells.map(at)).length)], [gaps(cells.map(on)), gaps(cells.map(at))], f, w);
+      if (f.fins) {
+        const y = m(/beside the (left|right|upper|lower) corner of the (left|right|upper|lower) one\.$/), fin = f.fins[0], low = /left|upper/;
+        const ends = uniq(cells.map(at)), corner = ends[low.test(y[1]) ? 0 : 1];
+        is(Math.floor(corner / 3), Math.floor(at(fin) / 3), f, w);
+        is(on(fin), (low.test(y[2]) ? Math.min : Math.max)(...f.units.map(u => on(u[0]))), f, w);
+      }
+    } else if (/_(pair|triple|quad)$|pointing|claiming/.test(f.id)) {
+      const rows = uniq(f.cells.map(row)), cols = uniq(f.cells.map(col)), line = rows.length === 1 || cols.length === 1;
+      is(/row/.test(w), rows.length === 1, f, w);
+      is(/column/.test(w), cols.length === 1, f, w);
+      if (!line && f.cells.length === 2) is(by(w), from(...f.cells.slice().sort((a, b) => a - b)), f, w);
+      if (line) { const g = gaps(f.cells.map(rows.length === 1 ? col : row)); is(/side by side|above the other|under another/.test(w) ? Array(f.cells.length - 1).fill(1) : w.match(/\d+/g).map(Number), g, f, w); }
+    } else if (f.id === 'kite') {
+      const x = m(/row’s far end is (.*?) and the column’s is (.*?)\.$/), [farR, nearR, nearK, farK] = f.cells;
+      is([by(x[1]), by(x[2]), C.boxOf(nearR)], [from(nearR, farR), from(nearK, farK), C.boxOf(nearK)], f, w);
+    } else if (f.roof && f.roof[0] !== f.roof[1]) {
+      const [a, b] = f.roof.slice().sort((x, y) => x - y);
+      is(by(w.match(/(?:From one end|from the upper one), the other is (.*?)\./)[1]), from(a, b), f, w);
+    }
+  }
+  /* The bank, and one of each kind kept for a pattern of its own. */
+  const boards = BANK.map(b => b.p).concat(Object.values(NEEDY).map(list => list[0]));
+  for (const p of boards) {
+    const grid = C.parse(p), notes = C.baseCandidates(grid);
+    for (let step = 0; step < 400 && grid.some(v => !v); step++) {
+      const nine = T.findAll(grid, notes).findings, more = !nine.length || nine[0].rank > 3 ? M.findAll(grid, notes, { base: nine }).findings : [];
+      nine.concat(more).forEach(check);
+      const f = nine[0] || more[0];
+      if (!f) break;
+      if (f.placement) { grid[f.placement.cell] = f.placement.digit; notes[f.placement.cell] = new Set(); C.PEERS[f.placement.cell].forEach(i => notes[i].delete(f.placement.digit)); }
+      else f.elims.forEach(e => notes[e.cell].delete(e.digit));
+    }
+  }
+  const all = Object.keys(T.NAME).concat(Object.keys(M.NAME)), missed = all.filter(id => !seen[id]);
+  assert.deepEqual(missed, [], 'none of these came up');
 });
 
 test('the lessons’ boards are what the lessons say', () => {

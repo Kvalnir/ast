@@ -110,7 +110,18 @@
     </p>
     <!-- With squares selected, somewhere to tap to let go of them all, between the board and
          the pads: on a phone those two are nearly the whole screen. -->
-    <button class="drop" id="bDrop" type="button" hidden><i aria-hidden="true"></i><span id="dropSay">Deselect</span></button>
+    <div class="padmid">
+      <button class="drop" id="bDrop" type="button" hidden><i aria-hidden="true"></i><span id="dropSay">Deselect</span></button>
+      <!-- Where the coach isn't beside the board, the way to it and the way back: it comes up
+           where the pads are, so that you can read a hint and look at it at once. -->
+      <button class="ask" id="bHint" type="button" title="The coach, in the pads’ place (H for a hint)" hidden>Hint</button>
+      <!-- With a hint drawn on the board, whether to look at it or at what is under it. -->
+      <div class="view2" id="view2" role="group" aria-label="What the board shows" hidden>
+        <button id="bCoachView" type="button" aria-pressed="true" title="The board with the coach’s drawing on it (C)">Coach</button>
+        <button id="bMyView" type="button" aria-pressed="false" title="The board as you have it, with your own marks and the digit you had lit (C)">My board</button>
+      </div>
+      <button class="ask" id="bPads" type="button" hidden>Back to the pads</button>
+    </div>
     <!-- Two-mark rides with the pen pad for the same reason multi rides with
          the marking pad: this is the pad whose keys light a digit when
          nothing is selected, and lighting the two-note squares is the same
@@ -204,26 +215,44 @@
     <!-- What it has found, by its sign. Filled in by trainer.js, and just the
          word Coach when there is nothing to name. -->
     <h2 class="found1" id="cHead"><span>Coach</span></h2>
-    <p class="coachmeta"><span id="cCount">—</span><span id="cTally" hidden title="Hint levels you’ve opened, times your notes were checked, and moves the coach played for you, on this puzzle">—</span></p>
+    <p class="coachmeta"><span id="cCount">—</span><span id="cTally" hidden title="Steps of a hint you’ve opened, times your notes were checked, and moves the coach played for you, on this puzzle">—</span></p>
     <div class="chips" id="chips"></div>
     <!-- Above the ladder rather than below it. Every press rewrites the
          paragraph and the six levels are nothing like the same length — level 0
          runs four lines, level 4 runs one — so a row sitting under that text
          walks up and down the panel as you work it, and the button you are
          pressing repeatedly is never twice in the same place. Nothing above the
-         row changes between presses, so up here it holds still. -->
+         row changes between presses, so up here it holds still. All of this down to the
+         foot of the section moves to the pads' place on a phone: see openCard(). -->
+    <div class="talk" id="hint">
     <div class="coachrow lead" id="hintRow">
       <button class="tbtn go" id="bMore">Show me more</button>
       <button class="tbtn" id="bApply" disabled>Apply it</button>
       <button class="tbtn" id="bClearHint">Clear</button>
       <button class="tbtn" id="bQuizNext" hidden>Next round</button>
     </div>
+    <!-- How far the hint has gone. One already opened can be gone back to, as often as you like. -->
+    <div class="steps6" id="steps" role="group" aria-label="The hint so far" hidden>
+      <button type="button" data-step="1">Name</button>
+      <button type="button" data-step="2">Pattern</button>
+      <button type="button" data-step="3">Where</button>
+      <button type="button" data-step="4">Squares</button>
+      <button type="button" data-step="5">Goes</button>
+      <button type="button" data-step="6">Why</button>
+    </div>
+    <!-- What the pattern is, whatever step the hint is on. Over the words, so that it is always in
+         the one place, and on a phone, opened, right under the board it is about. -->
+    <details class="because" id="whatIs" hidden>
+      <summary>What’s <span id="whatName">it</span>?</summary>
+      <p id="whatSay"></p>
+    </details>
     <div class="ladder" id="ladder" aria-live="polite"><span class="step">Ready</span>Make a move, or press Show me more for a nudge.</div>
     <p class="note" id="cNote" role="status"></p>
     <!-- There only while something is marked wrong, by Autocheck or by Check my notes. -->
     <div class="coachrow" id="fixRow" hidden>
       <button class="tbtn go" id="bFix" title="Takes the wrong digits out and puts the true notes back. Undo puts it all back as it was.">Fix the board</button>
     </div>
+    </div><!-- /.talk -->
   </section>
 
   <section class="coach" id="puzzle">
@@ -322,7 +351,7 @@
     </div>
   </details>
 
-  <!-- Read the board. The coach hands its answer down a ladder, one rung per
+  <!-- Read the board. The coach hands its answer down a ladder, one step per
        press; this asks the opposite way round — you point at the squares and it
        says what they are. It is the anti-thesis of a trainer, which is why it
        is a mode you enter deliberately rather than something the board does all
@@ -447,6 +476,7 @@
 <script src="assets/js/signs.js"></script>
 <script src="assets/js/prints.js"></script>
 <script src="assets/js/days.js"></script>
+<script src="assets/js/lies.js"></script>
 <script src="assets/js/play-board.js"></script>
 <script src="assets/js/play-moves.js"></script>
 <script src="assets/js/play-coach.js"></script>

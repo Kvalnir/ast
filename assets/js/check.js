@@ -406,7 +406,7 @@
     const r = S.report;
     if (!r || r === was.report) return { list, beats: null };
     const up = stands(r);
-    const sc = Mo.score({ id: S.id, cells: r.cells, lines: up ? r.lines : [], kills: r.kills, zone: r.zone }, 0, 4);
+    const sc = Mo.score({ id: S.id, cells: r.cells, lines: up ? r.lines : [], kills: r.kills, zone: r.zone }, 0, 5);
     sc.cell.forEach((i, c) => put(cells[c].el, 'wash', i));
     sc.kill.forEach((i, k) => { const [c, d] = k.split(':'); put(cells[+c].notes[d - 1], 'strike', i); });
     return { list, beats: sc.line };

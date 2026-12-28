@@ -143,12 +143,13 @@ assets/js/game.js       what there is to play and how you have done: the five le
 assets/js/replay.js     a game as it was played: writing the moves down, and playing them back
 assets/js/prints.js     a puzzle as a picture: who filled each square, and how that is drawn
 assets/js/days.js       Day by day: every daily puzzle on a calendar, and the way back to one you missed
+assets/js/lies.js       how a pattern lies, in words and to scale, and never where
 assets/js/keep.js       everything this browser remembers, as one parcel: copies of it, and merging two
 assets/js/scan.js       a board out of a screenshot: the grid, the digits, the notes
 assets/js/digits.js     which digit a small picture is (generated — see tools/digits.py)
 assets/js/play-board.js the Play page, first of ten parts: the position, the squares, the pads, the selection
 assets/js/play-moves.js   a digit, a mark, Undo, Autoclear
-assets/js/play-coach.js   what the coach sees, the hint ladder, checking your notes
+assets/js/play-coach.js   what the coach sees, a hint's steps, checking your notes
 assets/js/play-drills.js  drills, and Name it
 assets/js/play-games.js   settings, the saved position, New game
 assets/js/play-finish.js  the clock, the solved board and its print, looking back
@@ -407,7 +408,7 @@ counts. It borrows the board as typing a puzzle in does and gives it back afterw
 **What you've needed help with** is counted by technique: a puzzle in which the coach named it, or a round
 of Name it you got wrong, against the puzzles that needed it and rounds you got right with no help. Each
 has its lesson and either a new puzzle made to need it or, for the pairs and pointing, a drill. One
-puzzle counts once, however many rungs you climb.
+puzzle counts once, however many steps you take.
 
 **What a puzzle needs is not shown until you ask.** It used to sit in the status line, which gave away
 the thing you were there to find. **What does it need?** in *This puzzle* says, and the finished card
@@ -691,12 +692,13 @@ notes of the square you are on.
 | <kbd>1</kbd>–<kbd>9</kbd> | Write the digit, or light it if no square is selected (number row or numpad) |
 | <kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>9</kbd> | A tap on the left pad instead: cross off, highlight or erase the note, whichever button is on |
 | <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> | Move the selection, stopping at the edges. With nothing selected it starts from a corner |
-| <kbd>Esc</kbd> | Drop the selection, then the lit digit, then leave Read the board |
+| <kbd>Esc</kbd> | Put the pads back if the coach is in their place, then drop the selection, then the lit digit, then leave Read the board |
 | <kbd>Backspace</kbd> | Take back the digit, and the notes it covered come back |
 | <kbd>N</kbd> | Cycle Cross off → Highlight → Erase, which is how to highlight without a hold |
 | <kbd>M</kbd> | Select multiple on or off |
 | <kbd>T</kbd> | Two-mark on or off — every square not down to two notes steps back |
-| <kbd>H</kbd> | Show me more — the next rung of the hint ladder |
+| <kbd>H</kbd> | Show me more — the next step of the hint |
+| <kbd>C</kbd> | With a hint drawn on the board, between the coach’s drawing and your own board |
 | <kbd>P</kbd> | Pause the clock, or carry on |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Z</kbd> | Undo, notes and marks included |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>, or <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Redo what Undo took away. A new move drops it. There is no button for it: it took room from the keys and wasn’t needed |
@@ -709,16 +711,41 @@ box, most of all — every key is that field's, so an 81-character string types 
 
 **The coach is a ladder, not an answer.** Findings escalate only as far as you ask:
 
-| Level | What you get |
+| Step | What you get |
 |-------|--------------|
-| 0 | Cheapest move available, by name. Advanced patterns also present, listed separately. |
-| 1 | Which technique, and on which digit |
-| 2 | Which unit to look in — tinted on the board |
-| 3 | The pattern squares, in amber, with the connecting geometry drawn over them |
-| 4 | The candidates it kills, struck in red |
-| 5 | Why it works, linked to the full write-up |
+| none | Cheapest move available, by name. Advanced patterns also present, listed separately. |
+| Name | Which technique, and on which digit |
+| Pattern | How it lies: which way round it is, how far apart its squares are and in which direction, in words and drawn to scale, but not where on the board |
+| Where | Which unit to look in — tinted on the board |
+| Squares | The pattern squares, in amber, with the connecting geometry drawn over them |
+| Goes | The candidates it kills, struck in red |
+| Why | Why it works, linked to the full write-up |
 
-The rungs already revealed stay listed above the current one, one line each.
+`STEP` in `play-board.js` numbers them, and the six buttons in `trainer.html` and `score()` in `motion.js` follow it. The row of six under the buttons is where
+the hint has got to, and any step already opened can be pressed to go back to it. **Going back is free.** How far each
+hint has been opened is kept with the puzzle (`tally.opened`), so a step counts once, and so does coming back to a hint
+you cleared. What the pattern *is* used to be there at the first step and gone from the second, which is the moment you
+want it. It is now behind *What’s a Skyscraper?* at every step, and stays open once you open it. That is over the words and not
+under them, so it is always in the same place, and on a phone it opens right under the board it is about.
+
+**Pattern** is for knowing what to look for before you know where. The skyscrapers in the bank lie in fifty-nine
+different ways, and a wing can be next to its hinge or eight squares off, and the name helps with none of that.
+`lies.js` says it and draws it. The drawing of a skyscraper can be slid to about thirty-five places on a board, and
+which of them it is, is still yours to find. With the edges of the boxes on it there would be a handful, so they aren't
+drawn, and neither the words nor the drawing says which row, column or box. A move of one square has no Pattern step.
+`engine.test.js` reads the words back into squares for everything the coach finds in the bank and wants the same ones.
+
+**Coach / My board**, between the board and the pads, is there while a hint has something drawn. *My board* is your
+position as if there were no hint: your marks, your colours and the digit you had lit, with the coach's words still
+beside it. The coach used to light its own digit over yours and leave it lit when you cleared the hint, and your
+crossed-off notes faded with everything else. It now borrows the light: `S.lit` is yours, `S.focus` is what is lit, and
+touching the light while a hint is up takes it back.
+
+**On a screen with no room beside the board** (under 1040px) the coach's words were five hundred pixels below it, so you
+could read a hint or look at it. **Hint**, between the board and the pads, brings the buttons, the steps and the words up
+where the pads are. *Back to the pads* leaves the hint drawn and gives you the keys; so does tapping a square, as a
+square is no use without them. It is the same block of the page moved from one place to the other (`#hint`, `renderCard()`), so there is
+no second copy to keep in step. It sits over the pads and they keep their room under it, so nothing below jumps.
 
 Set **Coach** to *Off* to hunt unaided, *Names only* to know a technique exists without knowing
 where, or *Names + counts* to see how many of each. Knowing an X-Wing is on the board turns an
@@ -743,8 +770,8 @@ was broken.
 pattern, and it says what they are — including a pattern read correctly that kills nothing, which
 the coach itself can never mention because every detector past the singles drops a finding with no
 eliminations. It also names what you nearly had: "there is an X-Wing on 6 here, but it also needs
-r7c2". While it is on, clicking a technique chip draws its geometry rather than naming it — three
-rungs of the ladder in one click, which is what the mode is for and why it is not what a chip does
+r7c2". While it is on, clicking a technique chip draws its geometry rather than naming it — four
+steps of a hint in one click, which is what the mode is for and why it is not what a chip does
 the rest of the time.
 
 **Drills** fast-forward a real puzzle to the exact position where one technique is the move —
@@ -799,10 +826,10 @@ mistake. Ten rounds, a score, and the techniques you missed listed at the end, w
 the list the gallery drills. Anything that puts a different puzzle on the board — New game, a
 drill, an import, the tier switch — ends a round in progress.
 
-**Show it again** appears under the words from the third rung on, and after a Name it answer: it
+**Show it again** appears under the words from the squares on, and after a Name it answer: it
 plays the pattern onto the board from where to look. It is not another hint and is not counted.
 
-**The tally.** Every rung of the ladder you reveal and every move you let the coach play is
+**The tally.** Every step of a hint you open, once, and every move you let the coach play is
 counted, and every time your notes are checked. It is shown beside the coach's heading while it is non-zero, and
 read back with your mistakes when the board is solved: *3 hints, notes checked once, 1 move played by the coach, 2
 mistakes*. A mistake is a wrong digit you entered, or one that Autoclear or the coach filled in because a note had
@@ -810,7 +837,7 @@ gone, or a square that a check found without its true digit. Each is counted onc
 not for what follows from a wrong digit already on the board. It used to count only the digits you entered yourself, so
 a game with lost notes, a wrong digit filled in from them and a check that found the rest finished as *no hints, no
 mistakes*. Naming a technique
-with a chip counts as a hint however the chip was reached. It resets with the puzzle and is
+with a chip counts as a hint however the chip was reached, the first time. It resets with the puzzle and is
 saved with the position.
 
 **Check my notes** compares your candidates against the true solution and flags any square that has
@@ -1282,10 +1309,11 @@ SEED=9 PRESSES=200 node --test rules.test.js   # other presses, and more of them
 | | |
 |---|---|
 | `files.test.js` | `VERSION` went up if a kept file changed; the precache list is complete; every page has the same policy and nothing it blocks; no name used twice in a script; the colours are in both themes, and the one `scan.js` looks for is still the board's; the six generated pages, the signs and the icons match their generators |
-| `engine.test.js` | the bank, solved by the coach with every step checked; the check board's audits against what the coach finds; the lessons' boards; merging two copies; the Practise pages' figures, drawn as the page's own are and still true after the swaps |
+| `engine.test.js` | the bank, solved by the coach with every step checked; the check board's audits against what the coach finds; the lessons' boards; merging two copies; the Practise pages' figures, drawn as the page's own are and still true after the swaps; what a hint says of how a pattern lies, read back into squares |
 | `coach.test.js` | every pattern the coach names against `patterns.js`, which says what each one is a second time: right, called what it is, and none missed; and that notes left over from before a digit went in don't fool it |
 | `days.test.js` | a missed day played to the end and put in its place, what counts towards the days in a row, two calendars joined, and how far back it goes |
 | `practise.test.js` | a round of ten, the score and where it is kept, the mixed round, that a figure gives nothing away before its answer, and the page with no scripts |
+| `hint.test.js` | a hint's steps and going back over them, what is counted, your own board under the coach's drawing and back, the coach in the pads' place at eight sizes of screen, and the drawing of how each pattern lies |
 | `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on both pads, a left key at half when only some squares have it, two highlighted crossing off the rest and how far that goes, a slip put right, Check my notes, Fix the board, Autofill, Catch me up, Restart, the coach, coming back, looking back, copies, the print over the solved board, the wallpaper, and picking squares by touch |
 | `rules.test.js` | the board against a second reading of its rules, on random presses: every square after each one, the left pad's keys before it, Undo, Redo and coming back |
 | `motion.test.js` | the only one with motion on: every page and lesson turns into the next, from its own side; whatever goes on a board comes off it; what has closed is gone at once and leaves nothing behind; nothing on its way in makes a page wider; one place holds the durations; and with motion off there is none |
@@ -1608,7 +1636,7 @@ There are five things a thing can do. Each has a way back, and it takes one dura
 - **The solved board** is two effects: a square's ground comes in (`dim`) as its shape grows out of the middle
   of it (`ink`), `--i` being its turn. The digits under it stay where they are.
 - **Nothing on or above the board changes height**, for the reasons under the layout constants.
-- **A hint shows no more than the rung you asked for.** `score()` in `motion.js` puts the squares,
+- **A hint shows no more than the step you asked for.** `score()` in `motion.js` puts the squares,
   lines and struck notes in the order you would find them, for the trainer and the check board both.
 - **Reduced motion** is one block that sets every duration to nothing, and one test in `motion.js`.
   It follows the device; there is no switch.

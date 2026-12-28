@@ -56,6 +56,13 @@ only at the end, so a killed run leaves `bank.json` intact.
   lesson wouldn't give it is a fault, even when the move is right. Change what one is in the detector, `verify()`, `audit()`, the lesson and there.
 - **Which moves the coach offers**: `trusted()` in `play-coach.js`, never `allFindings()` for a board somebody is playing. On one with
   a wrong digit or a lost note it offers only what would be there without the mistake. README, *The coach never offers*.
+- **The steps of a hint**: `STEP` in `play-board.js`, which the buttons in `trainer.html` and `score()` in `motion.js` follow. No other number for one anywhere. `showStep()` in
+  `play-coach.js` is the only thing that opens one, and counts it once (`tally.opened`). `S.lit` is the digit the player lit and `S.focus` what is lit:
+  the coach borrows the light and never writes `S.lit`. `S.mine` draws the board as if there were no hint, so whatever draws one asks it first.
+- **How a pattern lies**: `assets/js/lies.js`, the Pattern step. It never says or shows where: no row, column, box or square by name, and no box edges on the
+  drawing, which would give it away. A new technique needs a sentence there and a reader for it in `engine.test.js`.
+- **Where the coach's words are**: `#hint`, one block, beside the board from 1040px and in the pads' place under that, moved by `renderCard()` in
+  `play-draw.js`. `hint.test.js` holds the board, the buttons and the words to one screen.
 - **How the check board reads the squares**: `audit()` in `techniques.js` and `master.js`, through `bestReading()` in
   `core.js`, which tries every reading and keeps the best. Where squares can be read two ways (which digit, rows or
   columns, which ends), ask `choose()` and never take the first. A *no* means every one failed.

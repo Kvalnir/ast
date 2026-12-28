@@ -8,7 +8,7 @@
         Ga = window.SudokuGame;
   const { onMaster, $, isTyping, S, NAMES, MASTER, DRILLS, padPen, padMark, pressing, press, lastSel,
         judge, snapshot, undo, redo, moveTo, deselect, mark, erase, autoclear, anyForced, autofill,
-        lookAgain, recompute, setChips, more, applyPick, checkNotes, fixBoard, flash, setInspect,
+        lookAgain, recompute, setChips, showStep, cardUp, openCard, closeCard, clearHint, drawnOn, showMine, more, applyPick, checkNotes, fixBoard, flash, setInspect,
         computeReport, clearBasics, startDrill, readDrill, drillFromLink, startQuiz, quizNext,
         stopQuiz, saveSettings, loadSettings, standing, savePosition, savedPosition, setAside,
         showShelf, takeBack, resume, load, restart, fromBank, waitingFor, stopLooking, deal, playToday,
@@ -44,7 +44,14 @@
   $('bMore').addEventListener('click', more);
   $('ladder').addEventListener('click', e => { if (e.target.closest('.again')) again(); });
   $('bApply').addEventListener('click', applyPick);
-  $('bClearHint').addEventListener('click', () => { S.pick = null; S.level = 0; flash(''); render(); });
+  $('bClearHint').addEventListener('click', clearHint);
+  /* The steps of the hint so far, to go back over. */
+  $('steps').addEventListener('click', e => { const b = e.target.closest('button'); if (b && S.pick) showStep(S.pick, +b.dataset.step); });
+  $('bCoachView').addEventListener('click', () => showMine(false));
+  $('bMyView').addEventListener('click', () => showMine(!S.mine));
+  /* What was pressed goes away, so the focus goes on to what took its place. */
+  $('bHint').addEventListener('click', () => { openCard(); $('bMore').focus({ preventScroll: true }); });
+  $('bPads').addEventListener('click', () => { closeCard(); $('bHint').focus({ preventScroll: true }); });
   $('bNew').addEventListener('click', openSheet);
   $('bAnother').addEventListener('click', () => (goneBack() ? openDays(S.puzzle.daily) : deal(S.tier)));
   $('bDays').addEventListener('click', () => openDays());
@@ -242,6 +249,7 @@
     }
     if (e.key === 't' || e.key === 'T') { S.twos = !S.twos; render(); return; }
     if (e.key === 'h' || e.key === 'H') { more(); return; }
+    if (e.key === 'c' || e.key === 'C') { if (drawnOn()) showMine(!S.mine); return; }
     /* Not over a button: Enter there presses it, and one of them is Cancel. */
     if (S.capture && e.key === 'Enter' && !(e.target.closest && e.target.closest('button, a, summary'))) {
       finishCapture(); e.preventDefault(); return; }
@@ -249,7 +257,8 @@
        the lit digit, then the reading mode. Leaving them all at once loses a
        selection you may have spent a minute assembling. */
     if (e.key === 'Escape') {
-      if (S.sel.length) deselect();
+      if (cardUp()) closeCard();
+      else if (S.sel.length) deselect();
       else if (S.focus) { S.focus = null; render(); }
       else if (S.inspect) setInspect(false);
       return;
@@ -259,6 +268,7 @@
        selected it carries on from the last square that was. */
     const to = C.step(S.sel.length ? lastSel() : S.at, e.key);
     if (to === null) return;
+    S.card = false;
     moveTo(to);
     e.preventDefault();
   });

@@ -90,7 +90,7 @@
      puzzle. By reference: they replace every one of these rather than writing
      into it. */
   const POSITION = ['puzzle', 'given', 'grid', 'sol', 'notes', 'off', 'hi', 'under', 'wrong', 'history', 'future',
-                    'solved', 'noteCheck', 'tally', 'drill', 'from', 'quiz', 'pick', 'level', 'focus',
+                    'solved', 'noteCheck', 'tally', 'drill', 'from', 'quiz', 'pick', 'level', 'mine', 'lit', 'took',
                     'ms', 'own', 'result', 'told', 'log', 'seen', 'moved', 'helped'];
 
   /* The puzzles put to one side, newest first, under a key of its own. A new
@@ -170,7 +170,7 @@
     S.notes = []; for (let i = 0; i < 81; i++) S.notes.push(g[i] || S.own ? new Set() : base[i]);
     S.off = blank(); S.hi = blank(); S.under = blank();
     S.wrong = new Array(81).fill(false);
-    S.history = []; S.future = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0;
+    S.history = []; S.future = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0; S.card = false;
     S.solved = false; S.noteCheck = null; S.mark = []; S.report = null;
     S.tally = noTally(); S.checkedAt = null;
     S.ms = 0; S.result = null; S.told = !!p.imported;

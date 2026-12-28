@@ -3,10 +3,11 @@
 (function () {
   'use strict';
   const P = window.SudokuPlay;
-  const Sg = window.SudokuSigns, C = window.SudokuCore, Mo = window.SudokuMotion, Ga = window.SudokuGame;
-  const { onMaster, $, boardEl, geoEl, S, NAMES, ADVANCED, MASTER, tierOf, plural, lessonHref, cells,
+  const Sg = window.SudokuSigns, C = window.SudokuCore, Mo = window.SudokuMotion, Ga = window.SudokuGame,
+        Li = window.SudokuLies;
+  const { onMaster, $, boardEl, geoEl, S, STEP, NAMES, ADVANCED, MASTER, tierOf, plural, EXPLAIN, lessonHref, cells,
         tintHouses, padPen, padMark, live, lastSel, missed, canFill, groups,
-        chooseDefault, article, setChips, defLine, coached, needsFix, ROUNDS, quizPool, quizAnswer,
+        chooseDefault, article, setChips, defLine, stepsOf, opened, showStep, cardFits, cardUp, openCard, drawnOn, needsFix, ROUNDS, quizPool, quizAnswer,
         savePosition, paintClock, took, renderFinish, renderPrint, renderFacts } = P.before;
 
   /* ---------------- what just changed ----------------
@@ -23,14 +24,15 @@
   let painted = null;
   const drawStill = () => { painted = null; };
   function picture() {
-    const f = S.pick, struck = new Set();
-    if (f && S.level >= 4) f.elims.forEach(e => struck.add(e.cell + ':' + e.digit));
+    const f = S.mine ? null : S.pick, struck = new Set();
+    if (f && S.level >= STEP.GOES) f.elims.forEach(e => struck.add(e.cell + ':' + e.digit));
     return {
       grid: S.grid.slice(), given: S.given.join(), solved: S.solved, miss: S.noteCheck,
       notes: S.notes.map((x, i) => new Set(S.grid[i] ? [] : x)), off: S.off.map(x => new Set(x)),
       hi: S.hi.map(x => new Set(x)), wrong: S.wrong.slice(),
       pick: f ? f.id + ':' + f.cells.join() + ':' + f.digits.join() : '', level: f ? S.level : 0, struck,
-      shown: f ? [...(S.level >= 3 ? f.cells : []), ...(S.level >= 4 ? f.elims.map(e => e.cell) : [])] : []
+      shown: f ? [...(S.level >= STEP.SQUARES ? f.cells : []), ...(S.level >= STEP.GOES ? f.elims.map(e => e.cell) : [])] : [],
+      mine: S.mine && !!S.pick
     };
   }
   /* Corner to corner, for a change with no one square it came from. */
@@ -71,11 +73,15 @@
       now.miss.forEach((i, k) => put(note(i, S.sol[i]), 'place', k * Math.min(3, 18 / now.miss.length)));
     }
 
-    /* The ladder: only the rungs climbed since the last redraw, so tapping
+    /* The ladder: only the steps taken since the last redraw, so tapping
        about on the board with a hint up does not play the hint again. */
     let beats = null;
     const from = now.pick === was.pick ? was.level : 0;
-    if (now.pick && now.level > from) {
+    if (was.mine && now.pick) {
+      /* Back from your own board: it was all there a moment ago, so it comes back as one. */
+      now.shown.forEach(c => put(cells[c].el, 'wash', 0));
+      put(geoEl, 'in', 0);
+    } else if (now.pick && now.level > from) {
       const f = S.pick;
       const sc = Mo.score({ id: f.id, cells: f.cells, lines: f.lines, units: f.units, kills: f.elims }, from, now.level);
       sc.cell.forEach((i, c) => put(cells[c].el, 'wash', i));
@@ -86,14 +92,15 @@
   }
 
   /* The hint again from the top: back to a bare board, with nothing left
-     half way, and up to the rung you were on. On a phone the board is above
+     half way, and up to the step you were on. On a phone the board is above
      the coach and may be off the screen, so it is brought back first. */
   function again() {
-    if (!S.pick || S.level < 2) return;
+    if (!S.pick || S.level < STEP.WHERE) return;
+    if (S.mine || S.took) { S.mine = S.took = false; render(); }
     const run = () => {
       const lv = S.level;
-      if (!S.pick || lv < 2) return;
-      S.level = 1; render(true);
+      if (!S.pick || lv < STEP.WHERE) return;
+      S.level = STEP.NAME; render(true);
       Mo.finish($('boardwrap'));
       S.level = lv; render(true);
     };
@@ -107,8 +114,8 @@
     /* A new move finishes the last one rather than playing over it. A tap that
        only moves the selection changes nothing, and lets it run. */
     if (change.list.length) Mo.finish($('boardwrap'), true);
-    const f = S.pick, lvl = S.level;
-    const showUnits = f && lvl >= 2, showCells = f && lvl >= 3, showElims = f && lvl >= 4;
+    const f = S.mine ? null : S.pick, lvl = S.level;
+    const showUnits = f && lvl >= STEP.WHERE, showCells = f && lvl >= STEP.SQUARES, showElims = f && lvl >= STEP.GOES;
 
     const unitSet = new Set(), patSet = new Set(), tgtSet = new Set();
     if (showUnits && f.units) f.units.forEach(u => u.forEach(i => unitSet.add(i)));
@@ -129,7 +136,7 @@
     const last = lastSel();
     const noteBad = new Set(S.noteCheck || []);
 
-    boardEl.classList.toggle('solo', !!(S.focus && f && lvl >= 3 && f.soloDigit === S.focus));
+    boardEl.classList.toggle('solo', !!(S.focus && showCells && f.soloDigit === S.focus));
     /* Seek mode, which is simply "a focus digit is set" — the coach's own solo
        above is a special case of it, not a different thing. Not `hunt`: that
        class already belongs to a text block on the patterns page, and `.hunt
@@ -204,6 +211,7 @@
     C.drawGeo(geoEl, showCells ? f.lines : null, change.beats);
     change.list.forEach(([el, fx, i]) => Mo.play(el, fx, i));
     if (boardOnly === true) return;
+    renderCard();
 
     /* The two pads say different things. The pen's is about the board: which digits are
        still to place, and how many of each. The marking one is about the selected
@@ -336,6 +344,25 @@
     paintClock();
   }
 
+  /* Where the coach's words are, and what is between the board and the pads: a way to the
+     coach on a screen that has no room for it, and with something drawn, whose board to look
+     at. One set of words in one of two places, so there is never a second to keep in step. */
+  function renderCard() {
+    const up = cardUp(), pads = $('deck').querySelector('.pads'), el = $('hint'), home = up ? pads : $('coach');
+    if (el.parentNode !== home) {
+      const held = el.contains(document.activeElement) ? document.activeElement : null;
+      home.append(el);
+      if (held) held.focus({ preventScroll: true });
+      Mo.play(up ? el : pads.querySelector('.padrow'), 'in');
+    }
+    pads.classList.toggle('coached', up);
+    $('bPads').hidden = !up;
+    $('bHint').hidden = up || S.sel.length > 0 || !cardFits();
+    $('view2').hidden = !drawnOn();
+    $('bCoachView').setAttribute('aria-pressed', !S.mine);
+    $('bMyView').setAttribute('aria-pressed', S.mine);
+  }
+
   /* The report. Everything it says comes out of SudokuTech.verify — this only
      decides the order to say it in: what you have got, what you nearly had,
      and, when neither, why nothing fits. */
@@ -430,11 +457,12 @@
     /* Nothing there to hint at, so nothing to press for one. */
     $('hintRow').hidden = S.capture || S.solved || !!(S.quiz && (S.quiz.done || !S.quiz.answered));
     /* The way on is the button in ink: more of the hint, and then the move. */
-    const last = !!f && S.level >= 4;
+    const last = !!f && S.level >= STEP.GOES;
     $('bMore').classList.toggle('go', !last);
     $('bApply').classList.toggle('go', last);
     /* `part` is what is new in it, when some of it was already there. */
     const ladder = (markup, part) => Mo.write($('ladder'), markup, part);
+    renderSteps(on ? f : null);
     if (S.capture) {
       $('cCount').textContent = S.grid.filter(v => v).length + ' of 81';
       setChips(chipsEl, []);
@@ -503,17 +531,14 @@
                Three X-Wings on the board is three different rectangles, and the
                count printed beside the name is a promise you can reach them. */
             const cur = S.pick && S.pick.id === id ? arr.indexOf(S.pick) : -1;
-            S.pick = arr[(cur + 1) % arr.length];
-            /* While inspecting, a chip draws. That hands out three rungs of the
-               ladder in one click, which is what the mode is for and exactly
-               why it is not what a chip does the rest of the time. */
-            S.level = S.inspect ? Math.max(3, S.level) : Math.max(1, S.level);
-            if (S.level >= 3 && S.pick.soloDigit) S.focus = S.pick.soloDigit;
-            /* Naming a technique is a hint, whichever way the chip was reached. */
-            if (!S.replay) S.tally.hints++;
-            coached(S.pick);
-            render();
-            savePosition();
+            const next = arr[(cur + 1) % arr.length], all = stepsOf(next);
+            openCard();
+            /* While reading the board, a chip draws. That hands out several steps of the
+               hint in one click, which is what the mode is for and exactly
+               why it is not what a chip does the rest of the time. The next one along starts
+               where the last had got to. */
+            const to = Math.max(S.inspect ? STEP.SQUARES : STEP.NAME, S.pick ? S.level : 0);
+            showStep(next, all.includes(to) ? to : STEP.NAME);
           }
       })));
 
@@ -550,10 +575,10 @@
       const harder = ADVANCED.concat(MASTER);
       const adv = [...new Set(S.findings.filter(x => harder.includes(x.id) && x.id !== hardest.id)
                                         .map(x => x.id))];
-      ladder('<span class="step">Level 0 — what exists</span>' +
+      ladder('<span class="step">Before any hint</span>' +
         (S.coach === 'off'
           ? 'Coach is off. Turn it on in Settings, or press <b>Show me more</b> for one nudge.'
-          : '<span class="sr-only">Simplest move on the board: ' + article(NAMES[hardest.id]) + '<em>' + NAMES[hardest.id] + '</em>. </span>' +
+          : (cardUp() ? '<span>' : '<span class="sr-only">') + 'Simplest move on the board: ' + article(NAMES[hardest.id]) + '<em>' + NAMES[hardest.id] + '</em>. </span>' +
             (adv.length
               ? 'Also there, if you want a harder search: <em>' + adv.map(x => NAMES[x]).join('</em>, <em>') + '</em>.'
               : '') +
@@ -569,49 +594,49 @@
     const about = new Set(f.cells.concat(...(f.units || [])));
     const stale = S.own ? undefined : [...about].flatMap(i => S.grid[i] ? [] : [...live(i)].filter(d => C.seenAt(S.grid, i, d) >= 0).map(d => [d, i]))[0];
     const old = stale ? ' Notes that a digit on the board already rules out don’t count, like the <b>' + stale[0] + '</b> in <b>' + C.cellName(stale[1]) + '</b>.' : '';
-    const steps = [
-      () => '<span class="step">Level 1 — which technique</span>There’s ' + article(NAMES[f.id]) + '<em>' + NAMES[f.id] +
+    /* The name stays at the head of every step after the first, which is the name. */
+    const head = '<span class="step">' + NAMES[f.id] + (f.digits.length === 1 && !f.placement ? ' on ' + f.digits[0] : '') + '</span>';
+    const say = {
+      [STEP.NAME]: () => 'There’s ' + article(NAMES[f.id]) + '<em>' + NAMES[f.id] +
             '</em> on the board' + (f.digits.length === 1 ? ', on the digit <b>' + f.digits[0] + '</b>' : '') +
             '. No clues about where yet.' + defLine(f.id),
-      () => '<span class="step">Level 2 — where to look</span>Look at <b>' + f.region +
+      [STEP.PATTERN]: () => '<span class="lies">' + Li.figure(f) + '<span>' + head + Li.words(f) +
+            ' <span class="aside">Where that is on the board is the next step.</span></span></span>',
+      [STEP.WHERE]: () => head + 'Look at <b>' + f.region +
             '</b>.' + (f.units && f.units.length ? ' The unit' + (f.units.length > 1 ? 's to look at are' : ' to look at is') +
             ' tinted on the board.' : ''),
-      () => '<span class="step">Level 3 — the pattern</span>' +
+      [STEP.SQUARES]: () => head +
             (f.cells.length === 1
               ? 'The square doing the work is <b>' + C.cellName(f.cells[0]) + '</b>. It’s in amber.'
               : 'The squares doing the work are <b>' + f.cells.map(C.cellName).join(', ') + '</b>' +
                 (f.pivot !== undefined ? ', hinged on <b>' + C.cellName(f.pivot) + '</b>' : '') +
                 '. They’re in amber' + (f.lines && f.lines.length ? ', with lines drawn between them' : '') + '.') + old,
-      () => '<span class="step">Level 4 — ' + (f.placement ? 'what goes in' : 'what it removes') + '</span>' +
+      [STEP.GOES]: () => head +
             (f.placement
               ? '<b>' + C.cellName(f.placement.cell) + '</b> must be <b>' + f.placement.digit + '</b>.'
               : f.elims.length + (f.elims.length === 1 ? ' candidate goes: <b>' : ' candidates go: <b>') +
                 f.elims.map(e => e.digit + ' from ' + C.cellName(e.cell)).join(', ') + '</b>.'),
-      () => '<span class="step">Level 5 — why</span>' + f.why +
+      [STEP.WHY]: () => head + f.why +
             (lessonHref(f.id) ? ' <a href="' + lessonHref(f.id) +
              '" style="color:var(--accent-text)">Read the full technique &rarr;</a>' : '')
-    ];
-    /* What each rung already told you, one line each, so the answer to level 1
-       is still on screen at level 4. The current rung keeps its full text below. */
-    const shorts = [
-      () => NAMES[f.id] + (f.digits.length === 1 ? ' on ' + f.digits[0] : ''),
-      () => f.region,
-      () => f.cells.map(C.cellName).join(' · '),
-      () => f.placement
-        ? C.cellName(f.placement.cell) + ' is ' + f.placement.digit
-        : f.elims.map(e => e.digit + ' from ' + C.cellName(e.cell)).join(', ')
-    ];
-    const lv = Math.min(S.level, 5);
-    let climbed = '';
-    if (lv > 1) {
-      climbed = '<ol class="rungs">';
-      for (let k = 1; k < lv; k++) {
-        climbed += '<li><span class="rn">' + k + '</span><span>' + shorts[k - 1]() + '</span></li>';
-      }
-      climbed += '</ol>';
-    }
-    ladder(climbed + '<div class="now">' + steps[lv - 1]() + '</div>' + held + (lv >= 3 ? AGAIN : ''),
-           '.now, .rungs li:last-child');
+    };
+    ladder('<div class="now">' + say[S.level]() + '</div>' + held + (S.level >= STEP.SQUARES ? AGAIN : ''), '.now');
+  }
+
+  /* The steps of the hint, and what the pattern is. Both are there whatever step it is on, so
+     neither is something you have to catch on the way past. The name step says what it is
+     in full, so the fold waits for the next. */
+  function renderSteps(f) {
+    const up = !!f && S.level > 0, all = up ? stepsOf(f) : [], far = up ? Math.max(opened(f), S.level) : 0;
+    Mo.show($('steps'), up);
+    if (up) [...$('steps').children].forEach(b => {
+      const n = +b.dataset.step;
+      b.hidden = !all.includes(n);
+      b.disabled = n > far && !S.replay;
+      if (n === S.level) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    });
+    Mo.show($('whatIs'), up && S.level > STEP.NAME && !!EXPLAIN[f.id]);
+    if (up && EXPLAIN[f.id]) { $('whatName').textContent = article(NAMES[f.id]) + NAMES[f.id]; $('whatSay').textContent = EXPLAIN[f.id]; }
   }
 
   P.give({ drawStill, again, render });

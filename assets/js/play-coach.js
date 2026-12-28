@@ -6,7 +6,7 @@
   const Sg = window.SudokuSigns, C = window.SudokuCore, T = window.SudokuTech, I = window.SudokuImport,
         M = window.SudokuMaster, Mo = window.SudokuMotion, Ga = window.SudokuGame,
         Re = window.SudokuReplay;
-  const { onMaster, $, S, NAMES, ADVANCED, MASTER, plural, EXPLAIN, lessonHref, pressed, liveAll,
+  const { onMaster, $, S, STEP, NAMES, ADVANCED, MASTER, plural, EXPLAIN, lessonHref, pressed, liveAll,
         reading, blank, snapshot, astray, wrongDigits, takeOut, houseOf, autoclear, clears,
         bury } = P.before;
   const { savePosition, listed, settle, pause, finish, showMove, renderRecord, render, captureRefresh } = P.later;
@@ -168,8 +168,8 @@
     return EXPLAIN[id] ? '<span class="def">' + EXPLAIN[id] + '</span>' : '';
   }
 
-  /* The coach has just named one for you. Once a puzzle, however many rungs you
-     climb, and not in Name it, which keeps its own score. */
+  /* The coach has just named one for you. Once a puzzle, however many steps you
+     take, and not in Name it, which keeps its own score. */
   function coached(f) {
     if (!f || S.quiz || S.replay || !lessonHref(f.id) || S.helped.includes(f.id)) return;
     S.helped = S.helped.concat(f.id);
@@ -177,18 +177,62 @@
     renderRecord();
   }
 
+  /* ---------------- a hint, a step at a time ----------------
+     How far each one has been opened is kept with the puzzle, by its squares and digits, so that
+     a step is counted once: going back to look again is free, and so is coming back to the hint
+     after clearing it. A move of one square lies no particular way, so it has no Pattern step. */
+  const stepsOf = f => Object.values(STEP).filter(s => s !== STEP.PATTERN || f.cells.length > 1);
+  const whose = f => f.id + ' ' + f.cells.join('.') + ' ' + f.digits.join('');
+  const opened = f => S.tally.opened[whose(f)] || 0;
+  function showStep(f, to) {
+    if (!S.replay && to > opened(f)) {
+      S.tally.opened[whose(f)] = to;
+      S.tally.hints++;
+    }
+    S.pick = f; S.level = to;
+    S.mine = S.took = false;
+    coached(f);
+    flash('');
+    render();
+    savePosition();
+  }
+
+  /* With no room beside the board the words were a long scroll below it, so you could read a
+     hint or look at it. There they come up in the pads' place, and where they would run off
+     the foot of the screen the board goes up under the bar first. The pads need a selection
+     and the coach doesn't, so it lets go of it. */
+  const wide = window.matchMedia('(min-width:1040px)');
+  wide.addEventListener('change', () => render());
+  const cardFits = () => !wide.matches && !S.capture && !S.solved && !S.replay && !S.quiz && !S.inspect;
+  const cardUp = () => S.card && !S.sel.length && cardFits();
+  function openCard() {
+    if (cardUp() || !cardFits()) return;
+    S.card = true;
+    if (S.sel.length) { S.at = S.sel[S.sel.length - 1]; S.sel = []; computeReport(); }
+    render();
+    const y = window.scrollY, bar = $('tmeta').closest('.trainer').querySelector('.sitebar').offsetHeight;
+    const top = $('boardwrap').getBoundingClientRect().top + y - bar - 6, room = window.innerHeight - $('deck').getBoundingClientRect().top;
+    if (y > top || room < 400) Mo.toTop(Math.max(0, top));
+  }
+  function closeCard() { S.card = false; render(); }
+  function clearHint() {
+    S.pick = null; S.level = 0; S.card = false;
+    flash('');
+    render();
+  }
+  /* The coach's drawing over your board, and your board without it, to go between while a hint
+     is up. There is nothing to choose before the coach has drawn something. */
+  const drawnOn = () => !!S.pick && !S.capture && !S.solved && !S.replay &&
+    (S.level >= STEP.SQUARES || (S.level === STEP.WHERE && !!S.pick.units && S.pick.units.length > 0));
+  function showMine(on) { S.mine = on; S.took = false; render(); }
+
   function more() {
     if (!S.findings.length || (S.quiz && !S.quiz.answered)) return;
     /* After round ten the board is an ordinary one again, and the coach's. */
     if (S.quiz && S.quiz.done) S.quiz = null;
-    const was = S.level;
-    if (!S.pick) { S.pick = chooseDefault(); S.level = 1; }
-    else S.level = Math.min(5, S.level + 1);
-    if (S.level !== was && !S.replay) S.tally.hints++;
-    coached(S.pick);
-    if (S.pick && S.level >= 3 && S.pick.soloDigit) S.focus = S.pick.soloDigit;
-    render();
-    savePosition();
+    const f = S.pick || chooseDefault();
+    openCard();
+    showStep(f, stepsOf(f).find(s => s > (S.pick ? S.level : 0)) || S.level);
   }
 
   function applyPick() {
@@ -215,7 +259,7 @@
     if (clears()) {
       autoclear(houseOf(f.placement ? [f.placement.cell] : f.elims.map(e => e.cell)));
     }
-    S.pick = null; S.level = 0; S.noteCheck = null;
+    S.pick = null; S.level = 0; S.noteCheck = null; S.card = false;
     S.tally.applied++;
     S.by = 1;
     recompute();
@@ -290,7 +334,7 @@
   }
 
   /* ---------------- inspect ----------------
-     The coach hands its answer down a ladder, a rung per press. This asks the
+     The coach hands its answer a step at a time, a press each. This asks the
      opposite way round: you point at squares and it says what they are —
      including a pattern that is correctly read and kills nothing, which is the
      one the coach can never mention, because there is no move in it and every
@@ -414,6 +458,6 @@
   }
 
   P.give({ allFindings, trusted, lookAgain, recompute, groups, chooseDefault, article, setChips, defLine,
-        coached, more, applyPick, checkNotes, needsFix, fixBoard, flash, setInspect, computeReport,
+        coached, stepsOf, opened, showStep, cardFits, cardUp, openCard, closeCard, clearHint, drawnOn, showMine, more, applyPick, checkNotes, needsFix, fixBoard, flash, setInspect, computeReport,
         moves, clearBasics });
 })();

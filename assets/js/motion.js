@@ -178,8 +178,8 @@
     };
     look();
   });
-  function toTop() {
-    root.scrollTo({ top: 0, behavior: how() });
+  function toTop(y) {
+    root.scrollTo({ top: y || 0, behavior: how() });
     return stopped();
   }
   /* Bring something into sight, once the fold it is in has finished opening: before
@@ -224,9 +224,10 @@
   }
 
   /* ---------------- a pattern, in the order you would read it ----------------
-     Which beat each square, line and struck note comes in on, for the rungs of
-     the ladder from `from` up to `to`: 2 is where to look, 3 the pattern, 4
-     what goes. The trainer and the check board both play from this.
+     Which beat each square, line and struck note comes in on, for the steps of
+     a hint after `from`, up to `to`: 3 is where to look, 4 its squares and 5 what
+     goes, as STEP in play-board.js has them. The trainer and the check board both
+     play from this.
 
        a fish, a skyscraper   its squares, then its pairs, then the dotted
                               lines across them: the order `lines` is already in
@@ -244,13 +245,13 @@
     const cell = new Map(), line = [], kill = new Map();
     const cells = p.cells || [], lines = p.lines || [], units = p.units || [], kills = p.kills || [];
     let t = 0;
-    if (from < 2 && to >= 2 && units.length) {
+    if (from < 3 && to >= 3 && units.length) {
       units.forEach(u => u.forEach((c, k) => {
         if (!cell.has(c) || cell.get(c) > k) cell.set(c, k);
       }));
       t = 9;
     }
-    if (from < 3 && to >= 3) {
+    if (from < 4 && to >= 4) {
       if (CHAINS.indexOf(p.id) >= 0 && lines.length) {
         const per = Math.min(6, 36 / lines.length);
         cell.set(lines[0][0], t);
@@ -277,7 +278,7 @@
         if (lines.length) t += lines.length * lper + 6;
       }
     }
-    if (from < 4 && to >= 4) {
+    if (from < 5 && to >= 5) {
       const per = Math.min(3, 18 / Math.max(1, kills.length));
       kills.forEach((e, k) => {
         kill.set(e.cell + ':' + e.digit, t + k * per);

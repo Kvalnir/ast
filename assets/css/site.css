@@ -687,10 +687,10 @@ body > div > footer p{max-width:100ch;margin:0}
 /* Where the figures come from is said once, under the first view. */
 .paged body:has(.view[data-home][hidden]) > div > footer{display:none}
 /* Links in prose, everywhere. */
-.view :is(p,li,dd,td) a:not([class]),body > div > footer a,.coach .note a,.report a,.fin a{
+.view :is(p,li,dd,td) a:not([class]),body > div > footer a,:is(.coach,.talk) .note a,.report a,.fin a{
   color:var(--accent-text);text-decoration:underline;text-decoration-color:var(--underline);text-decoration-thickness:1.5px;text-underline-offset:3px;
 }
-.view :is(p,li,dd,td) a:not([class]):hover,body > div > footer a:hover,.coach .note a:hover,.report a:hover,.fin a:hover{text-decoration-color:currentColor}
+.view :is(p,li,dd,td) a:not([class]):hover,body > div > footer a:hover,:is(.coach,.talk) .note a:hover,.report a:hover,.fin a:hover{text-decoration-color:currentColor}
 .view .onward li a{color:var(--mist);text-decoration:none}
 /* A small figure beside a paragraph or two: an aside to the nine, not a tenth. */
 .minicase{
@@ -919,7 +919,7 @@ body > div > footer p{max-width:100ch;margin:0}
    about. Raised is not enough on its own, because the line shows through the counter
    of a 6 or an 8, so each has a chip of its own square's colour: --ground. */
 .nt.lit,.nt.dead,.nt.hi,.nt.xoff,.sq.pat .nt.on{z-index:5}
-.board.solo .nt.on:not(.solo):not(.hi){opacity:.13}
+.board.solo .nt.on:not(.solo):not(.hi):not(.xoff){opacity:.13}
 /* Seeking one digit. .board.solo above is the coach's version and works on notes.
    This one is yours and works a level up, on squares: .sq.cold greys the ones the
    digit cannot go in, and what is in a grey square only steps back a little,
@@ -1284,6 +1284,30 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
 .drop[hidden]{display:none}
 .drop::after{content:"";position:absolute;inset:-9px -6px -4px}
 .drop i{width:9px;height:9px;flex:none;background:linear-gradient(currentColor,currentColor) 50%/100% 2px no-repeat,linear-gradient(currentColor,currentColor) 50%/2px 100% no-repeat;rotate:45deg}
+/* That, and the coach's end of it: the way to it, the way back, and with something drawn on
+   the board, whose board to look at. Two buttons when there is room for them, and otherwise
+   the one that isn't the usual. */
+.padmid{grid-column:2;grid-row:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px}
+.padmid .drop{flex:1 1 auto}
+:is(.ask,.view2 button){
+  flex:none;height:23px;padding:0 10px;position:relative;border:0;border-radius:8px;cursor:pointer;background:var(--glass-2);color:var(--head);
+  font-size:13px;font-weight:600;line-height:1;white-space:nowrap;
+}
+:is(.ask,.view2 button)::after{content:"";position:absolute;inset:-9px -3px -4px}
+.view2{flex:none;display:flex;border-radius:8px;background:var(--glass-2)}
+.view2 button{background:none}
+.view2 button[aria-pressed="true"]{background:var(--sel-bg);color:var(--sel-ink)}
+:is(.ask,.view2)[hidden]{display:none}
+.padmid:has(.drop:not([hidden])) #bCoachView{display:none}
+/* The coach in the pads' place. They are still there under it, so that nothing below moves. */
+.pads.coached{display:grid;grid-template-columns:minmax(0,1fr)}
+.pads.coached > :is(.padrow,.padlabel){grid-column:1;visibility:hidden}
+.pads.coached > .padrow{grid-row:2}
+.pads.coached > .padlabel{grid-row:3}
+.pads.coached > .talk{grid-area:2/1/4/2;min-width:0;padding-top:6px}
+.pads.coached .padcap{display:none}
+.pads.coached .padmid{grid-column:1/-1;justify-content:space-between}
+.pads.coached #bPads{order:-1}
 .padcap{margin:0;min-width:0;font-size:14px;font-weight:600;line-height:1;color:var(--head);display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:23px}
 .padcap > span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Multi and Two-mark ride with the pad each matters most to. A switch you set once
@@ -1404,9 +1428,17 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
   .padtop{display:flex;align-items:center;gap:8px;height:40px;padding-bottom:4px}
   .padcap{flex:1 1 0}
   .padtop > .padcap:first-child{flex-direction:row-reverse;justify-content:flex-end;gap:9px}
+  .padmid ~ .padcap{justify-content:flex-end;gap:9px}
   .padtop:has(.drop:not([hidden])) .padcap{flex:none}
   .padtop:has(.drop:not([hidden])) :is(.padcap > span,.padcap:not(:has(.minitog))){display:none}
+  .padmid{flex:none}
+  .padmid:has(:is(.drop,.view2):not([hidden])){flex:1 1 auto}
+  .padtop:has(.view2:not([hidden])) .padcap{flex:none}
+  .padtop:has(.view2:not([hidden])) :is(.padcap > span,.padcap:not(:has(.minitog))){display:none}
   .minitog{height:28px;padding:0 10px}
+  :is(.ask,.view2 button){height:36px;padding:0 12px;border-radius:12px;font-size:14.5px}
+  .view2{border-radius:12px}
+  .pads:not(.coached) #bCoachView{display:none}
   .drop{flex:1 1 0;order:0;top:1px;height:36px;border-radius:12px;font-size:14.5px}
   .drop::after{inset:-5px -4px -4px}
   .drop i{width:11px;height:11px}
@@ -1418,6 +1450,16 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
   .padlabel{line-height:16px;margin-top:5px}
 }
 @media (max-width:350px){.tools > .tbtn .ic{display:none}}
+/* The narrowest there are, upright and on its side: 280px and 300 for the row. */
+@media (max-width:350px),(max-height:480px) and (min-width:600px) and (max-width:699px){
+  .padtop:has(.padmid),.padmid{gap:5px}
+  .padmid:has(.drop:not([hidden])) .view2{display:none}
+  .padtop:has(.padmid) .minitog{padding:0 7px}
+  :is(.ask,.view2 button){padding:0 8px}
+  .padmid ~ .padcap,.padtop:has(.padmid) .padcap{gap:5px}
+  .pads .talk .coachrow{gap:6px}
+  .pads .talk .tbtn{padding:0 10px}
+}
 
 /* A button. Quiet unless it is the way forward (.go), or says it is on. */
 .tbtn{
@@ -1513,11 +1555,31 @@ details.coach > summary.coachhead:focus-visible{outline-offset:-3px;border-radiu
 :is(.ladder,.facts) .again{position:relative}
 :is(.ladder,.facts) .again::after{content:"";position:absolute;inset:-10px -6px}
 .ladder .again:hover,.facts .again:hover{text-decoration-color:currentColor}
-/* The rungs already climbed: set back, one line each, numbered as the ladder
-   numbers them, so the current rung under them is still the thing to read. */
-.rungs{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:4px}
-.rungs li{display:flex;align-items:baseline;gap:10px;font-size:14.5px;line-height:1.4;color:var(--mist)}
-.rungs .rn{flex:none;min-width:12px;font-weight:700;color:var(--head)}
+/* How far the hint has gone. What has been opened can be pressed, and what hasn't is only a
+   word: the way on is the button above. */
+.steps6{display:flex;gap:4px;margin:0 0 12px}
+.steps6 button{
+  flex:1 1 auto;min-width:0;height:30px;padding:0 3px;position:relative;border:0;border-radius:10px;cursor:pointer;
+  background:var(--panel2);color:var(--head);font-size:13.5px;font-weight:600;line-height:1;white-space:nowrap;
+}
+.steps6 button::after{content:"";position:absolute;inset:-7px -2px}
+.steps6 button:hover:where(:not(:disabled)){background:var(--line)}
+.steps6 button:disabled{background:none;color:var(--mist);font-weight:500;cursor:default}
+.steps6 button[aria-current]{background:var(--sel-bg);color:var(--sel-ink)}
+/* How it lies, beside what that is in words. Its squares are the size of the largest that
+   leave the words room: a chain can be the whole board and an X-Wing two rows of it. */
+.lies{display:flex;align-items:center;gap:14px}
+.lies > span{min-width:0;flex:1}
+.lie{
+  --sq:min(27px,calc(168px/var(--w)),calc(168px/var(--h)));
+  flex:none;width:calc(var(--sq)*var(--w));height:calc(var(--sq)*var(--h));background:var(--paper);border-radius:9px;
+}
+.lie rect{fill:none;stroke:var(--rule);stroke-width:.05}
+.lie .on{fill:var(--b-pat);stroke:none}
+.lie .hinge{stroke:var(--given);stroke-width:.1}
+.lie .frame{stroke:var(--link-0);stroke-width:.1}
+.ladder .aside{color:var(--mist)}
+.talk .because{margin:-2px 0 9px}
 .coachrow{display:flex;gap:8px;flex-wrap:wrap}
 /* The hint controls, which sit above the ladder rather than below it so that
    rewriting the paragraph cannot move them. See trainer.html. */
@@ -1528,7 +1590,7 @@ details.coach > summary.coachhead:focus-visible{outline-offset:-3px;border-radiu
    display:none: #kResult is a live region, and one that leaves the accessibility
    tree is not announced when it is filled. Panels only: the check page's flash line
    is a .note too, and it holds its space empty on purpose. */
-.coach .note:empty,.coach .chips:empty{margin:0}
+:is(.coach,.talk) .note:empty,.coach .chips:empty{margin:0}
 .note.warn{color:var(--bad)}
 .note.good{color:var(--good)}
 /* What else there is to do with this puzzle: four pictures and four words. */
@@ -1772,8 +1834,22 @@ a.game{text-decoration:none}
   .tprog-n,.tmeta .go .ic{display:none}
   .tmeta .go{margin-left:auto}
   .padtop{height:34px;padding-bottom:4px}
-  .drop{height:28px;top:0}
+  .drop,:is(.ask,.view2 button){height:28px;top:0}
   .tools{grid-auto-rows:33px}
+}
+
+/* A short phone has under three hundred pixels for the coach, whichever way up it is, so what
+   is not words gives way to them. */
+@media (max-height:480px) and (min-width:600px) and (max-width:1039px),(max-width:485px) and (max-height:740px){
+  .pads .talk{padding-top:2px}
+  .pads .talk .coachrow.lead,.pads .steps6{margin-bottom:8px}
+  .pads .talk .coachrow .tbtn{min-height:36px}
+  .pads .ladder{font-size:15px;line-height:1.4}
+  .pads .ladder .step{font-size:13.5px;margin-bottom:1px}
+  .pads .talk .because{margin-bottom:4px;font-size:13.5px;line-height:1.38}
+  .pads .talk .because p{margin-top:2px}
+  .pads .ladder .def{margin-top:7px;padding:8px 12px;font-size:13.5px;line-height:1.38}
+  .pads .lie{--sq:min(24px,calc(124px/var(--w)),calc(124px/var(--h)))}
 }
 
 /* ---- wide screens: board and coach side by side ----------------------------
@@ -2420,11 +2496,11 @@ summary::after{transition:rotate var(--t2) var(--ease),opacity var(--t2) var(--e
 
 /* Everything that can be pressed gives under the finger, a key more than the rest, and
    turns to its new colour rather than snapping to it. */
-:where(.key,.tbtn,.chip,.reveal,.minitog,.button,.drop,.quick button,.game,.rowdo,.day,.sheetx,.pwabar-x,.spotbtn,.pcard,.steps2 .step,.onward a,
+:where(.key,.tbtn,.chip,.reveal,.minitog,.button,.drop,.ask,.view2 button,.steps6 button,.quick button,.game,.rowdo,.day,.sheetx,.pwabar-x,.spotbtn,.pcard,.steps2 .step,.onward a,
   .toc a,.tabs a,.viewswitch a,.picks a,.railbtn,.railstep,.tierswitch button,.sitebar nav a,.themepick,.dsheet,.miniwrap,:is(.setrow,.sheetset) input){
   transition:scale var(--t1) var(--ease),background-color var(--t1) var(--ease),border-color var(--t1) var(--ease),color var(--t1) var(--ease),box-shadow var(--t1) var(--ease);
 }
-:where(.tbtn,.chip,.reveal,.minitog,.button,.drop,.quick button,.game,.rowdo,.day,.sheetx,.pwabar-x,.spotbtn,.pcard,.steps2 .step,.onward a,
+:where(.tbtn,.chip,.reveal,.minitog,.button,.drop,.ask,.view2 button,.steps6 button,.quick button,.game,.rowdo,.day,.sheetx,.pwabar-x,.spotbtn,.pcard,.steps2 .step,.onward a,
   .toc a,.tabs a,.viewswitch a,.picks a,.railbtn,.railstep,.tierswitch button,.sitebar nav a,.themepick,:is(.setrow,.sheetset) input):active:not(:disabled,[aria-disabled="true"]){scale:.97}
 .pad .key:active{scale:.92}
 :is(.setrow,.sheetset) input::before{scale:.4;transition:opacity var(--t1) var(--ease),scale var(--t2) var(--ease)}

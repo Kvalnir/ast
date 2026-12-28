@@ -6,7 +6,7 @@
   const C = window.SudokuCore, T = window.SudokuTech, BANK = window.SUDOKU_BANK,
         I = window.SudokuImport, M = window.SudokuMaster, TIER = window.SudokuTier,
         Mo = window.SudokuMotion, Ga = window.SudokuGame;
-  const { onMaster, S, NAMES, MASTER, DRILLS, noTally, LESSON, lessonHref, blank, bury, allFindings,
+  const { onMaster, S, STEP, NAMES, MASTER, DRILLS, noTally, LESSON, lessonHref, blank, bury, allFindings,
         recompute, article, flash } = P.before;
   const { standing, setAside, stopLooking, stopReplay, renderRecord, render, importPanel, cancelCapture } = P.later;
 
@@ -165,7 +165,7 @@
     S.notes = d.notes.map(s => new Set(s));
     S.off = blank(); S.hi = blank(); S.under = bury();
     S.wrong = new Array(81).fill(false);
-    S.history = []; S.future = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0;
+    S.history = []; S.future = []; S.sel = []; S.focus = null; S.pick = null; S.level = 0; S.card = false;
     S.solved = false; S.noteCheck = null; S.mark = []; S.report = null;
     S.tally = noTally(); S.checkedAt = null;
     S.from = { grid: d.grid.slice(), notes: d.notes.map(s => [...s]) };
@@ -256,8 +256,8 @@
     renderRecord();
     /* Draw what was there — the one you named if it was, otherwise the target. */
     S.pick = q.found.find(f => f.id === (q.ok ? id : q.target)) || null;
-    S.level = S.pick ? 3 : 0;
-    if (S.pick && S.pick.soloDigit) S.focus = S.pick.soloDigit;
+    S.level = S.pick ? STEP.SQUARES : 0;
+    S.mine = S.took = false;
     render();
   }
   function quizNext() {

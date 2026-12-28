@@ -56,13 +56,19 @@
        when you crossed it off is still marked when you put it back. `under` is
        what the digits have covered, which is what comes back if one is taken
        out: cover() in core.js. */
-    notes: [], off: [], hi: [], under: [], wrong: [], sel: [], at: null, pencil: 'off', wasPencil: 'off', multi: false, focus: null,
+    notes: [], off: [], hi: [], under: [], wrong: [], sel: [], at: null, pencil: 'off', wasPencil: 'off', multi: false,
     /* The other seek: every square down to two live notes, which is what an
        XY-Wing is made of. Not reset with the puzzle, unlike focus — you switch
        it on for a hunt, and a drill is several of those in a row. */
     twos: false,
     /* What Undo goes back to, and what Redo goes forward to again. */
     history: [], future: [], findings: [], pick: null, level: 0,
+    /* Looking at the coach: `mine` is your own board with the hint up but not drawn, `card` is the
+       coach in the pads' place, which it only takes on a screen with no room beside the board. */
+    mine: false, card: false,
+    /* The digit you have lit, and whether you have touched the light since the coach's last step.
+       What is lit on the board is S.focus, below. */
+    lit: null, took: false,
     autocheck: true, autoRemove: true, peers: true, pairs: true, coach: 'full', autoclear: true,
     tier: 'challenging',
     solved: false, noteCheck: null,
@@ -76,10 +82,11 @@
     /* inspect: the board read the other way round. `insp` is the squares you
        have pointed at, `report` is what SudokuTech.verify made of them. */
     inspect: false, insp: [], report: null,
-    /* How this puzzle has gone: rungs of the ladder revealed, moves the coach
-       played for you, and wrong digits written. Reset with the puzzle, saved
-       with the position, and read out when the board is solved. */
-    tally: { hints: 0, checks: 0, applied: 0, slips: 0, lost: [] }, checkedAt: null,
+    /* How this puzzle has gone: steps of a hint opened, moves the coach
+       played for you, and wrong digits written. `opened` is how far each hint has been, so
+       that going back over one costs nothing. Reset with the puzzle, saved with the
+       position, and read out when the board is solved. */
+    tally: { hints: 0, checks: 0, applied: 0, slips: 0, lost: [], opened: {} }, checkedAt: null,
     /* The time spent on it, and whether the clock is stopped with the board
        covered. See the clock section. */
     ms: 0, paused: false, clock: true, awake: true,
@@ -106,6 +113,14 @@
     from: null         // and where that drill started, for Restart
   };
 
+  /* What a hint gives away, a step at a time. */
+  const STEP = { NAME: 1, PATTERN: 2, WHERE: 3, SQUARES: 4, GOES: 5, WHY: 6 };
+  /* The lit digit is yours, and the coach borrows the light to show a pattern made of one digit.
+     It used to write its own over yours, and yours never came back. Whatever you light or put
+     out while a hint is up is you taking the light back, until the hint's next step. */
+  const lent = () => (S.pick && !S.mine && !S.took && S.level >= STEP.SQUARES && S.pick.soloDigit) || null;
+  Object.defineProperty(S, 'focus', { get: () => lent() || S.lit, set: d => { S.lit = d; S.took = true; } });
+
   /* The detectors' own names, so the coach cannot call a technique something
      the lesson does not. The master tier adds its thirteen below. */
   const NAMES = Object.assign({}, T.NAME);
@@ -119,7 +134,7 @@
      tier_of() in tools/bank.py. */
   const tierOf = I.tierOf;
   /* What the finish says of how it was done. `lost` is the squares counted already. */
-  const noTally = () => ({ hints: 0, checks: 0, applied: 0, slips: 0, lost: [] });
+  const noTally = () => ({ hints: 0, checks: 0, applied: 0, slips: 0, lost: [], opened: {} });
   const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
 
   /* What each technique *is*, independent of the position on the board. The
@@ -191,10 +206,11 @@
     now: () => S.sel,
     adding: () => S.multi,
     full: i => !!S.grid[i],
-    tap: select,
-    drag: (list, held) => { S.sel = list; S.focus = held.focus; computeReport(); render(); },
-    hold: () => ({ sel: S.sel.slice(), focus: S.focus }),
-    back: held => { S.sel = held.sel; S.focus = held.focus; computeReport(); render(); },
+    /* A square is no use without the pads, so choosing one brings them back. */
+    tap: (i, add) => { S.card = false; select(i, add); },
+    drag: (list, held) => { S.card = false; S.sel = list; S.lit = held.lit; S.took = held.took; computeReport(); render(); },
+    hold: () => ({ sel: S.sel.slice(), lit: S.lit, took: S.took }),
+    back: held => { S.sel = held.sel; S.lit = held.lit; S.took = held.took; computeReport(); render(); },
     /* With nothing selected, the lit digit is what is left to let go of. */
     letGo: () => {
       if (S.sel.length) deselect();
@@ -213,7 +229,7 @@
     if (S.sel.length) return S.sel.length === 1 ? S.sel[0] : -1;
     /* The coach's picture is the thing to look at while it is up, and a tint
        that follows the mouse across it would be a second one. */
-    return S.solved || (S.pick && S.level >= 2) ? -1 : over;
+    return S.solved || (S.pick && !S.mine && S.level >= STEP.WHERE) ? -1 : over;
   }
   function tintHouses() {
     const at = lookingAt(), sees = at < 0 ? null : C.PEERS[at];
@@ -337,7 +353,7 @@
   function judge() { S.wrong = S.grid.map((v, i) => isWrong(i)); }
   const blank = () => { const a = []; for (let i = 0; i < 81; i++) a.push(new Set()); return a; };
 
-  P.give({ onMaster, $, isTyping, boardEl, geoEl, S, NAMES, ADVANCED, MASTER, DRILLS, tierOf, noTally,
+  P.give({ onMaster, $, isTyping, boardEl, geoEl, S, STEP, NAMES, ADVANCED, MASTER, DRILLS, tierOf, noTally,
         plural, EXPLAIN, LESSON, lessonHref, cells, tintHouses, padPen, padMark, pressed, pressing,
         press, live, liveAll, reading, lastSel, isWrong, judge, blank });
 })();
