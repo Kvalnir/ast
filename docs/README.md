@@ -1634,8 +1634,9 @@ On a phone the site's name leaves the bar, which has no room for it and four des
 
 One system for everything that moves. What a movement looks like and how long it takes is the
 *Motion* section at the foot of `site.css`; when it happens is `assets/js/motion.js`. A new
-animation picks one of the four durations, the two distances, the one curve and the one beat rather
-than bringing its own.
+animation picks one of the four durations, the two distances, the two curves and the one beat rather
+than bringing its own. `--ease` is for what moves and `--fade` for what changes colour: on the first, a colour is three quarters
+of the way there in 50ms, which is when an iPhone showed the second frame of a digit being lit, and it looked like no fade at all.
 
 There are five things a thing can do. Each has a way back, and it takes one duration less.
 
@@ -1666,7 +1667,7 @@ There are five things a thing can do. Each has a way back, and it takes one dura
 - **An effect is an attribute.** `Mo.play(el, 'place', i)` sets `data-fx` and `--i`, the number of
   beats to wait, and clears both afterwards. Not a class, because `render()` rewrites `className` on
   every square.
-- **`.sq` only ever changes its colours and its ring.** Opacity or a transform on it would make it a
+- **`.sq` only ever changes its colour, and its tile that and its ring.** Opacity or a transform on it would make it a
   stacking context, and its notes would drop under the connector lines. Move the digit or the note.
 - **The solved board** is two effects: a square's ground comes in (`dim`) as its shape grows out of the middle
   of it (`ink`), `--i` being its turn. The digits under it stay where they are.
@@ -1679,7 +1680,9 @@ There are five things a thing can do. Each has a way back, and it takes one dura
 On a board, `changed()` in `core.js` compares the last drawing with the new one and decides what to play,
 for both boards; `changes()` beside each `render()` adds what only that board has. **Nothing changes colour at a stroke**, and
 `motion.test.js` holds it to that: with everything that is playing stopped at its start, the board has to look as it did before the press.
-What goes by less than a fifth is let off: with a digit lit the other notes go back by a tenth, at once, and nobody sees it.
+What goes by less than a fifth is let off: with a digit lit the other notes go back by a tenth, at once, and nobody sees it. The next test
+wants every colour to be under halfway two frames after the press, as a fade can be there and too quick to see. **Ink changes once, when its
+ground is halfway** (`--turn-at`): at night a lit digit goes from light on dark to dark on light, and with both fading it was gone for four frames.
 
 A board is a thousand things, so what fades was measured, on a processor slowed four times over. The longest frame of a press is
 about what it was when most of this snapped, 90 to 130ms, because of what the measuring found:
@@ -1688,7 +1691,10 @@ about what it was when most of this snapped, 90 to 130ms, because of what the me
   rule that starts from one, is worked out again for every note there is: 90ms, twice.
 - **Text put back the same is new text to a browser**, and all 81 squares were laid out again on every tap. `C.write()` and
   `C.wear()` in `core.js` touch only what is different.
-- **A note's weight changes at once.** Fading it lays its square out on every frame, and cost a third of them.
+- **A note's weight changes once**, on the way. Fading it lays its square out on every frame, and cost a third of them.
+  Changed first, it was a flicker before the fade.
+- **Every square has its tile** (`.sq::before`), in its own colour, and only that fades. One coming out of nothing over a square that is
+  changing too gets there in half the time, and both fading is twice the work.
 - **Hatching is a layer over the tile** (`.notes::before`), as a picture can't be faded into a colour, and a digit has a ground of its
   own only where there are lines or hatching for it to stand clear of (`.lined`).
 

@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v124';  // v124: crossings off, highlights, a lit digit, both pads and every step of a hint fade, coming and going
+const VERSION = 'v125';  // v125: the fades are slow enough to see, a lit digit most of all
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

@@ -149,17 +149,17 @@ const watch = () => {
     if (!known.has(c)) { g.clearRect(0, 0, 1, 1); g.fillStyle = c; g.fillRect(0, 0, 1, 1); known.set(c, [...g.getImageData(0, 0, 1, 1).data]); }
     return known.get(c);
   };
-  /* How it looks: nothing at all, or its colours as they are painted. A shadow is its colour. */
+  /* How it looks: nothing at all, or its colours as they are painted and how heavy it is. A shadow is its colour. */
   const look = (el, part) => {
     const s = getComputedStyle(el, part), has = !part || s.content !== 'none', seen = has && s.display !== 'none' && s.visibility !== 'hidden' ? +s.opacity : 0;
     const shade = s.boxShadow === 'none' ? 'transparent' : s.boxShadow.match(/^(?:rgba?|color)\([^)]*\)/)[0];
     const line = s.outlineStyle === 'none' ? 'transparent' : s.outlineColor;
     /* A digit taken back is drawn from data-was, as the square has none any more. */
     const text = part || el.firstElementChild || !(el.textContent || el.matches('[data-fx="lift"]')) ? 'transparent' : s.color;
-    return [text, s.backgroundColor, shade, line].flatMap(c => { const [r, gr, b, a] = ink(c), k = a / 255 * seen; return [r * k, gr * k, b * k, 255 * k]; }).concat(s.backgroundImage === 'none' ? 0 : 255 * seen);
+    return [text, s.backgroundColor, shade, line].flatMap(c => { const [r, gr, b, a] = ink(c), k = a / 255 * seen; return [r * k, gr * k, b * k, 255 * k]; }).concat(s.backgroundImage === 'none' ? 0 : 255 * seen, text === 'transparent' ? 0 : s.fontWeight / 3 * seen);
   };
   const all = () => [...document.querySelectorAll('.board .sq')].flatMap((sq, i) =>
-    [[sq, null, ''], [sq, '::before', ' tile'], [sq.querySelector('.val'), null, ' digit'], [sq.querySelector('.notes'), '::before', ' hatching'],
+    [[sq, '::before', ' tile'], [sq.querySelector('.val'), null, ' digit'], [sq.querySelector('.notes'), '::before', ' hatching'],
       ...[...sq.querySelectorAll('.nt')].map((n, k) => [n, null, ' note ' + (k + 1)])].map(([el, part, n]) => [i + n, look(el, part)]));
   /* What jumped, by more than a fifth: how far a digit goes back when another is lit, and a note goes
      by less, or at night comes forward. Those do it at once, and nobody sees them. */
@@ -194,6 +194,72 @@ test('nothing on a board changes colour at a stroke', async t => {
     ]) {
       await settle(page);
       assert.deepEqual(await page.evaluate('window.jumped(() => { ' + js + ' })'), [], what + ', ' + theme);
+    }
+  }
+});
+
+/* And is seen to: two frames after a press no colour is halfway, and what lights the whole board is still at it
+   after a tenth of a second. On the curve for things that move they all fade and it looks as if none does. */
+test('a colour is seen on its way', async t => {
+  for (const [where, all] of [['trainer.html#p=' + PUZZLE, true], ['check.html', false]]) {
+    const page = await moving(t, where);
+    const far = async (press, at) => {
+      await settle(page);
+      return page.evaluate(([js, at]) => new Promise(done => {
+        document.querySelector(js).click();
+        requestAnimationFrame(() => {
+          const on = document.getAnimations().filter(a => a.transitionProperty && /color|shadow|opacity/.test(a.transitionProperty) && a.effect.target.closest('.board, .pads'));
+          on.forEach(a => { a.pause(); a.currentTime = at; });
+          const got = on.map(a => a.effect.getComputedTiming().progress || 0);
+          on.forEach(a => a.finish());
+          done({ n: got.length, most: Math.max(...got), least: Math.min(...got) });
+        });
+      }), [press, at]);
+    };
+    const lit = '#padPen .key:nth-child(8)', seen = (r, what) => { assert.ok(r.n, what); assert.ok(r.most < .45, what + ' is ' + r.most + ' of the way there in two frames'); };
+    seen(await far(lit, 33), 'a digit lit');
+    seen(await far(lit, 33), 'put out');
+    if (!all) continue;
+    assert.ok((await far(lit, 100)).least < .6);
+    seen(await far(lit, 33), 'put out again');
+    await page.click('#sq2');
+    for (const [press, what] of [['#padMark .key', 'crossed off'], ['#padMark .key', 'put back'], ['#bHi', 'the other pencil'], ['#padMark .key', 'highlighted'], ['#padMark .key', 'and not']]) seen(await far(press, 33), what);
+  }
+});
+
+/* At night a digit lit goes from light on dark to dark on light. With its ink and its square both fading they
+   passed each other on the way, and for a moment there was no digit. */
+test('a digit can be read all the way to being lit, and back', async t => {
+  for (const theme of ['light', 'dark']) {
+    const page = await moving(t, 'trainer.html#p=' + PUZZLE, { theme });
+    for (const what of ['lit', 'another', 'and out']) {
+      await settle(page);
+      const worst = await page.evaluate(what => {
+        const g = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+        const over = (...all) => { all.forEach(c => { g.fillStyle = c; g.fillRect(0, 0, 1, 1); }); return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+        const light = c => c.map(v => v / 255).map(v => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)).reduce((n, v, i) => n + v * [.2126, .7152, .0722][i], 0);
+        const css = (el, part) => getComputedStyle(el, part), key = d => document.querySelector('#padPen .key:nth-child(' + d + ')');
+        const digits = [...document.querySelectorAll('.sq')].filter(q => /[58]/.test(q.querySelector('.val').textContent));
+        const notes = [...document.querySelectorAll('.nt.on')].filter(n => /[58]/.test(n.textContent));
+        key(what === 'lit' ? 8 : 5).click();
+        return Promise.resolve().then(() => {}).then(() => {
+          const all = document.getAnimations(), out = [];
+          all.forEach(a => a.pause());
+          for (let at = 0; at <= 300; at += 15) {
+            all.forEach(a => { a.currentTime = at; });
+            const read = (name, ink, ...ground) => {
+              const u = over(...ground), i = light(over(...ground, ink)), b = light(u);
+              out.push([(Math.max(i, b) + .05) / (Math.min(i, b) + .05), name + ' at ' + at]);
+            };
+            digits.forEach(q => read('digit', css(q.querySelector('.val')).color, css(q, '::before').backgroundColor));
+            notes.forEach(n => read('note', css(n).color, css(n.closest('.sq'), '::before').backgroundColor, css(n).backgroundColor));
+            [5, 8].forEach(d => read('key', css(key(d)).color, css(document.querySelector('.mat')).backgroundColor, css(key(d)).backgroundColor));
+          }
+          all.forEach(a => a.finish());
+          return out.sort((a, b) => a[0] - b[0])[0];
+        });
+      }, what);
+      assert.ok(worst[0] > 2, theme + ', ' + what + ': the ' + worst[1] + 'ms stands out by only ' + worst[0].toFixed(2));
     }
   }
 });

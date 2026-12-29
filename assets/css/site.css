@@ -818,8 +818,10 @@ body > div > footer p{max-width:100ch;margin:0}
 .sq.sel.last.hit{--ground:var(--b-hit)}
 .sq.pat{--ground:var(--b-pat)}
 .sq.pat,.fig .cell:is(.base,.ring),.mini i:is(.b,.r),.fullboard .cell:is(.hinge,.wingtip,.trio){--b-go:var(--b-go-2);--b-go-ink:var(--b-go-2-ink)}
-/* Under the tile as well, or a hairline of paper shows between it and the gap. */
-:is(.sq.hit,.sq.bad,.sq.tgt,.sq.pat,.sq.sel.last),:is(.sq.hit,.sq.bad,.sq.tgt,.sq.pat,.sq.sel.last)::before{background:var(--ground)}
+/* Under the tile as well, or a hairline of paper shows between it and the gap. And every square
+   has its tile, in the square's own colour, and it is the tile that fades: with one coming out of
+   nothing over a square that was changing too, it was there in half the time. */
+:is(.sq.hit,.sq.bad,.sq.tgt,.sq.pat,.sq.sel.last),.sq::before{background:var(--ground)}
 /* The hatching is laid over the tile, and not painted in it, because a picture can't be faded into a colour. */
 .sq .notes::before{
   content:"";position:absolute;inset:calc(var(--t)*.88) calc(var(--r)*.88) calc(var(--b)*.88) calc(var(--l)*.88);
@@ -2336,8 +2338,8 @@ a.game{text-decoration:none}
    Motion
 
    Everything on the site that moves gets its look and its timing here, and
-   assets/js/motion.js decides when. Four durations, two distances, one curve and one
-   beat; a new animation picks from them rather than bringing its own, which is what
+   assets/js/motion.js decides when. Four durations, two distances, one beat and two
+   curves, for what moves and for what changes colour; a new animation picks from them rather than bringing its own, which is what
    makes a digit landing, a line being drawn and a page changing feel like one thing.
 
    There are five things a thing can do, and each has its way back:
@@ -2358,19 +2360,26 @@ a.game{text-decoration:none}
    put the figure off.
 
    Two rules. Nothing here changes a height but a fold, and there are none above a
-   board, whose size is a measured constant, like the sticky bars'. And .sq and its tile
-   take a background colour and nothing else: opacity or a transform on the square would
+   board, whose size is a measured constant, like the sticky bars'. And .sq's tile
+   takes a background colour and a ring and nothing else: opacity or a transform on the square would
    trap its notes under the connector lines (see .geo2).
    ============================================================ */
 :root{
-  --t1:90ms;    /* a press, a colour: too quick to notice, slow enough not to snap */
-  --t2:170ms;   /* a small thing changing: a note, a slash, a line of text */
-  --t3:300ms;   /* a thing arriving: a digit, a connector, a panel, a page */
+  --t1:90ms;    /* a press: too quick to notice, slow enough not to snap */
+  --t2:170ms;   /* a small thing changing: a note, a slash, a key's colour, a line of text */
+  --t3:300ms;   /* a thing arriving: a digit, a connector, a panel, a page, a digit lit */
   --t4:520ms;   /* one pass over something large */
   --step:28ms;  /* one beat */
   --near:5px;   /* how far a small thing travels */
   --far:26px;   /* and a page, a panel, or anything that comes from an edge */
   --ease:cubic-bezier(.2,.7,.3,1);
+  /* A colour gets there evenly. On the other curve most of the way is in the first frame or
+     two, which is right for a thing coming to rest and on a colour looks like no fade at all. */
+  --fade:cubic-bezier(.3,.3,.5,1);
+  /* Except ink, which changes once, when its ground is halfway: this much of the time. At night
+     a digit lit goes from light on dark to dark on light, and with both of them fading they meet,
+     and for four frames there is no digit. */
+  --turn-at:.35;
 }
 /* The one reduced-motion rule. Every duration above is a token, so this is all
    of it; motion.js asks the same question before it marks anything, and before it asks
@@ -2455,20 +2464,34 @@ line.cross[data-fx="draw"],[data-fx="draw"] line.cross,
    A note does so only when it is marked, and `changed()` in core.js marks the ones that will
    look different. There can be a couple of hundred on a board, and each that fades is a layer
    of its own. With a digit lit the others go back by a tenth, which nobody sees happen, so
-   those aren't. Nor does a note's weight, which has the whole square laid out again on every
-   frame and cost a third of them. A digit just written arrives in its own ink, and one that is lit turns to it. */
-.sq,.sq::before{transition:var(--t1) var(--ease) calc(var(--i,0)*var(--step));transition-property:background-color,box-shadow}
-.sq .notes::before{transition:opacity var(--t2) var(--ease) calc(var(--i,0)*var(--step))}
-/* Its ink is in the list with no time to do it in. Taken off the list, as it would be when the
-   mark goes, it would stop halfway. */
-.sq > .val{transition:opacity var(--t1) var(--ease),background-color var(--t1) var(--ease) calc(var(--i,0)*var(--step)),color 0s}
-.sq > .val[data-fx="wash"]{transition:var(--t2) var(--ease);transition-property:opacity,background-color,color}
-:where(.board.seek) .sq,:where(.board.seek) .sq::before,.sq[data-fx="wash"],.sq[data-fx="wash"]::before{transition-duration:var(--t2)}
+   those aren't, and at night the ones in a square it can go in come forward by not much more.
+   A note's weight can't, as the whole square is laid out again on every frame and it cost a
+   third of them: it changes with the ink. Done first, it was a flicker before the fade. A digit
+   just written arrives in its own ink, and one that is lit turns to it. */
+/* The tile, which is all of a square that is seen. What is under it changes at once. */
+.sq::before{transition:var(--t2) var(--fade) calc(var(--i,0)*var(--step));transition-property:background-color,box-shadow}
+.sq .notes::before{transition:opacity var(--t2) var(--fade) calc(var(--i,0)*var(--step))}
+/* Its ink is in the list with nothing to wait for. Taken off the list, as it would be when the
+   mark goes, it would stop where it was. */
+.sq > .val{transition:opacity var(--t2) var(--fade),background-color var(--t2) var(--fade) calc(var(--i,0)*var(--step)),color 0s}
+.sq > .val[data-fx="wash"]{--d:var(--t2);transition-duration:var(--d),var(--d),0s;transition-delay:0s,0s,calc(var(--d)*var(--turn-at))}
 .nt[data-fx],.sq[data-fx="wash"] .nt,.notes[data-fx="wash"] .nt{
-  transition:var(--t2) var(--ease) calc(var(--i,0)*var(--step));transition-property:opacity,color,background-color,box-shadow,outline-color;
+  --d:var(--t2);--w:calc(var(--i,0)*var(--step));
+  transition:var(--d) var(--fade) var(--w);transition-property:opacity,color,background-color,box-shadow,outline-color,font-weight;
+  transition-duration:var(--d),0s,var(--d),var(--d),var(--d),0s;
+  --at-ink:calc(var(--w) + var(--d)*var(--turn-at));transition-delay:var(--w),var(--at-ink),var(--w),var(--w),var(--w),var(--at-ink);
 }
+/* One being struck has no ground to turn against, and goes pale as the slash is drawn. */
+.nt:is([data-fx="strike"]:not(.dead),[data-fx="unstrike"]){transition-duration:var(--d);transition-delay:var(--w)}
+/* A digit lit, and a step of a hint, are the whole board changing: longer, and all of a square
+   together. The ring round one you select is no slower for it. */
+:where(.board.seek) .sq::before,.sq[data-fx="wash"]::before{transition-duration:var(--t3),var(--t2)}
+:where(.board.seek) .sq > .val,.sq[data-fx="wash"] > .val{transition-duration:var(--t3),var(--t3),0s}
+:where(.board.seek) .sq > .val[data-fx="wash"]{--d:var(--t3)}
+:where(.board.seek) .sq .notes::before,.sq[data-fx="wash"] .notes::before{transition-duration:var(--t3)}
+:where(.board.seek) .nt[data-fx],:where(.board.seek) .notes[data-fx="wash"] .nt,.sq[data-fx="wash"] .nt{--d:var(--t3)}
 /* What was drawn over the board goes as gradually as the board comes back. */
-.geo2[data-fx="out"]{animation-duration:var(--t2)}
+.geo2[data-fx="out"]{animation-duration:var(--t2);animation-timing-function:var(--fade)}
 
 /* An answer that is already on the page, brought out by a press: the gallery's
    figures and full boards, and the lesson's eliminations. The same order as a
@@ -2476,7 +2499,7 @@ line.cross[data-fx="draw"],[data-fx="draw"] line.cross,
    beats of what is struck come from the generators. Put away, it all goes together. */
 .spot .mini :is(.tint,.b,.r,.a,.f,.x,.xk,s,.lab),.spot .mini i::before,
 .fig :is(.cell,.m),.fig .cell::before,.fig .cell.target::after{
-  transition:var(--t1) var(--ease);
+  transition:var(--t1) var(--fade);
   transition-property:background-color,color,box-shadow,opacity;
 }
 .spot[data-state="shown"] .mini :is(.tint,.b,.r,.a,.f,.x,.xk,s,.lab),.spot[data-state="shown"] .mini i::before{
@@ -2493,12 +2516,12 @@ line.cross[data-fx="draw"],[data-fx="draw"] line.cross,
 .fig .geo,.paged .spot .geo3{transition:opacity var(--t1) var(--ease),visibility var(--t1) var(--ease)}
 
 .fullboard :is(.cell,.cell > *,.unit .marks > *,.kill),.fullboard .cell::before{
-  transition:var(--t2) var(--ease) calc(var(--i,0)*var(--step));
+  transition:var(--t2) var(--fade) calc(var(--i,0)*var(--step));
   transition-property:background-color,box-shadow,opacity,color;
 }
 .wing[data-step="3"] .tgt{--i:14}
 .trip[data-step="3"] .kill{--i:6}
-.boardcap [data-s]{animation:fx-fade var(--t2) var(--ease)}
+.boardcap [data-s]{animation:fx-fade var(--t2) var(--fade)}
 
 /* The whole page is changing at once (see `view` in motion.js). */
 :root[data-still],:root[data-still] *,:root[data-still] *::before,:root[data-still] *::after{transition:none!important}
@@ -2538,14 +2561,20 @@ summary::after{transition:rotate var(--t2) var(--ease),opacity var(--t2) var(--e
    turns to its new colour, or goes back when there is nothing for it to do, rather than snapping. */
 :where(.key,.tbtn,.chip,.reveal,.minitog,.button,.drop,.ask,.view2 button,.steps6 button,.quick button,.game,.rowdo,.day,.sheetx,.pwabar-x,.spotbtn,.pcard,.steps2 .step,.onward a,
   .toc a,.tabs a,.viewswitch a,.picks a,.railbtn,.railstep,.tierswitch button,.sitebar nav a,.themepick,.dsheet,.miniwrap,:is(.setrow,.sheetset) input){
-  transition:var(--t2) var(--ease);transition-property:scale,background-color,border-color,color,box-shadow,opacity;
+  transition:var(--t2) var(--fade);transition-property:scale,background-color,border-color,color,box-shadow,opacity;
+  transition-timing-function:var(--ease),var(--fade),var(--fade),var(--fade),var(--fade),var(--fade);
   transition-duration:var(--t1),var(--t2),var(--t2),var(--t2),var(--t2),var(--t2);
+}
+/* The ones that go from dark to light, or back. On the left pad that is only a highlight. */
+:where(.tbtn,.minitog,.chip,.view2 button,.steps6 button,.tierswitch button,.pad:not(.padmark) .key,.padmark .key.hi){
+  transition-duration:var(--t1),var(--t2),var(--t2),0s,var(--t2),var(--t2);
+  transition-delay:0s,0s,0s,calc(var(--t2)*var(--turn-at)),0s,0s;
 }
 /* What a key wears: the stroke through a digit crossed off, and the pen's dots, one fewer. */
 .padmark .slot::after{transition:scale var(--t2) var(--ease)}
 .pad .key .left{transition:width var(--t2) var(--ease)}
 /* The captions give way to what is between them, and come back. */
-.padcap > span{animation:fx-fade var(--t2) var(--ease)}
+.padcap > span{animation:fx-fade var(--t2) var(--fade)}
 .padlabel{--dy:0px}
 :where(.tbtn,.chip,.reveal,.minitog,.button,.drop,.ask,.view2 button,.steps6 button,.quick button,.game,.rowdo,.day,.sheetx,.pwabar-x,.spotbtn,.pcard,.steps2 .step,.onward a,
   .toc a,.tabs a,.viewswitch a,.picks a,.railbtn,.railstep,.tierswitch button,.sitebar nav a,.themepick,:is(.setrow,.sheetset) input):active:not(:disabled,[aria-disabled="true"]){scale:.97}

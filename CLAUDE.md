@@ -164,7 +164,8 @@ only at the end, so a killed run leaves `bank.json` intact.
   the stylesheet it comes too late to count. A new control goes in the one list of what gives when pressed. Never put
   opacity or a transform on `.sq` (its notes drop under the connector lines). `tier.js` loads right
   after the bar on every page, not at the foot. Nothing on a board changes colour at a stroke: a new thing drawn there is marked in `changed()`
-  so that it fades, each note by itself and never the whole board, which costs a phone the frames. README, *Motion*.
+  so that it fades, each note by itself and never the whole board, which costs a phone the frames. What moves is on `--ease` and what changes colour
+  on `--fade`, or it is over before it is seen; ink changes once, at `--turn-at`, or at night it meets its ground halfway. README, *Motion*.
 - **How large a small figure's marks are**: `mini()` in `tools/mini.py` counts them (`--n` across, `--l` lines) and `.mini i`
   in `site.css` sizes the type. Four or more go over two lines; `layout.test.js` holds the smallest there may be.
 - **The app's icon**: `MARK` in `tools/icons.py`, which writes every size of it and `icon.svg`. It is a box of a real print
