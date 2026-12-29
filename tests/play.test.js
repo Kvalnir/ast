@@ -82,6 +82,49 @@ test('with several squares selected a number on the pen lets go of them and ligh
   }
 });
 
+/* Looking for 7s, you see a 6 on the way and write it. You haven't finished with the 7s. Until v126 the 6s lit up. */
+test('the number you lit stays lit while you write others, and is let go of when it is done with', async t => {
+  const page = await visit(t, GAME, PHONE), cdp = await page.context().newCDPSession(page);
+  const touch = async q => {
+    const b = await page.locator(q).boundingBox();
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(60);
+  };
+  const key = d => touch(`#padPen .key:nth-child(${d})`), put = async (i, d) => { await touch('#sq' + i); await key(d); };
+  const is = async (d, what) => assert.equal(await page.$$eval('.sq.hit .val', all => [...new Set(all.map(v => v.textContent))].join()), d, what);
+  const next = async d => { const now = await digits(page); return [...ANSWER].findIndex((v, i) => +v === d && now[i] === '0'); };
+  const fill = async d => { const i = await next(d); await put(i, d); return i; };
+  /* So that only what is written here is written. */
+  if (await page.getAttribute('#bAutoclear', 'aria-pressed') === 'true') await page.tap('#bAutoclear');
+
+  await key(7); await is('7', 'asked for');
+  await fill(6); await is('7', 'a 6 written while the 7s are lit');
+  assert.equal(await page.textContent('#padPen .focused'), '7', 'and the key says so');
+  await fill(7); await is('7', 'and a 7');
+  await page.tap('#bUndo'); await is('7', 'and Undo');
+  const wrong = await next(4);
+  await put(wrong, 7); await is('7', 'and a 7 in the wrong place');
+  await put(wrong, 7); await is('7', 'and that one taken out again');
+  assert.equal((await digits(page))[wrong], '0');
+
+  /* A digit on the board lights its own, and that is asking for it too. */
+  await touch('#sq' + PUZZLE.indexOf('8')); await is('8', 'a tap on an 8 lights the 8s');
+  await fill(6); await is('8', 'and they stay lit too');
+  await key(8); await is('', 'until they are put out');
+
+  /* With nothing lit it goes along with what you write, as it always did. */
+  await fill(6); await is('6', 'nothing was lit');
+  const two = await fill(2); await is('2', 'nobody asked for the 6s');
+  /* A slip put right: the light came from that square, and goes with what is in it. */
+  await put(two, 3); await is('3', 'written over');
+
+  /* And when all nine are in there is nothing left to look for. */
+  await key(3); await key(7); await is('7', 'asked for again');
+  while (await next(7) >= 0) { await fill(7); await is('7', 'still at it'); }
+  await fill(5); await is('5', 'all nine 7s are in');
+});
+
 test('in Erase the pen takes the digits back from every square selected', async t => {
   const page = await visit(t, GAME);
   await write(page, 2, 4);

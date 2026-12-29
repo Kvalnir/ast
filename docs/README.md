@@ -514,6 +514,13 @@ undo. It used to refuse, with a message, and left you to clear the squares yours
 boards: there the right pad takes back the digits you wrote in all of them. The left pad is the one that marks several
 at once.
 
+**A number you lit stays lit while you write others.** You are looking for 7s, see a square that can only be a 6, and
+write it: you haven't finished with the 7s. Until v126 the light went to whatever was written last. Tapping a digit on
+the board is asking for its number just as the pen is. The light still goes along with what you write when nobody asked for
+it: nothing was lit, or what was had come along the same way or with an arrow key, or you tapped a digit and wrote over it,
+or all nine are in and there is nothing left to look for. That is `light()` in `play-board.js`, with `S.litBy` for
+who lit it, and `enter()` in `play-moves.js`. On the check board writing has never touched the light.
+
 **On the left pad a tap crosses off and a hold highlights**, and the same again takes it back. On the pen a tap
 writes and a hold highlights, just as on the left: the number is amber in every square selected, they stay
 selected, and nothing is written. It is a shortcut, and nothing on the page mentions it: the left pad is the one for

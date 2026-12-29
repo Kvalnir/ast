@@ -70,8 +70,10 @@
        off or wrote, for telling whether it was that: follow.js. */
     hint: null, did: null,
     /* The digit you have lit, and whether you have touched the light since the coach's last step.
-       What is lit on the board is S.focus, below. */
-    lit: null, took: false,
+       What is lit on the board is S.focus, below. `litBy` is how it came to be: 'you' asked for the
+       number, or it came 'along' with a digit written or an arrow passing one, or it is the square
+       you tapped. See light(). */
+    lit: null, litBy: 'you', took: false,
     autocheck: true, autoRemove: true, peers: true, pairs: true, coach: 'full', autoclear: true,
     tier: 'challenging',
     solved: false, noteCheck: null,
@@ -123,6 +125,12 @@
      out while a hint is up is you taking the light back, until the hint's next step. */
   const lent = () => (S.pick && !S.mine && !S.took && S.level >= STEP.SQUARES && S.pick.soloDigit) || null;
   Object.defineProperty(S, 'focus', { get: () => lent() || S.lit, set: d => { S.lit = d; S.took = true; } });
+  /* A number you asked for stays lit while you write others, as you haven't finished with it: see
+     enter(). One lit already keeps the better claim, so a tap on a 7 doesn't loosen your 7s. */
+  function light(d, by) {
+    if (S.lit !== d || by === 'you' || S.litBy === 'along') S.litBy = by;
+    S.focus = d;
+  }
 
   /* The detectors' own names, so the coach cannot call a technique something
      the lesson does not. The master tier adds its thirteen below. */
@@ -201,6 +209,7 @@
     rowEls[C.rowOf(i)].appendChild(d);
     cells.push({ el: d, val, pencil: nts, notes: [...nts.children] });
   }
+  const relight = held => { S.lit = held.lit; S.litBy = held.litBy; S.took = held.took; };
   /* How a press becomes a selection is core.js, for both boards. What is said
      here is what a selection does to the lit digit: pressing a filled square
      lights its digit, and dragging over a row of them does not light each one
@@ -211,9 +220,9 @@
     full: i => !!S.grid[i],
     /* A square is no use without the pads, so choosing one brings them back. */
     tap: (i, add) => { S.card = false; select(i, add); },
-    drag: (list, held) => { S.card = false; S.sel = list; S.lit = held.lit; S.took = held.took; computeReport(); render(); },
-    hold: () => ({ sel: S.sel.slice(), lit: S.lit, took: S.took }),
-    back: held => { S.sel = held.sel; S.lit = held.lit; S.took = held.took; computeReport(); render(); },
+    drag: (list, held) => { S.card = false; S.sel = list; relight(held); computeReport(); render(); },
+    hold: () => ({ sel: S.sel.slice(), lit: S.lit, litBy: S.litBy, took: S.took }),
+    back: held => { S.sel = held.sel; relight(held); computeReport(); render(); },
     /* With nothing selected, the lit digit is what is left to let go of. */
     letGo: () => {
       if (S.sel.length) deselect();
@@ -319,12 +328,12 @@
      tap to save: the square it wrote in stays selected, and a slip can be typed
      over. */
   function press(d, keep) {
-    if (!S.sel.length) { S.focus = S.focus === d ? null : d; render(); return; }
+    if (!S.sel.length) { light(S.focus === d ? null : d, 'you'); render(); return; }
     if (!S.capture && S.pencil === 'erase') { erase(); return; }
     if (S.sel.length > 1) {
       S.at = lastSel();
       S.sel = [];
-      S.focus = d;
+      light(d, 'you');
       computeReport();
       render();
       return;
@@ -358,5 +367,5 @@
 
   P.give({ onMaster, $, isTyping, boardEl, geoEl, S, STEP, NAMES, ADVANCED, MASTER, DRILLS, tierOf, noTally,
         plural, EXPLAIN, LESSON, lessonHref, cells, tintHouses, padPen, padMark, pressed, pressing,
-        press, live, liveAll, reading, lastSel, isWrong, judge, blank });
+        press, light, live, liveAll, reading, lastSel, isWrong, judge, blank });
 })();

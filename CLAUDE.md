@@ -97,6 +97,8 @@ only at the end, so a killed run leaves `bank.json` intact.
   tap takes any; with several selected a number on the pen lets go of them and lights up (`press()`, `pen()`). Test a change to it with
   real touch input (CDP `Input.dispatchTouchEvent`), not a mouse or made-up events: the browser's own
   scrolling is what breaks it, and neither of those has any.
+- **What is lit once a digit is written**: the number you asked for stays, and the light goes along only when nobody asked. `S.litBy`
+  says who did, and `light()` in `play-board.js` is what lights a digit, never `S.focus = d` by hand; `S.focus = null` puts it out.
 - **A tap and a hold on the pads**: `tapOrHold()` in `assets/js/play-board.js`. The same goes for testing it. A hold
   always highlights, on either pad, and the buttons choose what a tap on the left one does. The pen's is a shortcut and
   nothing on the page mentions it. A left key is at full strength when what it wears is so in every selected square, half (`.some`) when in only some.

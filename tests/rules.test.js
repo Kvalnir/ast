@@ -54,6 +54,13 @@ function autoclear(b, squares) {
     }
   }
 }
+/* Which number is lit once one has been written or taken out in a square. One you asked for stays, until all nine
+   are in. The light goes along with the square only when nobody asked: nothing was lit, or pressing this very square
+   is what lit it. */
+const stays = (was, now, i, asked) => {
+  const nine = b => b.grid.filter(v => v === asked).length === 9, own = was.grid[i] && was.grid[i] !== asked;
+  return !asked || own || (nine(was) && nine(now)) ? now.grid[i] : asked;
+};
 const RULES = {
   /* A digit in one square. The same one again takes it out. With several selected
      nothing is written: they are let go of and the digit is lit. */
@@ -160,6 +167,8 @@ async function play(t, set, seed) {
       for (; MODES[mode] !== what; mode = (mode + 1) % 3) await page.keyboard.press('n');
     }
     await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+    const asked = random(3) ? 1 + random(9) : 0;
+    if (asked) await page.keyboard.press(String(asked));
     for (const i of squares) await page.click('#sq' + i, { modifiers: ['Shift'] });
     const press = what + ' ' + digit + ' at ' + squares.map(name).join(', ') + ', after ' + (done.slice(-3).join(', then ') || 'nothing');
 
@@ -187,6 +196,9 @@ async function play(t, set, seed) {
     if (what === 'write' && MODES[mode] !== 'erase' && squares.length > 1) {
       const now = await page.evaluate(() => [document.querySelectorAll('.sq.sel').length, ...[...document.querySelectorAll('#padPen .focused')].map(k => k.firstChild.data)].join());
       assert.equal(now, '0,' + digit, 'squares selected and the number lit, after ' + press);
+    } else if (what === 'write' && MODES[mode] !== 'erase') {
+      const now = await page.$$eval('.sq.hit .val', all => [...new Set(all.map(v => v.textContent))].join()), d = stays(was, b, squares[0], asked);
+      assert.equal(now, d && b.grid.includes(d) ? String(d) : '', 'the number lit, ' + (asked || 'none') + ' asked for, after ' + press);
     }
     if (said(b) !== said(was)) { past.push(was); changed++; }
     done.push(what + ' ' + digit + ' at ' + squares.map(name).join(', '));

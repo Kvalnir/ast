@@ -4,7 +4,7 @@
   'use strict';
   const P = window.SudokuPlay;
   const C = window.SudokuCore, Mo = window.SudokuMotion, Fo = window.SudokuFollow;
-  const { S, plural, cells, live, lastSel, isWrong, judge, blank } = P.before;
+  const { S, plural, cells, live, lastSel, light, isWrong, judge, blank } = P.before;
   const { recompute, flash, computeReport, listed, render, captureRefresh, captureEnter } = P.later;
 
   /* ---------------- history ---------------- */
@@ -65,14 +65,14 @@
     } else if (add) S.sel.push(i);
     else S.sel = [i];
     const l = lastSel();
-    if (l !== null && S.grid[l]) S.focus = S.grid[l];
+    if (l !== null && S.grid[l]) light(S.grid[l], l);
     computeReport();
     render();
   }
 
   function moveTo(i) {
     S.sel = [i];
-    if (S.grid[i]) S.focus = S.grid[i];
+    if (S.grid[i]) light(S.grid[i], 'along');
     computeReport();
     render();
   }
@@ -87,6 +87,8 @@
     render();
   }
 
+  const placed = d => S.grid.filter(v => v === d).length;
+
   /* The pen writes into one square, the one selected: see press(). */
   function enter(d, keep) {
     if (S.capture) { captureEnter(d); return; }
@@ -94,6 +96,7 @@
     const i = S.sel[0];
     if (S.given[i]) { Mo.play(cells[i].val, 'refuse'); return; }
     snapshot();
+    const over = placed(S.lit) > 8;
     S.trail = [i];
     if (S.grid[i] === d) takeOut([i]);
     else {
@@ -116,7 +119,10 @@
          Nothing follows from a digit that has just been struck out as wrong. */
       if (clears() && !S.wrong[i]) autoclear(houseOf([i]));
     }
-    S.focus = S.grid[i] || null;
+    /* The number you lit stays lit: you are looking for 7s, saw a 6 on the way, and haven't finished
+       with the 7s. The light goes along with what was written only when it is nobody's: nothing was
+       lit, or what was had come along itself, or was the digit this square had, or is all placed. */
+    if (S.lit === null || S.litBy === 'along' || S.litBy === i || (over && placed(S.lit) > 8)) light(S.grid[i] || null, 'along');
     S.noteCheck = null;
     recompute();
   }
