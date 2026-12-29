@@ -23,14 +23,20 @@
      move at all (drawStill()). */
   let painted = null;
   const drawStill = () => { painted = null; };
+  /* A page just opened is only there: nothing on it has come from anywhere. */
+  let begun = false;
+  const show = (el, on) => { if (begun) Mo.show(el, on); else el.hidden = !on; };
   function picture() {
-    const f = S.mine ? null : S.pick, struck = new Set();
-    if (f && S.level >= STEP.GOES) f.elims.forEach(e => struck.add(e.cell + ':' + e.digit));
+    const f = S.mine ? null : S.pick, back = f && S.hint && S.hint.end && S.level >= STEP.GOES ? f.elims : [];
+    /* As it is drawn: looked back at, what the hint took is red again and not crossed off. */
+    const off = S.off.map(x => new Set(x));
+    back.forEach(e => off[e.cell].delete(e.digit));
     return {
       grid: S.grid.slice(), given: S.given.join(), solved: S.solved, miss: S.noteCheck,
-      notes: S.notes.map((x, i) => new Set(S.grid[i] ? [] : x)), off: S.off.map(x => new Set(x)),
+      notes: S.notes.map((x, i) => new Set(S.grid[i] ? [] : x)), off,
       hi: S.hi.map(x => new Set(x)), wrong: S.wrong.slice(),
-      pick: f ? f.id + ':' + f.cells.join() + ':' + f.digits.join() : '', level: f ? S.level : 0, struck,
+      pick: f ? f.id + ':' + f.cells.join() + ':' + f.digits.join() : '', level: f ? S.level : 0,
+      focus: S.focus, twos: S.twos, solo: !!(f && S.focus && S.level >= STEP.SQUARES && f.soloDigit === S.focus),
       shown: f ? [...(S.level >= STEP.SQUARES ? f.cells : []), ...(S.level >= STEP.GOES ? f.elims.map(e => e.cell) : [])] : [],
       mine: S.mine && !!S.pick
     };
@@ -64,11 +70,12 @@
         const k = forced.indexOf(i);
         at.set(i, k >= 0 ? k * per : filled.length > 1 ? sweep(i) : 0);
         put(cells[i].val, S.wrong[i] ? 'wrong' : 'place', at.get(i));
-        /* The notes it had stay until it lands. */
-        if (at.get(i)) put(cells[i].pencil, 'wash', at.get(i));
+        /* The notes it had stay until it lands, and go under it. */
+        put(cells[i].pencil, 'wash', at.get(i));
       });
       C.changed(was, now, cells, at, put);
     }
+    if (was.miss && now.miss !== was.miss) was.miss.forEach(i => put(note(i, S.sol[i]), 'wash', 0));
     if (now.miss && now.miss !== was.miss) {
       now.miss.forEach((i, k) => put(note(i, S.sol[i]), 'place', k * Math.min(3, 18 / now.miss.length)));
     }
@@ -85,7 +92,9 @@
       const f = S.pick;
       const sc = Mo.score({ id: f.id, cells: f.cells, lines: f.lines, units: f.units, kills: f.elims }, from, now.level);
       sc.cell.forEach((i, c) => put(cells[c].el, 'wash', i));
-      sc.kill.forEach((i, k) => { const [c, d] = k.split(':'); put(note(+c, +d), 'strike', i); });
+      /* One whose stroke is being taken back is only turning red. */
+      const bare = new Set(list.filter(x => x[1] === 'unstrike').map(x => x[0]));
+      sc.kill.forEach((i, k) => { const [c, d] = k.split(':'), el = note(+c, +d); if (!bare.has(el)) put(el, 'strike', i); });
       beats = sc.line;
     }
     return { list, beats };
@@ -136,7 +145,7 @@
     const last = lastSel();
     const noteBad = new Set(S.noteCheck || []);
 
-    boardEl.classList.toggle('solo', !!(S.focus && showCells && f.soloDigit === S.focus));
+    boardEl.classList.toggle('solo', painted.solo);
     /* Seek mode, which is simply "a focus digit is set" — the coach's own solo
        above is a special case of it, not a different thing. Not `hunt`: that
        class already belongs to a text block on the patterns page, and `.hunt
@@ -154,7 +163,7 @@
 
     for (let i = 0; i < 81; i++) {
       const c = cells[i], el = c.el, v = S.grid[i];
-      el.className = 'sq' +
+      C.wear(el, 'sq' +
         (S.given[i] ? ' given' : (v ? ' user' : '')) +
         (unitSet.has(i) ? ' unit' : '') +
         (patSet.has(i) ? ' pat' : '') +
@@ -171,7 +180,7 @@
           || (!v && S.notes[i].has(S.focus) && !S.off[i].has(S.focus))))
          || (twos && (v || live(i).size !== 2)) ? ' cold' : '') +
         (selSet.has(i) ? ' sel' : '') +
-        (last === i ? ' last' : '');
+        (last === i ? ' last' : ''));
       el.setAttribute('aria-selected', String(selSet.has(i)));
       C.relabel(el, C.squareLabel(i, v, [...live(i)].sort((a, b) => a - b), [
         S.given[i] && !S.capture ? 'given' : '',
@@ -182,8 +191,7 @@
         noteBad.has(i) ? 'its true digit has been removed' : ''
       ].filter(Boolean).join(', ')));
 
-      c.val.textContent = v || '';
-      c.val.style.display = v ? '' : 'none';
+      C.write(c.val, v);
       const showNotes = !v;
       c.notes.forEach((sp, k) => {
         const d = k + 1;
@@ -191,13 +199,13 @@
         const flagged = showNotes && noteBad.has(i) && d === S.sol[i];
         /* Looking back at a move that is made, what went is drawn as it was before it: a red tile, and no line through it. */
         const crossed = on && S.off[i].has(d) && !(over && elimMap.has(i) && elimMap.get(i).has(d));
-        sp.className = 'nt' + (on || flagged ? ' on' : '') +
+        C.wear(sp, 'nt' + (on || flagged ? ' on' : '') +
           (crossed ? ' xoff' : '') +
           (on && !crossed && S.hi[i].has(d) ? ' hi' : '') +
           (on && !crossed && S.focus === d ? ' lit solo' : '') +
           (on && showCells && patSet.has(i) && f.digits.includes(d) ? ' patd' : '') +
           (on && elimMap.has(i) && elimMap.get(i).has(d) ? ' dead' : '') +
-          (flagged ? ' miss' : '');
+          (flagged ? ' miss' : ''));
       });
     }
 
@@ -284,7 +292,7 @@
        height of this line is part of the constant .tplay sizes the board
        against, so a second line here silently costs the board 17px. That is 44
        characters. */
-    $('padHint').textContent = S.capture
+    Mo.write($('padHint'), S.capture
       ? (S.sel.length !== 1 ? 'Importing: tap a square, then its number'
                   : 'Tap the number printed in this square')
       : focusing
@@ -295,7 +303,7 @@
           : S.sel.length === 1
             ? S.pencil === 'hi' ? 'Left pad highlights, right writes a digit'
               : 'Left pad: tap ' + (jots ? 'writes a note' : 'crosses off') + ', hold highlights'
-            : 'Left pad ' + (jots ? 'notes' : 'marks') + (S.sel.length > 2 ? ' all ' + S.sel.length : ' both') + ', right lights a number';
+            : 'Left pad ' + (jots ? 'notes' : 'marks') + (S.sel.length > 2 ? ' all ' + S.sel.length : ' both') + ', right lights a number');
 
     $('bAutoclear').setAttribute('aria-pressed', S.autoclear);
     $('bHi').setAttribute('aria-pressed', S.pencil === 'hi');
@@ -342,6 +350,7 @@
     renderPrint();
     renderFinish();
     paintClock();
+    begun = true;
   }
 
   /* Where the coach's words are, and what is between the board and the pads: a way to the
@@ -359,12 +368,12 @@
     /* What became of the hint goes on the button that opens it, and there is room for that beside
        squares you have selected, where a plain Hint has to wait. */
     const b = $('bHint'), told = Fo.brief(S.hint), over = !!S.hint && !!S.hint.end;
-    $('bPads').hidden = !up;
-    b.hidden = up || !cardFits() || (S.sel.length > 0 && !told);
+    show($('bPads'), up);
+    show(b, !up && cardFits() && (!S.sel.length || !!told));
     b.innerHTML = told ? sayIcon(told) + told.text : 'Hint';
     if (told) { b.dataset.tone = told.tone; b.setAttribute('aria-label', told.text + ': the hint'); }
     else { delete b.dataset.tone; b.removeAttribute('aria-label'); }
-    $('view2').hidden = !drawnOn() || (!up && cardFits() && (over || !!(S.hint && S.hint.said)));
+    show($('view2'), drawnOn() && (up || !cardFits() || !(over || (S.hint && S.hint.said))));
     $('view2').classList.toggle('over', over);
     $('bCoachView').setAttribute('aria-pressed', !S.mine);
     $('bMyView').setAttribute('aria-pressed', S.mine);
@@ -446,12 +455,9 @@
      simplest there is, or with neither what is going on. What it says there it has
      already said in the ladder under it. */
   function coachHead(id, words) {
-    const el = $('cHead'), now = words + (id || '');
-    if (el.dataset.now === now) return;
-    el.dataset.now = now;
-    el.innerHTML = !id ? '<span>' + words + '</span>'
+    Mo.write($('cHead'), !id ? '<span>' + words + '</span>'
       : '<span class="signtile" data-mat="' + (MASTER.includes(id) ? 'master' : 'advanced') + '">' + Sg.sign(id) + '</span>' +
-        '<span><small>' + words + ' ' + article(NAMES[id]).trim() + '</small> <b>' + NAMES[id] + '</b></span>';
+        '<span><small>' + words + ' ' + article(NAMES[id]).trim() + '</small> <b>' + NAMES[id] + '</b></span>');
   }
   function renderCoach() {
     const g = groups(), chipsEl = $('chips');

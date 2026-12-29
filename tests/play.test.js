@@ -105,11 +105,13 @@ test('cross a note off, and undo it', async t => {
 });
 
 test('a key is struck through for a note crossed off, never for one written', async t => {
-  const struck = (page, key) => page.$eval(key, e => [e, ...e.children].some(x => getComputedStyle(x).textDecorationLine.includes('line-through')));
+  /* The stroke is a line of its own, which every key has and most have at no length. */
+  const struck = (page, key) => page.$eval(key, e => { const line = getComputedStyle(e.querySelector('.slot'), '::after'); return line.content !== 'none' && parseFloat(line.scale) === 1; });
   const play = await visit(t, GAME), check = await visit(t, 'check.html');
   await play.click('#sq2');
   await play.click('#padMark .key:nth-child(1)');
   assert.equal(await struck(play, '#padMark .key.noted'), true);
+  assert.equal(await struck(play, '#padMark .key:nth-child(2)'), false);
   await check.click('#sq2');
   await check.click('#pad .key:nth-child(1)');
   assert.equal(await struck(check, '#pad .key.noted'), false);

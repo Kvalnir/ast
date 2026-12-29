@@ -274,25 +274,43 @@
   /* What a move did to a board, for both of them, worked out by comparing the last
      drawing with this one: nothing that makes a move plays an animation, so a digit lands
      the same way whoever wrote it and Undo needs no code of its own. A drawing is its
-     grid, notes, off, hi, wrong and focus, as far as the board has them. `at` is the beat
-     each new digit lands on, and `put(el, effect, beat)` takes what there is to play.
+     grid, notes, off, hi, wrong, focus, twos and solo, as far as the board has them. `at` is
+     the beat each new digit lands on, and `put(el, effect, beat)` takes what there is to play.
 
      Everything here has its opposite, and past a couple of dozen of anything it is no
-     longer something you watch happen. It is a different board, and drawing each one of
-     them changing is work for a phone. */
+     longer something you watch happen a piece at a time: then a square's notes go together.
+
+     A note fades because it is marked, and what isn't marked changes at once. So lighting a
+     digit marks its own notes, and the coach setting the rest of a board back marks all of
+     them. Never the board itself: a mark on that is a new look to work out for every one of
+     the thousand things on it, twice over, and cost more than all the fading does. */
+  /* A board is drawn again on every tap, and most of it is as it was. Text put back the same is still new text to a
+     browser, which laid all 81 squares out again for it: more than everything else a press costs. */
+  function wear(el, cls) { if (el.className !== cls) el.className = cls; }
+  function write(val, v) {
+    const text = v ? String(v) : '', shown = v ? '' : 'none';
+    if (val.textContent !== text) val.textContent = text;
+    if (val.style.display !== shown) val.style.display = shown;
+  }
   const apart = (a, b) => Math.max(Math.abs(rowOf(a) - rowOf(b)), Math.abs(colOf(a) - colOf(b)));
   function changed(was, now, cells, at, put) {
     const has = (all, i, d) => !!all && all[i].has(d), note = (i, d) => cells[i].notes[d - 1];
-    const filled = [...at.keys()], few = (list, most, fn) => { if (list.length <= most) list.forEach(fn); };
+    const filled = [...at.keys()], few = (list, most, fn) => {
+      if (list.length <= most) list.forEach(fn);
+      else new Set(list.map(x => (x[0] || x).parentElement)).forEach(el => put(el, 'wash', 0));
+    };
+    const lights = d => d && was.focus !== now.focus && (d === was.focus || d === now.focus);
+    const all = was.solo !== now.solo, quiet = !was.focus !== !now.focus || was.twos !== now.twos;
     const washed = new Map(), lit = [], unlit = [], crossed = [], cleared = [];
     for (let i = 0; i < 81; i++) {
       if (was.grid[i] && !now.grid[i]) {
         const v = cells[i].val;
         v.dataset.was = was.grid[i];
         v.toggleAttribute('data-bad', !!(was.wrong && was.wrong[i]));
+        v.toggleAttribute('data-hit', was.grid[i] === was.focus);
         put(v, 'lift', 0);
       }
-      if (now.grid[i]) continue;
+      if (now.grid[i]) { if (lights(now.grid[i]) && !at.has(i)) put(cells[i].val, 'wash'); continue; }
       for (let d = 1; d <= 9; d++) {
         const had = was.notes[i].has(d), on = now.notes[i].has(d);
         if (had !== on) {
@@ -301,11 +319,9 @@
           washed.set(note(i, d), by === undefined ? 0 : at.get(by) + apart(by, i));
         }
         if (!on) continue;
+        if (had && (all || lights(d) || (quiet && has(now.hi, i, d)))) put(note(i, d), 'wash');
         if (has(now.hi, i, d) !== has(was.hi, i, d)) (has(now.hi, i, d) ? lit : unlit).push(note(i, d));
-        /* One the coach had already struck in red only changes colour. */
-        if (has(now.off, i, d) !== has(was.off, i, d) && !(was.struck && was.struck.has(i + ':' + d))) {
-          (has(now.off, i, d) ? crossed : cleared).push(note(i, d));
-        }
+        if (has(now.off, i, d) !== has(was.off, i, d)) (has(now.off, i, d) ? crossed : cleared).push(note(i, d));
       }
     }
     few([...washed], 40, ([el, i]) => put(el, 'wash', i));
@@ -324,8 +340,11 @@
     if (key === (svg.dataset.drawn || '') && !(beats && beats.length)) return;
     const motion = root.SudokuMotion, clear = () => { svg.innerHTML = ''; };
     svg.dataset.drawn = key;
+    if (svg.parentElement) svg.parentElement.classList.toggle('lined', !!key);
     if (!key) { if (motion) motion.out(svg, clear); else clear(); return; }
-    if (motion) motion.finish(svg);
+    /* Only what was marked: ending everything makes the browser settle there and then, on squares
+       that have their new colours and haven't been told yet which beat to change on. */
+    if (motion) motion.finish(svg, true);
     clear();
     const box = rectangle(lines);
     if (box) {
@@ -535,6 +554,6 @@
     rowOf, colOf, boxOf, cellName, unitName,
     parse, baseCandidates, seenAt, solve, step, cover, uncover, buried,
     squareLabel, relabel, rowsIn,
-    lineColours, rectangle, changed, drawGeo, picking, bestReading
+    lineColours, rectangle, wear, write, changed, drawGeo, picking, bestReading
   };
 })(typeof window !== 'undefined' ? window : globalThis);

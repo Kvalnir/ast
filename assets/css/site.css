@@ -820,7 +820,12 @@ body > div > footer p{max-width:100ch;margin:0}
 .sq.pat,.fig .cell:is(.base,.ring),.mini i:is(.b,.r),.fullboard .cell:is(.hinge,.wingtip,.trio){--b-go:var(--b-go-2);--b-go-ink:var(--b-go-2-ink)}
 /* Under the tile as well, or a hairline of paper shows between it and the gap. */
 :is(.sq.hit,.sq.bad,.sq.tgt,.sq.pat,.sq.sel.last),:is(.sq.hit,.sq.bad,.sq.tgt,.sq.pat,.sq.sel.last)::before{background:var(--ground)}
-.sq.tgt:not(.pat)::before{background:var(--hatch) center/100% 100% var(--ground)}
+/* The hatching is laid over the tile, and not painted in it, because a picture can't be faded into a colour. */
+.sq .notes::before{
+  content:"";position:absolute;inset:calc(var(--t)*.88) calc(var(--r)*.88) calc(var(--b)*.88) calc(var(--l)*.88);
+  background:var(--hatch) center/100% 100%;opacity:0;pointer-events:none;
+}
+.sq.tgt:not(.pat) .notes::before{opacity:1}
 /* A ring runs just inside the square's edge, in the room the notes leave there. The rules
    are drawn over the outer half pixel of it. */
 .sq.pivot::before{box-shadow:inset 0 0 0 clamp(2px,.52cqw,3px) var(--given)}
@@ -839,8 +844,11 @@ body > div > footer p{max-width:100ch;margin:0}
 /* Printed digits are heavy and yours are light, in the mat's colour: told apart by
    weight first, so that it survives a picture of the screen, and grey print. */
 .val{font-weight:680;font-size:clamp(17px,6.1cqw,38px);line-height:1;color:var(--given);position:relative;z-index:5}
-/* A line that has to pass through a square gives way to the digit in it. */
-.val,.gridwrap .dig{background:var(--ground);border-radius:.3em;padding:.02em .1em}
+/* A line that has to pass through a square gives way to the digit in it, and so does the
+   hatching. With neither there it has no ground of its own, or that and the square's are
+   two things changing colour where there should be one. */
+.val,.gridwrap .dig{border-radius:.3em;padding:.02em .1em}
+:is(.lined,.sq.tgt) .val,.gridwrap .dig{background:var(--ground)}
 .sq.user .val{font-weight:400;color:var(--mine)}
 .sq.hit .val{color:var(--b-hit-ink)}
 .sq.hit.user .val{color:var(--b-hit-mine)}
@@ -864,16 +872,16 @@ body > div > footer p{max-width:100ch;margin:0}
   font-size:clamp(8px,2.9cqw,17px);line-height:1;color:var(--pencil);
 }
 /* The digits of this face sit a hair high in their line: a chip has to look even. */
-.nt{opacity:0;position:relative;line-height:.89;padding-top:.11em}
+/* A note is its own ninth of the square, whether or not there is a chip on it: two side by
+   side never meet, none covers the note under it, and one that is fading out keeps its shape. */
+.nt{opacity:0;outline-color:transparent;position:relative;line-height:.89;padding-top:.11em;justify-self:stretch;text-align:center;border-radius:.2em;margin:0 .5px}
 .nt.on{opacity:1}
-/* A chip is the note's own ninth of the square, so two side by side never meet and none
-   covers the note under it. */
-.nt:is(.lit,.dead,.hi),.sq.pat .nt.on{justify-self:stretch;text-align:center;border-radius:.2em;margin:0 .5px}
 /* The lit digit's. A chip means one thing, "this is the digit you have lit",
    and it has to stay scannable across eighty-one squares. */
 .nt.lit{opacity:1;color:var(--b-hit-ink);font-weight:700;background:var(--b-hit)}
 /* In a hatched square every note cuts the hatching with a chip of the ground. */
 .sq.tgt .nt:where(.on:not(.lit)){background:var(--ground);border-radius:.3em;box-shadow:0 0 0 .1em var(--ground)}
+.sq.tgt .nt:where(.on:not(.lit,.dead,.hi)){justify-self:center;margin:0}
 .sq.pat .nt:where(.on:not(.lit)){background:var(--ground)}
 .nt.patd{color:var(--given);font-weight:700;opacity:1}
 .sq.pat .nt{color:var(--amber-ink)}
@@ -891,12 +899,12 @@ body > div > footer p{max-width:100ch;margin:0}
    outside of that, while your highlights on the others go quiet until it is put out. With
    Two-mark on it is the ones in the squares it rules out that do.
    Where the coach has a chip on the note, that stays and yours is the ring. */
-.nt.hi{opacity:1;font-weight:700}
+.nt.hi{opacity:1;font-weight:700;outline:.15em solid transparent;outline-offset:-.07em}
 .sq .nt.hi:not(.dead):not(.miss){color:var(--amber-ink);background:var(--amber);box-shadow:none}
 :is(.board.finding .sq,.sq.cold):not(.pat) .nt.hi:not(.lit):not(.dead):not(.miss){color:var(--pencil);background:var(--b-hi-back);font-weight:600}
 .sq .nt.hi.lit:not(.dead):not(.miss){color:var(--b-hit-ink);background:var(--b-hit);box-shadow:0 0 0 .11em var(--b-ring)}
 .sq.pat .nt.hi:not(.dead):not(.miss){box-shadow:0 0 0 1.5px var(--amber-ink)}
-.sq .nt.hi:is(.dead,.miss){outline:.15em solid var(--b-ring);outline-offset:-.07em}
+.sq .nt.hi:is(.dead,.miss){outline-color:var(--b-ring)}
 /* Crossed off. A real elimination, since the coach reads notes minus these, but
    drawn rather than deleted, so it can be taken back by crossing it again. Well
    back: it is out of the game until you change your mind. */
@@ -904,7 +912,7 @@ body > div > footer p{max-width:100ch;margin:0}
 /* Wider than the glyph on purpose. A slash that starts and stops inside the digit
    reads as part of it, and 6 with a bar through it is nearly an 8 at 11px. */
 .nt:is(.xoff,[data-fx="unstrike"])::after{
-  content:"";position:absolute;left:-2px;right:-2px;top:50%;
+  content:"";position:absolute;width:calc(.62em + 4px);left:calc(50% - .31em - 2px);top:50%;
   height:max(1.25px,.13em);background:var(--b-off-line);border-radius:1px;
   transform:translateY(-50%) rotate(-38deg);
 }
@@ -986,7 +994,11 @@ body > div > footer p{max-width:100ch;margin:0}
 .fig[data-state="shown"] .cell:is(.base,.ring){--ground:var(--b-pat)}
 .fig[data-state="shown"] .cell.alt{--ground:var(--b-alt)}
 .fig[data-state="shown"] .cell:is(.base,.ring,.alt,.target),.fig[data-state="shown"] .cell:is(.base,.ring,.alt,.target)::before{background:var(--ground)}
-.fig[data-state="shown"] .cell.target:not(.base):not(.ring):not(.alt)::before{background:var(--hatch) center/100% 100% var(--ground)}
+.fig .cell.target:where(:not(.base,.ring,.alt))::after{
+  content:"";position:absolute;inset:calc(var(--t)*.88) calc(var(--r)*.88) calc(var(--b)*.88) calc(var(--l)*.88);
+  background:var(--hatch) center/100% 100%;opacity:0;
+}
+.fig[data-state="shown"] .cell.target::after{opacity:1}
 .fig[data-state="shown"] .cell.ring::before{box-shadow:inset 0 0 0 clamp(2px,.52cqw,3px) var(--given)}
 .fig[data-state="shown"] .cell:is(.base,.ring) .m{color:var(--amber-ink)}
 .fig[data-state="shown"] .cell.alt .m{color:var(--alt-ink)}
@@ -1368,11 +1380,13 @@ body[data-tier="master"] .tierflip{background:var(--master-fill)}
 .padmark .key.some{--of:44%}
 .padmark .key.some.noted{--of:34%}
 .padmark .key.noted{background:color-mix(in srgb,var(--key-noted) var(--of),transparent);color:var(--key-noted-ink)}
-#padMark:not(.jotmode) .key.noted .slot{text-decoration:line-through;text-decoration-thickness:2px}
+/* The stroke is there on every key and has no length, so it is drawn and drawn back as the one on the board is. */
+#padMark .slot{position:relative}
+#padMark .slot::after{content:"";position:absolute;left:0;right:0;top:.44em;top:round(.44em,1px);height:2px;background:var(--b-off-line);scale:0 1;transform-origin:0 50%}
+#padMark:not(.jotmode) .key.noted .slot::after{scale:1 1}
 /* The solid grey is for a mark you made. A note crossed off is behind one still in here
    too: a third of its key, and a digit just above one the squares haven't got. */
 #padMark:not(.jotmode,.rubmode) .key.noted{background:color-mix(in srgb,var(--key-up) calc(var(--of)*.35),transparent);color:color-mix(in srgb,var(--on-mat) 66%,var(--mat))}
-#padMark:not(.jotmode,.rubmode) .key.noted .slot{text-decoration-color:var(--b-off-line)}
 .padmark .key.hi{background:color-mix(in srgb,var(--amber) var(--of),transparent);color:var(--amber-ink)}
 .padmark .key.some{color:color-mix(in srgb,var(--on-mat) 72%,var(--mat))}
 .padmark .key.some:is(.hi,.noted){color:var(--on-mat)}
@@ -2335,7 +2349,8 @@ a.game{text-decoration:none}
                            higher than a note's colour
      is struck, is cleared the slash through a note, drawn and drawn back
      is drawn, goes out    connectors
-     washes                a colour turning into another, in place
+     washes                a colour turning into another, in place: a square, a digit lit, the
+                           notes the coach sets back
 
    What goes takes one duration less than what comes. An effect is played by data-fx on
    an element, or by the state a generated page already keeps (data-state, data-step).
@@ -2376,9 +2391,11 @@ a.game{text-decoration:none}
 @keyframes fx-unroll{from{clip-path:inset(0 0 100%)}to{clip-path:inset(0 0 -48px)}}
 @keyframes fx-lift{to{box-shadow:0 0 0 200vmax transparent}}
 @keyframes fx-place{from{opacity:0;scale:1.55}}
-@keyframes fx-light{from{scale:1.35}}
-/* What goes is stamped on: the red tile and the digit in it arrive together. */
-@keyframes fx-stamp{from{opacity:0;scale:1.9}}
+/* Something already there that has been picked out: it swells and settles. */
+@keyframes fx-light{35%{scale:1.3}}
+/* What goes swells as it turns red. It is a note until then: gone first and back in red, it
+   looked like two things happening, and one of them a mistake. */
+@keyframes fx-stamp{35%{scale:1.5}}
 @keyframes fx-strike{from{clip-path:inset(-1em 100% -1em 0)}to{clip-path:inset(-1em 0)}}
 @keyframes fx-refuse{20%{translate:-3px}40%{translate:3px}60%{translate:-2px}80%{translate:1px}}
 @keyframes fx-press{35%{scale:.92}}
@@ -2405,9 +2422,10 @@ a.game{text-decoration:none}
 [data-fx="dim"]{animation:fx-fade var(--t2) linear calc(var(--i,0)*var(--step)) backwards}
 [data-fx="ink"]{transform-box:fill-box;transform-origin:50% 50%;animation:fx-ink var(--t3) var(--ease) calc(var(--i,0)*var(--step)) backwards}
 /* A digit taken back. The square is empty, so what lifts off is what was in it. */
-.val[data-fx="lift"]{display:block!important;font-weight:400;color:var(--mine);animation:fx-place var(--t2) var(--ease) calc(var(--i,0)*var(--step)) reverse both}
+.sq .val[data-fx="lift"]{display:block!important;font-weight:400;color:var(--mine);animation:fx-place var(--t2) var(--ease) calc(var(--i,0)*var(--step)) reverse both}
 .val[data-fx="lift"]::before{content:attr(data-was)}
-.val[data-fx="lift"][data-bad]{color:var(--b-go);font-weight:560}
+.sq .val[data-fx="lift"][data-hit]{color:var(--b-hit-mine)}
+.sq .val[data-fx="lift"][data-bad]{color:var(--b-go);font-weight:560}
 /* A wrong digit: it lands, and only then is it judged, which is the order the
    app does it in and the reason its notes are already gone. */
 [data-fx="wrong"]{
@@ -2417,7 +2435,7 @@ a.game{text-decoration:none}
 [data-fx="wrong"]::after{animation:fx-strike var(--t2) var(--ease) calc((var(--i,0) + 8)*var(--step)) backwards}
 [data-fx="strike"]:not(.dead)::after{animation:fx-strike var(--t2) var(--ease) calc(var(--i,0)*var(--step)) backwards}
 [data-fx="unstrike"]::after{animation:fx-strike var(--t1) var(--ease) calc(var(--i,0)*var(--step)) reverse both}
-.dead[data-fx="strike"]{animation:fx-stamp var(--t2) var(--ease) calc(var(--i,0)*var(--step)) backwards}
+.dead[data-fx="strike"]{animation:fx-stamp var(--t3) var(--ease) calc(var(--i,0)*var(--step)) backwards}
 
 /* Connectors. The solid ones are drawn from one end to the other; a dashed one
    has no spare dash to draw with, so it fades in, on its own beat. */
@@ -2434,26 +2452,30 @@ line.cross[data-fx="draw"],[data-fx="draw"] line.cross,
    wherever it is going from wherever it was. --i is set for the length of one
    redraw when they should not all go at once, and a note takes its square's.
 
-   Only a note with a part in the move changes gradually. There can be a couple
-   of hundred on a board, and each one that fades is a layer of its own: with
-   all of them fading, lighting a digit held one frame for 130ms on a processor
-   slowed four times over, where the plain redraw takes 65. The rest change at
-   once. */
-.sq,.sq::before{transition:background-color var(--t1) var(--ease) calc(var(--i,0)*var(--step))}
-.sq[data-fx="wash"],.sq[data-fx="wash"]::before{transition-duration:var(--t2)}
-.sq > .val{transition:opacity var(--t1) var(--ease)}
+   A note does so only when it is marked, and `changed()` in core.js marks the ones that will
+   look different. There can be a couple of hundred on a board, and each that fades is a layer
+   of its own. With a digit lit the others go back by a tenth, which nobody sees happen, so
+   those aren't. Nor does a note's weight, which has the whole square laid out again on every
+   frame and cost a third of them. A digit just written arrives in its own ink, and one that is lit turns to it. */
+.sq,.sq::before{transition:var(--t1) var(--ease) calc(var(--i,0)*var(--step));transition-property:background-color,box-shadow}
+.sq .notes::before{transition:opacity var(--t2) var(--ease) calc(var(--i,0)*var(--step))}
+/* Its ink is in the list with no time to do it in. Taken off the list, as it would be when the
+   mark goes, it would stop halfway. */
+.sq > .val{transition:opacity var(--t1) var(--ease),background-color var(--t1) var(--ease) calc(var(--i,0)*var(--step)),color 0s}
+.sq > .val[data-fx="wash"]{transition:var(--t2) var(--ease);transition-property:opacity,background-color,color}
+:where(.board.seek) .sq,:where(.board.seek) .sq::before,.sq[data-fx="wash"],.sq[data-fx="wash"]::before{transition-duration:var(--t2)}
 .nt[data-fx],.sq[data-fx="wash"] .nt,.notes[data-fx="wash"] .nt{
-  transition:opacity var(--t2) var(--ease) calc(var(--i,0)*var(--step)),
-             color var(--t2) var(--ease) calc(var(--i,0)*var(--step)),
-             background-color var(--t1) var(--ease) calc(var(--i,0)*var(--step));
+  transition:var(--t2) var(--ease) calc(var(--i,0)*var(--step));transition-property:opacity,color,background-color,box-shadow,outline-color;
 }
+/* What was drawn over the board goes as gradually as the board comes back. */
+.geo2[data-fx="out"]{animation-duration:var(--t2)}
 
 /* An answer that is already on the page, brought out by a press: the gallery's
    figures and full boards, and the lesson's eliminations. The same order as a
    hint on the trainer: where to look, the squares, the lines, what goes. The
    beats of what is struck come from the generators. Put away, it all goes together. */
 .spot .mini :is(.tint,.b,.r,.a,.f,.x,.xk,s,.lab),.spot .mini i::before,
-.fig :is(.cell,.m),.fig .cell::before{
+.fig :is(.cell,.m),.fig .cell::before,.fig .cell.target::after{
   transition:var(--t1) var(--ease);
   transition-property:background-color,color,box-shadow,opacity;
 }
@@ -2464,7 +2486,7 @@ line.cross[data-fx="draw"],[data-fx="draw"] line.cross,
 .spot .geo3{--lead:6}
 .spot[data-state="shown"] .warm{animation:fx-in var(--t2) var(--ease) calc(var(--at,0)*var(--step)) backwards}
 
-.fig[data-state="shown"] :is(.cell.target,.m.kill),.fig[data-state="shown"] .cell.target::before{
+.fig[data-state="shown"] :is(.cell.target,.m.kill),.fig[data-state="shown"] .cell.target::before,.fig[data-state="shown"] .cell.target::after{
   transition-duration:var(--t2);transition-delay:calc(var(--i,0)*var(--step));
 }
 .fig[data-state="shown"] .sol{animation:fx-place var(--t3) var(--ease) calc(var(--i,0)*var(--step)) backwards}
@@ -2513,11 +2535,18 @@ summary::after{transition:rotate var(--t2) var(--ease),opacity var(--t2) var(--e
 .tip{transition:opacity var(--t1) var(--ease)}
 
 /* Everything that can be pressed gives under the finger, a key more than the rest, and
-   turns to its new colour rather than snapping to it. */
+   turns to its new colour, or goes back when there is nothing for it to do, rather than snapping. */
 :where(.key,.tbtn,.chip,.reveal,.minitog,.button,.drop,.ask,.view2 button,.steps6 button,.quick button,.game,.rowdo,.day,.sheetx,.pwabar-x,.spotbtn,.pcard,.steps2 .step,.onward a,
   .toc a,.tabs a,.viewswitch a,.picks a,.railbtn,.railstep,.tierswitch button,.sitebar nav a,.themepick,.dsheet,.miniwrap,:is(.setrow,.sheetset) input){
-  transition:scale var(--t1) var(--ease),background-color var(--t1) var(--ease),border-color var(--t1) var(--ease),color var(--t1) var(--ease),box-shadow var(--t1) var(--ease);
+  transition:var(--t2) var(--ease);transition-property:scale,background-color,border-color,color,box-shadow,opacity;
+  transition-duration:var(--t1),var(--t2),var(--t2),var(--t2),var(--t2),var(--t2);
 }
+/* What a key wears: the stroke through a digit crossed off, and the pen's dots, one fewer. */
+.padmark .slot::after{transition:scale var(--t2) var(--ease)}
+.pad .key .left{transition:width var(--t2) var(--ease)}
+/* The captions give way to what is between them, and come back. */
+.padcap > span{animation:fx-fade var(--t2) var(--ease)}
+.padlabel{--dy:0px}
 :where(.tbtn,.chip,.reveal,.minitog,.button,.drop,.ask,.view2 button,.steps6 button,.quick button,.game,.rowdo,.day,.sheetx,.pwabar-x,.spotbtn,.pcard,.steps2 .step,.onward a,
   .toc a,.tabs a,.viewswitch a,.picks a,.railbtn,.railstep,.tierswitch button,.sitebar nav a,.themepick,:is(.setrow,.sheetset) input):active:not(:disabled,[aria-disabled="true"]){scale:.97}
 .pad .key:active{scale:.92}

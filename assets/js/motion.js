@@ -58,7 +58,8 @@
     if (after.has(el)) unmark(el);
     if (!batch) { batch = new Set(); Promise.resolve().then(sweep); }
     el.setAttribute('data-fx', fx);
-    el.style.setProperty('--i', Math.round((i || 0) * 100) / 100);
+    /* With none given it keeps to its square's, if that has one. */
+    if (i === undefined) el.style.removeProperty('--i'); else el.style.setProperty('--i', Math.round(i * 100) / 100);
     batch.add(el);
     owner.set(el, batch);
   }

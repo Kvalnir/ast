@@ -277,6 +277,7 @@ test('with a hint drawn over the board the notes are left out, and it says so', 
     await page.keyboard.press('Shift+1');
     await page.keyboard.press('Escape');
     await page.evaluate(([all, over]) => {
+      document.getElementById('board').classList.add('lined');
       document.getElementById('geo').style.zIndex = over;
       document.getElementById('geo').innerHTML = all.map(([a, b, c, d]) =>
         `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#8a5a00" stroke-width=".05"/>`).join('');

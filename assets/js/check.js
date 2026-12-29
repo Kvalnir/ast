@@ -396,11 +396,11 @@
   let painted = null;
   function changes() {
     const was = painted, list = [];
-    painted = { grid: S.grid.slice(), notes: S.notes.map((x, i) => new Set(S.grid[i] ? [] : x)), report: S.report };
+    painted = { grid: S.grid.slice(), notes: S.notes.map((x, i) => new Set(S.grid[i] ? [] : x)), focus: S.focus, report: S.report };
     if (!was || Mo.quiet()) return { list, beats: null };
     const put = (el, fx, i) => list.push([el, fx, i]);
     const at = new Map();
-    S.grid.forEach((d, i) => { if (d && d !== was.grid[i]) { at.set(i, 0); put(cells[i].val, 'place', 0); } });
+    S.grid.forEach((d, i) => { if (d && d !== was.grid[i]) { at.set(i, 0); put(cells[i].val, 'place', 0); put(cells[i].pencil, 'wash', 0); } });
     if (was.report && was.report !== S.report) was.report.cells.concat(was.report.kills.map(k => k.cell)).forEach(c => put(cells[c].el, 'wash', 0));
     C.changed(was, painted, cells, at, put);
     const r = S.report;
@@ -434,7 +434,7 @@
 
     for (let i = 0; i < 81; i++) {
       const c = cells[i], v = S.grid[i];
-      c.el.className = 'sq' +
+      C.wear(c.el, 'sq' +
         (v ? ' user' : '') +
         (S.focus && v === S.focus ? ' hit' : '') +
         (S.focus && v !== S.focus && !S.notes[i].has(S.focus) ? ' cold' : '') +
@@ -443,21 +443,20 @@
         (zone.has(i) ? ' unit' : '') +
         (rings.has(i) || (r && r.pivot === i) ? ' pivot' : '') +
         (sel.has(i) ? ' sel' : '') +
-        (S.sel.length && S.sel[S.sel.length - 1] === i ? ' last' : '');
+        (S.sel.length && S.sel[S.sel.length - 1] === i ? ' last' : ''));
       c.el.setAttribute('aria-selected', String(sel.has(i)));
       C.relabel(c.el, C.squareLabel(i, v, [...S.notes[i]].sort((a, b) => a - b), [
         pat.has(i) && r && stands(r) ? 'in the pattern' : '',
         killMap.has(i) ? 'loses ' + [...killMap.get(i)].sort((a, b) => a - b).join(' and ') : ''
       ].filter(Boolean).join(', ')));
-      c.val.textContent = v || '';
-      c.val.style.display = v ? '' : 'none';
+      C.write(c.val, v);
       c.notes.forEach((sp, k) => {
         const d = k + 1;
         const on = S.notes[i].has(d);
-        sp.className = 'nt' + (on ? ' on' : '') +
+        C.wear(sp, 'nt' + (on ? ' on' : '') +
           (on && S.focus === d ? ' lit' : '') +
           (on && r && pat.has(i) && r.digits.indexOf(d) >= 0 ? ' patd' : '') +
-          (on && killMap.has(i) && killMap.get(i).has(d) ? ' dead' : '');
+          (on && killMap.has(i) && killMap.get(i).has(d) ? ' dead' : ''));
       });
     }
 
@@ -505,14 +504,14 @@
     $('mSel').textContent = open.length
       ? 'Checking the ' + open.length + ' selected'
       : 'Checking every marked square';
-    $('padHint').textContent = focusing
+    Mo.write($('padHint'), focusing
       ? (S.multi ? 'Multi is on: tap squares to add them'
                  : 'Tap or drag squares, or a number to light it')
       : S.erase
         ? 'Left pad removes a mark, right pad a digit'
         : one !== null
           ? 'Left pad marks, right pad writes the digit'
-          : 'Left pad marks ' + (S.sel.length > 2 ? 'all ' + S.sel.length : 'both') + ', right lights a number';
+          : 'Left pad marks ' + (S.sel.length > 2 ? 'all ' + S.sel.length : 'both') + ', right lights a number');
     Mo.show($('bDrop'), !!S.sel.length);
     $('dropSay').textContent = S.sel.length > 1 ? 'Deselect all' : 'Deselect';
 

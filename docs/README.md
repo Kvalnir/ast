@@ -1642,10 +1642,10 @@ There are five things a thing can do. Each has a way back, and it takes one dura
 | | Going on | Coming off | What does it |
 |---|---|---|---|
 | Comes in | `in`, or `next` and `prev` from a side | `out` | text, panels, lessons, months, boards, pages |
-| Lands | `place`; `light` for a highlight | `lift`; a highlight washes out | a digit, a highlight, and the red tile on what the coach strikes out |
+| Lands | `place`; `light` for a highlight | `lift`; a highlight washes out | a digit. A note picked out, by you or by the coach in red, is there already: it swells and settles |
 | Is struck | `strike` | `unstrike` | the slash through a note you cross off |
 | Is drawn | `draw` | `out` | connectors |
-| Washes | `wash` | `wash` | a square's colour, a note written or rubbed out |
+| Washes | `wash` | `wash` | a square's colour, a note written or rubbed out, a digit lit, the notes the coach sets back |
 
 - **Which side a thing comes from says where you are.** What comes after arrives from the right and what
   came before from the left, whether it is a page in the bar, a lesson in the contents, a month or a
@@ -1666,7 +1666,7 @@ There are five things a thing can do. Each has a way back, and it takes one dura
 - **An effect is an attribute.** `Mo.play(el, 'place', i)` sets `data-fx` and `--i`, the number of
   beats to wait, and clears both afterwards. Not a class, because `render()` rewrites `className` on
   every square.
-- **`.sq` only ever changes its background colour.** Opacity or a transform on it would make it a
+- **`.sq` only ever changes its colours and its ring.** Opacity or a transform on it would make it a
   stacking context, and its notes would drop under the connector lines. Move the digit or the note.
 - **The solved board** is two effects: a square's ground comes in (`dim`) as its shape grows out of the middle
   of it (`ink`), `--i` being its turn. The digits under it stay where they are.
@@ -1677,9 +1677,20 @@ There are five things a thing can do. Each has a way back, and it takes one dura
   It follows the device; there is no switch.
 
 On a board, `changed()` in `core.js` compares the last drawing with the new one and decides what to play,
-for both boards; `changes()` beside each `render()` adds what only that board has. Only the notes with a part in the move change gradually, and past forty of them none do:
-each one that fades is a layer of its own, and a phone feels two hundred. Lighting a digit changes its
-squares gradually and its notes at once for the same reason: it was measured, and it cost a frame.
+for both boards; `changes()` beside each `render()` adds what only that board has. **Nothing changes colour at a stroke**, and
+`motion.test.js` holds it to that: with everything that is playing stopped at its start, the board has to look as it did before the press.
+What goes by less than a fifth is let off: with a digit lit the other notes go back by a tenth, at once, and nobody sees it.
+
+A board is a thousand things, so what fades was measured, on a processor slowed four times over. The longest frame of a press is
+about what it was when most of this snapped, 90 to 130ms, because of what the measuring found:
+
+- **A note fades because it is marked**, and `changed()` marks the ones that will look different. A mark on the board itself, or a
+  rule that starts from one, is worked out again for every note there is: 90ms, twice.
+- **Text put back the same is new text to a browser**, and all 81 squares were laid out again on every tap. `C.write()` and
+  `C.wear()` in `core.js` touch only what is different.
+- **A note's weight changes at once.** Fading it lays its square out on every frame, and cost a third of them.
+- **Hatching is a layer over the tile** (`.notes::before`), as a picture can't be faded into a colour, and a digit has a ground of its
+  own only where there are lines or hatching for it to stand clear of (`.lined`).
 
 On the generated pages the beats are in the markup: `lines()` in `mini.py` times the connectors,
 `mini()` and `Board.draw()` the struck marks. A lesson figure's lines draw when you scroll to it.

@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v123';  // v123: Day by day starts on 1 December 2026, and its row says how many are left this month
+const VERSION = 'v124';  // v124: crossings off, highlights, a lit digit, both pads and every step of a hint fade, coming and going
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

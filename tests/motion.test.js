@@ -11,7 +11,7 @@ start();
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const scripts = fs.readdirSync(path.join(ROOT, 'assets/js')).filter(f => f.endsWith('.js')).map(f => 'assets/js/' + f);
 const moving = (t, where, size) => visit(t, where, Object.assign({}, size, { reducedMotion: 'no-preference' }));
-const settle = page => page.waitForFunction(() => !document.getAnimations().some(a => a.playState === 'running') && !document.querySelector('[data-fx]:not([data-fx="hold"],[data-fx="draw"])'));
+const settle = page => page.waitForFunction(() => !document.getAnimations().some(a => a.playState === 'running') && !document.documentElement.dataset.via && !document.querySelector('[data-fx]:not([data-fx="hold"],[data-fx="draw"])'));
 
 /* What is playing just after a press, by the name of its keyframes and what it is on. */
 async function plays(page, press) {
@@ -140,6 +140,81 @@ test('and on the check board', async t => {
   assert.equal(await page.locator('#geo *').count(), 0);
 });
 
+/* Everything on a board that has another colour after a press gets to it: held at the start of whatever
+   is playing, it all has to look as it did before. A digit that wasn't there isn't yet, the hatching and
+   the red wait their turn, and nothing is gone for a moment on the way to being crossed off. */
+const watch = () => {
+  const g = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), known = new Map();
+  const ink = c => {
+    if (!known.has(c)) { g.clearRect(0, 0, 1, 1); g.fillStyle = c; g.fillRect(0, 0, 1, 1); known.set(c, [...g.getImageData(0, 0, 1, 1).data]); }
+    return known.get(c);
+  };
+  /* How it looks: nothing at all, or its colours as they are painted. A shadow is its colour. */
+  const look = (el, part) => {
+    const s = getComputedStyle(el, part), has = !part || s.content !== 'none', seen = has && s.display !== 'none' && s.visibility !== 'hidden' ? +s.opacity : 0;
+    const shade = s.boxShadow === 'none' ? 'transparent' : s.boxShadow.match(/^(?:rgba?|color)\([^)]*\)/)[0];
+    const line = s.outlineStyle === 'none' ? 'transparent' : s.outlineColor;
+    /* A digit taken back is drawn from data-was, as the square has none any more. */
+    const text = part || el.firstElementChild || !(el.textContent || el.matches('[data-fx="lift"]')) ? 'transparent' : s.color;
+    return [text, s.backgroundColor, shade, line].flatMap(c => { const [r, gr, b, a] = ink(c), k = a / 255 * seen; return [r * k, gr * k, b * k, 255 * k]; }).concat(s.backgroundImage === 'none' ? 0 : 255 * seen);
+  };
+  const all = () => [...document.querySelectorAll('.board .sq')].flatMap((sq, i) =>
+    [[sq, null, ''], [sq, '::before', ' tile'], [sq.querySelector('.val'), null, ' digit'], [sq.querySelector('.notes'), '::before', ' hatching'],
+      ...[...sq.querySelectorAll('.nt')].map((n, k) => [n, null, ' note ' + (k + 1)])].map(([el, part, n]) => [i + n, look(el, part)]));
+  /* What jumped, by more than a fifth: how far a digit goes back when another is lit, and a note goes
+     by less, or at night comes forward. Those do it at once, and nobody sees them. */
+  window.jumped = async press => {
+    const before = all();
+    press();
+    for (let k = 0; k < 4; k++) await null;
+    const now = document.getAnimations().filter(a => a.effect);
+    now.forEach(a => { a.pause(); a.currentTime = 0; });
+    const after = all();
+    now.forEach(a => a.finish());
+    return after.filter(([, v], i) => v.some((x, k) => Math.abs(x - before[i][1][k]) > 52)).map(x => x[0]);
+  };
+};
+test('nothing on a board changes colour at a stroke', async t => {
+  for (const theme of ['light', 'dark']) {
+    const page = await moving(t, 'trainer.html', { theme });
+    await page.evaluate(watch);
+    const F = 'window.F = window.F || SudokuPlay.before.S.findings.find(f => f.id === "skyscraper")', B = 'SudokuPlay.before.';
+    await page.evaluate(() => { const { S, startDrill } = SudokuPlay.before; do startDrill('skyscraper'); while (!S.findings.some(f => f.id === 'skyscraper' && f.elims.length > 1)); });
+    const click = sel => 'document.querySelector(' + JSON.stringify(sel) + ').click()';
+    /* A square with notes and none of them the pattern's. */
+    await page.evaluate(F + '; window.G = SudokuPlay.before.S.notes.findIndex((n, i) => !SudokuPlay.before.S.grid[i] && n.size > 2 && !F.cells.concat(F.elims.map(e => e.cell)).includes(i)); window.D = [...SudokuPlay.before.S.notes[G]][0];');
+    const key = 'document.querySelector("#padMark .key:nth-child(" + D + ")").click()', right = 'document.querySelector("#padPen .key:nth-child(" + ' + B + 'S.sol[G] + ")").click()';
+    for (const [what, js] of [
+      ['a digit lit', click('#padPen .key:nth-child(8)')], ['another', click('#padPen .key:nth-child(6)')], ['put out', click('#padPen .key:nth-child(6)')],
+      ['Two-mark', click('#bTwos')], ['and off', click('#bTwos')],
+      ['a square selected', 'document.getElementById("sq" + G).focus();' + B + 'S.sel = [G];' + B + 'render()'],
+      ['crossed off', key], ['put back', key], ['Highlight', click('#bHi')], ['highlighted', key], ['and not', key], ['a digit written', right], ['Undo', click('#bUndo')],
+      ['where to look', B + 'showStep(F, 3)'], ['its squares', B + 'showStep(F, 4)'], ['what goes', B + 'showStep(F, 5)'],
+      ['My board', click('#bMyView')], ['Coach', click('#bCoachView')], ['Apply it', click('#bApply')], ['taken back', click('#bUndo')], ['cleared', click('#bClearHint')]
+    ]) {
+      await settle(page);
+      assert.deepEqual(await page.evaluate('window.jumped(() => { ' + js + ' })'), [], what + ', ' + theme);
+    }
+  }
+});
+
+/* The same hatching in a lesson, which is laid over its square there too: it went missing altogether the first time. */
+test('a lesson’s hatching fades in after its answer is asked for, and out', async t => {
+  const page = await moving(t, 'index.html#pointing');
+  const over = () => page.evaluate(() => { const s = getComputedStyle(document.querySelector('#pointing .cell.target'), '::after'); return s.backgroundImage.startsWith('url(') ? +s.opacity : 'none'; });
+  const press = () => document.querySelector('#pointing .fig .reveal').click();
+  await settle(page);
+  assert.equal(await over(), 1);
+  for (const end of [0, 1]) {
+    await page.evaluate(press);
+    await page.evaluate(() => document.getAnimations().forEach(a => { a.pause(); a.currentTime = 0; }));
+    assert.equal(await over(), 1 - end, 'it starts from where it was');
+    await page.evaluate(() => document.getAnimations().forEach(a => a.finish()));
+    assert.equal(await over(), end);
+    await settle(page);
+  }
+});
+
 test('what opens over the page is seen to leave, and has left already', async t => {
   const page = await moving(t, 'trainer.html#p=' + PUZZLE);
   const clean = () => page.evaluate(() => [...document.querySelectorAll('[inert],[data-fx],details[style*="--"]')].map(e => e.id));
@@ -225,9 +300,13 @@ test('nothing on its way in makes a page wider', async t => {
     await settle(page);
     await page.evaluate(() => document.querySelector('#naked-pair .qnext').click());
     assert.equal(await wider(page), 0, 'the next figure');
-    const play = await moving(t, 'trainer.html#p=' + PUZZLE, size);
+    /* The second month there is, so that there is one before. */
+    const play = await moving(t, undefined, size);
+    await play.clock.setFixedTime(new Date(2027, 0, 9, 9));
+    await play.goto(site.base + 'trainer.html#p=' + PUZZLE);
     await play.evaluate(() => document.getElementById('bDays').click());
     await settle(play);
+    assert.equal(await play.isEnabled('#dPrev'), true);
     await play.evaluate(() => document.getElementById('dPrev').click());
     assert.equal(await wider(play), 0, 'the month before');
     const old = await moving(t, undefined, size);
