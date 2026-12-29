@@ -386,7 +386,9 @@ phone the day you pressed is held at the foot of the sheet.
 **Your record** counts what you solved at each level, how many without a hint or a check of your notes, your average and best, the
 days in a row you did today's puzzle, and the last few you finished, as their prints. It is `ast:record` in this browser.
 A time counts only the first time you solve a puzzle and only if the coach played none of it:
-a restart is a puzzle you know, and a time with moves played for you isn't yours.
+a restart is a puzzle you know, and a time with moves played for you isn't yours. Nor does one that was part done when
+it was brought in. A level with puzzles solved and none of them timed has dashes, and a line under the table (`#rNoTime`)
+says which and why.
 
 **The record is kept so that two of them can be put together.** Each browser has a part of its own, under a
 random name (`ast:device`), and only ever adds to that one. Merging takes the larger of two copies of a

@@ -136,6 +136,11 @@
       return '<tr><th scope="row">' + l.name + '</th><td>' + x.n + '</td><td>' + x.clean + '</td><td>' +
         time(x.timed && x.ms / x.timed) + '</td><td>' + time(x.best) + '</td></tr>';
     }).join('');
+    /* Solved, and dashes where the times go: that looked like a fault. What counts is `fair` in game.js. */
+    const none = Ga.LEVELS.filter(l => r.levels[l.id].n && !r.levels[l.id].timed).map(l => l.name);
+    $('rNoTime').hidden = !none.length;
+    $('rNoTime').textContent = none.length ? 'No time yet for ' + listed(none) + '. A time counts when you start a puzzle from the beginning, ' +
+      'haven\u2019t finished it before, and play every move yourself. Hints are fine.' : '';
     const run = Ga.run(r), days = new Set(r.days.concat(Object.keys(r.prints))).size;
     $('rDaily').textContent = days
       ? plural(days, 'day') + ' done' + (run.best ? ', ' + (run.now || 'none') + ' in a row now, ' + run.best + ' at best.' : '.')

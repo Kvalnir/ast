@@ -745,6 +745,24 @@ test('finishing one counts it, and it can be looked back over', async t => {
 
 /* A game that went wrong and said "no hints, no mistakes": the notes of r9c9 had lost its digit, Autoclear
    wrote what was left, and Check my notes was what found the rest. */
+/* Two Master puzzles solved and dashes for the times: it looked broken, and nothing said why. */
+test('a level solved with no time that counts says so under the record, and stops once there is one', async t => {
+  const page = await visit(t, GAME, PHONE);
+  const add = (level, n, more) => page.evaluate(([level, n, more]) => {
+    SudokuGame.add(Object.assign({ p: '1'.repeat(80) + n, level, ms: 600000, hints: 0, checks: 0, applied: 0, slips: 0, log: null }, more));
+    SudokuPlay.before.renderRecord();
+  }, [level, n, more]);
+  const says = () => page.$eval('#rNoTime', e => (e.hidden ? '' : e.textContent.split('.')[0]));
+  assert.equal(await says(), '', 'nothing solved');
+  await add('normal', 1, {}); assert.equal(await says(), '', 'one that counts');
+  await add('master', 2, { applied: 1 }); assert.equal(await says(), 'No time yet for Master', 'the coach played a move');
+  await add('easy', 3, { begun: 4 }); assert.equal(await says(), 'No time yet for Easy and Master', 'part done when it came');
+  await add('easy', 3, {}); assert.equal(await says(), 'No time yet for Easy and Master', 'finished before');
+  await add('master', 4, { hints: 3 }); assert.equal(await says(), 'No time yet for Easy', 'hints are fine');
+  assert.match(await page.textContent('#rRows tr:last-child'), /10:00/);
+  await add('easy', 5, {}); assert.equal(await says(), '');
+});
+
 test('the finish owns up to lost notes, what was filled in from them, and having them checked', async t => {
   const page = await visit(t, GAME), tally = async () => (await stored(page, 'ast:position')).tally;
   /* r1c3 is 1, 2 or 4, and is 4. */
