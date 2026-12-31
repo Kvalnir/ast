@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v127';  // v127: the record says why a level has no time
+const VERSION = 'v128';  // v128: the same record on every device, through a private repository of yours
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between
@@ -58,6 +58,7 @@ const PRECACHE = [
   './assets/js/digits.js',
   './assets/js/scan.js',
   './assets/js/keep.js',
+  './assets/js/sync.js',
   './assets/js/play-board.js',
   './assets/js/play-moves.js',
   './assets/js/play-coach.js',
@@ -67,6 +68,7 @@ const PRECACHE = [
   './assets/js/play-record.js',
   './assets/js/play-draw.js',
   './assets/js/play-bring.js',
+  './assets/js/play-sync.js',
   './assets/js/trainer.js',
   './assets/js/check.js',
   './assets/js/figures.js',

@@ -1,4 +1,4 @@
-/* play-coach.js — The Play page, part 3 of 10: what the coach can see on this board, the hints a
+/* play-coach.js — The Play page, part 3 of 11: what the coach can see on this board, the hints a
    step at a time, and checking your notes against the answer. */
 (function () {
   'use strict';

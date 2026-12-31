@@ -9,8 +9,8 @@
      what is today's         today(), makeToday()
      how have I done         add(), record(), run()
 
-   Everything is kept in this browser and nowhere else, under the ast: prefix
-   the rest of the site uses. Storage throws in some privacy modes, and none of
+   Everything is kept in this browser, under the ast: prefix the rest of the
+   site uses, and goes nowhere else unless you ask it to (sync.js). Storage throws in some privacy modes, and none of
    this is a reason to take the board down: without it there is no record, and a
    new game takes the moment it needs to be made. */
 (function (root) {
@@ -188,7 +188,7 @@
      A time counts only if it was yours: your first go at the puzzle, from the
      start of it, with no move played for you. Hints are fine, since pressing for one costs you the
      time it takes to read it. */
-  const RECORD = 'ast:record', RECENT = 20, DAYS = 800, DEVICE = 'ast:device', DEVICES = 60;
+  const RECORD = 'ast:record', RECENT = 20, DAYS = 800, DEVICE = 'ast:device', DEVICES = 1000;
   const count = v => (Number.isFinite(v) && v > 0 ? v : 0);
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const LETTERS = '0123456789abcdefghijklmnopqrstuvwxyz';
@@ -207,7 +207,11 @@
      record can be put together in any order, any number of times, and no game is
      counted twice: a part is the larger of its two copies, and the total is the
      parts added up. `since` is when it was last cleared, and beats anything from
-     before then. A record from before there were parts becomes this browser's. */
+     before then. A record from before there were parts becomes this browser's.
+
+     A browser that is cleared comes back under a new name, so somebody who does that
+     every day has a part a day. There was room for sixty, and after that the count
+     stood still. So there is room for a thousand, and none is kept with nothing in it. */
   const HELP = ['asked', 'missed', 'alone'];
   const isDay = k => /^\d{4}-\d\d-\d\d$/.test(k);
   const isTech = id => /^[a-z][a-z0-9_]{2,24}$/.test(id);
@@ -227,11 +231,21 @@
     });
     return out;
   }
+  const bits = p => Object.values(p).flatMap(o => Object.values(o)).flatMap(x => Object.values(x));
+  /* As it goes into storage: without the noughts, which are most of a part and which
+     tidyPart() puts back. */
+  const some = o => Object.fromEntries(Object.entries(o).filter(([, x]) => (typeof x === 'object' ? Object.keys(x).length : x)));
+  const thin = v => Object.assign({}, v, {
+    parts: Object.fromEntries(Object.entries(v.parts).map(([k, p]) => [k, some(Object.fromEntries(Object.entries(p)
+      .map(([of, o]) => [of, some(Object.fromEntries(Object.entries(o).map(([id, x]) => [id, some(x)])))])))]))
+  });
+  const store = v => write(RECORD, thin(v));
   function tidyRecord(v) {
     v = v || {};
     const out = { v: 2, since: count(v.since), parts: {}, days: [], prints: {}, recent: [] };
     const parts = v.parts && typeof v.parts === 'object' ? v.parts : v.levels ? { [device()]: v } : {};
-    Object.keys(parts).filter(k => /^[a-z0-9]{10}$/.test(k)).slice(0, DEVICES).forEach(k => { out.parts[k] = tidyPart(parts[k]); });
+    Object.keys(parts).filter(k => /^[a-z0-9]{10}$/.test(k)).map(k => [k, tidyPart(parts[k])]).filter(([, p]) => bits(p).some(Boolean))
+      .slice(0, DEVICES).forEach(([k, p]) => { out.parts[k] = p; });
     if (Array.isArray(v.days)) out.days = [...new Set(v.days.filter(isDay))].sort().slice(-DAYS);
     const pr = v.prints && typeof v.prints === 'object' ? v.prints : {};
     Object.keys(pr).filter(k => isDay(k) && pr[k] && /^[A-Za-z01]{81}$/.test(pr[k].s) && nameOf(pr[k].level)).sort().slice(-DAYS)
@@ -313,7 +327,7 @@
     v.recent = [{ p: game.p, level: game.level, ms: game.ms, hints: game.hints, checks: count(game.checks), applied: game.applied,
                   slips: game.slips, at: Date.now(), daily: game.daily || '', log: game.log || null }]
       .concat(v.recent.filter(g => g.p !== game.p)).slice(0, RECENT);
-    write(RECORD, v);
+    store(v);
     const r = record();
     return { game, again, fair, prompt, before, level: r.levels[game.level],
              best: fair && (!before.best || game.ms < before.best), run: run(r) };
@@ -329,7 +343,7 @@
       const x = own(h, id) ? h[id] : (h[id] = { asked: 0, missed: 0, alone: 0 });
       x[kind]++;
     });
-    write(RECORD, v);
+    store(v);
   }
   /* A figure on the Practise page, said yes or no to. Counted apart from `help`:
      there are ten to a round, and half of them would be right by guessing. */
@@ -338,7 +352,7 @@
     const v = kept(), s = mine(v).seen, x = own(s, id) ? s[id] : (s[id] = { n: 0, right: 0 });
     x.n++;
     if (right) x.right++;
-    write(RECORD, v);
+    store(v);
   }
   /* The ones that have come up, the most helped first. A pattern also counts as
      one you need help with when you miss more than one in four of its figures,
@@ -376,6 +390,6 @@
 
   root.SudokuGame = {
     LEVELS, nameOf, read, write, make, take, fill, hold, today, makeToday, makeDay, levelOf, FIRST, dateOf, keyOf, dayBefore,
-    record, done, add, clear, run, clock, helped, spotted, weak, kept, mergeRecord, tidyRecord, count, own, random, RECORD
+    record, done, add, clear, run, clock, helped, spotted, weak, kept, store, thin, mergeRecord, tidyRecord, count, own, random, RECORD
   };
 })(typeof window !== 'undefined' ? window : globalThis);

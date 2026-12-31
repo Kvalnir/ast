@@ -1,15 +1,16 @@
-/* play-record.js — The Play page, part 7 of 10: the file with everything in it, the record beside the
+/* play-record.js — The Play page, part 7 of 11: the file with everything in it, the record beside the
    board, and the list New game opens. What is kept and how is game.js and keep.js. */
 (function () {
   'use strict';
   const P = window.SudokuPlay;
   const Pr = window.SudokuPrints, Da = window.SudokuDays, C = window.SudokuCore,
-        M = window.SudokuMaster, Mo = window.SudokuMotion, Ga = window.SudokuGame, Ke = window.SudokuKeep;
+        M = window.SudokuMaster, Mo = window.SudokuMotion, Ga = window.SudokuGame, Ke = window.SudokuKeep,
+        Sy = window.SudokuSync;
   const { onMaster, $, S, NAMES, MASTER, tierOf, plural, lessonHref, article, known, startDrill,
         loadSettings, savePosition, shelf, shelve, others, setAside, showShelf, takeBack, resume, begin,
         standing, started, endGame, waitingFor, stopLooking, deal, upNow, playToday, WANT_IDS, want, listed,
         fillNeeds, makeOne, needsLine, settle, paintClock, lookBack, stopReplay } = P.before;
-  const { renderSaved } = P.later;
+  const { renderSaved, syncSoon } = P.later;
 
   /* ---------------- a copy of it all ----------------
      Everything this browser keeps, as a file. On a phone it goes to the share
@@ -179,13 +180,15 @@
   function clearRecord() {
     const b = $('bClearRecord');
     if (!sure) {
-      b.textContent = 'Press again to clear it';
+      /* The newest clearing wins, so it goes from all of them. */
+      b.textContent = 'Press again to clear it' + (Sy.mine() ? ' everywhere' : '');
       sure = setTimeout(() => { sure = null; b.textContent = 'Clear the record'; }, 4000);
       return;
     }
     clearTimeout(sure); sure = null;
     b.textContent = 'Clear the record';
     Ga.clear();
+    syncSoon();
     renderRecord();
   }
 
@@ -272,7 +275,7 @@
       const x = document.createElement('button');
       x.type = 'button'; x.className = 'sheetx'; x.textContent = '×';
       x.setAttribute('aria-label', 'Throw away ' + name + ', ' + at);
-      x.addEventListener('click', () => { Ke.drop('g', v.puzzle.p); shelve(others(v.puzzle.p)); renderPlay(); $('bSheetX').focus(); });
+      x.addEventListener('click', () => { Ke.drop('g', v.puzzle.p); syncSoon(); shelve(others(v.puzzle.p)); renderPlay(); $('bSheetX').focus(); });
       wrap.append(row('s' + v.puzzle.p, pick(name, at, 'Carry on', () => { closeSheet(); takeBack(v.puzzle.p); }, { off: !!waitingFor(), level: tierOf(v.puzzle) })), x);
       return wrap;
     }));

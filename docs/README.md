@@ -146,9 +146,10 @@ assets/js/days.js       Day by day: every daily puzzle on a calendar, and the wa
 assets/js/lies.js       how a pattern lies, in words and to scale, and never where
 assets/js/follow.js     what became of a hint: done, part done, another pattern's, or not what it takes off
 assets/js/keep.js       everything this browser remembers, as one parcel: copies of it, and merging two
+assets/js/sync.js       the same parcel in a private GitHub repository of yours: fetched, merged, sent back
 assets/js/scan.js       a board out of a screenshot: the grid, the digits, the notes
 assets/js/digits.js     which digit a small picture is (generated — see tools/digits.py)
-assets/js/play-board.js the Play page, first of ten parts: the position, the squares, the pads, the selection
+assets/js/play-board.js the Play page, first of eleven parts: the position, the squares, the pads, the selection
 assets/js/play-moves.js   a digit, a mark, Undo, Autoclear
 assets/js/play-coach.js   what the coach sees, a hint's steps, checking your notes
 assets/js/play-drills.js  drills, and Name it
@@ -157,6 +158,7 @@ assets/js/play-finish.js  the clock, the solved board and its print, looking bac
 assets/js/play-record.js  the copy of it all, the record, the list of games
 assets/js/play-draw.js    the drawing of it, and what moves
 assets/js/play-bring.js   a puzzle typed in, pasted, or read from a picture
+assets/js/play-sync.js    when to sync, what to say about it, and what becomes of the board
 assets/js/trainer.js      which button and key does what, and the first thing on the board
 assets/js/check.js      the scratch board: marks in, conditions out
 assets/js/master.js     the master tier's thirteen detectors, plus its audits
@@ -292,17 +294,22 @@ never swaps the code out from under a puzzle in progress.
 
 ### What a page may load
 
-This site's own files and nothing else. Every page carries a `Content-Security-Policy` in its head
+This site's own files and nothing else, with one exception on one page. Every page carries a `Content-Security-Policy` in its head
 that says so: scripts only from `assets/js`, no request to any other site, no form that posts
-anywhere. There is nothing here to steal, but a puzzle arrives in a link anyone can write, and this
-way a mistake in reading one stays a mistake. Three consequences when you edit:
+anywhere. A puzzle arrives in a link anyone can write, and this
+way a mistake in reading one stays a mistake.
+
+The exception is `https://api.github.com`, which `trainer.html` may ask and no other page can: see *The same record on
+every device*. It is asked nothing until somebody has put a key in. That key is the one thing here worth stealing, so what
+may run on that page matters more than it did. Three consequences when you edit:
 
 - **No inline `<script>` and no `onclick`.** Both are blocked, without a word on the page. A script
   goes in a file, and the file in the precache list. Inline *styles* are allowed, because the
   figures carry their timing in `style` attributes.
 - **The font is in `assets/fonts`**, not on Google's servers.
 - **The policy is in three heads**: `trainer.html`, `check.html` and `tools/shell.py`, which writes
-  the six generated ones. Change one and change them all.
+  the six generated ones. Change one and change them all, but for that one address in `trainer.html`, which
+  `files.test.js` holds to being there and nowhere else.
 
 Service workers need a secure context: `https`, or `localhost`. Opening the files with `file://`
 gives you the plain site with no offline support, which is a fine way to work on everything else.
@@ -395,13 +402,45 @@ random name (`ast:device`), and only ever adds to that one. Merging takes the la
 part and adds the different parts up, so it comes out the same whichever way round it is done and
 however often, and no game is counted twice. `since` is when it was last cleared, and beats anything
 older; without it, another copy would bring a cleared record straight back. The same goes for a puzzle
-you finished or threw away, which is remembered in `ast:gone`.
+you finished or threw away, which is remembered in `ast:gone`. A browser that is cleared comes back under a new name, so
+somebody who does that every day adds a part a day. There was room for sixty, after which the count stood still; now it is a
+thousand, kept without their noughts (`thin()`), and none with nothing in it.
 
 **A copy is one file with everything in it**: the record, the unfinished puzzles, the ones you brought in,
 which lesson you had open. *Save a copy* sends it to the share sheet on a phone and downloads it anywhere
 else, and *Bring one back* merges it with what is there. Settings come back only where there were none.
 Safari clears what a site has stored after a week without a visit, unless the site is on the Home
 Screen, which is the reason to have one. `keep.js` does all of it.
+
+**The same record on every device** is that parcel in a private GitHub repository of yours, as `progress.json`: nothing is
+asked of GitHub, or of anybody who doesn't want it, until a repository and a key go in under *Keep it safe*. There is still
+no server here. `sync.js` does the asking and `play-sync.js` decides when.
+
+- **All the way round**: fetch the file, merge it with what is here, lay the two out here, and send them back if there was
+  anything to add. GitHub takes a file only with the `sha` of the one before it, so of two devices at once one is told to look
+  again, and does. It does this when the page opens or comes back to the front, when a puzzle is finished or thrown away, and
+  when the network comes back.
+- **In between, only what is new**: `latest.json`, a few KB, is what the other file hasn't got (`newer()` in `keep.js`), which
+  is mostly the puzzle on the board. It goes every twenty seconds while there is something new and on the way out, without
+  looking first (`dash()`), and whoever looks next puts it in with the rest. The whole file is too much to send every few
+  moves, and a page that is closing may send 64K and no more. Closing a tab gets it there; a browser that is shut down all at
+  once may not, which is why it doesn't only go at the end.
+- **Each time is a commit**, named after the device, so every version there has been is still there.
+- **The board** goes on from where the last device left it. The same puzzle further on elsewhere takes its place, one finished
+  or ended elsewhere comes off, and a board with nothing done to it gives way to whatever you were last doing. One you have
+  started stays, and the other goes with the unfinished ones. A digit put in while the answer is on its way doesn't make an old
+  board the newer one (`early`). While the board is lent to typing a puzzle in, looking back or Name it, it waits.
+- **Clearing the record clears it everywhere**, as the newest clearing wins. Not when a browser first joins, or one that had
+  been cleared would throw away what the new one brings (`join`).
+- **The key** is a fine-grained one for that repository alone, with *Contents* set to read and write. It is in `ast:sync`, goes
+  out in one header, and is never in a parcel, a saved copy, a link, the file or a message; a test looks. The older kind of
+  key opens everything its owner has, so it is turned down without being tried, and so is a repository that is public.
+  Anything on `kvalnir.github.io` shares this site's storage, so any page published there could read it.
+- **Nothing is written over that this page can't read**: another `progress.json`, or one from a later version of this.
+- The file is about 100 KB, most of it the last twenty games move by move, and could reach about 500. GitHub hands over up to
+  a megabyte this way.
+
+It has been tested against a stand-in for GitHub (`sync.test.js`), as there is no key to test with.
 
 **Look back** plays a finished game again a move at a time, from the finished card or from *Your prints*, with
 the coach reading each board as it was. It picks out the three places you stopped longest (twenty seconds
@@ -1359,6 +1398,7 @@ SEED=9 PRESSES=200 node --test rules.test.js   # other presses, and more of them
 | `practise.test.js` | a round of ten, the score and where it is kept, the mixed round, that a figure gives nothing away before its answer, and the page with no scripts |
 | `hint.test.js` | a hint's steps and going back over them, what is counted, your own board under the coach's drawing and back, the coach in the pads' place at eight sizes of screen, the drawing of how each pattern lies, and a hint part done, done, somebody else's or not it, with Undo, Clear and a reload in between |
 | `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on both pads, a left key at half when only some squares have it, two highlighted crossing off the rest and how far that goes, a slip put right, Check my notes, Fix the board, Autofill, Catch me up, Restart, the coach, coming back, looking back, copies, the print over the solved board, the wallpaper, and picking squares by touch |
+| `sync.test.js` | the same record on several devices, with a stand-in for GitHub: a game going from one to the other and back, two at once, a cleared browser getting it all back, clearing everywhere, each way a key can be turned down, no network, where the key does and doesn't go; and five devices doing all of it in any order, after which every game is counted once |
 | `rules.test.js` | the board against a second reading of its rules, on random presses: every square after each one, the left pad's keys before it, Undo, Redo and coming back |
 | `motion.test.js` | the only one with motion on: every page and lesson turns into the next, from its own side; whatever goes on a board comes off it; what has closed is gone at once and leaves nothing behind; nothing on its way in makes a page wider; one place holds the durations; and with motion off there is none |
 | `shot.test.js` | boards read out of pictures, drawn by the test in three styles, and this site's own: plain, marked up, in every level's colours, as Windows draws it, and with a hint drawn on it |

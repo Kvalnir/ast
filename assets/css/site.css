@@ -1838,6 +1838,15 @@ a.game{text-decoration:none}
   white-space:pre;overflow-x:hidden;
 }
 .pastebox textarea::placeholder{letter-spacing:.04em;font-size:14px;line-height:1.55;color:var(--mist)}
+/* Where the repository and its key go in. Sixteen pixels, or an iPhone zooms in on it. */
+.joinform{margin-top:14px}
+.joinform label{display:block;margin:0 0 5px;font-size:15px;font-weight:600;color:var(--head)}
+.joinform input{
+  display:block;width:100%;max-width:420px;box-sizing:border-box;margin:0 0 12px;padding:11px 14px;
+  font-size:16px;font-weight:500;background:var(--panel2);color:var(--text);border:0;border-radius:14px;
+}
+.joinform input::placeholder{color:var(--mist);opacity:1}
+.joinform input:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
 /* The saved list is chips, but each is a pair: the puzzle and its forget. */
 .saved{display:inline-flex;gap:2px}
 .saved .chip:first-child{border-radius:13px 5px 5px 13px}

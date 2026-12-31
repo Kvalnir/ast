@@ -1,4 +1,4 @@
-/* trainer.js — The Play page, the last of ten parts (play-board.js lists them): which button and
+/* trainer.js — The Play page, the last of eleven parts (play-board.js lists them): which button and
    which key does what, and what is on the board when the page opens. */
 (function () {
   'use strict';
@@ -17,7 +17,7 @@
         saveCopy, restoreCopy, renderRecord, clearRecord, goneBack, openSheet, closeSheet, onSheet,
         openDays, renderPlay, renderFacts, again, render, iSay, importPanel, startCapture,
         cancelCapture, acceptImport, readShot, pictureIn, finishCapture, relayout, openPaste,
-        loadPasted, catchUp, renderSaved, copyLink } = P.before;
+        loadPasted, catchUp, renderSaved, copyLink, startSync, syncNow, connect, disconnect } = P.before;
 
   /* ---------------- wiring ---------------- */
   $('bUndo').addEventListener('click', undo);
@@ -70,6 +70,9 @@
     e.target.value = '';
     if (f) restoreCopy(f);
   });
+  $('yForm').addEventListener('submit', e => { e.preventDefault(); connect(); });
+  $('bSync').addEventListener('click', syncNow);
+  $('bLeave').addEventListener('click', disconnect);
   ['bShelf', 'bShelf2'].forEach(id => $(id).addEventListener('click', () => takeBack()));
   /* The press that starts a clock that was waiting has started it already. */
   $('bPause').addEventListener('click', () => { if (Date.now() - CK.woke > 700) pause(!S.paused); });
@@ -330,6 +333,7 @@
   window.addEventListener('pagehide', savePosition);
   beat();
   fillSoon();
+  startSync(!!(first || asked || quick));
   /* The same link opened in a tab that already has the trainer in it does not
      load the page again, it only changes the address. */
   window.addEventListener('hashchange', () => {

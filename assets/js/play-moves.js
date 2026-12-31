@@ -1,4 +1,4 @@
-/* play-moves.js — The Play page, part 2 of 10: everything that changes the board. A digit, a mark,
+/* play-moves.js — The Play page, part 2 of 11: everything that changes the board. A digit, a mark,
    Undo, and Autoclear. What a digit does to the notes is core.js, for both boards. */
 (function () {
   'use strict';

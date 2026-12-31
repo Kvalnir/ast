@@ -1,4 +1,4 @@
-/* play-drills.js — The Play page, part 4 of 10: a real puzzle wound on to the move you asked to
+/* play-drills.js — The Play page, part 4 of 11: a real puzzle wound on to the move you asked to
    practise, and Name it, which is ten of those without the name. */
 (function () {
   'use strict';

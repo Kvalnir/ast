@@ -1,4 +1,4 @@
-/* play-finish.js — The Play page, part 6 of 10: the clock, keeping the screen on, and what happens
+/* play-finish.js — The Play page, part 6 of 11: the clock, keeping the screen on, and what happens
    when the last digit goes in: the print, and looking back over the game. */
 (function () {
   'use strict';
@@ -9,7 +9,7 @@
   const { onMaster, $, boardEl, S, STEP, NAMES, tierOf, noTally, plural, reading, judge, blank, allFindings, trusted,
         recompute, article, more, flash, computeReport, techs, known, savePosition, POSITION,
         stopLooking, listed, needs, needsLine } = P.before;
-  const { giveFile, dayName, shortDay, pick, renderRecord, onSheet, renderPlay, drawStill, render } = P.later;
+  const { syncSoon, giveFile, dayName, shortDay, pick, renderRecord, onSheet, renderPlay, drawStill, render } = P.later;
 
   /* ---------------- the clock ----------------
      It runs while you could be playing: the page in front of you, a puzzle of
@@ -98,6 +98,7 @@
     }) : null;
     if (S.result) {
       Ke.drop('g', S.puzzle.p);
+      syncSoon();
       /* Installed, it is worth asking the browser to hold on to all this. In a
          tab the question can come up as a prompt, so there it waits until you
          save a copy yourself. */

@@ -1,4 +1,4 @@
-/* play-board.js — The Play page is ten scripts that share one board, and this is the first: what
+/* play-board.js — The Play page is eleven scripts that share one board, and this is the first: what
    there is to know about the position (S), the squares and the two pads, and which
    squares are selected. The rest, in the order the page loads them:
 
@@ -10,6 +10,7 @@
      play-record.js   the copy of it all, the record, the list of games
      play-draw.js     the drawing of all of it, and what moves
      play-bring.js    a puzzle typed in, pasted, or read from a picture
+     play-sync.js     the same record on every device
      trainer.js       which button does what, and the first thing on the board
 
    A part says at its foot what it gives the others and at its head what it takes:

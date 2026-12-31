@@ -3,7 +3,8 @@
    The record, the puzzles you are part of the way through, the ones you brought
    in and the lessons you had open are each kept under a key of their own. This
    file gathers them into one parcel, puts two parcels together, and lays one
-   out again. A saved copy is a parcel in a file.
+   out again. A saved copy is a parcel in a file, and sync.js keeps one where your
+   other devices can reach it.
 
    Putting two together never loses a game and never counts one twice, whichever
    way round it is done and however often. That is what lets you restore last
@@ -147,29 +148,94 @@
   function lay(v) {
     const was = gather();
     v.record.since = was.record.since;
-    const all = merge(was, v), on = revive(read(POSITION));
+    return spread(was, merge(was, v));
+  }
+  /* `at` is when the puzzle on the board was last touched, if that isn't to be believed. */
+  function spread(was, all, at) {
+    const on = revive(read(POSITION)), begun = started(on);
     /* Not a drill's, and not one that Name it has had put to one side: neither is the
        board you were playing, and its puzzle belongs on the shelf like any other. */
     const p = on && !on.drill && !shelf().some(x => x.puzzle.p === on.puzzle.p) && on.puzzle.p;
     const same = p && all.games.find(x => x.puzzle.p === p);
-    write(Ga.RECORD, all.record);
+    Ga.store(all.record);
     const rest = all.games.filter(x => x.puzzle.p !== p).slice(0, ROOM);
     write(SHELF, rest.length ? rest : null);
     write(IMPORTS, all.imports);
     write(GONE, all.gone);
     write(READ, all.read);
     const n = r => Object.keys(r.parts).reduce((t, k) => t + Object.values(r.parts[k].levels).reduce((m, l) => m + l.n, 0), 0);
-    const had = new Set(was.games.map(x => x.puzzle.p));
+    const had = new Set(was.games.map(x => x.puzzle.p)), last = at === undefined ? on && on.at : at;
     return {
-      here: same && (same.at > on.at || !started(on)) ? same : null,
+      here: same && (same.at > last || !begun) ? same : null,
+      over: !!p && begun && !same && own(all.gone, 'g:' + p) && all.gone['g:' + p] >= last,
+      ms: same && begun && same.at === on.at ? same.ms : 0,
       solved: n(all.record) - n(was.record),
       games: rest.filter(x => !had.has(x.puzzle.p)).length
     };
   }
 
+  /* ---------------- the other devices ----------------
+     The same with the parcel they all share, which sync.js fetches and sends. There a
+     clearing is news like anything else, and the newest one wins. Only when a browser
+     first joins (`join`) is it put aside, or a record that had been cleared would throw
+     away whatever the new one brings.
+
+     `early` is the puzzle on the board as it was when the page was opened. The answer
+     takes a moment to come, and a digit put in meanwhile would make an old board look
+     newer than the hour somebody has spent on it elsewhere since.
+
+     `all` is the two together, for everybody, and `next` the puzzle that was the last
+     thing done on any of them, where that wasn't here. `news` is whether anything kept
+     here is different for it, and `send` whether anything there would be: in `file`, where
+     that isn't all there was to look at. */
+  const SHARED = 20;                        // unfinished puzzles in it
+  const both = (a, b) => { const all = merge(a, b); all.games = all.games.slice(0, SHARED); return all; };
+  /* What it says, whatever order that is in. When it was put together is nothing to go
+     by, and which lesson is open is each device's own business. */
+  const says = v => plain(Object.assign({}, v, { at: 0, read: 0 }));
+  const text = v => says(both(v || gather(), v || gather()));
+  function level(v, { join, early, file } = {}) {
+    const was = gather(), on = revive(read(POSITION)), theirs = v || Object.assign({}, was, { games: [] });
+    /* Before anything is put aside, or a browser whose own clearing was out of date would
+       look as if it had nothing to learn, and lose its record to the newer one next time. */
+    const sent = text(file || theirs), had = text(was);
+    if (join) was.record.since = theirs.record.since = Math.max(was.record.since, theirs.record.since);
+    let at;
+    if (early && on && on.puzzle.p === early.p && on.at > early.at) {
+      const mine = was.games.find(x => x.puzzle.p === early.p), x = theirs.games.find(g => g.puzzle.p === early.p);
+      if ((x && x.at > early.at && x.at !== on.at) || (own(theirs.gone, 'g:' + early.p) && theirs.gone['g:' + early.p] > early.at)) {
+        at = early.at;
+        if (mine) mine.at = at;
+      }
+    }
+    const all = both(was, theirs), now = says(all);
+    const got = now !== had ? spread(was, all, at) : { here: null, over: false, ms: 0, solved: 0, games: 0 };
+    const top = all.games[0], mine = top && was.games.find(x => x.puzzle.p === top.puzzle.p);
+    const ended = Math.max(0, ...Object.keys(all.gone).filter(k => k[0] === 'g').map(k => all.gone[k]), ...all.record.recent.map(g => g.at));
+    return Object.assign(got, {
+      all, news: now !== had && text() !== had, send: !v || now !== sent,
+      next: top && top.at > ended && !(mine && mine.at >= top.at) ? top.puzzle.p : ''
+    });
+  }
+  /* Only what `there` hasn't got, which is small: the puzzle on the board, and one just
+     finished. `key` is the same for two that say the same but for the clock. Nothing, if
+     there is nothing. */
+  function newer(there) {
+    const v = gather(), had = new Map(there.games.map(g => [g.puzzle.p, g.at])), rest = x => plain([x.record, x.imports, x.gone]);
+    v.games = v.games.filter(g => !(had.get(g.puzzle.p) >= g.at));
+    if (!v.games.length && rest(v) === rest(there)) return null;
+    const { days, prints, recent } = v.record;
+    v.record = Object.assign({}, v.record, { days: days.slice(-5), recent: recent.slice(0, 2),
+      prints: Object.fromEntries(Object.keys(prints).sort().slice(-5).map(k => [k, prints[k]])) });
+    v.read = {};
+    return { v, key: plain([v.games.map(g => [g.puzzle.p, g.at])]) + rest(v) };
+  }
+  /* The parcel as it is sent. */
+  const wrap = v => Object.assign({}, v, { at: Date.now(), record: Ga.thin(v.record) });
+
   /* ---------------- a file ---------------- */
   function toFile() {
-    const v = gather();
+    const v = wrap(gather());
     v.settings = read(SETTINGS) || undefined;
     try { v.tier = root.localStorage.getItem(TIER) || undefined; v.theme = root.localStorage.getItem(THEME) || undefined; }
     catch (e) { /* left out */ }
@@ -199,5 +265,5 @@
     catch (e) { /* it may be cleared, as it always could */ }
   }
 
-  root.SudokuKeep = { ROOM, SHELF, revive, started, shelf, drop, gather, tidy, merge, lay, toFile, fromFile, hold };
+  root.SudokuKeep = { ROOM, SHELF, revive, started, shelf, drop, gather, tidy, merge, lay, level, newer, wrap, toFile, fromFile, hold };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,4 +1,4 @@
-/* play-draw.js — The Play page, part 8 of 10: the board, the pads and the words beside them, drawn
+/* play-draw.js — The Play page, part 8 of 11: the board, the pads and the words beside them, drawn
    from the position. It changes none of it. What moves is worked out here too. */
 (function () {
   'use strict';

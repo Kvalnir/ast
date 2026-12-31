@@ -1,4 +1,4 @@
-/* play-games.js — The Play page, part 5 of 10: how you like the board, the position kept between
+/* play-games.js — The Play page, part 5 of 11: how you like the board, the position kept between
    visits, and getting a puzzle: the day's, a new one, or one with patterns you pick.
    The puzzles themselves come from game.js. */
 (function () {
@@ -11,7 +11,7 @@
   const { onMaster, $, S, NAMES, ADVANCED, MASTER, tierOf, noTally, lessonHref, judge, blank, snapshot,
         bury, recompute, article, setChips, flash, BANK_TAG, RARE, known, placeDrill, KEPT, stopQuiz, takeUp } = P.before;
   const { wake, stopReplay, dayName, closeSheet, renderPlay, renderFacts, drawStill, render,
-        importPanel, cancelCapture, open } = P.later;
+        importPanel, cancelCapture, open, syncSoon } = P.later;
 
   /* ---------------- settings ----------------
      How you like the board, as opposed to what is on it: kept under a key of
@@ -233,6 +233,7 @@
     const v = standing();
     if (!started(v)) return;
     Ke.drop('g', v.puzzle.p);
+    syncSoon();
     importPanel('start');
     I.clearHash();
     open();

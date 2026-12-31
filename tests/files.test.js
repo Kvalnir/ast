@@ -33,12 +33,16 @@ test('everything the pages use is kept offline, and everything kept exists', () 
   assert.deepEqual([...want].filter(f => !kept.includes(f)), []);
 });
 
-test('every page has the same policy, and nothing in it that the policy blocks', () => {
+test('every page has the same policy but for the one address the Play page may ask, and nothing in it that the policy blocks', () => {
   const policy = p => /Content-Security-Policy" content="([^"]+)"/.exec(read(p))[1];
   const usual = policy('index.html');
   assert.match(usual, /default-src 'none'; script-src 'self';/);
+  /* The Play page keeps your record in a repository of yours, if you ask it to. That is the one
+     address off the site that anything here may ask, and that page is the only one that may. */
+  const github = usual.replace("connect-src 'self';", "connect-src 'self' https://api.github.com;");
+  assert.notEqual(github, usual);
   PAGES.forEach(p => {
-    assert.equal(policy(p), usual, p);
+    assert.equal(policy(p), p === 'trainer.html' ? github : usual, p);
     assert.doesNotMatch(read(p), /<script(?![^>]*\ssrc=)[^>]*>/, p + ' has a script in the page');
     assert.doesNotMatch(read(p), /<[^>]+\son[a-z]+=/i, p + ' has a handler in a tag');
   });

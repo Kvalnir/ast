@@ -1,4 +1,4 @@
-/* play-bring.js — The Play page, part 9 of 10: a puzzle of your own. Typed onto the board, pasted,
+/* play-bring.js — The Play page, part 9 of 11: a puzzle of your own. Typed onto the board, pasted,
    or read from a screenshot. */
 (function () {
   'use strict';

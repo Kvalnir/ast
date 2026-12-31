@@ -75,8 +75,12 @@ only at the end, so a killed run leaves `bank.json` intact.
 - **The difficulties, today's puzzle and the record**: `assets/js/game.js` (`SudokuGame`). `LEVELS` is
   the five levels and what each asks; `WEEK` is which one each day gets. It touches nothing on the page.
 - **What is kept, and how two copies of it merge**: `assets/js/keep.js`, with the record's own half in
-  `game.js` (`mergeRecord`). Counts live in a part per device and are only ever added to there. Anything new
+  `game.js` (`mergeRecord`). The record is written by `store()` there and nothing else, which leaves the noughts out. Counts live in a part per device and are only ever added to there. Anything new
   that should survive a restore or reach another device goes through `gather()`, `tidy()` and `merge()`.
+- **The same record on every device**: `assets/js/sync.js` asks GitHub and `play-sync.js` decides when and shows it. What comes back is laid
+  out by `level()` in `keep.js`, not `lay()`, which is for a file asked for by name: they differ over a cleared record. The key lives in `ast:sync` and nothing
+  else may hold it, print it or put it in a parcel. `trainer.html` alone may ask `https://api.github.com`; no page may ask anything else. Whatever
+  throws a puzzle away or finishes one calls `syncSoon()`. After changing how two copies merge, `SEED=9 node --test sync.test.js`, with a few seeds.
 - **The calendar of daily puzzles**: `assets/js/days.js` draws it and says what is on it; what a press does to the board is
   `playDay()` and `partOf()` in `play-games.js`. `prints` in the record is every day finished, `days` only the ones done on their
   day, which `add()` in `game.js` decides. `FIRST` there is the day it starts, and `soFar()` in `days.js` the one count of a month. A day is kept as `pack()` in `prints.js` writes it: never change that code's letters.
@@ -223,7 +227,7 @@ the grid on every visit, on every phone.
 
 ## Verifying
 
-The Play page's script is ten parts, listed at the top of `play-board.js`: each says at its head what it takes from the
+The Play page's script is eleven parts, listed at the top of `play-board.js`: each says at its head what it takes from the
 others and at its foot what it gives them. A new name another part needs goes in both places. Between parts one name
 given twice, or never, stops the page; within a part **two functions with one name is not an error**, the second
 quietly wins, which once broke Undo on the live site, and `files.test.js` is what looks for it. After touching the board,
