@@ -19,7 +19,7 @@
     public: 'That repository is public, so anybody could read it. Use a private one.',
     foreign: 'There’s a progress.json in that repository that this page can’t read, so it’s been left alone.',
     big: 'The progress.json in that repository has grown too large to fetch.',
-    repo: 'The repository goes in as its owner and its name: you/sudoku-progress.',
+    repo: 'The repository goes in as its owner and its name: you/ast-progress.',
     typed: 'That isn’t a whole key. They start with github_pat_.',
     all: 'That kind of key opens everything you have on GitHub. Make a fine-grained one, for that repository alone.',
     room: 'This browser won’t keep anything, so there’s nowhere to put the key.'

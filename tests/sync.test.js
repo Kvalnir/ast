@@ -1,4 +1,4 @@
-/* The same record on every device. There is no key to test with, so GitHub here is thirty lines
+/* The same record on every device. A test has no key, so GitHub here is thirty lines
    that answer as its own documentation says it does: a file taken only from somebody who has
    seen the last one, and a word for each way of saying no. */
 'use strict';
@@ -8,7 +8,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const { start, visit, site, digits, stored, write, solve, PUZZLE, ANSWER } = require('./helper');
 start();
 
-const REPO = 'somebody/sudoku-progress', KEY = 'github' + '_pat_' + 'TESTONLY'.repeat(5);
+const REPO = 'somebody/ast-progress', KEY = 'github' + '_pat_' + 'TESTONLY'.repeat(5);
 function github(t) {
   const hub = { file: null, versions: [], board: null, boards: 0, asked: [], isPrivate: true, says: null, key: KEY, before: null, headers: [] };
   hub.read = () => JSON.parse(Buffer.from(hub.file.content, 'base64').toString('utf8'));
@@ -94,7 +94,7 @@ test('nobody without a key asks GitHub for anything', async t => {
 test('a game goes from one device to the other and back, and is finished once', async t => {
   const hub = github(t), phone = await device(t, hub, GAME);
   await write(phone, 2, 4);
-  assert.match(await connect(phone), /^Connected\. Synced just now with somebody\/sudoku-progress\.$/);
+  assert.match(await connect(phone), /^Connected\. Synced just now with somebody\/ast-progress\.$/);
   assert.equal(hub.versions.length, 1);
   assert.match(hub.message, /^Sudoku progress, from Chrome$/);
   assert.match(await phone.textContent('#rKeep'), /in this browser and in your own repository/);
@@ -230,7 +230,7 @@ test('a key that won’t do is turned down with the reason, and nothing is kept'
   hub.says = 'down';
   await refused(/couldn’t be reached/);
   hub.says = null;
-  assert.match(await connect(page, { repo: 'https://github.com/somebody/sudoku-progress.git' }), /^Connected/);
+  assert.match(await connect(page, { repo: 'https://github.com/somebody/ast-progress.git' }), /^Connected/);
   assert.equal(await page.inputValue('#yKey'), '');
 });
 
@@ -276,8 +276,8 @@ test('the key goes to GitHub in one header and nowhere else', async t => {
   await connect(page);
   const held = await page.evaluate(() => Object.keys(localStorage).filter(k => /github_pat_/.test(localStorage[k])));
   assert.deepEqual(held, ['ast:sync']);
-  assert.doesNotMatch(await page.evaluate(() => SudokuKeep.toFile()), /github_pat_|sudoku-progress/);
-  assert.doesNotMatch(JSON.stringify(hub.read()), /github_pat_|sudoku-progress/);
+  assert.doesNotMatch(await page.evaluate(() => SudokuKeep.toFile()), /github_pat_|ast-progress/);
+  assert.doesNotMatch(JSON.stringify(hub.read()), /github_pat_|ast-progress/);
   assert.doesNotMatch(await page.content(), /github_pat_TEST/);
   hub.headers.forEach(h => assert.ok(!h.referer, 'nor is GitHub told the page'));
   await page.click('#bLeave');

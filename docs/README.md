@@ -440,7 +440,8 @@ no server here. `sync.js` does the asking and `play-sync.js` decides when.
 - The file is about 100 KB, most of it the last twenty games move by move, and could reach about 500. GitHub hands over up to
   a megabyte this way.
 
-It has been tested against a stand-in for GitHub (`sync.test.js`), as there is no key to test with.
+It has been connected to the real GitHub from an iPhone, Chrome and Edge. The tests (`sync.test.js`) have a stand-in for it, as
+a key has no business in this repository.
 
 **Look back** plays a finished game again a move at a time, from the finished card or from *Your prints*, with
 the coach reading each board as it was. It picks out the three places you stopped longest (twenty seconds

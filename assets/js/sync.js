@@ -28,7 +28,7 @@
   const passes = code => code === 'offline' || code === 'busy';
 
   /* ---------------- the repository and the key ---------------- */
-  /* you/sudoku-progress, or the whole address of it. */
+  /* you/ast-progress, or the whole address of it. */
   function repoIn(text) {
     const m = /^(?:https?:\/\/)?(?:(?:www\.)?github\.com\/)?([a-z\d][a-z\d-]{0,38})\/([\w.-]{1,100}?)(?:\.git)?\/?$/i.exec(String(text).trim());
     return m && !/^\.+$/.test(m[2]) ? m[1] + '/' + m[2] : null;
