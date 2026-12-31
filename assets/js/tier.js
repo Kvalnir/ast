@@ -49,6 +49,13 @@
     try { root.localStorage.setItem(KEY, t); } catch (e) { /* private mode; the switch still works for this visit */ }
   }
 
+  /* Pressed, and not just come upon by opening a page that is in one tier only. Your other devices
+     follow a press: likes() in keep.js. */
+  function choose(t) {
+    try { root.localStorage.setItem('ast:chose', JSON.stringify({ master: t === 'master', at: Date.now() })); } catch (e) { /* as above */ }
+    go(t);
+  }
+
   const body = document.body;
   const here = body.getAttribute('data-page') || '';
   /* A page that only exists in one tier declares it, and visiting it directly
@@ -125,7 +132,7 @@
       b.title = t === 'advanced'
         ? 'The nine patterns that break the Apple News+ challenging tier'
         : 'The tier above: quads, uniqueness, finned fish, colouring, wings and chains';
-      b.addEventListener('click', () => go(t));
+      b.addEventListener('click', () => choose(t));
       wrap.appendChild(b);
     });
     /* A phone cannot hold a wordmark, four destinations and a two-word
@@ -137,7 +144,7 @@
     const flip = document.createElement('button');
     flip.type = 'button';
     flip.className = 'tierflip';
-    flip.addEventListener('click', () => go(flip.dataset.other));
+    flip.addEventListener('click', () => choose(flip.dataset.other));
     wrap.appendChild(flip);
     const nav = bar.querySelector('nav');
     bar.insertBefore(wrap, nav);
@@ -150,6 +157,8 @@
   root.SudokuTier = {
     get: () => tier,
     set: go,
+    /* Changed from elsewhere, in storage already, on a page that is the same in both. */
+    again: () => { if (!pageTier) go(stored()); },
     is: t => tier === t,
     page: (name, t) => (PAGES[name] || {})[t || tier],
     /* The trainer and the check board ask this rather than reading the

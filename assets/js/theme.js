@@ -85,5 +85,6 @@
   else build();
   /* tier.js calls this as soon as the bar is in the page, so the button is
      there for the first paint; DOMContentLoaded is for a page without it. */
-  root.SudokuTheme = { mount: build };
+  /* And keep.js says when one has come from another of your devices. */
+  root.SudokuTheme = { mount: build, again: () => { choice = stored(); change(); } };
 })(window);

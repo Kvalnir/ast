@@ -76,7 +76,12 @@ only at the end, so a killed run leaves `bank.json` intact.
   the five levels and what each asks; `WEEK` is which one each day gets. It touches nothing on the page.
 - **What is kept, and how two copies of it merge**: `assets/js/keep.js`, with the record's own half in
   `game.js` (`mergeRecord`). The record is written by `store()` there and nothing else, which leaves the noughts out. Counts live in a part per device and are only ever added to there. Anything new
-  that should survive a restore or reach another device goes through `gather()`, `tidy()` and `merge()`.
+  that should survive a restore or reach another device goes through `gather()`, `tidy()` and `merge()`, and `newer()` if it can't wait.
+- **A line for every game, and the last few tries at each pattern**: `past`, `tries` and `looks` in `game.js`, and what is made of them
+  `past.js`, which only reads. A line's fields are never moved or renamed: there are years of them. `weak()` and `got()` go by the last few, never by the counts.
+- **A setting**: `LIKE` in `keep.js` is every one there is, with what it is to begin with and what it may be, and a new one goes there. All of them go to every
+  device, the last changed winning. `putOn()` in `play-games.js` does whatever one does to the page when it comes from elsewhere, so a new one that shows goes in there too.
+  The switch in the bar counts only when it is pressed (`choose()` in `tier.js`).
 - **The same record on every device**: `assets/js/sync.js` asks GitHub and `play-sync.js` decides when and shows it. What comes back is laid
   out by `level()` in `keep.js`, not `lay()`, which is for a file asked for by name: they differ over a cleared record. The key lives in `ast:sync` and nothing
   else may hold it, print it or put it in a parcel. `trainer.html` alone may ask `https://api.github.com`; no page may ask anything else. Whatever

@@ -315,15 +315,37 @@
         <tbody id="rRows"></tbody>
       </table>
       <p class="note" id="rNoTime" hidden></p>
+      <h3 class="reclabel">How you&rsquo;re getting on</h3>
+      <p class="note" id="rFormSay"></p>
+      <div class="forms" id="rForm"></div>
+      <div id="rSlowBox" hidden>
+        <h3 class="reclabel">Where it stops you</h3>
+        <p class="note" id="rSlowSay"></p>
+        <div class="games small" id="rSlow"></div>
+      </div>
+    </div>
+    <div id="rHelpBox" hidden>
+      <h3 class="reclabel">You&rsquo;ve needed help with</h3>
+      <div class="games small" id="rHelp"></div>
+    </div>
+    <div id="rGotBox" hidden>
+      <h3 class="reclabel">You&rsquo;ve got these</h3>
+      <p class="note" id="rGot"></p>
+    </div>
+    <div id="rMore" hidden>
       <h3 class="reclabel">Day by day</h3>
       <p class="note" id="rDaily"></p>
       <div class="coachrow"><button class="tbtn" id="bDays" type="button" aria-haspopup="dialog">See the days</button></div>
       <h3 class="reclabel">Your prints</h3>
       <ul class="prints" id="rRecent"></ul>
-    </div>
-    <div id="rHelpBox" hidden>
-      <h3 class="reclabel">You&rsquo;ve needed help with</h3>
-      <div class="games small" id="rHelp"></div>
+      <details class="sheetmore" id="rEvery">
+        <summary>Every game</summary>
+        <table class="rec">
+          <thead><tr><th scope="col">Day</th><th scope="col">Level</th><th scope="col">Time</th><th scope="col">Hints</th><th scope="col">Mistakes</th></tr></thead>
+          <tbody id="rAll"></tbody>
+        </table>
+        <div class="coachrow" id="rAllMore"><button class="tbtn" id="bAllMore" type="button">Show more</button></div>
+      </details>
     </div>
     <h3 class="reclabel">Keep it safe</h3>
     <p class="note" id="rKeep" role="status">It&rsquo;s all kept in this browser and nowhere else. A copy has your record and your unfinished puzzles in it, and adds to what&rsquo;s here when you bring it back.</p>
@@ -334,7 +356,7 @@
       <input type="file" id="fCopy" accept=".json,application/json" aria-label="A copy to bring back" hidden>
     </div>
     <h3 class="reclabel">Same record on every device</h3>
-    <p class="note" id="yHow">It can be kept in a private GitHub repository of yours too, and every device you connect to that has the same record and the same unfinished puzzles. Make <a href="https://github.com/new?name=ast-progress&amp;visibility=private" target="_blank" rel="noopener noreferrer">a private repository</a>, then <a href="https://github.com/settings/personal-access-tokens/new?name=Sudoku&amp;description=Keeps+my+sudoku+progress+in+step&amp;expires_in=none&amp;contents=write" target="_blank" rel="noopener noreferrer">a key</a> for <b>only that repository</b>. The key stays in this browser, and is never in a saved copy.</p>
+    <p class="note" id="yHow">It can be kept in a private GitHub repository of yours too, and every device you connect to that has the same record, the same unfinished puzzles and the same settings. Make <a href="https://github.com/new?name=ast-progress&amp;visibility=private" target="_blank" rel="noopener noreferrer">a private repository</a>, then <a href="https://github.com/settings/personal-access-tokens/new?name=Sudoku&amp;description=Keeps+my+sudoku+progress+in+step&amp;expires_in=none&amp;contents=write" target="_blank" rel="noopener noreferrer">a key</a> for <b>only that repository</b>. The key stays in this browser, and is never in a saved copy.</p>
     <p class="note" id="ySay" role="status" hidden></p>
     <form class="joinform" id="yForm">
       <label for="yRepo">Repository</label>
@@ -494,6 +516,7 @@
 <script src="assets/js/signs.js"></script>
 <script src="assets/js/prints.js"></script>
 <script src="assets/js/days.js"></script>
+<script src="assets/js/past.js"></script>
 <script src="assets/js/lies.js"></script>
 <script src="assets/js/follow.js"></script>
 <script src="assets/js/play-board.js"></script>

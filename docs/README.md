@@ -143,6 +143,7 @@ assets/js/game.js       what there is to play and how you have done: the five le
 assets/js/replay.js     a game as it was played: writing the moves down, and playing them back
 assets/js/prints.js     a puzzle as a picture: who filled each square, and how that is drawn
 assets/js/days.js       Day by day: every daily puzzle on a calendar, and the way back to one you missed
+assets/js/past.js       what your games say once there are enough: how each level is going, where it stops you, the list
 assets/js/lies.js       how a pattern lies, in words and to scale, and never where
 assets/js/follow.js     what became of a hint: done, part done, another pattern's, or not what it takes off
 assets/js/keep.js       everything this browser remembers, as one parcel: copies of it, and merging two
@@ -391,7 +392,7 @@ counted. The grid is six rows whether a month needs them or not, so the arrows s
 phone the day you pressed is held at the foot of the sheet.
 
 **Your record** counts what you solved at each level, how many without a hint or a check of your notes, your average and best, the
-days in a row you did today's puzzle, and the last few you finished, as their prints. It is `ast:record` in this browser.
+days in a row you did today's puzzle, how you're getting on, and the last few you finished, as their prints. It is `ast:record` in this browser.
 A time counts only the first time you solve a puzzle and only if the coach played none of it:
 a restart is a puzzle you know, and a time with moves played for you isn't yours. Nor does one that was part done when
 it was brought in. A level with puzzles solved and none of them timed has dashes, and a line under the table (`#rNoTime`)
@@ -408,7 +409,7 @@ thousand, kept without their noughts (`thin()`), and none with nothing in it.
 
 **A copy is one file with everything in it**: the record, the unfinished puzzles, the ones you brought in,
 which lesson you had open. *Save a copy* sends it to the share sheet on a phone and downloads it anywhere
-else, and *Bring one back* merges it with what is there. Settings come back only where there were none.
+else, and *Bring one back* merges it with what is there, the settings with it.
 Safari clears what a site has stored after a week without a visit, unless the site is on the Home
 Screen, which is the reason to have one. `keep.js` does all of it.
 
@@ -435,10 +436,17 @@ no server here. `sync.js` does the asking and `play-sync.js` decides when.
 - **The key** is a fine-grained one for that repository alone, with *Contents* set to read and write. It is in `ast:sync`, goes
   out in one header, and is never in a parcel, a saved copy, a link, the file or a message; a test looks. The older kind of
   key opens everything its owner has, so it is turned down without being tried, and so is a repository that is public.
+- **The settings are the same everywhere**, each by itself: the last one to be changed, on any device, is what they all have.
+  `ast:likes` keeps when each was changed, beside the value in the place each has always been (`LIKE` in `keep.js` is the list,
+  with what each was to begin with and what it may be). One that nobody has touched has no say, and one that was already
+  different when this began goes to the others but beats none of them. Light or dark and the Advanced and Master switch are in it. A page
+  that is in one tier only turns the switch by being opened, which is nobody's choice, so a press is written down apart
+  (`ast:chose`, in `tier.js`) and only that goes. A browser that joins takes what the others have. A save writes only what was
+  changed in that tab (`saveSettings()`), and `putOn()` in `play-games.js` is what puts on the page whatever came from somewhere else.
   Anything on `kvalnir.github.io` shares this site's storage, so any page published there could read it.
 - **Nothing is written over that this page can't read**: another `progress.json`, or one from a later version of this.
-- The file is about 100 KB, most of it the last twenty games move by move, and could reach about 500. GitHub hands over up to
-  a megabyte this way.
+- The file is about 100 KB, most of it the last twenty games move by move, and could reach about 800, a third of it the lines
+  for three thousand games. GitHub hands over up to a megabyte this way.
 
 It has been connected to the real GitHub from an iPhone, Chrome and Edge. The tests (`sync.test.js`) have a stand-in for it, as
 a key has no business in this repository.
@@ -451,9 +459,28 @@ makes a move knows about it, and a whole game is two or three kilobytes. Undo go
 list, so what you see is the way you got there and not the wrong turns, though the time they took still
 counts. It borrows the board as typing a puzzle in does and gives it back afterwards.
 
-**What you've needed help with** is counted by technique: a puzzle in which the coach named it, or a round
-of Name it you got wrong, against the puzzles that needed it and rounds you got right with no help. Each
-has its lesson and either a new puzzle made to need it or, for the pairs and pointing, a drill. One
+**Every game is a line** (`past` in the record, `readLine()` in `game.js`): when, the level, how long, whether the time counts,
+hints, checks and mistakes, what it needed, and where it stopped you. Only the last twenty are kept move by move, and before
+this the rest were nothing but a count. It is about a hundred letters a game and there is room for three thousand. One second is one
+game, so two copies of the list go together by that, and of two lines for the same second the one that knows more is kept. A
+finished game with no line is given one from what is left of it (`missing()`): that is how the games from before got theirs, and
+what they can't say is a `?`.
+
+`past.js` puts them side by side, and says nothing until there are enough:
+
+- **How you're getting on**, from six timed games at a level: the last few against as many before them, ten at the most, and
+  a picture of the last twenty. A column is a game, solid with no hints and open with some, and the one you point at, tap or
+  go to with the arrows is said underneath. It is one ink and no key but that sentence.
+- **Where it stops you**: what *Look back* finds in one game, the three longest stops and what was there, added up over the last
+  forty and put in order of the time it came to. The coach has to read three boards for it, so it is done a few
+  seconds after the finish (`readRests()` in `play-finish.js`) and written into the line.
+- **Every game** is the list, drawn when it is opened and thirty at a time.
+
+**What you've needed help with** goes by the last ten times each technique was there to be found: a puzzle in which the coach
+named it, or a round of Name it you got wrong, against the puzzles that needed it and rounds you got right with no help
+(`tries` in the record). Five in a row without help and it moves to **You've got these**, and one with brings it back. It used to go by
+every time there had ever been, so one hint was on the list for good. Practise is the same with the last twelve figures
+(`looks`). Each has its lesson and either a new puzzle made to need it or, for the pairs and pointing, a drill. One
 puzzle counts once, however many steps you take.
 
 **What a puzzle needs is not shown until you ask.** It used to sit in the status line, which gave away
@@ -1017,7 +1044,8 @@ position is what the link should open on. Restart still exists for getting back 
 **The screen stays on while you play**, by the clock's rule: until you pause, solve it, put the page away
 or go five minutes without a touch. A phone dims after about thirty seconds, which is less than it takes
 to find an X-Wing. It is the browser's Screen Wake Lock, so where there isn't one the switch isn't shown.
-The switches under *Settings* and the level you last played are remembered the same way, under `ast:settings`.
+The switches under *Settings* and the level you last played are remembered the same way, under `ast:settings`, and go
+to your other devices if they are connected.
 Everything read back from storage goes through `tidy()` in `import.js` first, as a link does.
 
 ## The cheat sheet
@@ -1082,7 +1110,7 @@ very markup `mini.py` wrote, and puts the coach's own detectors on made figures 
 
 **What you got right goes in the record** (`seen`, in the part each device has, so copies merge like the rest).
 It is counted apart from *with help* and *without*, since half of these would be right by guessing. Miss more than one
-in four of at least eight and the pattern is listed under *You've needed help with* on the Play page.
+in four of the last twelve, once there are eight, and the pattern is listed under *You've needed help with* on the Play page.
 
 **Everything on the page is generated and checked** — see `tools/gallery.py` and *Rebuilding the
 content* below. The figures use the cheat sheet's convention and `mini.py`'s renderer, so a
@@ -1399,7 +1427,8 @@ SEED=9 PRESSES=200 node --test rules.test.js   # other presses, and more of them
 | `practise.test.js` | a round of ten, the score and where it is kept, the mixed round, that a figure gives nothing away before its answer, and the page with no scripts |
 | `hint.test.js` | a hint's steps and going back over them, what is counted, your own board under the coach's drawing and back, the coach in the pads' place at eight sizes of screen, the drawing of how each pattern lies, and a hint part done, done, somebody else's or not it, with Undo, Clear and a reload in between |
 | `play.test.js` | a game from first digit to the record: Undo, notes, tap and hold on both pads, a left key at half when only some squares have it, two highlighted crossing off the rest and how far that goes, a slip put right, Check my notes, Fix the board, Autofill, Catch me up, Restart, the coach, coming back, looking back, copies, the print over the solved board, the wallpaper, and picking squares by touch |
-| `sync.test.js` | the same record on several devices, with a stand-in for GitHub: a game going from one to the other and back, two at once, a cleared browser getting it all back, clearing everywhere, each way a key can be turned down, no network, where the key does and doesn't go; and five devices doing all of it in any order, after which every game is counted once |
+| `past.test.js` | a line for every game, and one for each from before there were any; the list of what you need help with letting go; what is said of a level, from how many games, and where they stopped you; the columns and the whole list on the page |
+| `sync.test.js` | the same record on several devices, with a stand-in for GitHub: a game going from one to the other and back, two at once, a cleared browser getting it all back, clearing everywhere, each way a key can be turned down, no network, where the key does and doesn't go; and five devices doing all of it in any order, after which every game is counted once, and every setting the same on them all, whichever was changed last |
 | `rules.test.js` | the board against a second reading of its rules, on random presses: every square after each one, the left pad's keys before it, Undo, Redo and coming back |
 | `motion.test.js` | the only one with motion on: every page and lesson turns into the next, from its own side; whatever goes on a board comes off it; what has closed is gone at once and leaves nothing behind; nothing on its way in makes a page wider; one place holds the durations; and with motion off there is none |
 | `shot.test.js` | boards read out of pictures, drawn by the test in three styles, and this site's own: plain, marked up, in every level's colours, as Windows draws it, and with a hint drawn on it |

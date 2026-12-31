@@ -83,7 +83,7 @@ test('what you keep missing shows on the Play page, and two copies of it merge',
   await page.addInitScript(v => { if (!localStorage['ast:record']) localStorage['ast:record'] = v; }, JSON.stringify(seen));
   await page.goto((await visit(t, '')).url() + 'trainer.html');
   const rows = await page.$$eval('#rHelp .gamerow', all => all.map(r => r.querySelector('b').textContent + ': ' + r.querySelector('span').textContent));
-  assert.deepEqual(rows, ['Swordfish: 6 of 12 in Practise']);
+  assert.deepEqual(rows, ['Swordfish: 6 of the last 12 right in Practise']);
   const merged = await page.evaluate(v => {
     const a = JSON.parse(v), b = JSON.parse(v);
     a.parts.abcdefghij.seen.swordfish = { n: 14, right: 7 };

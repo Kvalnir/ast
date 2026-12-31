@@ -187,7 +187,10 @@
 
      A time counts only if it was yours: your first go at the puzzle, from the
      start of it, with no move played for you. Hints are fine, since pressing for one costs you the
-     time it takes to read it. */
+     time it takes to read it.
+
+     Beside the counts there is a line for every game (`past`), and how the last few tries at each
+     pattern went (`tries` in a puzzle or Name it, `looks` in Practise). Those are what past.js reads. */
   const RECORD = 'ast:record', RECENT = 20, DAYS = 800, DEVICE = 'ast:device', DEVICES = 1000;
   const count = v => (Number.isFinite(v) && v > 0 ? v : 0);
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -240,9 +243,94 @@
       .map(([of, o]) => [of, some(Object.fromEntries(Object.entries(o).map(([id, x]) => [id, some(x)])))])))]))
   });
   const store = v => write(RECORD, thin(v));
+
+  /* ---------------- every game ----------------
+     One line of text each, so that years of them are a couple of hundred K:
+
+       1798740986 easy 212 y 2 0 1 pointing+naked_pair hidden_pair:72
+
+     when it was finished and how long it took, both in seconds, with the level between them; whether
+     the time counts; hints, checks and mistakes; what the puzzle needed; and where it stopped you
+     longest, with the seconds. `-` is none and `?` is not known. One second is one game, and of two
+     lines for the same second the one that knows more is kept. */
+  const PAST = 3000;
+  const LINE = /^\d{10} ([a-z]+) \d{1,6} [yn] (\d{1,4}|\?) (\d{1,4}|\?) (\d{1,4}|\?) (\?|-|[a-z][a-z0-9_+]{2,700}) (\?|-|[a-z][a-z0-9_:+]{2,120})$/;
+  const secs = ms => Math.floor(ms / 1000), when = line => +line.slice(0, 10);
+  const lineOf = g => [secs(g.at), g.level, Math.min(999999, secs(g.ms)), g.fair ? 'y' : 'n',
+    ...[g.hints, g.checks, g.slips].map(n => (n === undefined ? '?' : Math.min(9999, Math.floor(count(n))))),
+    g.needs ? g.needs.filter(isTech).join('+') || '-' : '?', '?'].join(' ');
+  function readLine(line) {
+    const [at, level, s, fair, hints, checks, slips, needs, slow] = line.split(' ');
+    const n = v => (v === '?' ? null : +v), list = v => (v === '?' ? null : v === '-' ? [] : v.split('+'));
+    return { at: at * 1000, level, ms: s * 1000, fair: fair === 'y', hints: n(hints), checks: n(checks), slips: n(slips), needs: list(needs),
+             slow: slow === '?' ? null : list(slow).map(x => x.split(':')).map(([id, t]) => ({ id, secs: +t })) };
+  }
+  const gaps = line => line.split('?').length;
+  const fuller = (x, y) => gaps(y) - gaps(x) || (x > y ? 1 : -1);
+  function lines(...lists) {
+    const by = new Map();
+    [].concat(...lists).forEach(l => { const k = when(l), had = by.get(k); if (!had || fuller(l, had) > 0) by.set(k, l); });
+    return [...by.keys()].sort((a, b) => a - b).slice(-PAST).map(k => by.get(k));
+  }
+  /* When a game went down as finished. A day's puzzle is in two places, which used to be written a moment
+     apart, and it has to come to the same second from either. */
+  const twin = (g, prints) => (g.daily && own(prints, g.daily) && Math.abs(prints[g.daily].at - g.at) < 2000 ? prints[g.daily] : null);
+  const stamp = (g, prints) => (twin(g, prints) || g).at;
+  /* A line for whatever was finished and hasn't one: everything from before there were lines, and
+     whatever came by way of a browser that is still on an older version of this. What it can't tell
+     from here it says it doesn't know. A letter of a print says whose the square was: pack() in prints.js. */
+  const COACHED = /[BHNTZflrx]/;
+  function missing(v) {
+    const has = new Set(v.past.map(when)), out = [];
+    const put = g => { if (g.at >= 1e12 && !has.has(secs(g.at))) { has.add(secs(g.at)); out.push(lineOf(g)); } };
+    v.recent.forEach(g => put({ at: stamp(g, v.prints), level: g.level, ms: g.ms, hints: g.hints, checks: g.checks, slips: g.slips,
+      fair: !g.applied && !(g.log && g.log.some(m => m[1] === 2)) && (!g.daily || !own(v.prints, g.daily) || !!twin(g, v.prints)) }));
+    Object.values(v.prints).forEach(p => put({ at: p.at, level: p.level, ms: p.ms, fair: !COACHED.test(p.s) }));
+    return out;
+  }
+
+  /* ---------------- the last few tries ----------------
+     For each pattern, the last ten times it was there to be found, and the last twelve figures of it in
+     Practise. Each is one number: when, in seconds, doubled, and one more if you managed it. Before
+     these there were only the counts, so those are turned into tries as old as can be, in the same
+     proportion, and the real ones soon push them out. */
+  const TRIES = 10, LOOKS = 12;
+  const tidyTries = (v, most) => {
+    const out = {};
+    Object.keys(v && typeof v === 'object' ? v : {}).filter(id => isTech(id) && Array.isArray(v[id])).slice(0, 60).forEach(id => {
+      const list = join2(v[id].filter(n => Number.isInteger(n) && n > 1 && n < 1e11), [], most);
+      if (list.length) out[id] = list;
+    });
+    return out;
+  };
+  /* Two lists together. Of two for the same second, the one that went wrong. */
+  const join2 = (a, b, most) => [...new Set(a.concat(b))].sort((x, y) => x - y)
+    .filter((n, i, all) => !i || Math.floor(n / 2) !== Math.floor(all[i - 1] / 2)).slice(-most);
+  const mergeTries = (a, b, most) => {
+    const out = Object.assign({}, a);
+    Object.keys(b).forEach(id => { out[id] = own(a, id) ? join2(a[id], b[id], most) : b[id]; });
+    return out;
+  };
+  const inTurn = (well, badly, most) => {
+    const all = well + badly, n = Math.min(most, all), k = all ? Math.round(n * badly / all) : 0;
+    return Array.from({ length: n }, (_, i) => (i + 1) * 2 + (Math.floor((i + 1) * k / n + 0.5) > Math.floor(i * k / n + 0.5) ? 0 : 1));
+  };
+  function before(parts, of, well, badly, most) {
+    const t = {}, out = {};
+    Object.values(parts).forEach(p => Object.keys(p[of]).forEach(id => {
+      const x = own(t, id) ? t[id] : (t[id] = [0, 0]);
+      x[0] += well(p[of][id]); x[1] += badly(p[of][id]);
+    }));
+    Object.keys(t).forEach(id => { if (t[id][0] + t[id][1]) out[id] = inTurn(t[id][0], t[id][1], most); });
+    return out;
+  }
+  function tried(v, of, id, well, most) {
+    const list = own(v[of], id) ? v[of][id] : [], last = list.length ? Math.floor(list[list.length - 1] / 2) : 0;
+    v[of][id] = list.concat(Math.max(secs(Date.now()), last + 1) * 2 + (well ? 1 : 0)).slice(-most);
+  }
   function tidyRecord(v) {
     v = v || {};
-    const out = { v: 2, since: count(v.since), parts: {}, days: [], prints: {}, recent: [] };
+    const out = { v: 2, since: count(v.since), parts: {}, days: [], prints: {}, recent: [], past: [], tries: {}, looks: {} };
     const parts = v.parts && typeof v.parts === 'object' ? v.parts : v.levels ? { [device()]: v } : {};
     Object.keys(parts).filter(k => /^[a-z0-9]{10}$/.test(k)).map(k => [k, tidyPart(parts[k])]).filter(([, p]) => bits(p).some(Boolean))
       .slice(0, DEVICES).forEach(([k, p]) => { out.parts[k] = p; });
@@ -257,6 +345,11 @@
         log: Array.isArray(g.log) && g.log.every(m => Array.isArray(m) && m.every(n => Number.isInteger(n) && n >= 0)) ? g.log : null
       })).slice(0, RECENT);
     }
+    if (Array.isArray(v.past)) out.past = v.past.filter(l => { const m = typeof l === 'string' && LINE.exec(l); return m && nameOf(m[1]); });
+    const more = missing(out);
+    if (more.length || out.past.length > PAST) out.past = lines(out.past, more);
+    out.tries = v.tries ? tidyTries(v.tries, TRIES) : before(out.parts, 'help', x => x.alone, x => x.asked + x.missed, TRIES);
+    out.looks = v.looks ? tidyTries(v.looks, LOOKS) : before(out.parts, 'seen', x => Math.min(x.n, x.right), x => Math.max(0, x.n - x.right), LOOKS);
     return out;
   }
   const kept = () => tidyRecord(read(RECORD));
@@ -299,6 +392,9 @@
       if (!had || g.at > had.at || (g.at === had.at && g.ms > had.ms)) by.set(g.p, g);
     });
     out.recent = [...by.values()].sort((x, y) => y.at - x.at || (x.p < y.p ? -1 : 1)).slice(0, RECENT);
+    out.past = lines(a.past, b.past);
+    out.tries = mergeTries(a.tries, b.tries, TRIES);
+    out.looks = mergeTries(a.looks, b.looks, LOOKS);
     return out;
   }
 
@@ -306,31 +402,48 @@
   function record() {
     const v = kept();
     const all = Object.keys(v.parts).reduce((t, k) => join(t, v.parts[k], (x, y) => x + y), tidyPart(null));
-    return { levels: all.levels, help: all.help, seen: all.seen, days: v.days, prints: v.prints, recent: v.recent };
+    return { levels: all.levels, help: all.help, seen: all.seen, days: v.days, prints: v.prints, recent: v.recent, past: v.past, tries: v.tries, looks: v.looks };
   }
   const mine = v => (v.parts[device()] = v.parts[device()] || tidyPart(null));
 
   /* A game just finished: { p, level, ms, hints, checks, applied, slips, again, begun,
-     daily, late, print, log }. Having your notes checked against the answer is help, as a hint is. `begun` is how many digits were in already when it arrived. The answer is what the finish has to say about it.
+     daily, late, print, log, needs }. Having your notes checked against the answer is help, as a hint is. `begun` is how many digits were in already when it arrived. The answer is what the finish has to say about it.
 
      A day counts as done on its day if that is when you began it, and it was finished by the end of the next. */
   function add(game) {
     const v = kept(), before = record().levels[game.level], l = mine(v).levels[game.level];
     const again = game.again || v.recent.some(g => g.p === game.p) || (!!game.daily && done(v, game.daily));
     const now = today().key, prompt = !again && !!game.daily && (game.daily === now || (!game.late && game.daily === dayBefore(now)));
-    const fair = !again && !game.applied && !game.begun;
+    const fair = !again && !game.applied && !game.begun, taken = new Set(v.past.map(when));
+    /* Never later than it is: what was done last is told by these. */
+    let at = Date.now();
+    while (taken.has(secs(at))) at -= 1000;
     l.n++;
     if (fair && !game.hints && !game.checks) l.clean++;
     if (fair) { l.timed++; l.ms += game.ms; l.best = least(l.best, game.ms); }
     if (prompt) v.days = v.days.concat(game.daily).sort().slice(-DAYS);
-    if (!again && game.daily && game.print) v.prints[game.daily] = { s: game.print, level: game.level, ms: game.ms, at: Date.now() };
+    if (!again && game.daily && game.print) v.prints[game.daily] = { s: game.print, level: game.level, ms: game.ms, at };
     v.recent = [{ p: game.p, level: game.level, ms: game.ms, hints: game.hints, checks: count(game.checks), applied: game.applied,
-                  slips: game.slips, at: Date.now(), daily: game.daily || '', log: game.log || null }]
+                  slips: game.slips, at, daily: game.daily || '', log: game.log || null }]
       .concat(v.recent.filter(g => g.p !== game.p)).slice(0, RECENT);
+    v.past = lines(v.past, [lineOf(Object.assign({}, game, { at, fair, checks: count(game.checks) }))]);
     store(v);
     const r = record();
     return { game, again, fair, prompt, before, level: r.levels[game.level],
              best: fair && (!before.best || game.ms < before.best), run: run(r) };
+  }
+
+  /* A game with its moves kept and nobody has yet looked where it stopped. That takes the coach a
+     moment, so it is done after and one at a time: restsOf() in play-finish.js. */
+  function unread() {
+    const v = kept(), by = new Map(v.past.map(l => [when(l), l]));
+    return v.recent.find(g => g.log && / \?$/.test(by.get(secs(stamp(g, v.prints))) || '')) || null;
+  }
+  function stopped(g, list) {
+    const v = kept(), k = secs(stamp(g, v.prints)), i = v.past.findIndex(l => when(l) === k);
+    if (i < 0) return;
+    v.past[i] = v.past[i].replace(/\S+$/, list.map(x => x.id + ':' + Math.min(99999, Math.round(x.secs))).join('+') || '-');
+    store(v);
   }
 
   /* What you have needed help with, technique by technique: `asked` is a puzzle
@@ -342,6 +455,7 @@
     ids.filter(isTech).forEach(id => {
       const x = own(h, id) ? h[id] : (h[id] = { asked: 0, missed: 0, alone: 0 });
       x[kind]++;
+      tried(v, 'tries', id, kind === 'alone', TRIES);
     });
     store(v);
   }
@@ -352,21 +466,26 @@
     const v = kept(), s = mine(v).seen, x = own(s, id) ? s[id] : (s[id] = { n: 0, right: 0 });
     x.n++;
     if (right) x.right++;
+    tried(v, 'looks', id, right, LOOKS);
     store(v);
   }
-  /* The ones that have come up, the most helped first. A pattern also counts as
-     one you need help with when you miss more than one in four of its figures,
-     once there have been enough of them to say so. */
-  const ENOUGH = 8;
+  /* How it has gone lately with one: `help` of the last `of` tries had help, the last `alone` in a row
+     had none, and `right` of the last `n` figures were right. `shaky` is more than one in four of those
+     missed, once there are enough of them to say so. */
+  const ENOUGH = 8, GOT = 5;
+  function lately(r, id) {
+    const t = own(r.tries, id) ? r.tries[id] : [], k = own(r.looks, id) ? r.looks[id] : [], well = l => l.filter(n => n % 2).length;
+    const slip = t.map(n => n % 2).lastIndexOf(0), right = well(k);
+    return { id, of: t.length, help: t.length - well(t), alone: t.length - 1 - slip, n: k.length, right, shaky: k.length >= ENOUGH && (k.length - right) * 4 > k.length };
+  }
+  const everyOne = r => [...new Set(Object.keys(r.tries).concat(Object.keys(r.looks)))].map(id => lately(r, id));
+  /* The ones you have needed help with, the most helped first. It goes by the last few times and not by
+     all there have been: five in a row without, and it is one of those you've got (`got`). */
   function weak(r) {
-    r = r || record();
-    return [...new Set(Object.keys(r.help).concat(Object.keys(r.seen)))].map(id => {
-      const h = own(r.help, id) ? r.help[id] : { asked: 0, missed: 0, alone: 0 }, s = own(r.seen, id) ? r.seen[id] : { n: 0, right: 0 };
-      const shaky = s.n >= ENOUGH && (s.n - s.right) * 4 > s.n;
-      return { id, help: h.asked + h.missed, alone: h.alone, n: s.n, right: s.right, shaky };
-    }).filter(x => x.help || x.shaky)
+    return everyOne(r || record()).filter(x => (x.help && x.alone < GOT) || x.shaky)
       .sort((a, b) => (b.help + b.shaky * 2) - (a.help + a.shaky * 2) || a.alone - b.alone);
   }
+  const got = r => everyOne(r || record()).filter(x => x.alone >= GOT && !x.shaky);
   /* Not simply gone: another copy would bring it straight back. */
   function clear() { write(RECORD, { v: 2, since: Date.now() }); }
   /* Whether that day's puzzle has been finished, on the day or since. */
@@ -390,6 +509,6 @@
 
   root.SudokuGame = {
     LEVELS, nameOf, read, write, make, take, fill, hold, today, makeToday, makeDay, levelOf, FIRST, dateOf, keyOf, dayBefore,
-    record, done, add, clear, run, clock, helped, spotted, weak, kept, store, thin, mergeRecord, tidyRecord, count, own, random, RECORD
+    record, done, add, clear, run, clock, helped, spotted, weak, got, lately, GOT, readLine, unread, stopped, kept, store, thin, mergeRecord, tidyRecord, count, own, random, RECORD
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -149,6 +149,89 @@ test('a digit put in before the answer comes doesn’t beat an hour played somew
   assert.equal((await digits(phone)).slice(0, 9), '534678000');
 });
 
+/* How it is, on the page and off it. */
+const likes = page => page.evaluate(() => [document.getElementById('sCoach').value, document.getElementById('sClock').checked, document.getElementById('sAutocheck').checked,
+  document.documentElement.dataset.theme, document.body.dataset.tier]);
+const set = (page, id, v) => page.evaluate(([i, x]) => { const e = document.getElementById(i); if (e.type === 'checkbox') e.checked = x; else e.value = x; e.dispatchEvent(new Event('change', { bubbles: true })); }, [id, v]);
+
+test('a setting changed on one device is changed on them all, and the last one changed wins', async t => {
+  const hub = github(t), one = await device(t, hub, GAME), two = await device(t, hub, GAME);
+  await connect(one);
+  await connect(two);
+  assert.deepEqual(await likes(two), ['full', true, true, 'light', 'advanced']);
+  await write(two, 2, 5);
+  await set(one, 'sCoach', 'names');
+  await set(one, 'sClock', false);
+  await set(one, 'sAutocheck', false);
+  await one.selectOption('.themepick select', 'dark');
+  await one.click('.tierswitch button[data-tier=master]');
+  const whole = hub.versions.length, was = hub.boards;
+  await away(one);
+  await until(() => hub.boards > was);
+  assert.equal(hub.versions.length, whole, 'by itself, and not with everything else');
+  assert.equal(await two.locator('#sq2.bad').count(), 1, 'a wrong digit is shown while Autocheck is on');
+  await back(two);
+  await two.waitForFunction(() => document.getElementById('sCoach').value === 'names');
+  await idle(two);
+  assert.deepEqual(await likes(two), ['names', false, false, 'dark', 'master']);
+  assert.equal(await two.locator('#sq2.bad').count(), 0, 'and the board goes by it at once');
+  assert.equal((await digits(two))[2], '5');
+  /* Back the other way, one thing alone. */
+  await set(two, 'sCoach', 'off');
+  await syncNow(two);
+  await syncNow(one);
+  assert.deepEqual(await likes(one), ['off', false, false, 'dark', 'master']);
+  await one.reload();
+  assert.deepEqual(await likes(one), ['off', false, false, 'dark', 'master'], 'and it stays');
+});
+
+test('a tab that was left open doesn’t put its old settings back', async t => {
+  const one = await visit(t, 'trainer.html'), two = await one.context().newPage();
+  await two.goto(site.base + 'trainer.html');
+  await set(one, 'sCoach', 'names');
+  await set(two, 'sClock', false);
+  assert.deepEqual(Object.entries(await stored(one, 'ast:likes')).map(([k, v]) => k + ' ' + v[0]).sort(), ['clock false', 'coach names']);
+});
+
+test('opening a page that is in one tier only isn’t a choice, and the other devices don’t follow it', async t => {
+  const hub = github(t), one = await device(t, hub), two = await device(t, hub);
+  await connect(one);
+  await connect(two);
+  await one.click('.tierswitch button[data-tier=master]');
+  await syncNow(one);
+  await syncNow(two);
+  assert.equal((await likes(two))[4], 'master');
+  await one.goto(site.base + 'index.html');
+  await one.goto(site.base + 'trainer.html');
+  await idle(one);
+  await syncNow(one);
+  assert.equal((await likes(one))[4], 'advanced', 'it is where that page left it, here');
+  await syncNow(two);
+  assert.equal((await likes(two))[4], 'master');
+});
+
+test('a browser that joins takes the settings the others have, whatever it had', async t => {
+  const hub = github(t), one = await device(t, hub);
+  await set(one, 'sCoach', 'names');
+  await connect(one);
+  const again = await device(t, hub);
+  await set(again, 'sCoach', 'off');
+  await set(again, 'sClock', false);
+  await connect(again);
+  assert.deepEqual((await likes(again)).slice(0, 2), ['names', false], 'and keeps what they have said nothing about');
+  await syncNow(one);
+  assert.deepEqual((await likes(one)).slice(0, 2), ['names', false]);
+  /* A saved copy has them too, and one from before they said when still works. */
+  const file = await one.evaluate(() => SudokuKeep.toFile()), other = await visit(t, 'trainer.html');
+  await other.evaluate(text => SudokuKeep.fromFile(text), file);
+  await other.reload();
+  assert.deepEqual((await likes(other)).slice(0, 2), ['names', false]);
+  const old = Object.assign(JSON.parse(file), { likes: undefined, settings: { coach: 'off', clock: true }, theme: 'dark', tier: 'master' }), last = await visit(t, 'trainer.html');
+  await last.evaluate(text => SudokuKeep.fromFile(text), JSON.stringify(old));
+  await last.reload();
+  assert.deepEqual(await likes(last), ['off', true, true, 'dark', 'master']);
+});
+
 test('two devices at once: the one told to look again does, and both games count', async t => {
   const hub = github(t), [one, two] = [await device(t, hub), await device(t, hub)];
   await connect(one); await connect(two);
@@ -363,7 +446,7 @@ test('whatever order it happens in, every game finished is counted once and ever
   for (let round = 0; round < 4; round++) {
     let s = seed * 100 + round, now = 1.8e12, finished = 0;
     /* Every puzzle there is something of, and when it was last touched. */
-    const open = new Map();
+    const open = new Map(), liked = {}, tries = [];
     const any = n => { s = (s * 1103515245 + 12345) % 2147483648; return Math.floor(s / 65536) % n; };
     const hub = { n: 0, boards: 0, flaky: 0, big: null, small: null };
     const holds = f => JSON.parse(Buffer.from(f.content, 'base64').toString('utf8'));
@@ -402,9 +485,19 @@ test('whatever order it happens in, every game finished is counted once and ever
       d.off = p => { const v = K.shelf().find(x => x.puzzle.p === p); G.write(K.SHELF, K.shelf().filter(x => x.puzzle.p !== p)); return v; };
       d.take = p => { const was = d.board(); if (was && was.puzzle.p === p.p) return; const v = d.off(p.p); aside(was); put(v || fresh(p)); };
       d.move = () => { const v = d.board(), sol = v && w.SudokuCore.parse(v.puzzle.s); if (!v) return; const i = v.grid.findIndex((x, j) => !x && j >= any(60)); if (i >= 0) { v.grid[i] = sol[i]; v.at = w.tick(); v.ms = (v.ms || 0) + 900; put(v); open.set(v.puzzle.p, v.at); } };
-      d.finish = () => { const v = d.board(); if (!K.started(v)) return; G.add({ p: v.puzzle.p, level: 'easy', ms: v.ms, hints: 0, checks: 0, applied: 0, slips: 0, log: null }); K.drop('g', v.puzzle.p); put(null); finished++; open.delete(v.puzzle.p); };
+      d.finish = () => { const v = d.board(); if (!K.started(v)) return; G.add({ p: v.puzzle.p, level: 'easy', ms: v.ms, hints: 0, checks: 0, applied: 0, slips: 0, log: null, needs: ['xwing'] }); if (any(2)) G.stopped(G.kept().recent[0], [{ id: 'xwing', secs: 40 }]);
+        const how = any(3) ? 'alone' : 'asked'; G.helped(how, ['xwing']); tries.push(how === 'alone' ? 1 : 0); K.drop('g', v.puzzle.p); put(null); finished++; open.delete(v.puzzle.p); };
+      /* A setting changed, as play-games.js does it, or in the bar. The last one is what they all come to have. */
+      d.like = () => {
+        const k = ['autocheck', 'clock', 'coach', 'theme', 'master'][any(5)], now = K.likes()[k];
+        if (k === 'theme') { const v = now && now[0] === 'dark' ? 'light' : 'dark'; w.localStorage.setItem('ast:theme', v); liked[k] = v; }
+        else if (k === 'master') { const v = !(now && now[0]); w.localStorage.setItem('ast:chose', JSON.stringify({ master: v, at: w.tick() })); w.localStorage.setItem('ast-tier', v ? 'master' : 'advanced'); liked[k] = v; }
+        else { const v = K.liked(); v[k] = k === 'coach' ? { full: 'off', off: 'names', names: 'full' }[v[k]] : !v[k]; G.write('ast:settings', v); liked[k] = v[k]; }
+        K.likes();
+      };
       d.end = () => { const v = d.board(); if (K.started(v)) { K.drop('g', v.puzzle.p); put(null); open.delete(v.puzzle.p); } };
       d.page = { ready() {}, took(got) { if (got.here) put(got.here); else if (got.over || (got.next && !K.started(d.board()))) put(got.next ? d.off(got.next) : null); return true; } };
+      K.likes();
       return d;
     };
     const join = async d => { const flaky = hub.flaky; hub.flaky = 0; await d.w.SudokuSync.join(d.page, 'a/b', 'github' + '_pat_' + 'x'.repeat(30)); hub.flaky = flaky; };
@@ -415,6 +508,7 @@ test('whatever order it happens in, every game finished is counted once and ever
     const bank = all[0].w.SUDOKU_BANK.slice(0, 7);
     for (let i = 0; i < 160; i++) {
       const d = all[any(5)], what = any(20), going = [];
+      if (!any(6)) d.like();
       if (what < 4) d.take(bank[any(7)]);
       else if (what < 10) { d.move(); if (any(2)) d.w.SudokuSync.dash(d.page); }
       else if (what < 12) d.finish();
@@ -444,6 +538,11 @@ test('whatever order it happens in, every game finished is counted once and ever
     all.forEach((d, i) => {
       assert.equal(d.G.record().levels.easy.n, finished, where + ': device ' + i + ' counts every one');
       assert.equal(JSON.stringify(d.G.kept().recent), JSON.stringify(all[0].G.kept().recent), where);
+      assert.equal(d.G.kept().past.length, finished, where + ': device ' + i + ' has a line for each');
+      assert.equal(JSON.stringify(d.G.kept().past), JSON.stringify(all[0].G.kept().past), where);
+      assert.equal((d.G.kept().tries.xwing || []).map(n => n % 2).join(), tries.slice(-10).join(), where + ': device ' + i + ' knows how the last ten went');
+      const has2 = Object.assign({}, d.K.liked(), { theme: d.w.localStorage.getItem('ast:theme'), master: d.w.localStorage.getItem('ast-tier') === 'master' });
+      Object.keys(liked).forEach(k => assert.equal(has2[k], liked[k], where + ': device ' + i + ' has ' + k + ' as it was last set'));
       /* What it has, on the board or off it, is as far as anybody got. */
       const has = [d.board()].filter(d.K.started).concat(d.K.shelf()), far = x => x.grid.filter(Boolean).length;
       file.games.forEach(g => {
@@ -472,6 +571,7 @@ test('whatever order it happens in, every game finished is counted once and ever
     await new Promise(go => setTimeout(go, 30));
     await a.w.SudokuSync.sync(a.page, {});
     assert.equal(a.G.record().levels.easy.n, finished, where + ': and one just finished is counted');
+    assert.equal(a.G.kept().past.slice(-1)[0], b.G.kept().past.slice(-1)[0], where + ': and its line is whole');
     assert.equal(more.filter(p => !now12.includes(p.p)).length, 0, where + ': and none of the others lost by it');
   }
 });

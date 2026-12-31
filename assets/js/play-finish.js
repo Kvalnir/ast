@@ -94,7 +94,8 @@
     S.history = []; S.future = []; S.sel = []; S.focus = null; S.told = true;
     S.result = onClock() ? Ga.add({
       p: S.puzzle.p, level: tierOf(S.puzzle), ms: Math.round(S.ms), daily: S.puzzle.daily, late: S.puzzle.late, print: Pr.pack(drawn()),
-      hints: S.tally.hints, checks: S.tally.checks, applied: S.tally.applied, slips: S.tally.slips, begun: S.tally.begun, log: S.log
+      hints: S.tally.hints, checks: S.tally.checks, applied: S.tally.applied, slips: S.tally.slips, begun: S.tally.begun, log: S.log,
+      needs: techs(S.puzzle)
     }) : null;
     if (S.result) {
       Ke.drop('g', S.puzzle.p);
@@ -104,6 +105,7 @@
          save a copy yourself. */
       if (window.matchMedia('(display-mode: standalone)').matches) Ke.hold();
       if (!S.result.again && !S.tally.applied) Ga.helped('alone', techs(S.puzzle).filter(id => !S.helped.includes(id)));
+      readRests(2600);
     }
     /* An import keeps its address while it is being played. Kept past the end,
        a reload would start it over. */
@@ -241,11 +243,11 @@
     savePosition();
     const before = {};
     POSITION.forEach(k => { before[k] = S[k]; });
-    const r = S.replay = { game: g, log, boards: Re.boards(g.p, log), at: 0, stop: null, stops: [], timer: null, before };
+    const r = S.replay = { game: g, log, boards: Re.boards(g.p, log), at: 0, stop: null, stops: [], timer: null, before, sol: C.parse(p.s) };
     S.puzzle = p;
     if (g.daily) p.daily = g.daily;
     S.given = C.parse(p.p).map(v => v > 0);
-    S.sol = C.parse(p.s);
+    S.sol = r.sol;
     S.quiz = null; S.hint = null; S.drill = false; S.result = null; S.told = true;
     S.history = []; S.future = []; S.focus = null; S.sel = []; S.mark = [];
     S.tally = Object.assign(noTally(), { hints: g.hints, checks: g.checks, applied: g.applied, slips: g.slips });
@@ -289,15 +291,31 @@
     return took.sort((a, b) => b.secs - a.secs).slice(0, STOPS).sort((a, b) => a.at - b.at).map(x => {
       const b = boardAt(r, x.at), when = 'At ' + Ga.clock((x.at ? r.log[x.at][0] : 0) * 1000);
       const live = b.notes.map((s, i) => new Set([...s].filter(d => !b.off[i].has(d))));
-      const wrong = b.grid.findIndex((v, i) => v && v !== S.sol[i]);
-      if (wrong >= 0) return Object.assign(x, { name: 'A wrong digit', about: when + ', ' + b.grid[wrong] + ' was in ' + C.cellName(wrong), say: 'There was a wrong digit on the board: ' + b.grid[wrong] + ' in ' + C.cellName(wrong) + '.' });
-      const lost = b.own ? -1 : b.grid.findIndex((v, i) => !v && live[i].size && !live[i].has(S.sol[i]));
-      if (lost >= 0) return Object.assign(x, { name: 'A lost note', about: when + ', in ' + C.cellName(lost), say: 'The true digit had been taken off ' + C.cellName(lost) + '.' });
+      const wrong = b.grid.findIndex((v, i) => v && v !== r.sol[i]);
+      if (wrong >= 0) return Object.assign(x, { id: 'wrong_digit', name: 'A wrong digit', about: when + ', ' + b.grid[wrong] + ' was in ' + C.cellName(wrong), say: 'There was a wrong digit on the board: ' + b.grid[wrong] + ' in ' + C.cellName(wrong) + '.' });
+      const lost = b.own ? -1 : b.grid.findIndex((v, i) => !v && live[i].size && !live[i].has(r.sol[i]));
+      if (lost >= 0) return Object.assign(x, { id: 'lost_note', name: 'A lost note', about: when + ', in ' + C.cellName(lost), say: 'The true digit had been taken off ' + C.cellName(lost) + '.' });
       const f = allFindings(b.grid, b.own ? null : live, onMaster() || r.game.level === 'master')[0];
       return Object.assign(x, f
-        ? { find: f, name: NAMES[f.id], about: when + ', in ' + f.region, say: 'There was ' + article(NAMES[f.id]) + NAMES[f.id] + ' to find, in ' + f.region + '.' }
-        : { name: 'Nothing simple', about: when, say: 'The coach had nothing for this board either.' });
+        ? { find: f, id: f.id, name: NAMES[f.id], about: when + ', in ' + f.region, say: 'There was ' + article(NAMES[f.id]) + NAMES[f.id] + ' to find, in ' + f.region + '.' }
+        : { id: 'nothing', name: 'Nothing simple', about: when, say: 'The coach had nothing for this board either.' });
     });
+  }
+  /* The same for the record, which adds them up over all your games: past.js. The coach has to read three
+     boards for it, so it is left until the finish has been seen, and then a game at a time. The first time
+     round there may be twenty. */
+  let resting = null, lastRead = null;
+  function readRests(wait) {
+    clearTimeout(resting);
+    resting = setTimeout(() => {
+      const g = Ga.unread();
+      /* The same one again is a browser with no room to write it down. */
+      if (!g || (lastRead && lastRead.p === g.p && lastRead.at === g.at)) { if (lastRead) renderRecord(); lastRead = null; return; }
+      lastRead = g;
+      const log = Re.tidy(g.log), sol = log && C.solve(C.parse(g.p), 1)[0];
+      Ga.stopped(g, sol ? longest({ game: g, log, boards: Re.boards(g.p, log), sol }) : []);
+      readRests(120);
+    }, wait);
   }
 
   function showMove(k, stop) {
@@ -384,5 +402,5 @@
   }
 
   P.give({ CK, settle, wake, paintClock, stayAwake, beat, pause, finish, took, renderFinish, turnOver,
-        sharePrint, saveWall, renderPrint, lookBack, stopReplay, showMove, go, play, replayKey });
+        sharePrint, saveWall, renderPrint, lookBack, readRests, stopReplay, showMove, go, play, replayKey });
 })();

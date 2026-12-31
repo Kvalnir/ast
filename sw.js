@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v129';  // v129: the repository it suggests for syncing is called ast-progress
+const VERSION = 'v130';  // v130: a line for every game, what they say together, and the same settings on every device
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between
@@ -53,6 +53,7 @@ const PRECACHE = [
   './assets/js/replay.js',
   './assets/js/prints.js',
   './assets/js/days.js',
+  './assets/js/past.js',
   './assets/js/lies.js',
   './assets/js/follow.js',
   './assets/js/digits.js',

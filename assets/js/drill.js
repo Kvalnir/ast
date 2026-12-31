@@ -21,12 +21,12 @@
     return packs[id].pop();
   }
   /* Which pattern a mixed round asks about: any but the last one, and the ones
-     you get wrong or have been helped with up to four times as often. */
+     you have been getting wrong or been helped with up to four times as often. */
   function pick(last) {
     const r = Ga.record();
     const at = KEYS.filter(k => k !== last).map(k => {
-      const s = seenOf(r, k), h = Ga.own(r.help, k) ? r.help[k] : { asked: 0, missed: 0 };
-      return [k, 1 + 6 * (s.n - s.right + 0.5) / (s.n + 4) + Math.min(2, (h.asked + h.missed) / 3)];
+      const s = Ga.lately(r, k);
+      return [k, 1 + 6 * (s.n - s.right + 0.5) / (s.n + 4) + Math.min(2, s.help / 3)];
     });
     let x = rnd() * at.reduce((t, a) => t + a[1], 0);
     return (at.find(a => (x -= a[1]) < 0) || at[0])[0];

@@ -6,7 +6,7 @@
   const P = window.SudokuPlay;
   const I = window.SudokuImport, Mo = window.SudokuMotion, Ga = window.SudokuGame, Sy = window.SudokuSync, Ke = window.SudokuKeep;
   const { $, S, plural, savePosition, standing, started, setAside, showShelf, makeWay, resume, listed, waitingFor, fillSoon, settle,
-        renderRecord, renderPlay, onSheet, dayName, flash, importPanel, renderSaved } = P.before;
+        renderRecord, renderPlay, onSheet, dayName, flash, importPanel, renderSaved, putOn } = P.before;
   const { open } = P.later;
 
   /* What went wrong, by the word sync.js has for it. */
@@ -61,6 +61,7 @@
   const page = {
     ready() { settle(); savePosition(); },
     took(got, how) {
+      putOn(got.likes);
       if (got.news) { showShelf(); renderSaved(); renderRecord(); renderPlay(); }
       /* The board is lent out, so it has to wait until it is given back. */
       const lent = S.capture || S.replay, was = S.puzzle && S.puzzle.p;

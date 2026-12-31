@@ -75,8 +75,8 @@
        number, or it came 'along' with a digit written or an arrow passing one, or it is the square
        you tapped. See light(). */
     lit: null, litBy: 'you', took: false,
-    autocheck: true, autoRemove: true, peers: true, pairs: true, coach: 'full', autoclear: true,
-    tier: 'challenging',
+    /* Everything under Settings, and `tier`, the difficulty last asked for: LIKE in keep.js. */
+    ...window.SudokuKeep.LIKED,
     solved: false, noteCheck: null,
     /* import: `capture` hands the board over to transcription, `mark` is the
        set of squares the validator wants looked at again, `before` is the
@@ -95,11 +95,10 @@
     tally: { hints: 0, checks: 0, applied: 0, slips: 0, lost: [], opened: {} }, checkedAt: null,
     /* The time spent on it, and whether the clock is stopped with the board
        covered. See the clock section. */
-    ms: 0, paused: false, clock: true, awake: true,
-    /* Whether a new puzzle comes with its notes filled in, and whether this one
-       didn't: then the notes are the ones you write, and the coach reads the
-       digits alone until you press Autofill. */
-    fill: true, own: false,
+    ms: 0, paused: false,
+    /* Whether this one came without its notes filled in (`fill` is whether a new one does): then
+       the notes are the ones you write, and the coach reads the digits alone until you press Autofill. */
+    own: false,
     /* What game.js made of the finish, and whether you have asked what the
        puzzle needs. */
     result: null, told: false,

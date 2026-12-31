@@ -1,7 +1,7 @@
 /* keep.js — everything this browser remembers about you, as one thing.
 
    The record, the puzzles you are part of the way through, the ones you brought
-   in and the lessons you had open are each kept under a key of their own. This
+   in, the lessons you had open and how you like the board are each kept under a key of their own. This
    file gathers them into one parcel, puts two parcels together, and lays one
    out again. A saved copy is a parcel in a file, and sync.js keeps one where your
    other devices can reach it.
@@ -10,13 +10,13 @@
    way round it is done and however often. That is what lets you restore last
    month's backup over today's record and get both.
 
-   It doesn't touch the page. The settings travel in a backup but are laid out
-   only where there are none: a phone and a desk can want different ones. */
+   It doesn't touch the page. The settings go along with the rest, each by itself:
+   the last one to be changed, on any device, is what they all have. */
 (function (root) {
   'use strict';
   const C = root.SudokuCore, I = root.SudokuImport, Ga = root.SudokuGame, Re = root.SudokuReplay;
   const POSITION = 'ast:position', SHELF = 'ast:shelf', IMPORTS = 'ast:imports', GONE = 'ast:gone',
-        READ = 'ast:read', SETTINGS = 'ast:settings', TIER = 'ast-tier', THEME = 'ast:theme';
+        READ = 'ast:read', SETTINGS = 'ast:settings', TIER = 'ast-tier', THEME = 'ast:theme', LIKES = 'ast:likes', CHOSE = 'ast:chose';
   const ROOM = 6;                           // puzzles on the shelf
   const KINDS = 8, LET_GO = 80;             // and in a parcel, imports and what has gone
   const { read, write, count, own } = Ga;
@@ -80,6 +80,73 @@
     write(GONE, v);
   }
 
+  /* ---------------- how you like it ----------------
+     Every setting there is: what it is before anybody touches it, and what it may be. `tier` is the
+     difficulty you last asked for, and `master` which way the switch in the bar is.
+
+     Each is still kept where the page that uses it looks. `ast:likes` is beside them, and has the value
+     each was last seen to have and when that changed, [value, when], which is how two devices know whose
+     is the later. One that nobody has touched isn't in it and has no say. What a browser had before it
+     kept any of this is from no time in particular, so it goes to the others but beats none of them. */
+  const yes = v => typeof v === 'boolean', oneOf = (...all) => v => all.includes(v);
+  const LIKE = {
+    autocheck: [true, yes], autoRemove: [true, yes], peers: [true, yes], pairs: [true, yes], autoclear: [true, yes],
+    clock: [true, yes], fill: [true, yes], awake: [true, yes], coach: ['full', oneOf('off', 'names', 'full')],
+    tier: ['challenging', v => !!Ga.nameOf(v)], theme: ['system', oneOf('system', 'light', 'dark')], master: [false, yes]
+  };
+  const ELSEWHERE = ['theme', 'master'], LONG_AGO = 1;
+  const BOARD = Object.keys(LIKE).filter(k => !ELSEWHERE.includes(k));
+  const LIKED = Object.fromEntries(BOARD.map(k => [k, LIKE[k][0]]));
+  const word = k => { try { return root.localStorage.getItem(k); } catch (e) { return null; } };
+  const setWord = (k, v) => { try { root.localStorage.setItem(k, v); } catch (e) { /* it lasts as long as the page */ } };
+  /* The board's own, as they are kept, with anything unreadable left at what it was to begin with. */
+  function liked() {
+    const v = read(SETTINGS), out = Object.assign({}, LIKED);
+    if (v && typeof v === 'object') BOARD.forEach(k => { if (own(v, k) && LIKE[k][1](v[k])) out[k] = v[k]; });
+    return out;
+  }
+  function tidyLikes(v) {
+    const out = {};
+    if (v && typeof v === 'object') Object.keys(LIKE).forEach(k => {
+      if (own(v, k) && Array.isArray(v[k]) && LIKE[k][1](v[k][0]) && count(v[k][1])) out[k] = [v[k][0], v[k][1]];
+    });
+    return out;
+  }
+  function likes() {
+    const raw = read(LIKES), had = tidyLikes(raw), out = {}, now = Object.assign(liked(), { theme: word(THEME) });
+    if (!LIKE.theme[1](now.theme)) now.theme = LIKE.theme[0];
+    const at = raw ? Date.now() : LONG_AGO;
+    Object.keys(now).forEach(k => {
+      const x = own(had, k) ? had[k] : [LIKE[k][0], 0];
+      if (now[k] !== x[0]) out[k] = [now[k], at]; else if (x[1]) out[k] = x;
+    });
+    /* A page that is only in one tier turns the switch to it just by being opened, and that is nobody's
+       choice, so a press is written down apart: tier.js. */
+    const chose = read(CHOSE), was = own(had, 'master') ? had.master : null;
+    if (chose && yes(chose.master) && count(chose.at) > (was ? was[1] : 0)) out.master = [chose.master, chose.at];
+    else if (was) out.master = was;
+    else if (!raw && word(TIER) === 'master') out.master = [true, LONG_AGO];
+    if (!raw || plain(out) !== plain(had)) write(LIKES, out);
+    return out;
+  }
+  const mergeLikes = (a, b) => {
+    const out = Object.assign({}, a);
+    Object.keys(b).forEach(k => {
+      if (!own(a, k) || b[k][1] > a[k][1] || (b[k][1] === a[k][1] && plain(b[k]) > plain(a[k]))) out[k] = b[k];
+    });
+    return out;
+  };
+  /* Put on whatever has come from somewhere else, and say which. */
+  function wear(was, all) {
+    const news = Object.keys(all).filter(k => !own(was, k) || plain(was[k]) !== plain(all[k])), now = Object.assign(liked(), { theme: word(THEME) || LIKE.theme[0], master: word(TIER) === 'master' });
+    const on = news.filter(k => now[k] !== all[k][0]), board = on.filter(k => !ELSEWHERE.includes(k));
+    if (board.length) write(SETTINGS, Object.assign(liked(), Object.fromEntries(board.map(k => [k, all[k][0]]))));
+    if (on.includes('theme')) setWord(THEME, all.theme[0]);
+    if (on.includes('master')) setWord(TIER, all.master[0] ? 'master' : 'advanced');
+    write(LIKES, all);
+    return on;
+  }
+
   /* ---------------- the parcel ---------------- */
   function gather() {
     const here = revive(read(POSITION));
@@ -87,7 +154,7 @@
       app: 'ast', v: 1, at: Date.now(),
       record: Ga.kept(),
       games: (started(here) ? [here] : []).concat(shelf()),
-      imports: I.saved(), gone: gone(), read: read(READ) || {}
+      imports: I.saved(), gone: gone(), read: read(READ) || {}, likes: likes()
     };
   }
   /* One from somewhere else, made safe, or null if it isn't one. */
@@ -101,7 +168,7 @@
     return {
       app: 'ast', v: 1, at: count(v.at), record: Ga.tidyRecord(v.record),
       games: list(v.games).map(revive).filter(x => x && started(x)),
-      imports: list(v.imports).map(I.tidy).filter(Boolean), gone: out, read: seen
+      imports: list(v.imports).map(I.tidy).filter(Boolean), gone: out, read: seen, likes: tidyLikes(v.likes)
     };
   }
   function merge(a, b) {
@@ -127,6 +194,7 @@
     out.games = newest([a.games, b.games], x => x.puzzle.p, x => x.at).filter(x => !over('g:' + x.puzzle.p, x.at));
     out.imports = newest([a.imports, b.imports], x => x.p, x => count(x.imported)).filter(x => !over('i:' + x.p, count(x.imported))).slice(0, KINDS);
     out.read = Object.assign({}, b.read, a.read);
+    out.likes = mergeLikes(a.likes, b.likes);
     return out;
   }
 
@@ -163,6 +231,7 @@
     write(IMPORTS, all.imports);
     write(GONE, all.gone);
     write(READ, all.read);
+    const worn = wear(was.likes, all.likes);
     const n = r => Object.keys(r.parts).reduce((t, k) => t + Object.values(r.parts[k].levels).reduce((m, l) => m + l.n, 0), 0);
     const had = new Set(was.games.map(x => x.puzzle.p)), last = at === undefined ? on && on.at : at;
     return {
@@ -170,7 +239,8 @@
       over: !!p && begun && !same && own(all.gone, 'g:' + p) && all.gone['g:' + p] >= last,
       ms: same && begun && same.at === on.at ? same.ms : 0,
       solved: n(all.record) - n(was.record),
-      games: rest.filter(x => !had.has(x.puzzle.p)).length
+      games: rest.filter(x => !had.has(x.puzzle.p)).length,
+      likes: worn
     };
   }
 
@@ -178,7 +248,7 @@
      The same with the parcel they all share, which sync.js fetches and sends. There a
      clearing is news like anything else, and the newest one wins. Only when a browser
      first joins (`join`) is it put aside, or a record that had been cleared would throw
-     away whatever the new one brings.
+     away whatever the new one brings. And one that joins takes the settings the others have.
 
      `early` is the puzzle on the board as it was when the page was opened. The answer
      takes a moment to come, and a digit put in meanwhile would make an old board look
@@ -199,7 +269,10 @@
     /* Before anything is put aside, or a browser whose own clearing was out of date would
        look as if it had nothing to learn, and lose its record to the newer one next time. */
     const sent = text(file || theirs), had = text(was);
-    if (join) was.record.since = theirs.record.since = Math.max(was.record.since, theirs.record.since);
+    if (join) {
+      was.record.since = theirs.record.since = Math.max(was.record.since, theirs.record.since);
+      if (v) Object.keys(v.likes).forEach(k => { delete was.likes[k]; });
+    }
     let at;
     if (early && on && on.puzzle.p === early.p && on.at > early.at) {
       const mine = was.games.find(x => x.puzzle.p === early.p), x = theirs.games.find(g => g.puzzle.p === early.p);
@@ -209,7 +282,7 @@
       }
     }
     const all = both(was, theirs), now = says(all);
-    const got = now !== had ? spread(was, all, at) : { here: null, over: false, ms: 0, solved: 0, games: 0 };
+    const got = now !== had ? spread(was, all, at) : { here: null, over: false, ms: 0, solved: 0, games: 0, likes: [] };
     const top = all.games[0], mine = top && was.games.find(x => x.puzzle.p === top.puzzle.p);
     const ended = Math.max(0, ...Object.keys(all.gone).filter(k => k[0] === 'g').map(k => all.gone[k]), ...all.record.recent.map(g => g.at));
     return Object.assign(got, {
@@ -217,15 +290,18 @@
       next: top && top.at > ended && !(mine && mine.at >= top.at) ? top.puzzle.p : ''
     });
   }
-  /* Only what `there` hasn't got, which is small: the puzzle on the board, and one just
-     finished. `key` is the same for two that say the same but for the clock. Nothing, if
+  /* Only what `there` hasn't got, which is small: the puzzle on the board, one just
+     finished, and a setting changed. `key` is the same for two that say the same but for the clock. Nothing, if
      there is nothing. */
   function newer(there) {
-    const v = gather(), had = new Map(there.games.map(g => [g.puzzle.p, g.at])), rest = x => plain([x.record, x.imports, x.gone]);
+    const v = gather(), had = new Map(there.games.map(g => [g.puzzle.p, g.at])), rest = x => plain([x.record, x.imports, x.gone, x.likes]);
+    const lines = new Set(there.record.past), since = of => Object.fromEntries(Object.entries(v.record[of])
+      .map(([id, list]) => [id, list.filter(n => !(own(there.record[of], id) && there.record[of][id].includes(n)))]).filter(([, list]) => list.length));
     v.games = v.games.filter(g => !(had.get(g.puzzle.p) >= g.at));
     if (!v.games.length && rest(v) === rest(there)) return null;
-    const { days, prints, recent } = v.record;
+    const { days, prints, recent, past } = v.record;
     v.record = Object.assign({}, v.record, { days: days.slice(-5), recent: recent.slice(0, 2),
+      past: past.filter(l => !lines.has(l)).slice(-40), tries: since('tries'), looks: since('looks'),
       prints: Object.fromEntries(Object.keys(prints).sort().slice(-5).map(k => [k, prints[k]])) });
     v.read = {};
     return { v, key: plain([v.games.map(g => [g.puzzle.p, g.at])]) + rest(v) };
@@ -234,25 +310,18 @@
   const wrap = v => Object.assign({}, v, { at: Date.now(), record: Ga.thin(v.record) });
 
   /* ---------------- a file ---------------- */
-  function toFile() {
-    const v = wrap(gather());
-    v.settings = read(SETTINGS) || undefined;
-    try { v.tier = root.localStorage.getItem(TIER) || undefined; v.theme = root.localStorage.getItem(THEME) || undefined; }
-    catch (e) { /* left out */ }
-    return JSON.stringify(v);
-  }
+  const toFile = () => JSON.stringify(wrap(gather()));
   function fromFile(text) {
     let raw = null;
     try { raw = JSON.parse(text); } catch (e) { return null; }
     const v = tidy(raw);
     if (!v) return null;
+    /* One saved before the settings said when they were changed. They come back only where there are none. */
+    if (!raw.likes) {
+      const old = Object.assign({}, word(SETTINGS) ? {} : raw.settings, word(THEME) ? {} : { theme: raw.theme }, word(TIER) ? {} : { master: raw.tier === 'master' });
+      v.likes = tidyLikes(Object.fromEntries(Object.keys(LIKE).filter(k => own(old, k) && old[k] !== LIKE[k][0]).map(k => [k, [old[k], LONG_AGO]])));
+    }
     const got = lay(v);
-    try {
-      const L = root.localStorage;
-      if (raw.settings && typeof raw.settings === 'object' && !L.getItem(SETTINGS)) write(SETTINGS, raw.settings);
-      if (/^(advanced|master)$/.test(raw.tier) && !L.getItem(TIER)) L.setItem(TIER, raw.tier);
-      if (/^(light|dark|auto|system)$/.test(raw.theme) && !L.getItem(THEME)) L.setItem(THEME, raw.theme);
-    } catch (e) { /* the record is what matters */ }
     got.at = v.at;
     return got;
   }
@@ -265,5 +334,5 @@
     catch (e) { /* it may be cleared, as it always could */ }
   }
 
-  root.SudokuKeep = { ROOM, SHELF, revive, started, shelf, drop, gather, tidy, merge, lay, level, newer, wrap, toFile, fromFile, hold };
+  root.SudokuKeep = { ROOM, SHELF, LIKED, liked, likes, revive, started, shelf, drop, gather, tidy, merge, lay, level, newer, wrap, toFile, fromFile, hold };
 })(typeof window !== 'undefined' ? window : globalThis);

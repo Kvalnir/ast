@@ -1709,6 +1709,31 @@ a.game{text-decoration:none}
 .rec thead th{color:var(--mist);font-size:13.5px}
 .rec tbody th{text-align:left;padding-left:0;color:var(--head);font-weight:600}
 #record .coachrow{margin-top:12px}
+/* How each level is going: a column a game, with one line across it for the scale. */
+.forms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:18px 26px}
+.formhead{display:flex;justify-content:space-between;gap:12px;margin:0 0 8px;font-size:15px;line-height:1.3;color:var(--mist)}
+.formhead b{color:var(--head);font-weight:600}
+.form .note{margin:6px 0 0}
+#rFormSay,#rSlowSay{margin:0 0 12px}
+/* As wide as its columns, and the scale is said beside it, where no column can be under the words. */
+.bars,.barsays{width:min(100% - 50px,var(--n)*26px)}
+.bars{position:relative;display:flex;align-items:flex-end;height:60px;border-bottom:1px solid var(--line-ctl)}
+.bar{flex:1 1 0;height:100%;padding:0 1.5px;background:none;border:0;cursor:pointer;display:flex;align-items:flex-end}
+.bar::before{content:"";width:100%;height:max(4px,calc(var(--h)*100%));border-radius:4px 4px 0 0;background:var(--head);box-sizing:border-box}
+.bar.some::before{background:none;border:2px solid var(--mist);border-bottom:0}
+.bar.at::before{background:var(--accent-text);border-color:var(--accent-text)}
+.bar.some.at::before{background:none}
+.bar:focus-visible{outline-offset:1px;border-radius:5px}
+.barline{position:absolute;inset:auto 0 calc(var(--h)*100%);height:0;border-top:1px dashed var(--line-ctl);pointer-events:none}
+.barline::after{content:attr(data-is);position:absolute;left:calc(100% + 6px);top:-.65em;font-style:normal;font-size:13px;line-height:1.2;white-space:nowrap;color:var(--mist)}
+.barsays{position:relative;display:flex;justify-content:space-between;margin:5px 0 0;font-size:13.5px;line-height:1.3;color:var(--mist)}
+.barsays b{position:absolute;inset:0 auto auto 50%;translate:-50%;white-space:nowrap;font-weight:500;color:var(--head)}
+.barsays.on span{visibility:hidden}
+.gamerow.plain{grid-template-columns:minmax(0,1fr)}
+.gamerow.plain .game{cursor:default}
+.gamerow.plain .game:hover{background:var(--panel2)}
+#rEvery :is(td,th):nth-child(-n+2){text-align:left}
+#rEvery thead th:first-child{padding-left:0}
 /* Your prints: every one a game, and a way back into it. */
 .prints{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(132px,44%),1fr));gap:16px 12px}
 .prints .look1{display:block;width:100%;padding:0;background:none;border:0;border-radius:14px;font:inherit;color:inherit;text-align:left;cursor:pointer;opacity:1}

@@ -9,32 +9,26 @@
         Mo = window.SudokuMotion, Ga = window.SudokuGame, Re = window.SudokuReplay,
         Ke = window.SudokuKeep, Fo = window.SudokuFollow;
   const { onMaster, $, S, NAMES, ADVANCED, MASTER, tierOf, noTally, lessonHref, judge, blank, snapshot,
-        bury, recompute, article, setChips, flash, BANK_TAG, RARE, known, placeDrill, KEPT, stopQuiz, takeUp } = P.before;
-  const { wake, stopReplay, dayName, closeSheet, renderPlay, renderFacts, drawStill, render,
+        bury, recompute, lookAgain, computeReport, article, setChips, flash, BANK_TAG, RARE, known, placeDrill, KEPT, stopQuiz, takeUp } = P.before;
+  const { wake, paintClock, stayAwake, stopReplay, dayName, closeSheet, renderPlay, renderFacts, drawStill, render,
         importPanel, cancelCapture, open, syncSoon } = P.later;
 
   /* ---------------- settings ----------------
      How you like the board, as opposed to what is on it: kept under a key of
-     its own and put back on every visit. Anything unreadable is left at its
-     default, one setting at a time. */
-  const SET_KEY = 'ast:settings';
-  const SETTINGS = {
-    autocheck: v => typeof v === 'boolean', autoRemove: v => typeof v === 'boolean', pairs: v => typeof v === 'boolean',
-    peers: v => typeof v === 'boolean', autoclear: v => typeof v === 'boolean',
-    clock: v => typeof v === 'boolean', fill: v => typeof v === 'boolean', awake: v => typeof v === 'boolean',
-    coach: v => [...$('sCoach').options].some(o => o.value === v),
-    tier: v => !!Ga.nameOf(v)
-  };
+     its own and put back on every visit. What each may be, and when it was changed, is keep.js. */
+  /* Only what was changed here is written. Another tab may have changed the rest since, and what this
+     one still has of it would go to every device. */
+  let had = {};
   function saveSettings() {
-    const out = {};
-    Object.keys(SETTINGS).forEach(k => { out[k] = S[k]; });
-    try { window.localStorage.setItem(SET_KEY, JSON.stringify(out)); }
-    catch (e) { /* no memory available; they last as long as the tab */ }
+    const v = Ke.liked();
+    Object.keys(v).forEach(k => { if (S[k] !== had[k]) had[k] = v[k] = S[k]; });
+    Ga.write('ast:settings', v);
+    Ke.likes();
   }
   function loadSettings() {
-    let v = null;
-    try { v = JSON.parse(window.localStorage.getItem(SET_KEY) || 'null'); } catch (e) { /* defaults */ }
-    if (v) Object.keys(SETTINGS).forEach(k => { if (SETTINGS[k](v[k])) S[k] = v[k]; });
+    had = Ke.liked();
+    Object.assign(S, had);
+    Ke.likes();
     /* Said out loud either way: a browser that restores a form after a reload
        would otherwise show a box ticked that the board thinks is not. */
     $('sAutocheck').checked = S.autocheck;
@@ -46,6 +40,21 @@
     $('sFill').checked = S.fill;
     $('sAwake').checked = S.awake;
     $('sAwake').parentElement.hidden = !navigator.wakeLock;
+  }
+  /* Changed on another of your devices, or out of a saved copy, and in storage already. `which` is
+     the names of them. */
+  function putOn(which) {
+    if (!which.length) return;
+    const has = k => which.includes(k);
+    loadSettings();
+    if (has('theme') && window.SudokuTheme) window.SudokuTheme.again();
+    if (has('master') && TIER) TIER.again();
+    paintClock();
+    stayAwake();
+    /* As under the switch itself, in trainer.js: a board that is lent out is judged when it comes back. */
+    if (S.capture || S.replay || !S.puzzle) return;
+    if (has('autocheck')) { judge(); lookAgain(); computeReport(); }
+    render();
   }
 
   /* ---------------- resume ----------------
@@ -374,7 +383,7 @@
   const NOTHING_HARDER = { easy: 'nothing but singles', normal: 'nothing harder than pairs, triples and pointing pairs' };
   const needsLine = (p, linked) => listed(needs(p, linked)) || NOTHING_HARDER[tierOf(p)] || 'no pattern the site teaches';
 
-  P.give({ saveSettings, loadSettings, standing, savePosition, savedPosition, POSITION, started, shelf,
+  P.give({ saveSettings, loadSettings, putOn, standing, savePosition, savedPosition, POSITION, started, shelf,
         shelve, others, setAside, showShelf, makeWay, takeBack, resume, load, restart, begin, endGame,
         fromBank, waitingFor, stopLooking, deal, upNow, playToday, playDay, partOf, fillSoon, WANT_IDS, want,
         listed, fillNeeds, makeOne, needs, needsLine });

@@ -3,11 +3,11 @@
 (function () {
   'use strict';
   const P = window.SudokuPlay;
-  const Pr = window.SudokuPrints, Da = window.SudokuDays, C = window.SudokuCore,
+  const Pr = window.SudokuPrints, Da = window.SudokuDays, Pa = window.SudokuPast, C = window.SudokuCore,
         M = window.SudokuMaster, Mo = window.SudokuMotion, Ga = window.SudokuGame, Ke = window.SudokuKeep,
         Sy = window.SudokuSync;
   const { onMaster, $, S, NAMES, MASTER, tierOf, plural, lessonHref, article, known, startDrill,
-        loadSettings, savePosition, shelf, shelve, others, setAside, showShelf, takeBack, resume, begin,
+        putOn, savePosition, shelf, shelve, others, setAside, showShelf, takeBack, resume, begin,
         standing, started, endGame, waitingFor, stopLooking, deal, upNow, playToday, WANT_IDS, want, listed,
         fillNeeds, makeOne, needsLine, settle, paintClock, lookBack, stopReplay } = P.before;
   const { renderSaved, syncSoon } = P.later;
@@ -50,7 +50,7 @@
   }
   /* Whatever has just been laid out from somewhere else, shown. */
   function tookIn(got) {
-    loadSettings();
+    putOn(got.likes);
     showShelf();
     renderSaved();
     renderRecord();
@@ -88,29 +88,66 @@
     b.addEventListener('click', go);
     return b;
   }
-  /* What the coach has named for you most, each with its lesson and a way to
-     practise it: a puzzle made to need it, or where that can't be asked for, a
-     drill. */
+  /* A pattern, with its lesson and a way to practise it: a puzzle made to need it, or where that can't
+     be asked for, a drill. What has no lesson is a line that does nothing. */
+  function patternRow(id, name, about) {
+    const row = document.createElement('div'), to = lessonHref(id), a = document.createElement(to ? 'a' : 'div');
+    row.className = 'gamerow';
+    a.className = 'game';
+    a.innerHTML = '<b>' + name + '</b><span>' + about + '</span>' + (to ? '<em>Lesson</em>' : '');
+    row.append(a);
+    if (!to) { row.classList.add('plain'); return row; }
+    a.href = to;
+    const made = WANT_IDS().includes(id), b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'rowdo';
+    b.textContent = made ? 'Play one' : 'Drill';
+    b.setAttribute('aria-label', (made ? 'Play a puzzle that needs ' : 'Drill ') + article(name) + name);
+    b.disabled = S.capture;
+    b.addEventListener('click', () => { if (made) makeFor(id); else startDrill(id); });
+    row.append(b);
+    return row;
+  }
+  const inTier = id => onMaster() || !MASTER.includes(id);
+  /* What you have needed help with lately, the most first, and what you did once and don't now. */
   function renderHelp(r) {
-    const list = Ga.weak(r).filter(x => lessonHref(x.id) && (onMaster() || !MASTER.includes(x.id))).slice(0, 5);
+    const list = Ga.weak(r).filter(x => lessonHref(x.id) && inTier(x.id)).slice(0, 5);
     $('rHelpBox').hidden = !list.length;
-    $('rHelp').replaceChildren(...list.map(x => {
-      const row = document.createElement('div'), a = document.createElement('a'), b = document.createElement('button');
-      row.className = 'gamerow';
-      a.className = 'game';
-      a.href = lessonHref(x.id);
-      a.innerHTML = '<b>' + NAMES[x.id] + '</b><span>' + [x.help || x.alone ? plural(x.help, 'time') + ' with help, ' + (x.alone || 'none') + ' without' : '',
-        x.n ? x.right + ' of ' + x.n + ' in Practise' : ''].filter(Boolean).join('; ') + '</span><em>Lesson</em>';
-      const made = WANT_IDS().includes(x.id);
-      b.type = 'button';
-      b.className = 'rowdo';
-      b.textContent = made ? 'Play one' : 'Drill';
-      b.setAttribute('aria-label', (made ? 'Play a puzzle that needs ' : 'Drill ') + article(NAMES[x.id]) + NAMES[x.id]);
-      b.disabled = S.capture;
-      b.addEventListener('click', () => { if (made) makeFor(x.id); else startDrill(x.id); });
-      row.append(a, b);
-      return row;
-    }));
+    $('rHelp').replaceChildren(...list.map(x => patternRow(x.id, NAMES[x.id], [
+      !x.of ? '' : x.of === 1 ? 'With help, the last time' : x.help ? 'With help ' + x.help + ' of the last ' + x.of + ' times' : 'Without help the last ' + x.of + ' times',
+      x.n ? x.right + ' of the last ' + x.n + ' right in Practise' : ''].filter(Boolean).join('; '))));
+    const has = Ga.got(r).map(x => x.id), got = Object.keys(NAMES).filter(id => has.includes(id) && lessonHref(id) && inTier(id));
+    $('rGotBox').hidden = !got.length;
+    $('rGot').innerHTML = listed(got.map(id => '<a href="' + lessonHref(id) + '">' + NAMES[id] + '</a>')) +
+      (got.length === 1 ? ': found' : ': each found') + ' without help the last ' + Ga.GOT + ' times or more.';
+  }
+
+  /* ---------------- what the games say together ----------------
+     past.js reads them, and says nothing until there are enough. */
+  const STOPPED = { wrong_digit: 'A wrong digit', lost_note: 'A note crossed off by mistake', nothing: 'Nothing the coach could see' };
+  let every = [], rows = 0, drawn = '';
+  const PAGE = 30;
+  function renderPast(r) {
+    every = Pa.games(r);
+    const forms = Ga.LEVELS.map(l => Pa.form(every, l.id)).filter(Boolean), slow = Pa.slow(every);
+    /* Only when it has changed, or whoever is going along the columns loses their place. */
+    const now = JSON.stringify(forms);
+    if (now !== drawn) { drawn = now; $('rForm').replaceChildren(...forms.map(f => Pa.chart(f, Ga.nameOf(f.level)))); }
+    $('rForm').hidden = !forms.length;
+    $('rFormSay').textContent = forms.length ? 'A column is a game: solid with no hints, open with some.'
+      : 'Once you\u2019ve finished ' + Pa.ENOUGH + ' at one level, this shows how your times are going.';
+    $('rSlowBox').hidden = !(slow && slow.list.length);
+    if (slow) {
+      $('rSlow').replaceChildren(...slow.list.map(x => patternRow(x.id, STOPPED[x.id] || NAMES[x.id] || x.id, plural(x.n, 'stop') + ', ' + Ga.clock(x.ms) + ' each')));
+      $('rSlowSay').textContent = 'What there was to find when you stopped for longest, in your last ' + slow.games + ' games.';
+    }
+    if ($('rEvery').open) renderEvery(Math.max(rows, PAGE)); else { $('rAll').replaceChildren(); rows = 0; }
+  }
+  /* Drawn when it is opened, thirty at a time. */
+  function renderEvery(n) {
+    $('rAll').replaceChildren(...Pa.list(every, 0, n));
+    rows = Math.min(n, every.length);
+    $('rAllMore').hidden = rows >= every.length;
   }
   function makeFor(id) {
     if (S.capture) return;
@@ -127,8 +164,8 @@
   function renderRecord() {
     const r = Ga.record(), n = Ga.LEVELS.reduce((t, l) => t + r.levels[l.id].n, 0);
     renderHelp(r);
-    $('bClearRecord').hidden = !n && !Ga.weak(r).length;
-    $('rCount').hidden = $('rSome').hidden = !n;
+    $('bClearRecord').hidden = !n && !Object.keys(r.help).length && !Object.keys(r.seen).length;
+    $('rCount').hidden = $('rSome').hidden = $('rMore').hidden = !n;
     $('rNone').hidden = !!n;
     if (!n) return;
     $('rCount').textContent = n + ' solved';
@@ -146,6 +183,7 @@
     $('rDaily').textContent = days
       ? plural(days, 'day') + ' done' + (run.best ? ', ' + (run.now || 'none') + ' in a row now, ' + run.best + ' at best.' : '.')
       : 'None of these yet. There is a new one every day, and any you miss are still there to go back to.';
+    renderPast(r);
     $('rRecent').previousElementSibling.hidden = !r.recent.length;
     $('rRecent').replaceChildren(...r.recent.slice(0, 8).map(shelfPrint));
   }
@@ -299,6 +337,9 @@
       (play && S.told ? ' It needs ' + needsLine(p, true) + '.' : '');
     $('bNeeds').hidden = !play || S.told;
   }
+
+  $('rEvery').addEventListener('toggle', () => { if ($('rEvery').open && !rows) renderEvery(PAGE); });
+  $('bAllMore').addEventListener('click', () => renderEvery(rows + PAGE));
 
   P.give({ saveCopy, giveFile, restoreCopy, dayName, shortDay, pick, renderRecord, clearRecord,
         goneBack, openSheet, closeSheet, onSheet, openDays, renderPlay, renderFacts });

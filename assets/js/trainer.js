@@ -13,7 +13,7 @@
         stopQuiz, saveSettings, loadSettings, standing, savePosition, savedPosition, setAside,
         showShelf, takeBack, resume, load, restart, fromBank, waitingFor, stopLooking, deal, playToday,
         playDay, partOf, fillSoon, want, fillNeeds, makeOne, CK, wake, paintClock, stayAwake, beat,
-        pause, turnOver, sharePrint, saveWall, lookBack, stopReplay, showMove, go, play, replayKey,
+        pause, turnOver, sharePrint, saveWall, lookBack, readRests, stopReplay, showMove, go, play, replayKey,
         saveCopy, restoreCopy, renderRecord, clearRecord, goneBack, openSheet, closeSheet, onSheet,
         openDays, renderPlay, renderFacts, again, render, iSay, importPanel, startCapture,
         cancelCapture, acceptImport, readShot, pictureIn, finishCapture, relayout, openPaste,
@@ -333,6 +333,7 @@
   window.addEventListener('pagehide', savePosition);
   beat();
   fillSoon();
+  readRests(4000);
   startSync(!!(first || asked || quick));
   /* The same link opened in a tab that already has the trainer in it does not
      load the page again, it only changes the address. */
