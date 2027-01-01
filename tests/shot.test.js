@@ -72,11 +72,16 @@ for (const name of Object.keys(STYLES)) {
    much yellow the grey ones were down as faded, and so as crossed off. And one that only
    fades them, where a pale note is the same ink as the rest and is crossed off. */
 const night = { page: '#000', open: '#333', given: '#000', line: '#18150b', box: '#2f260d', ink: '#d0d0d0', mine: '#d0d0d0', font: 'Instrument Sans' };
+/* Good Sudoku's light board, where the notes are large and so near the corners that a 9 meets two
+   sides of what is looked at: it was taken for the bend of a ring and left out. */
+const day = { page: '#ddd', open: '#fff', given: '#e0e0e0', line: '', box: '#bbb', ink: '#33373d', mine: '#33373d', note: '#00aeea', stroke: '#ffb0b0' };
+const corner = d => `font-size:14px;font-weight:700;text-align:${['left;text-indent:1.5px', 'center', 'right;width:12.5px'][(d - 1) % 3]};line-height:${[13, 14, 15][Math.floor((d - 1) / 3)]}px;`;
 for (const [name, type, style] of [
   ['most notes highlighted in yellow and some struck', 'png', { note: '#ffcf3e', stroke: '#3e0001', each: (i, d) => (gone(i, d) ? 'color:#525252' : quiet(i, d) ? 'color:#8c8c8c' : '') }],
   ['the same, saved as a JPEG', 'jpeg', { note: '#ffcf3e', stroke: '#3e0001', each: (i, d) => (gone(i, d) ? 'color:#525252' : quiet(i, d) ? 'color:#8c8c8c' : '') }],
   ['crossed-off notes faded, in grey', 'png', { note: '#ddd', each: (i, d) => (gone(i, d) ? 'opacity:.35' : '') }],
-  ['crossed-off notes faded, in blue', 'png', { note: '#5aa9ff', each: (i, d) => (gone(i, d) ? 'opacity:.35' : '') }]
+  ['crossed-off notes faded, in blue', 'png', { note: '#5aa9ff', each: (i, d) => (gone(i, d) ? 'opacity:.35' : '') }],
+  ['large notes, right in the corners of their squares', 'png', { ...day, each: (i, d) => corner(d) + (gone(i, d) ? 'color:#c4c6c8' : quiet(i, d) ? 'color:#808285' : '') }]
 ]) {
   test('only what is crossed off comes in crossed off: ' + name, async t => {
     const page = await visit(t, undefined, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });

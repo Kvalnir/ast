@@ -306,24 +306,30 @@
   /* What shows round a square with round corners isn't in it, and nor is the bend of a
      ring round it or round the board: whatever is met first going in from a corner, if
      it runs from one side to the other at full strength, which the soft edge of a note
-     does not. No further in than `far`. */
+     does not. No further in than `far`.
+     A note printed right in the corner of its square meets both sides at full strength
+     too. But a bend curves out towards the corner, so all of it is on that side of a
+     straight line between the two places where it meets them, and a third of a note or
+     more is past it. What goes on along a side, out of reach, is wider than a note is. */
   function corners(v, W, H, far) {
     const seen = new Uint8Array(W * H);
     [[0, 0], [W - 1, 0], [0, H - 1], [W - 1, H - 1]].forEach(([cx, cy]) => {
       const dx = cx ? -1 : 1, dy = cy ? -1 : 1;
       for (let k = 0; k < far * 0.22; k++) {
         const stack = [(cy + dy * k) * W + cx + dx * k], all = [];
-        let up = 0, side = 0, peak = 0;
+        let up = 0, side = 0, peak = 0, a = 0, b = 0;
         while (stack.length) {
           const q = stack.pop(), x = q % W, y = (q - x) / W;
           if (seen[q] || v[q] <= INK || Math.abs(x - cx) + Math.abs(y - cy) > far) continue;
           seen[q] = 1; all.push(q);
           peak = Math.max(peak, v[q]);
-          if (x === cx) side = Math.max(side, v[q]);
-          if (y === cy) up = Math.max(up, v[q]);
+          if (x === cx) { side = Math.max(side, v[q]); b = Math.max(b, Math.abs(y - cy) + 1); }
+          if (y === cy) { up = Math.max(up, v[q]); a = Math.max(a, Math.abs(x - cx) + 1); }
           for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (x + i >= 0 && x + i < W && y + j >= 0 && y + j < H) stack.push((y + j) * W + x + i);
         }
-        if (Math.min(up, side) > peak * 0.6) all.forEach(q => { v[q] = 0; });
+        if (Math.min(up, side) <= peak * 0.6) continue;
+        const past = all.filter(q => { const x = q % W; return Math.abs(x - cx) / a + Math.abs((q - x) / W - cy) / b > 1; });
+        if (past.length < all.length * 0.2 || Math.max(a, b) > far) all.forEach(q => { v[q] = 0; });
       }
     });
   }

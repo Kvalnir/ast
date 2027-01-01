@@ -9,7 +9,7 @@
  * has been here before sees the change at all, pages included. There is no
  * build step to do this automatically — changing it is part of editing the site.
  */
-const VERSION = 'v130';  // v130: a line for every game, what they say together, and the same settings on every device
+const VERSION = 'v131';  // v131: a screenshot's notes right in the corners of their squares aren't left out
 
 // Every cache name is prefixed, and the sweep below only ever touches names
 // carrying this prefix. That is not tidiness, it is the difference between

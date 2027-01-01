@@ -991,7 +991,10 @@ page. `scan.js` reads it in the browser, in about a tenth of a second, and the p
   line close beside it.
 - **Rounded boards.** This site's own has turned corners and gaps between its boxes, and so do others. A long
   edge can be broken where a corner turns, the squares beside a gap are placed by the even spacing of the
-  lines inside the boxes, and what is left of a corner or a ring is cleared before a digit is looked for.
+  lines inside the boxes, and what is left of a corner or a ring is cleared before a digit is looked for. Good Sudoku
+  has its notes so near the corners that a 9, or a 7 with a stroke through it, meets two sides of the square as a bend does,
+  and they were cleared with it. A bend curves out towards the corner, so it never crosses a straight line between the two
+  places where it meets the sides, and a good third of a note does.
 
 It was tried on real screenshots of two apps, both exact, and on some hundreds of boards drawn in six styles
 and ninety typefaces, dark, tinted, compressed and small on a desktop page: 98 in 100 or better came in

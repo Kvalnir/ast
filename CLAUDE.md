@@ -98,7 +98,8 @@ only at the end, so a killed run leaves `bank.json` intact.
   puts the answer on the board. Other apps' screenshots are never committed, here or as test pictures. It knows a hint
   on this site's board by `--b-pat`, repeated there as `HINTED`, and it relies on the squares being even ninths. After a change, read this site's own board back with
   notes highlighted, a digit lit and squares selected, in every level's colours, and other styles too: what helps one can break another. A note
-  is pale, and so crossed off, only beside others in its own ink. Try every pair of highlights that can meet in a square, and a JPEG. The
+  is pale, and so crossed off, only beside others in its own ink. `corners()` clears the bend of a ring and must leave a note printed in the
+  corner, which meets the same two sides. Try every pair of highlights that can meet in a square, and a JPEG. The
   browser here draws text in plain grey and Windows doesn't: `shot.test.js` shows how to make a picture like one from there.
 - **How a puzzle is dealt**: `assets/js/gen.js`. The day's puzzle is a seed through it, so any change to
   how it deals changes today's puzzle for everybody, and every day on the calendar they haven't done. Not a reason not to, but do it knowingly.
